@@ -46,7 +46,7 @@ impl Run {
         let (stop, rx) = channel();
         let live = Arc::new(Mutex::new(Live::default()));
         let lease = profile.is_none().then(|| Arc::new(Mutex::new(Instant::now())));
-        let work = Work { key: key.into(), profile, live: live.clone(), lease: lease.clone(), stop: rx, service: Arc::downgrade(s) };
+        let work = Work { key: key.into(), profile, live: live.clone(), lease: lease.clone(), stop: rx, service: Arc::downgrade(s), front: |s| s.upgrade().is_none_or(|s| s.in_front()) };
         Run { stop: Some(stop), join: Some(thread::spawn(move || work.run())), live, lease }
     }
 
@@ -80,6 +80,8 @@ enum End {
     Stop,
     /// It was unplugged or turned off.
     Gone(Option<Error>),
+    /// Another user took over the computer. This session lets go of everything and waits to be back.
+    Away,
     Failed(Error),
 }
 
@@ -90,6 +92,8 @@ struct Work {
     lease: Option<Arc<Mutex<Instant>>>,
     stop: Receiver<()>,
     service: Weak<Service>,
+    /// Whether this user is the one in front of the computer.
+    front: fn(&Weak<Service>) -> bool,
 }
 
 impl Work {
@@ -102,10 +106,11 @@ impl Work {
         // Right after plugging it in it may not answer yet: it is tried a few more times.
         let mut tries = 0;
         while !self.over() {
-            if os::changed(&mut seen) {
+            let front = (self.front)(&self.service);
+            if !front || os::changed(&mut seen) {
                 tries = 5;
             }
-            if tries > 0 {
+            if front && tries > 0 {
                 tries -= 1;
                 if let Some(f) = scan().into_iter().find(|f| f.key == self.key) {
                     let end = self.session(&f);
@@ -113,6 +118,7 @@ impl Work {
                     *live = Live::default();
                     match end {
                         End::Stop => return,
+                        End::Away => {}
                         End::Gone(e) => live.error = e.map(|e| e.to_string()),
                         End::Failed(e) => {
                             (live.stage, live.error) = (Stage::Failed, Some(e.to_string()));
@@ -169,6 +175,9 @@ impl Work {
                     if let Some(Err(e)) = out.as_mut().map(|o| o.give(&i)) {
                         return End::Failed(e);
                     }
+                    if let Some(told) = out.as_mut().and_then(|o| o.typing.as_mut()?.told.take()) {
+                        lock(&self.live).error = told.err().map(|e| e.to_string());
+                    }
                 }
                 Ok(None) => {}
                 Err(_) => return End::Gone(None),
@@ -182,6 +191,9 @@ impl Work {
                 }
             }
             if from.elapsed() >= Duration::from_secs(1) {
+                if !(self.front)(&self.service) {
+                    return End::Away;
+                }
                 lock(&self.live).rate = (count as f32 / from.elapsed().as_secs_f32()).round() as u32;
                 (count, from) = (0, Instant::now());
             }
@@ -253,16 +265,16 @@ struct Typing {
     held: u32,
     /// Releases that did not get through, because of the lock screen.
     stuck: Vec<Event>,
-    /// Dropping it stops the one that is running.
-    macros: Option<Sender<i32>>,
-    player: Option<JoinHandle<()>>,
+    /// It launches the software macros, which only it knows whether they are on.
+    service: Weak<Service>,
+    /// How the last macro went.
+    told: Option<Result<()>>,
 }
 
 impl Typing {
     fn new(w: &Work, p: &Profile) -> Result<Self> {
         let map: Vec<_> = p.map.iter().filter(|(_, a)| !matches!(a, Action::Nothing | Action::Button { .. })).filter_map(|(b, a)| Some((super::pads::bit(b)?, a.clone()))).collect();
-        let (macros, player) = if map.iter().any(|(_, a)| matches!(a, Action::Macro { .. })) { player(&w.service).unzip() } else { (None, None) };
-        Ok(Typing { keys: os::Keys::new()?, map, held: 0, stuck: vec![], macros, player })
+        Ok(Typing { keys: os::Keys::new()?, map, held: 0, stuck: vec![], service: w.service.clone(), told: None })
     }
 
     fn hold(&mut self, now: u32) {
@@ -277,11 +289,7 @@ impl Typing {
                 (Action::Mouse { button }, true) => self.press(Event::Press { button: *button }),
                 (Action::Mouse { button }, false) => self.release(Event::Release { button: *button }),
                 (Action::Wheel { up }, true) => self.press(Event::Wheel { up: *up }),
-                (Action::Macro { id }, true) => {
-                    if let Some(m) = &self.macros {
-                        let _ = m.send(*id as i32);
-                    }
-                }
+                (Action::Macro { id }, true) => self.told = self.service.upgrade().map(|s| s.launch(*id).map(drop)),
                 _ => {}
             }
         }
@@ -302,7 +310,6 @@ impl Typing {
 impl Drop for Typing {
     fn drop(&mut self) {
         self.hold(0);
-        self.macros = None;
         for _ in 0..4 {
             self.stuck.retain(|e| !self.keys.send(e));
             if self.stuck.is_empty() {
@@ -310,31 +317,7 @@ impl Drop for Typing {
             }
             thread::sleep(Duration::from_millis(250));
         }
-        if let Some(p) = self.player.take() {
-            let _ = p.join();
-        }
     }
-}
-
-/// Plays the software macros, one at a time. Pressing again stops the one that is running.
-#[cfg(windows)]
-fn player(s: &Weak<Service>) -> Option<(Sender<i32>, JoinHandle<()>)> {
-    let (tx, rx) = channel::<i32>();
-    let s = s.clone();
-    let join = thread::spawn(move || {
-        while let Ok(id) = rx.recv() {
-            // As they are now, and not as they were when this started.
-            let list: Vec<crate::macros::Macro> = s.upgrade().and_then(|s| serde_json::from_value(s.soft()["macros"].take()).ok()).unwrap_or_default();
-            if let Some(m) = list.iter().find(|m| m.id as i32 == id) {
-                crate::soft::play(&m.events, &rx);
-            }
-        }
-    });
-    Some((tx, join))
-}
-#[cfg(not(windows))]
-fn player(_: &Weak<Service>) -> Option<(Sender<i32>, JoinHandle<()>)> {
-    None
 }
 
 /// Those that are on, by the key of the controller. None while the section is off.
@@ -363,7 +346,7 @@ mod tests {
 
     fn work(lease: Option<Instant>) -> (Sender<()>, Work) {
         let (tx, stop) = channel();
-        (tx, Work { key: "1234-0001".into(), profile: None, live: Default::default(), lease: lease.map(|l| Arc::new(Mutex::new(l))), stop, service: Weak::new() })
+        (tx, Work { key: "1234-0001".into(), profile: None, live: Default::default(), lease: lease.map(|l| Arc::new(Mutex::new(l))), stop, service: Weak::new(), front: |_| true })
     }
 
     #[test]
@@ -375,6 +358,32 @@ mod tests {
         drop(tx);
         assert!(matches!(w.pass(&mut Fake(0), &mut None), End::Stop));
         w.run();
+    }
+
+    /// At rest, but there.
+    struct Still;
+    impl Source for Still {
+        fn read(&mut self, ms: i32) -> Result<Option<Input>> {
+            thread::sleep(Duration::from_millis(ms as u64));
+            Ok(None)
+        }
+        fn rumble(&mut self, _: u8, _: u8) -> Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn another_user_takes_over() {
+        let (tx, w) = work(None);
+        let w = Work { front: |_| false, ..w };
+        assert!(matches!(w.pass(&mut Still, &mut None), End::Away));
+        // And it goes on waiting, without looking for the controller, until it is told to stop.
+        let live = w.live.clone();
+        let t = thread::spawn(move || w.run());
+        thread::sleep(Duration::from_millis(100));
+        assert!(!t.is_finished() && lock(&live).stage == Stage::Waiting);
+        drop(tx);
+        t.join().unwrap();
     }
 
     #[test]

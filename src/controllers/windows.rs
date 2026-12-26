@@ -486,7 +486,7 @@ impl HidHide {
 }
 
 /// Changes HidHide with `edit`, which returns what must be saved before anything changes.
-pub fn hidhide(edit: impl FnOnce(&mut Lists, &str) -> Result<()>) -> Result<()> {
+pub fn hidhide(edit: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()> {
     let h = HidHide::open()?;
     let old = h.read()?;
     let mut new = old.clone();

@@ -50,10 +50,11 @@ impl Runner {
     pub fn start(_: &[Macro]) -> Result<Self> {
         invalid("software macros only work on Windows")
     }
+    pub fn launch(&self, _: u8) {}
 }
 
 #[cfg(windows)]
-pub use windows::{Runner, play, send};
+pub use windows::{Runner, send};
 
 #[cfg(windows)]
 mod windows {
@@ -98,6 +99,14 @@ mod windows {
         }
     }
 
+    impl Runner {
+        /// As if its key had been pressed: again, it stops.
+        pub fn launch(&self, id: u8) {
+            // SAFETY: only numbers go; the thread has a message queue.
+            unsafe { PostThreadMessageW(self.thread, WM_HOTKEY, hotkey(id, 0) as usize, 0) };
+        }
+    }
+
     /// Alt, Ctrl, Shift and Win are the low four bits of `mods`.
     fn hotkey(id: u8, mods: u32) -> i32 {
         id as i32 + 16 * mods as i32
@@ -136,7 +145,7 @@ mod windows {
     }
 
     /// Pressing any of the keys again stops the macro. Whatever is still held is always released.
-    pub fn play(events: &[Event], stop: &Receiver<i32>) {
+    fn play(events: &[Event], stop: &Receiver<i32>) {
         let mut held: Vec<Event> = vec![];
         for e in events {
             let ms = if let Event::Wait { ms } = e { *ms } else { 0 };
