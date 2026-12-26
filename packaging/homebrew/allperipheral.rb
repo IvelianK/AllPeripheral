@@ -2,7 +2,7 @@ class Allperipheral < Formula
   desc "Configure keyboards, mice and headsets of many brands from a local web page"
   homepage "https://github.com/IvelianK/AllPeripheral"
   url "https://github.com/IvelianK/AllPeripheral/archive/refs/tags/v0.1.0-alpha.7.tar.gz"
-  sha256 "e295af98acc68c2f015344de0f5abaf18edf586ac7d5a47a3be3f3e1bd4d711d"
+  sha256 "8508c75e18c464cd3d5f1d87e377bb4aae372112ce6d26b842a742422c1a31be"
   license all_of: ["GPL-3.0-or-later", "GPL-3.0-only"]
 
   depends_on "rust" => :build
