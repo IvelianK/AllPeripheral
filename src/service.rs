@@ -113,6 +113,11 @@ fn blind_keys(now: &[Setting], id: &str) -> bool {
     now.iter().any(|s| s.id == id && s.value.is_null() && matches!(s.kind, Kind::KeyMap { .. }))
 }
 
+/// Whether the clock jumped during a wait of a second at most, which means a suspend.
+fn slept(from: SystemTime, to: SystemTime) -> bool {
+    to.duration_since(from).map_or(true, |t| t > Duration::from_secs(10))
+}
+
 /// What a setting has: if it cannot be read, the last thing chosen for it.
 fn last(now: &[Setting], saved: &Map<String, Value>, id: &str) -> Value {
     let v = value(now, id).filter(|v| !v.is_null()).or_else(|| saved.get(id).cloned()).unwrap_or_default();
@@ -399,8 +404,8 @@ impl Service {
             let tick = SystemTime::now();
             // ponytail: wake every second to check notifications already received; sends nothing to the device.
             let job = pending.take().map_or_else(|| rx.recv_timeout(Duration::from_secs(1)), Ok);
-            // A clock jump means a suspend, after which the device may have lost what it held in RAM. That goes first.
-            if tick.elapsed().map_or(true, |t| t > Duration::from_secs(10)) {
+            // The device may have lost what it held in RAM. That goes first.
+            if slept(tick, SystemTime::now()) {
                 (open, retries, pending) = (true, 5, job.ok());
                 continue;
             }
@@ -1366,8 +1371,20 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_jump_of_the_clock_is_a_suspend() {
+        let t = SystemTime::now();
+        let after = |s| slept(t, t + Duration::from_secs(s));
+        assert_eq!([0, 10, 11].map(after), [false, false, true]);
+        assert!(slept(t, t - Duration::from_secs(1)));
+    }
+
+    #[test]
     fn whatever_arrives_while_locked_stays_dark() {
-        let (s, dir) = service("locked");
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+        static HERE: AtomicBool = AtomicBool::new(true);
+        static OPENED: AtomicU32 = AtomicU32::new(0);
+        let (mut s, dir) = service("locked");
+        s.here = || HERE.load(SeqCst);
         let s = Arc::new(s);
         let light = |effect: &str| json!({ "effect": effect });
         let is = |effect: &str| {
@@ -1388,14 +1405,36 @@ pub(crate) mod tests {
         lock(&SHARED).0 = light("static");
         *lock(&s.control.dark) = true;
         let me = s.clone();
-        let t = thread::spawn(move || me.work(&Link { key: "k".into(), open: |_, _, _| Ok(vec![Box::new(Seen)]) }, &[], &rx));
+        let open = |_: &HidApi, _: &[DeviceInfo], _: &str| {
+            OPENED.fetch_add(1, SeqCst);
+            Ok(vec![Box::new(Seen) as Box<dyn Driver>])
+        };
+        let t = thread::spawn(move || me.work(&Link { key: "k".into(), open }, &[], &rx));
         // Plugged in with the screen locked.
+        is("off");
+        // Opened again, as after a suspend: the color was with the saved settings, and must wait.
+        HERE.store(false, SeqCst);
+        thread::sleep(Duration::from_millis(1500));
+        HERE.store(true, SeqCst);
+        let end = Instant::now() + Duration::from_secs(5);
+        while OPENED.load(SeqCst) < 2 {
+            assert!(Instant::now() < end);
+            thread::sleep(Duration::from_millis(10));
+        }
+        done(Job::Refresh);
         is("off");
         // It fell asleep, and forgot.
         lock(&SHARED).1 = true;
         done(Job::Refresh);
         *lock(&SHARED) = (light("static"), false);
         done(Job::Refresh);
+        is("off");
+        // The color comes back, and it can go out again.
+        *lock(&s.control.dark) = false;
+        done(Job::Dark(false));
+        is("static");
+        *lock(&s.control.dark) = true;
+        done(Job::Dark(true));
         is("off");
         // What is chosen meanwhile is what comes back.
         let (reply, wait) = channel();
