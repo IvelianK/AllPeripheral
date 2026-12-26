@@ -1,7 +1,7 @@
 class Allperipheral < Formula
   desc "Configure keyboards, mice and headsets of many brands from a local web page"
   homepage "https://github.com/IvelianK/AllPeripheral"
-  url "https://github.com/IvelianK/AllPeripheral/archive/refs/tags/v0.1.0-alpha.1.tar.gz"
+  url "https://github.com/IvelianK/AllPeripheral/archive/refs/tags/v0.1.0-alpha.2.tar.gz"
   # Replace with the checksum of the published archive: zeros are not valid.
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license all_of: ["GPL-3.0-or-later", "GPL-3.0-only"]

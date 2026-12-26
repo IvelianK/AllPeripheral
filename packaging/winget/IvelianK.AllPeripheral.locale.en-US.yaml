@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: IvelianK.AllPeripheral
-PackageVersion: 0.1.0-alpha.1
+PackageVersion: 0.1.0-alpha.2
 PackageLocale: en-US
 Publisher: IvelianK
 PublisherUrl: https://github.com/IvelianK
@@ -20,6 +20,6 @@ Tags:
 - keyboard
 - mouse
 - open-source
-ReleaseNotesUrl: https://github.com/IvelianK/AllPeripheral/releases/tag/v0.1.0-alpha.1
+ReleaseNotesUrl: https://github.com/IvelianK/AllPeripheral/releases/tag/v0.1.0-alpha.2
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

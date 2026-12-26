@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 IvelianK
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Per-user installer: no administrator rights needed.
-; makensis -DVERSION=0.1.0-alpha.1 -DEXE=<allperipheral.exe> -DRUST_NOTICES=<COPYRIGHT-library.html of the Rust toolchain> -DOUT=<output> allperipheral.nsi
+; makensis -DVERSION=0.1.0-alpha.2 -DEXE=<allperipheral.exe> -DRUST_NOTICES=<COPYRIGHT-library.html of the Rust toolchain> -DOUT=<output> allperipheral.nsi
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
@@ -21,7 +21,7 @@ OutFile "${OUT}"
 ; Fixed: the uninstaller only deletes its own files from this folder.
 InstallDir "$LOCALAPPDATA\Programs\AllPeripheral"
 BrandingText " "
-; Windows only takes numbers here: 0.1.0-alpha.1 is 0.1.0.0.
+; Windows only takes numbers here: 0.1.0-alpha.2 is 0.1.0.0.
 !searchparse "${VERSION}-" "" NUMBERS "-"
 VIProductVersion "${NUMBERS}.0"
 VIAddVersionKey ProductName "AllPeripheral"

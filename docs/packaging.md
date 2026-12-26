@@ -19,8 +19,8 @@ What runs where, how it was checked, and how each package is built. Last checked
 | Homebrew on Linux | 7.0 | `packaging/homebrew/allperipheral.rb` | Installed from source and tested in the official container; not tried on macOS |
 | Other Linux | kernel 3.2 or later (Rust's minimum) | `linux-x86_64.tar.gz` | The same static binary ran in every container above |
 | Linux on ARM64 | the same | the ARM64 variant of each file | Container, on an ARM64 computer: Debian, Fedora and Alpine |
-| Windows, x64 | 10 version 1607 or later, 11 | `setup.exe` | Minimum deduced from its imports, not tested on old versions |
-| Windows, ARM64 | 10 version 1607 or later, 11 | `windows-arm64.zip` | Builds; not run |
+| Windows, x64 | 10 version 1607 or later, 11 | `setup.exe` | Installed, started, updated and removed on Windows 11. Minimum deduced from its imports, not tested on old versions |
+| Windows, ARM64 | 10 version 1607 or later, 11 | `windows-arm64.zip` | Started, read and closed on Windows 11 on ARM, without devices |
 | Windows, 32-bit | | None | Not supported, see below |
 | macOS, Intel and Apple silicon | 11 or later | None | Not tested: the bundle is only built by the workflow, and is not offered until someone tries it |
 
@@ -107,4 +107,6 @@ These come from [MDN's compatibility data](https://github.com/mdn/browser-compat
 
 ## Releases
 
-A `v*` tag in `main` starts `release.yml`. The jobs that compile only have read permission; a last one, which runs no code from the project, writes `SHA256SUMS`, attests every file and leaves a draft. Publishing is manual. With the same Rust version and commit, two builds of the Linux packages and the ARM64 zip in different folders gave identical files.
+`packaging/windows.sh` builds the Windows installer, and `packaging/smoke.ps1` repeats its check.
+
+A `v*` tag in `main` starts `release.yml`. The jobs that compile and try the files only have read permission; a last one, which runs no code from the project, writes `SHA256SUMS`, attests every file and leaves a draft. Publishing is manual. With the same Rust version and commit, two builds of the Linux packages and the ARM64 zip in different folders gave identical files.

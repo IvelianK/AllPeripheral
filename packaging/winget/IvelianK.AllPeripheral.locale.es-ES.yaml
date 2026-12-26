@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
 PackageIdentifier: IvelianK.AllPeripheral
-PackageVersion: 0.1.0-alpha.1
+PackageVersion: 0.1.0-alpha.2
 PackageLocale: es-ES
 Publisher: IvelianK
 PublisherUrl: https://github.com/IvelianK
@@ -21,6 +21,6 @@ Tags:
 - mouse
 - raton
 - teclado
-ReleaseNotesUrl: https://github.com/IvelianK/AllPeripheral/releases/tag/v0.1.0-alpha.1
+ReleaseNotesUrl: https://github.com/IvelianK/AllPeripheral/releases/tag/v0.1.0-alpha.2
 ManifestType: locale
 ManifestVersion: 1.28.0
