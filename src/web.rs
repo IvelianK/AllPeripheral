@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Interface and API on 127.0.0.1. The whole API requires the token, which changes on every start.
 
-use crate::{autostart, device::Error, http::{self, Request}, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
+use crate::{autostart, device::Error, http::{self, Request}, parts, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
 use serde_json::{Value, json};
 use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, thread, time::Duration};
 
@@ -10,6 +10,10 @@ const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-
 macro_rules! langs {
     ($($l:literal)*) => { &[$((concat!($l, ".json"), include_str!(concat!("../ui/lang/", $l, ".json")))),*] };
 }
+macro_rules! scripts {
+    ($($l:literal)*) => { &[$(($l, include_str!(concat!("../ui/", $l)))),*] };
+}
+const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "look.js" "lights.js" "controllers.js" "sound.js" "cameras.js" "firmware.js" "app.js");
 /// English is the language of the code and needs no file.
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.
@@ -106,11 +110,11 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
     match (get, path.as_str()) {
         (true, "/") => return Ok(("text/html", include_str!("../ui/index.html").into())),
         (true, "/icon.svg") => return Ok(("image/svg+xml", include_str!("../assets/icon.svg").into())),
-        (true, "/app.js") => return Ok(("text/javascript", include_str!("../ui/app.js").into())),
-        (true, "/cards.js") => return Ok(("text/javascript", include_str!("../ui/cards.js").into())),
-        (true, "/drawing.js") => return Ok(("text/javascript", include_str!("../ui/drawing.js").into())),
         (true, "/style.css") => return Ok(("text/css", include_str!("../ui/style.css").into())),
         _ => {}
+    }
+    if let Some((_, text)) = SCRIPTS.iter().find(|(name, _)| get && path[1..] == **name) {
+        return Ok(("text/javascript", (*text).into()));
     }
     if let Some(text) = path.strip_prefix("/lang/").filter(|_| get).and_then(|f| LANGS.iter().find(|(name, _)| *name == f)).map(|(_, t)| *t) {
         return Ok(("application/json", text.into()));
@@ -132,6 +136,12 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
     };
     let text = |k: &str| body[k].as_str().ok_or((400, format!("Missing {k}")));
     let device = |e: Error| (if matches!(e, Error::Invalid(_)) { 422 } else { 502 }, e.to_string());
+    if let Some(name) = path.strip_prefix("/api/part/") {
+        if !get {
+            parts::act(s, name, &body).map_err(device)?;
+        }
+        return Ok(("application/json", parts::view(s, name).map_err(device)?.to_string()));
+    }
     // Devices a request for all of them did not reach.
     let mut left = None;
     match (r.method.as_str(), path.as_str()) {
@@ -204,7 +214,7 @@ mod tests {
 
     /// Every text the interface translates: `t("…")` in the script and `data-t` in the page.
     fn interface() -> BTreeSet<String> {
-        let js = concat!(include_str!("../ui/app.js"), include_str!("../ui/cards.js"), include_str!("../ui/drawing.js"));
+        let js: String = SCRIPTS.iter().map(|(_, text)| *text).collect();
         let mut all = BTreeSet::new();
         for (at, _) in js.match_indices("t(") {
             let quoted = &js[at + 2..];

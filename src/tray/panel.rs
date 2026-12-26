@@ -153,7 +153,7 @@ pub fn show(service: &Arc<Service>, lang: &str, url: &str, icon: RECT, keyboard:
     let sections = lines(&service);
     // What it says may be from a while ago.
     service.refresh();
-    let theme = service.ui().theme;
+    let theme = service.ui().scheme().map(String::from);
     let t = |key: &str| text(lang, key);
     let words = Words { open: t("Open AllPeripheral"), settings: t("Settings"), empty: t("No compatible devices"), active: t("Active"), muted: t("Muted"), previous: t("Previous"), next: t("Next") };
     // SAFETY: the window belongs to this thread, and is not in use by `PANEL` yet when it gets its messages.

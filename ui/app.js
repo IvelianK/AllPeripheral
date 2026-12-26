@@ -17,6 +17,8 @@ let state = null;
 let stopped = false;
 let shown = "";
 let current = sessionStorage.device ?? "home";
+/// The page on view, to tell its section when it opens and closes.
+let opened;
 /// The last device shown, so that the page does not jump to another one if it goes away.
 let seen;
 let busy = 0;
@@ -1186,7 +1188,8 @@ function render(force = false) {
   boards.clear();
   document.documentElement.style.colorScheme = state.ui.theme ?? "";
   const all = Object.entries(state.devices);
-  const extra = [HOME, "shortcuts", ...(state.soft ? ["soft"] : []), "preferences"];
+  const mine = Object.keys(PARTS).filter(has);
+  const extra = [HOME, ...(has("shortcuts") ? ["shortcuts"] : []), ...(state.soft && has("soft") ? ["soft"] : []), ...mine, "preferences"];
   if (state.devices[current]) seen = { id: current, name: state.devices[current].name };
   else if (!extra.includes(current) && seen?.id !== current) current = HOME;
   // The keys of a board show values that change: they are known by their number.
@@ -1207,9 +1210,9 @@ function render(force = false) {
     const b = page(id, d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset" }[d.category])));
     if (left !== null) b.append(el("small", { className: left <= (state.ui.battery || 15) ? "low" : "", title: t("Battery") }, `${left}%`));
     return b;
-  }), page("shortcuts", "shortcuts", t("Shortcuts and scenes")), ...(state.soft ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), page("preferences", "settings", t("Preferences")));
+  }), ...(has("shortcuts") ? [page("shortcuts", "shortcuts", t("Shortcuts and scenes"))] : []), ...(state.soft && has("soft") ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), ...mine.map((id) => page(id, PARTS[id].icon, t(PARTS[id].label))), page("preferences", "settings", t("Preferences")));
   $("devices").lastChild.classList.add("last");
-  const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : state.devices[current] ? device(state.devices[current])
+  const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
     : [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
   if (state.denied?.length) notice(t("No permission to open {}. On Linux, check that the udev rules are installed.", state.denied.join(", ")));
@@ -1227,6 +1230,10 @@ function render(force = false) {
     (all.filter((e) => mark(e) === focus)[nth] ?? all[Math.min(at, all.length - 1)])?.focus({ preventScroll: true });
   }
   if (problem() && problem() !== before) say(problem(), true);
+  if (opened !== current) {
+    PARTS[opened]?.stop?.();
+    openPart(opened = current);
+  }
 }
 
 async function poll() {

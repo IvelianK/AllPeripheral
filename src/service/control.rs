@@ -448,7 +448,7 @@ impl Service {
         *keys = None;
         let status = hotkeys::Shared::default();
         *lock(&self.control.status) = status.clone();
-        if list.is_empty() || lock(&self.control.pause).0 {
+        if list.is_empty() || !self.ui().has("shortcuts") || lock(&self.control.pause).0 {
             return;
         }
         let mut all: BTreeMap<Combo, Vec<String>> = BTreeMap::new();

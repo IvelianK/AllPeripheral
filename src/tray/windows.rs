@@ -179,7 +179,7 @@ fn note(window: HWND, s: &State, n: Note) {
     match n {
         // The panel already shows it.
         Note::Sign { bad: false, .. } if panel::just_seen() => return,
-        Note::Sign { title, text, bad } => return sign::show(s.service.ui().theme.as_deref(), title, &text, bad),
+        Note::Sign { title, text, bad } => return sign::show(s.service.ui().scheme(), title, &text, bad),
         Note::State => face(&mut d),
         Note::Notice { title, text, url } => {
             NOTICE.set(url);

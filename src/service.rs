@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{device::*, hotplug, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
+use crate::{device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -79,6 +79,7 @@ pub struct Service {
     here: fn() -> bool,
     control: control::Control,
     past: Mutex<HashMap<String, Vec<extras::Past>>>,
+    pub parts: Parts,
 }
 
 /// A panic on another thread must not bring the service down: each lock protects data that stays consistent.
@@ -296,19 +297,21 @@ fn denied(path: &str) -> bool {
 }
 
 /// With macros off, or none defined, nothing is registered with the system.
-fn run(s: &Soft) -> Option<Result<Runner>> {
-    (s.on && !s.macros.is_empty()).then(|| Runner::start(&s.macros))
+fn run(s: &Soft, ui: &Ui) -> Option<Result<Runner>> {
+    (ui.has("soft") && s.on && !s.macros.is_empty()).then(|| Runner::start(&s.macros))
 }
 
 impl Service {
     fn new(store: Store) -> Self {
-        let runner = Mutex::new(run(&store.config.soft));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default() }
+        let runner = Mutex::new(run(&store.config.soft, &store.config.ui));
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
         let s = Arc::new(Self::new(store));
         s.begin();
+        let ui = s.ui();
+        parts::ALL.iter().filter(|p| ui.has(p)).for_each(|p| parts::begin(&s, p));
         let me = s.clone();
         thread::spawn(move || {
             let (tx, rx) = channel();
@@ -801,7 +804,7 @@ impl Service {
     }
 
     /// Changes the configuration and writes it to disk, or leaves it as it was.
-    fn alter(&self, f: impl FnOnce(&mut Config) -> Result<()>) -> Result<()> {
+    pub(crate) fn alter(&self, f: impl FnOnce(&mut Config) -> Result<()>) -> Result<()> {
         let mut store = lock(&self.store);
         let before = store.config.clone();
         let mut r = f(&mut store.config);
@@ -886,7 +889,7 @@ impl Service {
         let mut store = lock(&self.store);
         // Release the previous hotkeys first: they would be the same ones.
         *runner = None;
-        let next = run(&new).transpose();
+        let next = run(&new, &store.config.ui).transpose();
         let old = std::mem::replace(&mut store.config.soft, new);
         let r = next.and_then(|n| {
             *runner = n.map(Ok);
@@ -894,10 +897,17 @@ impl Service {
         });
         if r.is_err() {
             *runner = None;
-            *runner = run(&old);
+            *runner = run(&old, &store.config.ui);
             store.config.soft = old;
         }
         r
+    }
+
+    fn restart_soft(&self) {
+        let mut runner = lock(&self.runner);
+        *runner = None;
+        let store = lock(&self.store);
+        *runner = run(&store.config.soft, &store.config.ui);
     }
 
     pub fn ui(&self) -> Ui {
@@ -908,13 +918,28 @@ impl Service {
         if !ui.valid() {
             return invalid("unknown preference");
         }
-        let (before, now) = (self.ui().updates, ui.updates);
+        let old = self.ui();
+        let (before, now) = (old.updates, ui.updates);
+        let new = ui.clone();
         self.alter(|c| {
             c.ui = ui;
             Ok(())
         })?;
         if before != now {
             self.updates_changed(now);
+        }
+        if old.has("shortcuts") != new.has("shortcuts") {
+            self.rearm();
+        }
+        if old.has("soft") != new.has("soft") {
+            self.restart_soft();
+        }
+        for p in parts::ALL {
+            match (old.has(p), new.has(p)) {
+                (false, true) => parts::begin(self, p),
+                (true, false) => parts::end(self, p),
+                _ => {}
+            }
         }
         Ok(())
     }
@@ -927,6 +952,7 @@ impl Service {
     pub fn stop(&self) {
         *lock(&self.runner) = None;
         self.disarm();
+        parts::ALL.iter().for_each(|p| parts::end(self, p));
         // All at once, and in less than what `--quit` waits.
         let (reply, done) = channel();
         lock(&self.links).values().for_each(|tx| drop(tx.send(Job::Stop { reply: reply.clone() })));

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Saved settings, in a JSON file in the user's configuration folder.
 
-use crate::{actions::{Scene, Shortcut}, soft::Soft};
+use crate::{actions::{Scene, Shortcut}, cameras, controllers, parts, soft::Soft, sound};
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
-use std::{collections::BTreeMap, env, fs, io, io::Write, path::{Path, PathBuf}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs, io, io::Write, path::{Path, PathBuf}};
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Config {
@@ -23,6 +23,12 @@ pub struct Config {
     /// Order and size of the cards of each page that was rearranged.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub layout: BTreeMap<String, Vec<Card>>,
+    #[serde(default)]
+    pub controllers: controllers::Saved,
+    #[serde(default)]
+    pub sound: sound::Saved,
+    #[serde(default)]
+    pub cameras: cameras::Saved,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -55,17 +61,66 @@ pub struct Ui {
     pub sign: bool,
     /// Whether to turn the lights off while the screen is locked.
     pub dark: bool,
+    pub look: Look,
+    /// Looks saved with a name.
+    pub looks: BTreeMap<String, Look>,
+    /// Sections that are turned off.
+    pub off: BTreeSet<String>,
+}
+
+/// How the page and the panel of the icon look.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Look {
+    /// `glass`, `relief` or `plain`.
+    pub style: String,
+    /// Whether it is always dark or always light. Without it, `Ui::theme` decides.
+    pub dark: Option<bool>,
+    /// Colors as `#rrggbb`. Without them, those of the program.
+    pub accent: Option<String>,
+    pub back: Option<String>,
+    /// How much shows through the panels, in percent.
+    pub clear: u8,
+    /// Size of everything, in percent.
+    pub size: u8,
+    /// Radius of the corners, in pixels.
+    pub round: u8,
+    pub motion: bool,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Look { style: "glass".into(), dark: None, accent: None, back: None, clear: 35, size: 100, round: 14, motion: true }
+    }
+}
+
+impl Look {
+    fn valid(&self) -> bool {
+        let color = |c: &Option<String>| c.as_ref().is_none_or(|c| c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit()));
+        matches!(self.style.as_str(), "glass" | "relief" | "plain") && color(&self.accent) && color(&self.back) && self.clear <= 80 && (80..=140).contains(&self.size) && self.round <= 28
+    }
 }
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false }
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new() }
     }
 }
 
 impl Ui {
+    /// `light`, `dark` or whatever the system has.
+    pub fn scheme(&self) -> Option<&str> {
+        self.look.dark.map(|d| if d { "dark" } else { "light" }).or(self.theme.as_deref())
+    }
+
+    pub fn has(&self, section: &str) -> bool {
+        !self.off.contains(section)
+    }
+
     pub fn valid(&self) -> bool {
-        self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
+        let name = |n: &String| !n.trim().is_empty() && n.chars().count() <= 60 && !n.chars().any(char::is_control);
+        self.look.valid() && self.looks.len() <= 50 && self.looks.iter().all(|(n, l)| name(n) && l.valid()) && self.off.iter().all(|o| parts::ALL.contains(&o.as_str()))
+            && self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
     }
 }
 
