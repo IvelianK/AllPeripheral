@@ -486,7 +486,9 @@ mod tests {
         assert!(ready(&Profile::default(), (true, true)).is_err(), "it would do nothing");
         assert_eq!(ready(&keys, (false, false)).is_ok(), cfg!(windows));
         assert!(ready(&pad, (false, true)).is_err() && ready(&pad, (true, false)).is_err());
-        assert!(ready(&pad, (true, true)).is_ok() && ready(&Profile { hide: false, ..pad }, (true, false)).is_ok());
+        let can = cfg!(any(windows, target_os = "linux"));
+        assert_eq!(ready(&pad, (true, true)).is_ok(), can);
+        assert_eq!(ready(&Profile { hide: false, ..pad }, (true, false)).is_ok(), can);
     }
 
     #[test]
