@@ -109,6 +109,11 @@ pub fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    vec![("Redragon K609".into(), Redragon::<hidapi::HidDevice>::keys().into_iter().map(|k| k.0).collect())]
+}
+
+#[cfg(test)]
 pub fn count() -> usize {
     MODELS.len()
 }
@@ -252,7 +257,7 @@ impl<P: Port> Redragon<P> {
 
     fn keys() -> Vec<(Key, usize)> {
         let find = |k: &Key| KEYS_K609.iter().find(|e| usages(k.id).contains(&e.0)).map(|e| e.2 as usize);
-        board(Board::Tkl).into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(e, k)| (k, e)).collect()
+        keys::arranged(board(Board::Tkl).into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(e, k)| (k, e)).collect(), None)
     }
 
     fn map(&self) -> Result<Vec<u8>> {

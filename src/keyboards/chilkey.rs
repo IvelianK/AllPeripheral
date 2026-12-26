@@ -224,10 +224,17 @@ impl<P: Port> Chilkey<P> {
         let mut all = vec![];
         for row in [0, 2, 4] {
             let r = self.ask(op::MATRIX, &[0, row, row + 1], |r| (r[1], r[23]) == (row, row + 1))?;
-            all.extend(r[2..23].iter().chain(&r[24..45]).copied().filter(|k| *k != 0));
+            all.extend(r[2..23].iter().chain(&r[24..45]).copied());
         }
-        let keys: Vec<_> = keys::board(keys::Board::Full).into_iter().filter_map(|k| Some((usages(k.id).iter().find(|u| all.contains(u)).copied()? as usize, k))).map(|(u, k)| (k, u)).collect();
-        if keys.is_empty() { Err(Error::Rejected("unknown response".into())) } else { Ok(keys) }
+        let keys: Vec<_> = keys::all().into_iter().filter_map(|k| Some((usages(k.id).iter().find(|u| **u != 0 && all.contains(u)).copied()? as usize, k))).map(|(u, k)| (k, u)).collect();
+        if keys.is_empty() {
+            return Err(Error::Rejected("unknown response".into()));
+        }
+        // Their numbers say nothing of their places, but the rows of the matrix do.
+        let slots: Vec<(u8, usize)> = keys.iter().filter_map(|(k, u)| Some((k.id, all.iter().position(|a| *a as usize == *u)?))).collect();
+        let (mut placed, usages): (Vec<Key>, Vec<usize>) = keys.into_iter().unzip();
+        keys::arrange(&mut placed, slots, None);
+        Ok(placed.into_iter().zip(usages).collect())
     }
 
     fn fields(&self, keys: &[usize], field: u8) -> Result<BTreeMap<usize, u16>> {

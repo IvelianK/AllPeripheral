@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2026 The Hubless contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
@@ -56,6 +57,26 @@ const ADVANCED: usize = 40;
 /// A key without a function. On the other layers it does what it does on the first one.
 const NONE: u8 = 0xff;
 const COLUMNS: usize = 21;
+
+/// Keys of the shared layout in the matrix, per OpenRGB (GPL-2.0-or-later). The smaller keyboards have part of the same one.
+#[rustfmt::skip]
+const BIG: [&[u8]; 6] = [
+    &[110, 0, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 126, 125],
+    &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 75, 80, 85, 90, 95, 100, 105],
+    &[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 42, 76, 81, 86, 91, 96, 101, 106],
+    &[30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 0, 0, 0, 92, 97, 102],
+    &[44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 0, 57, 0, 83, 0, 93, 98, 103, 108],
+    &[58, 127, 60, 0, 0, 0, 61, 0, 0, 0, 62, 128, 59, 64, 79, 84, 89, 0, 99, 104],
+];
+#[rustfmt::skip]
+const EIGHTY: [&[u8]; 6] = [
+    &[110, 112, 113, 114, 115, 116, 117, 118, 119, 0, 120, 121, 122, 123, 0, 124, 126],
+    &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 15, 75, 80],
+    &[16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 0, 42, 76, 81],
+    &[30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 0, 43],
+    &[44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 0, 0, 57, 83],
+    &[58, 127, 60, 0, 0, 0, 61, 0, 0, 0, 62, 128, 59, 0, 79, 84, 89],
+];
 
 #[derive(Clone, Debug, PartialEq)]
 enum Data {
@@ -255,28 +276,48 @@ fn cell(rows: &[Vec<u8>], id: usize) -> Option<u8> {
 /// Keys with a function, with their matrix number: row by 32, plus column. Named after what they do without Fn, which is
 /// all the keyboard tells.
 fn place(base: &[Vec<u8>], names: &[Action]) -> Vec<(Key, usize)> {
-    // Column and width on a 60% ANSI keyboard, which starts at the second row.
-    const SIXTY: [&[(usize, f32)]; 5] = [
-        &[(0, 1.0), (1, 1.0), (2, 1.0), (3, 1.0), (4, 1.0), (5, 1.0), (6, 1.0), (7, 1.0), (8, 1.0), (9, 1.0), (10, 1.0), (11, 1.0), (12, 1.0), (13, 2.0)],
-        &[(0, 1.5), (1, 1.0), (2, 1.0), (3, 1.0), (4, 1.0), (5, 1.0), (6, 1.0), (7, 1.0), (8, 1.0), (9, 1.0), (10, 1.0), (11, 1.0), (12, 1.0), (13, 1.5)],
-        &[(0, 1.75), (1, 1.0), (2, 1.0), (3, 1.0), (4, 1.0), (5, 1.0), (6, 1.0), (7, 1.0), (8, 1.0), (9, 1.0), (10, 1.0), (11, 1.0), (13, 2.25)],
-        &[(0, 2.25), (2, 1.0), (3, 1.0), (4, 1.0), (5, 1.0), (6, 1.0), (7, 1.0), (8, 1.0), (9, 1.0), (10, 1.0), (11, 1.0), (13, 2.75)],
-        &[(0, 1.25), (1, 1.25), (2, 1.25), (6, 6.25), (10, 1.25), (11, 1.25), (12, 1.25), (13, 1.25)],
-    ];
     let used: Vec<usize> = base.iter().take(7).enumerate().flat_map(|(r, row)| row.iter().take(31).enumerate().filter(|(_, c)| **c != NONE).map(move |(c, _)| r << 5 | c)).collect();
-    let sixty: Vec<(usize, u8, f32, f32)> = (0..).zip(SIXTY).flat_map(|(r, row)| row.iter().scan(0.0, move |x, (c, w)| {
-        *x += w;
-        Some(((r as usize + 1) << 5 | c, r, *x - w, *w))
-    })).collect();
     let name = |id: usize| {
         let c = cell(base, id).unwrap_or(NONE);
-        names.iter().find(|a| c != NONE && a.value == format!("{c:02x}")).map_or_else(|| intern(&format!("Key {}-{}", (id >> 5) + 1, (id & 31) + 1)), |a| intern(&a.label))
+        names.iter().find(|a| c != NONE && a.value == format!("{c:02x}")).map_or_else(|| unnamed(id), |a| intern(&a.label))
     };
-    let key = |id: usize, row, x, w| (Key { id: id as u8 + 1, label: name(id), row, x, w }, id);
-    if used.len() > 50 && used.iter().all(|u| sixty.iter().any(|s| s.0 == *u)) {
-        return sixty.into_iter().map(|(id, row, x, w)| key(id, row, x, w)).collect();
+    let mut out: Vec<(Key, usize)> = used.iter().map(|id| (Key::new(*id as u8 + 1, name(*id), (id >> 5) as u8, (id & 31) as f32, 1.0), *id)).collect();
+    // A keypad has too few keys to tell where they are.
+    if used.len() < 50 {
+        return out;
     }
-    used.into_iter().map(|id| key(id, (id >> 5) as u8, (id & 31) as f32, 1.0)).collect()
+    // The 80HE has F1 in the second column and the others, in the third.
+    let table = if used.contains(&1) { &EIGHTY } else { &BIG };
+    let shared = |id: usize| table.get(id >> 5)?.get(id & 31).copied().filter(|k| *k != 0);
+    let mut spare = 130..;
+    let mut taken = vec![];
+    let mut drawn: Vec<Key> = used.iter().map(|id| match shared(*id).filter(|k| !taken.contains(k)) {
+        Some(k) => {
+            taken.push(k);
+            Key::new(k, "", 0u8, 0.0, 1.0)
+        }
+        // Neither the layout nor the space for the others knows them.
+        None => Key::control(spare.next().unwrap_or(255), unnamed(*id), Form::Key),
+    }).collect();
+    let slots: Vec<(u8, usize)> = drawn.iter().map(|k| k.id).zip(used).collect();
+    keys::arrange(&mut drawn, slots, None);
+    for ((k, _), d) in out.iter_mut().zip(drawn) {
+        *k = Key { id: k.id, label: k.label, ..d };
+    }
+    out
+}
+
+#[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    // ISO: with nothing at the end of the row of Q.
+    let base = |table: &[&[u8]]| -> Vec<Vec<u8>> { table.iter().enumerate().map(|(r, row)| row.iter().map(|k| if *k == 0 || (r, *k) == (2, 42) { NONE } else { 1 }).collect()).collect() };
+    let mut sixty = base(&BIG.map(|r| &r[..r.len().min(14)]));
+    sixty[0].clear();
+    [("Wooting Two", base(&BIG)), ("Wooting One", base(&BIG.map(|r| &r[..r.len().min(17)]))), ("Wooting 80HE", base(&EIGHTY)), ("Wooting 60HE", sixty)].map(|(n, b)| (n.into(), place(&b, &[]).into_iter().map(|k| k.0).collect())).into()
+}
+
+fn unnamed(id: usize) -> &'static str {
+    intern(&format!("Key {}-{}", (id >> 5) + 1, (id & 31) + 1))
 }
 
 /// Keys with their own actuation, as code by 65536 plus key.
@@ -940,7 +981,7 @@ mod tests {
         let Kind::KeyMap { keys, .. } = &s.iter().find(|s| s.id == "keymap_1").unwrap().kind else { panic!() };
         // A is on the fourth row, second column: 3 << 5 | 1.
         let a = keys.iter().find(|k| k.label == "A").unwrap();
-        assert_eq!((keys.len(), a.id, a.row, a.x), (61, 98, 2, 1.75));
+        assert_eq!((keys.len(), a.id, a.row, a.x), (61, 98, 2.0, 1.75));
         assert_eq!(one(&mut k, "keymap_1")["98"], json!({ "n": "01", "f": "ff" }));
         k.write("keymap_1", &json!({ "98": { "n": "02", "f": "c4" } })).unwrap();
         {

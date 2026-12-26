@@ -9,7 +9,6 @@
 
 use super::royuan_boards::{BOARDS, controls};
 use super::{drunkdeer::changes, *};
-use crate::keys::{Board as Shape, board};
 use crate::macros::{self, Event, Macro};
 use crate::usages::{self as names, MODIFIERS};
 use serde_json::Map;
@@ -95,6 +94,11 @@ pub fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    BOARDS.iter().map(|b| (b.name.into(), HallEffect::with((), b, 0.0).assignable().into_iter().map(|k| k.0).collect())).collect()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     let all: std::collections::BTreeSet<_> = BOARDS.iter().map(|b| b.usb).collect();
     all.into_iter().filter(|id| MODELS.iter().all(|m| (m.vid, m.pid) != *id))
@@ -116,10 +120,14 @@ pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 }
 
 /// Keys of a full layout the keyboard has, with their slot.
-fn place(keys: &str) -> Vec<(Key, usize)> {
+fn place(keys: &str, controls: Vec<(Key, usize)>) -> Vec<(Key, usize)> {
     let slots: Vec<u8> = keys.as_bytes().chunks(2).map(|c| u8::from_str_radix(&String::from_utf8_lossy(c), 16).unwrap_or(0)).collect();
+    let has = |u: u8| slots.contains(&u);
+    // The Japanese ones have a key of their own next to the right Shift.
+    let known = if has(0x87) { Some(keys::Plate::Jis) } else { (has(0x64) && has(0x31) != has(0x32)).then_some(keys::Plate::Iso) };
     let find = |k: &Key| usages(k.id).iter().find_map(|u| slots.iter().position(|s| s == u && *s != 0));
-    board(Shape::Full).into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(s, k)| (k, s)).collect()
+    let all = keys::all().into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(s, k)| (k, s)).chain(controls);
+    keys::arranged(all.collect(), known)
 }
 
 fn actions() -> Vec<Action> {
@@ -274,8 +282,10 @@ impl<P: Port> HallEffect<P> {
     }
 
     fn with(io: P, board: &'static Board, scale: f64) -> Self {
-        let controls = (0..).zip(controls(board.id)).map(|(n, (label, slot))| (Key { id: 201 + n, label, row: 6, x: n as f32 * 3.0, w: 3.0 }, slot)).collect();
-        HallEffect { io, board, keys: place(board.keys), controls, scale, macros: BTreeMap::new(), pairs: vec![] }
+        let form = |label: &str| if label.starts_with("Knob") { Form::Dial } else { Form::Key };
+        let controls = (201..).zip(controls(board.id)).map(|(id, (label, slot))| (Key::control(id, label, form(label)), slot)).collect();
+        let (controls, keys) = place(board.keys, controls).into_iter().partition(|k| k.0.id > 200);
+        HallEffect { io, board, keys, controls, scale, macros: BTreeMap::new(), pairs: vec![] }
     }
 
     /// `data` starts with the command; whatever does not fit before the checksum starts at byte 8.
@@ -776,7 +786,7 @@ mod tests {
         let columns = HashMap::from([(0, vec![200; 128]), (1, vec![280; 128]), (2, vec![50; 128]), (3, vec![50; 128]), (7, vec![0; 128]), (9, vec![255; 128])]);
         let b = BOARDS.iter().find(|b| b.id == 2268).unwrap();
         let mut keys = vec![0; 512];
-        for (k, slot) in place(b.keys) {
+        for (k, slot) in place(b.keys, vec![]) {
             keys[4 * slot + 2] = usages(k.id)[0];
         }
         Fake(RefCell::new(State { id: 2268, version: 0x0309, profile: 1, light: [1, 2, 4, 8, 255, 0, 0], sleep: [0; 8], columns, keys: [keys, vec![0; 512]], macros: vec![0; 256 * 50], reply: vec![], writes: vec![], slow: 0, stale: vec![], cut: 0 }))
@@ -789,7 +799,7 @@ mod tests {
     #[test]
     fn boards() {
         for b in BOARDS {
-            let keys = place(b.keys);
+            let keys = place(b.keys, vec![]);
             assert!(b.keys.len().is_multiple_of(2) && b.keys.len() <= 256 && keys.len() > 55 && (1..=4).contains(&b.profiles), "{}", b.name);
             // A letter in two places would mean a wrong table.
             assert!((4..0x1e).all(|u| b.keys.as_bytes().chunks(2).filter(|c| *c == format!("{u:02x}").as_bytes()).count() == 1), "{}", b.name);
@@ -870,7 +880,7 @@ mod tests {
     #[test]
     fn wheel() {
         for b in BOARDS {
-            let mut slots: Vec<usize> = controls(b.id).iter().map(|c| c.1).chain(place(b.keys).iter().map(|k| k.1)).collect();
+            let mut slots: Vec<usize> = controls(b.id).iter().map(|c| c.1).chain(place(b.keys, vec![]).iter().map(|k| k.1)).collect();
             let all = slots.len();
             slots.sort();
             slots.dedup();

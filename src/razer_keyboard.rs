@@ -10,12 +10,12 @@
 
 use crate::device::*;
 use crate::keyboards::Port;
-use crate::keys::Board;
+use crate::keys::{Board, Plate};
 use crate::macros::{self, Macro};
 use crate::{keymap, keys, razer, razer_keys, usages};
 use hidapi::{DeviceInfo, HidApi};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::{cell::OnceCell, collections::BTreeMap};
 
 const TID: u8 = 0x1f;
 const RAM: u8 = 0;
@@ -88,7 +88,12 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let model = MODELS.iter().find(|m| m.pid == d.product_id()).ok_or(Error::Offline)?;
     let hid = d.open_device(api).map_err(|e| Error::Io(e.to_string()))?;
-    Ok(vec![Box::new(Keyboard { hid, model, colors: None, macros: BTreeMap::new() })])
+    Ok(vec![Box::new(Keyboard { hid, model, colors: None, macros: BTreeMap::new(), plate: OnceCell::new() })])
+}
+
+#[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    MODELS.iter().map(|model| (model.name.into(), Keyboard { hid: (), model, colors: None, macros: BTreeMap::new(), plate: OnceCell::from(None) }.assignable())).collect()
 }
 
 #[cfg(test)]
@@ -99,7 +104,7 @@ pub fn count() -> usize {
 #[cfg(test)]
 pub fn fake(i: usize, hid: impl Port + 'static) -> Box<dyn Driver> {
     let model = &MODELS[i];
-    Box::new(Keyboard { hid, model, colors: None, macros: BTreeMap::new() })
+    Box::new(Keyboard { hid, model, colors: None, macros: BTreeMap::new(), plate: OnceCell::new() })
 }
 
 struct Keyboard<P: Port> {
@@ -109,6 +114,8 @@ struct Keyboard<P: Port> {
     colors: Option<BTreeMap<u8, [u8; 3]>>,
     /// Macros already read. Only the application stores the name.
     macros: BTreeMap<u8, Macro>,
+    /// ISO, ANSI or JIS, once asked.
+    plate: OnceCell<Option<Plate>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -118,6 +125,17 @@ struct Travel {
     rt: bool,
     down: u16,
     up: u16,
+}
+
+/// Version of the keyboard from its language, by the numbers in OpenRazer (GPL-2.0-or-later). The rest are not known.
+fn plate(language: u8) -> Option<Plate> {
+    match language {
+        0x01 | 0x81 => Some(Plate::Ansi),
+        // German, French, British, Nordic, Turkish, Swiss, Spanish, Italian and Portuguese.
+        0x03 | 0x04 | 0x06 | 0x07 | 0x0a | 0x0f..=0x12 => Some(Plate::Iso),
+        0x0c => Some(Plate::Jis),
+        _ => None,
+    }
 }
 
 fn mm(raw: u16) -> f64 {
@@ -216,14 +234,23 @@ fn merge_colors(keys: &[Key], now: Option<&BTreeMap<u8, [u8; 3]>>, changes: &Val
 
 impl<P: Port> Keyboard<P> {
     fn keys(&self) -> Vec<Key> {
-        razer_keys::matrix(self.model.pid).map_or_else(|| keys::board(self.model.board), razer_keys::keys)
+        self.arranged([].iter())
+    }
+
+    fn arranged<'a>(&self, controls: impl Iterator<Item = &'a (u8, &'static str)>) -> Vec<Key> {
+        let rows = razer_keys::matrix(self.model.pid);
+        let mut out = rows.map_or_else(|| keys::board(self.model.board), razer_keys::keys);
+        out.extend(controls.map(|&(id, label)| Key::control(id, label, if label.starts_with("Knob") { Form::Dial } else { Form::Button })));
+        let slots = rows.map_or_else(|| keys::slots(self.model.board), razer_keys::slots);
+        keys::arrange(&mut out, slots, *self.plate.get_or_init(|| self.ask(0, 0x86, 2, &[]).ok().and_then(|r| plate(r[0]))));
+        out
     }
 
     /// The keys and the controls next to them.
     fn assignable(&self) -> Vec<Key> {
-        let controls = self.model.dial.map_or(&[][..], |macros| &DIAL[..6 + macros]);
-        let controls = (0..).zip(controls).map(|(i, &(id, label))| Key { id, label, row: 6, x: 2.5 * i as f32, w: 2.5 });
-        self.keys().into_iter().chain(controls).collect()
+        // As they are, from left to right.
+        let (rest, buttons) = DIAL.split_at(6);
+        self.arranged(self.model.dial.into_iter().flat_map(|macros| buttons[..macros].iter().chain(rest)))
     }
 
     fn assignments(&self, slot: u8) -> Result<BTreeMap<u8, [keymap::Raw; 2]>> {
@@ -629,7 +656,7 @@ mod tests {
     fn dial_and_buttons() {
         for (pid, extra) in [(0x02a7, 7), (0x02a6, 8), (0x02b0, 0)] {
             let model = MODELS.iter().find(|m| m.pid == pid).unwrap();
-            let k = Keyboard { hid: Echo([0; 90].into()), model, colors: None, macros: BTreeMap::new() };
+            let k = Keyboard { hid: Echo([0; 90].into()), model, colors: None, macros: BTreeMap::new(), plate: OnceCell::from(None) };
             let all = k.assignable();
             assert_eq!(all.len() - k.keys().len(), extra);
             assert!(all.iter().enumerate().all(|(i, a)| all[..i].iter().all(|b| b.id != a.id)));

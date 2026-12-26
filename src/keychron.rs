@@ -292,12 +292,12 @@ impl<I: Io> Via<I> {
             s(SLEEP, "Power", "Sleep when idle after", seconds(60.0), json!(u16::from_le_bytes([r[5], r[6]])), "Only when wireless.");
         }
         if flags & HAS_PAIRS != 0 {
-            let keys: Vec<Key> = usages::all().iter().map(|u| Key { id: u.key, label: intern(&u.label), row: 0, x: 0.0, w: 1.0 }).collect();
+            let keys: Vec<Key> = usages::all().iter().map(|u| Key::new(u.key, intern(&u.label), 0u8, 0.0, 1.0)).collect();
             self.pair_settings("", &self.kc_pairs()?, &keys, &PAIR_MODES, out);
         }
         let Some(l) = &self.layout else { return Ok(()) };
         let codes = self.layer(l, 0)?.unwrap_or_default();
-        let keys: Vec<Key> = l.keys.iter().map(|p| Key { id: l.id(p), label: codes.get(l.id(p) as usize - 1).map_or("·", |c| l.label(p, *c)), row: p.y as u8, x: p.x, w: p.w }).collect();
+        let keys: Vec<Key> = l.keys.iter().map(|p| l.key(p, codes.get(l.id(p) as usize - 1).map_or("·", |c| l.label(p, *c)))).collect();
         if let Some(a) = self.kc_analog(l)? {
             let mm = |v: u8| v as f64 / 10.0;
             let options = (0..a.profiles).map(|p| opt(p, format!("Profile {}", p + 1))).collect();

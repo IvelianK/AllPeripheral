@@ -300,7 +300,7 @@ impl Proto {
 }
 
 /// HID usages of a key in the shared layout, which uses Razer's numbers. `Fn` has none.
-fn usages(id: u8) -> &'static [u8] {
+pub fn usages(id: u8) -> &'static [u8] {
     #[rustfmt::skip]
     const TABLE: [u8; 130] = [
         0, 0x35, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2d, 0x2e, 0, 0x2a,
@@ -311,7 +311,7 @@ fn usages(id: u8) -> &'static [u8] {
         0x4a, 0x4d, 0, 0x52, 0x51, 0x4b, 0x4e, 0, 0, 0x4f, 0x53, 0x5f, 0x5c, 0x59, 0, 0x54,
         0x60, 0x5d, 0x5a, 0x62, 0x55, 0x61, 0x5e, 0x5b, 0x63, 0x56, 0x57, 0, 0x58, 0, 0x29, 0,
         0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0xe3,
-        0, 0x65,
+        0xe7, 0x65,
     ];
     match id {
         // The same key is backslash on ANSI and hash on ISO.
@@ -327,9 +327,17 @@ impl Model {
     fn keys(&self) -> Vec<Key> {
         let table = self.proto.leds();
         let lit = |u: &u8| matches!(self.proto, Proto::Apex(_)) || table.iter().any(|(k, _)| k == u);
-        let fits = |u: &u8| self.size != Size::Mini || !matches!(u, 0x3a..=0x52);
-        let mut keys = keys::board(if self.size == Size::Full { keys::Board::Full } else { keys::Board::Tkl });
-        keys.retain(|k| usages(k.id).iter().any(|u| lit(u) && fits(u)));
+        let fits = |u: &u8| self.size != Size::Mini || !matches!(u, 0x35 | 0x3a..=0x52);
+        let mut keys = match self.proto {
+            Proto::Apex(_) if self.size != Size::Full => keys::board(keys::Board::Tkl),
+            Proto::Apex(_) => keys::board(keys::Board::Full),
+            _ => keys::all(),
+        };
+        keys.retain(|k| (self.size == Size::Full || !matches!(usages(k.id), [0x53..=0x63])) && usages(k.id).iter().any(|u| lit(u) && fits(u)));
+        let slots: Vec<(u8, usize)> = keys.iter().flat_map(|k| table.iter().filter(|(u, _)| usages(k.id).contains(u)).map(|l| (k.id, l.1 as usize))).collect();
+        // These have a table for each version.
+        let own = matches!(self.proto, Proto::Kludge(_) | Proto::Das(_)) && table.iter().any(|(u, _)| *u == 0x64);
+        keys::arrange(&mut keys, slots, own.then_some(keys::Plate::Iso));
         keys
     }
 
@@ -414,6 +422,13 @@ pub(crate) fn plain() -> usize {
 }
 
 /// Ids, name and what can be changed. Those of `MODELS` go first, as in `fake`.
+/// Every keyboard with keys drawn that are known before asking it.
+#[cfg(test)]
+pub(crate) fn drawn() -> Vec<(String, Vec<Key>)> {
+    let table = MODELS.iter().map(|m| (m.name.to_string(), m.keys())).filter(|m| !m.1.is_empty());
+    table.chain([evision::drawn(), aula::drawn(), redragon::drawn(), drunkdeer::drawn(), nuphy::drawn(), nuphy_io::drawn(), dareu::drawn(), legion::drawn(), macropad::drawn(), royuan_he::drawn(), asus_azoth::drawn(), wooting::drawn(), sonix_aa::drawn()].concat()).collect()
+}
+
 #[cfg(test)]
 pub(crate) fn listed() -> Vec<(u16, u16, String, Vec<&'static str>)> {
     let table = MODELS.iter().map(|m| {
@@ -536,6 +551,23 @@ pub trait Port {
     fn get_feature(&self, buf: &mut [u8]) -> Result<usize>;
     fn pause(&self, ms: u64) {
         sleep(Duration::from_millis(ms));
+    }
+}
+
+/// Nothing connected.
+#[cfg(test)]
+impl Port for () {
+    fn write(&self, _: &[u8]) -> Result<()> {
+        Err(Error::Offline)
+    }
+    fn feature(&self, _: &[u8]) -> Result<()> {
+        Err(Error::Offline)
+    }
+    fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+        Err(Error::Offline)
+    }
+    fn get_feature(&self, _: &mut [u8]) -> Result<usize> {
+        Err(Error::Offline)
     }
 }
 

@@ -71,6 +71,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    [("A75", Layout::A75), ("A75 Master", Layout::Master), ("X60", Layout::X60)].map(|(n, l)| (n.into(), place(&slots(l)).into_iter().map(|k| k.0).collect())).into()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     PIDS.iter().map(|p| (VID, *p)).chain(NEW.iter().map(|n| (NEW_VID, n.0)))
 }
@@ -155,7 +160,7 @@ fn slots(l: Layout) -> Vec<(usize, u8)> {
 
 /// The keys of a full layout the keyboard has, with their slot.
 fn place(slots: &[(usize, u8)]) -> Vec<(Key, usize)> {
-    board(Board::Tkl).into_iter().filter_map(|k| Some((slots.iter().find(|(_, u)| usages(k.id).contains(u))?.0, k)).map(|(s, k)| (k, s))).collect()
+    keys::arranged(board(Board::Tkl).into_iter().filter_map(|k| Some((slots.iter().find(|(_, u)| usages(k.id).contains(u))?.0, k)).map(|(s, k)| (k, s))).collect(), None)
 }
 
 /// Usage a memory entry presses, if it presses just one.

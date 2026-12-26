@@ -145,7 +145,7 @@ fn keys(n: usize) -> Vec<Key> {
         "Button 1", "Button 2", "Button 3", "Button 4", "Button 5", "Button 6", "Button 7", "Button 8", "Button 9", "Button 10", "Button 11", "Button 12", "Button 13", "Button 14", "Button 15", "Button 16",
     ];
     let names = if n == 5 { &FIVE[..] } else { &MORE[..] };
-    names.iter().take(n).enumerate().map(|(i, label)| Key { id: i as u8 + 1, label, row: (i / 8) as u8, x: (i % 8) as f32 * 2.0, w: 2.0 }).collect()
+    names.iter().take(n).enumerate().map(|(i, label)| Key::new(i as u8 + 1, label, (i / 8) as u8, (i % 8) as f32 * 2.0, 2.0)).collect()
 }
 
 impl Memory {

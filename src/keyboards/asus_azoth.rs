@@ -70,6 +70,11 @@ fn code(id: u8) -> u16 {
     }
 }
 
+#[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    vec![("Azoth".into(), keys().into_iter().map(|k| k.0).collect())]
+}
+
 /// Keys and what each one sends as a source.
 fn keys() -> Vec<(Key, usize)> {
     let labels = keys::board(keys::Board::Full);
@@ -80,12 +85,12 @@ fn keys() -> Vec<(Key, usize)> {
             // The backslash of the ANSI layout, not in the shared one.
             let label = labels.iter().find(|k| k.id == id).map_or("\\", |k| k.label);
             if id != keys::FN {
-                out.push((Key { id, label, row, x, w }, code(id).into()));
+                out.push((Key::new(id, label, row, x, w), code(id).into()));
             }
             x += w;
         }
     }
-    out.extend(LEVER.iter().zip(0u8..).map(|((id, label, code, _), n)| (Key { id: *id, label, row: 6, x: n as f32 * 2.0, w: 2.0 }, *code as usize)));
+    out.extend(LEVER.map(|(id, label, code, _)| (Key { x: 15.0, ..Key::control(id, label, Form::Lever) }, code as usize)));
     out
 }
 
@@ -98,7 +103,7 @@ fn actions() -> Vec<Action> {
             0x31 => Some(29),
             0x32 => Some(42),
             0xe7 => Some(128),
-            key => (1..=129).find(|id| usages(*id) == [key]),
+            key => (1..=129).find(|id| *id != 128 && usages(*id) == [key]),
         };
         if let Some(id) = id {
             add(u.group, u.label, code(id));

@@ -97,6 +97,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    MODELS.iter().map(|model| (model.name.into(), NuPhy { data: (), ask: None, model }.keys(0).into_iter().map(|k| k.0).collect())).collect()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     std::iter::once(ID)
 }
@@ -164,7 +169,7 @@ impl<P: Port> NuPhy<P> {
     /// All keys but Fn, in their physical place, with their entry.
     fn keys(&self, mode: usize) -> Vec<(Key, usize)> {
         let all = || self.model.keys[0].iter().chain(self.model.keys[1 + mode]);
-        board(Board::Tkl).into_iter().filter_map(|k| Some((all().find(|(_, u)| usages(k.id).contains(u))?.0 as usize, k))).map(|(i, k)| (k, i)).collect()
+        keys::arranged(board(Board::Tkl).into_iter().filter_map(|k| Some((all().find(|(_, u)| usages(k.id).contains(u))?.0 as usize, k))).map(|(i, k)| (k, i)).collect(), None)
     }
 
     fn load(&self, mode: usize) -> Result<Vec<u8>> {

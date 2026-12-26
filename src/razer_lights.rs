@@ -61,6 +61,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn pids() -> impl Iterator<Item = (u16, &'static str)> {
+    MODELS.iter().map(|m| (m.pid, m.name))
+}
+
+#[cfg(test)]
 pub fn count() -> usize {
     MODELS.len()
 }

@@ -209,7 +209,7 @@ mod tests {
             assert!(keys.windows(2).chain(lights.windows(2)).all(|p| p[0] != p[1]) && *lights.last().unwrap() < LIGHTS as u8);
         }
         let labels = |pid| MODELS.iter().find(|m| (m.vid, m.pid) == (0x258a, pid)).unwrap().keys().len();
-        assert_eq!((labels(0x5e), labels(0xc8), labels(0x4a), labels(0x5b), labels(0x60)), (67, 83, 60, 86, 0));
+        assert_eq!((labels(0x5e), labels(0xc8), labels(0x4a), labels(0x5b), labels(0x60)), (68, 84, 61, 87, 0));
     }
 
     #[test]

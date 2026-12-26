@@ -56,6 +56,7 @@ Adapted to Rust and modified in 2026.
 | [mchose-linux](https://github.com/aipno/mchose-linux/tree/6711102e7ef0ffa5784e4d563a247228f98af591) | 2026 aipno | MIT | MCHOSE K99 V2 |
 | [sharkfin](https://github.com/dniminenn/sharkfin/tree/5402ec28bce88e0654df9b8ce8e58d5f98764149) | 2026 JR Lanteigne | GPL-3.0-or-later | Hall-effect ROYUAN keyboards: protocol, identifiers and key order |
 | [Hubless](https://github.com/Ynnad242/hubless/tree/b716f073312592d45dd7512eaeb1b9fa78bfac45) | 2026 The Hubless contributors | MIT | Wooting keyboard protocol and WLmouse Ying |
+| [ArduinoHidForWindows](https://github.com/microsoft/ArduinoHidForWindows/tree/deb7e5e20d96bab5571ee2629d634375002f5513) | Microsoft Corporation | MIT | Lights of the devices that follow the HID LampArray standard |
 | [pulsar-mouse-linux](https://github.com/packerlschupfer/pulsar-mouse-linux/tree/7c7198d4b419eddbb7fef17ce00a9910d9a4998a) | 2026 Packerlschupfer | MIT | Pulsar mice |
 | [python-pulsar-mouse-tool](https://github.com/andrewrabert/python-pulsar-mouse-tool/tree/587f3a996a32aaea0f40e671756808f2f37e7fe2) | 2026 Andrew Rabert | MIT | Pulsar mice |
 | [lamzu-cfg](https://github.com/LeadSun/lamzu-cfg/tree/51c087919f731d55ef593b8006030b8aecc97676) | 2024 Contributors of Project lamzu-cfg | MIT OR Apache-2.0 | Lamzu mice |
@@ -111,7 +112,7 @@ Adapted to Rust and modified in 2026.
 | [roccat-mouse](https://github.com/sgrsm/roccat-mouse/tree/cc9446bd0ee80649379249251c16c57db8c39183) | 2026 Sergey Gerasimov | MIT | ROCCAT Kone AIMO mouse |
 | [Kone-AIMO-Config](https://github.com/Valencia33/Kone-AIMO-Config/tree/f98e579757498e7fd1068c4ac90c956e45a6de32) | 2026 Miguel Valencia | MIT | ROCCAT Kone AIMO Remastered mouse |
 | [kone-xp-configurator-macos](https://github.com/Nimmxv/kone-xp-configurator-macos/tree/6d6e79818a182fd51c963d35e594e9ba2bd1384e) | 2026 Kone XP Configurator contributors | MIT | Buttons of the ROCCAT Kone XP |
-| [Piper](https://github.com/libratbag/piper/tree/dfc32be18ffa392b269ab42d472562c7e3606f2f) | 2017-2026 the Piper contributors | GPL-2.0-or-later | Place of the buttons of Glorious, ROCCAT, Logitech G300 and G600, Mars Gaming and T-Dagger mice |
+| [Piper](https://github.com/libratbag/piper/tree/dfc32be18ffa392b269ab42d472562c7e3606f2f) | 2017-2026 the Piper contributors | GPL-2.0-or-later | Place of the buttons of Glorious, ROCCAT, Logitech, SteelSeries, Mars Gaming and T-Dagger mice |
 | [dartctl](https://github.com/meitetu/dartctl/tree/7f4d0d7966e30e2f2288c381c9eef2a28e713359) | 2026 meitetu | MIT | HyperX Pulsefire Dart mouse |
 | [PlasmaNGenuity](https://github.com/radoslavchobanov/PlasmaNGenuity/tree/706bb1a09b240b3b882171f8c20a15e2426dbd25) | 2025 Radoslav Chobanov | MIT | Button functions of the HyperX Pulsefire Dart |
 | [pulsefire-saga-pro-control](https://github.com/Alexandru-Botez/pulsefire-saga-pro-control/tree/0bc22c24d61effee9bc7a405806c8e9fc15e5fab) | 2026 alex | MIT | HyperX Pulsefire Saga Pro mouse |
@@ -140,7 +141,7 @@ Adapted to Rust and modified in 2026.
 | [RazerMac](https://github.com/karan-128/RazerMac/tree/2d1da1b13e1625c6df3861c34e5f98529cd79fc1) | 2026 RazerMac contributors | MIT | Lift-off distance of the Razer Basilisk V3 |
 | [NagaLite](https://github.com/LanccBy2016/NagaLite/tree/9e131534ef79a96bb8d2618a52038d778383d745) | 2026 Lancc | MIT | Macros in the memory of the Razer Naga Pro |
 | [PeriHub](https://github.com/hex-dump/perihub/tree/6ab83b9373cc77006a49d0db01d4638457c9b8fa) | 2026 lamasniper7654 | MIT | Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi |
-| [rivalcfg](https://github.com/flozz/rivalcfg/tree/189ff05f4022d58b9bac5cf388ad4a4b4892fc7f) | Fabien LOISON and contributors | WTFPL | SteelSeries mice: DPI, rate, lights, sleep and buttons |
+| [rivalcfg](https://github.com/flozz/rivalcfg/tree/189ff05f4022d58b9bac5cf388ad4a4b4892fc7f) | Fabien LOISON and contributors | WTFPL | SteelSeries mice: DPI, rate, lights, sleep, buttons and where they are |
 | [ssmouse](https://github.com/ViktorPetrov0605/ssmouse/tree/c515a307ac26e309672bd1be02a3a7ad397653f8) | 2026 Viktor Petrov | MIT | SteelSeries Rival 3 Wireless |
 | [fieldmouse](https://github.com/dsk1ra/fieldmouse/tree/afeff0b236c118af4303bacc65b2d63776efaf0e) | 2026 dsk1ra | MIT | SteelSeries Rival 3 Wireless: buttons, wheel and power options |
 | [ratcommander-linux](https://github.com/galdorork/ratcommander-linux/tree/2879347435dcfd16ffa63a37002afc7d0a9fc9b3) | 2026 galdorork | GPL-3.0-or-later | Buttons, DPI and rate of the SteelSeries Aerox 9 Wireless |
@@ -305,7 +306,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink
+## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, ArduinoHidForWindows, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink
 
 ~~~text
 MIT License
@@ -337,6 +338,7 @@ Copyright (c) 2026 Roman (GX87 Studio)
 Copyright (c) 2026 sinkclose
 Copyright (c) 2026 aipno
 Copyright (c) 2026 The Hubless contributors
+Copyright (c) Microsoft Corporation
 Copyright (c) 2026 Packerlschupfer
 Copyright (c) 2026 Andrew Rabert
 Copyright (c) 2024 Contributors of Project lamzu-cfg

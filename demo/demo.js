@@ -67,8 +67,8 @@
     },
     lights(b) {
       state.left = [];
-      for (const d of Object.values(state.devices)) {
-        const s = d.settings.find((s) => s.type === "effect");
+      for (const d of b.devices.map((id) => state.devices[id])) {
+        const s = d?.settings.find((s) => s.type === "effect");
         if (!s) continue;
         const o = s.options.find((o) => o.value === b.effect);
         if (o) s.value = { effect: o.value, ...(o.colors && { colors: [b.color] }), ...(o.speed && { speed: 2 }), ...(o.direction && { direction: 1 }) };

@@ -145,13 +145,13 @@ impl Service {
     }
 
     /// The same light on every device that has it. Returns the names of those that did not take it.
-    pub fn set_lights(&self, effect: &str, color: &str) -> Result<Vec<String>> {
+    pub fn set_lights(&self, effect: &str, color: &str, devices: &[String]) -> Result<Vec<String>> {
         if !["off", "static", "breathing", "spectrum", "wave"].contains(&effect) {
             return invalid("unknown effect");
         }
         crate::device::color(&json!(color))?;
         let views = self.views();
-        let lit: Vec<_> = views.iter().filter(|(_, v)| v.settings.iter().any(|s| matches!(s.kind, Kind::Effect { .. }))).collect();
+        let lit: Vec<_> = views.iter().filter(|(id, v)| devices.contains(id) && v.settings.iter().any(|s| matches!(s.kind, Kind::Effect { .. }))).collect();
         if lit.is_empty() {
             return Err(Error::Busy("no connected device has lights that can be changed".into()));
         }

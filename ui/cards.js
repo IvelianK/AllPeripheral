@@ -186,12 +186,21 @@ function sceneCard() {
 
 /// What the lights card has chosen. It is an order, not something a device can tell.
 const light = { effect: "static", color: "#ff7a33" };
+const hasEffect = (d) => d.settings.some((s) => s.type === "effect");
+/// The same effect and color for those devices, except the untested ones that are not accepted.
+async function sameLight(devices, effect) {
+  const some = [];
+  for (const [id] of devices) if (await trusted(id)) some.push(id);
+  if (!some.length) return render(true);
+  if (await send("lights", { effect, color: light.color, devices: some }, t("Applied and saved")) && state.left?.length) say(t("Could not be applied to: {}", state.left.join(", ")), true);
+}
+
 function lightCard() {
   const color = el("input", { type: "color", value: light.color, ariaLabel: t("Color") });
   color.onchange = () => { light.color = color.value; if (["static", "breathing"].includes(light.effect)) go(light.effect); };
-  const go = async (effect) => {
+  const go = (effect) => {
     light.effect = effect;
-    if (await send("lights", { effect, color: light.color }, t("Applied and saved")) && state.left?.length) say(t("Could not be applied to: {}", state.left.join(", ")), true);
+    return sameLight(Object.entries(state.devices).filter(([, d]) => hasEffect(d)), effect);
   };
   const options = [["off", "Off"], ["static", "Static"], ["breathing", "Breathing"], ["spectrum", "Spectrum"], ["wave", "Wave"]];
   return card("lights", t("All the lights"), 1,
@@ -208,7 +217,7 @@ function home() {
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
   if (has("shortcuts")) cards.push(sceneCard());
-  if (has("lights") && all.some(([, d]) => d.settings.some((s) => s.type === "effect"))) cards.push(lightCard());
+  if (has("lights") && all.some(([, d]) => hasEffect(d))) cards.push(lightCard());
   return [
     title(t("Overview"), el("div", { className: "fields" }, ...arrange(HOME))),
     ...(all.length ? [] : [el("p", { className: "notice" }, `${t("No compatible devices")}. `, t("Connect a compatible keyboard, mouse or headset. It will show up here without reloading the page. On Linux, check that the udev rules are installed.")), panel(reporting())]),

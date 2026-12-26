@@ -64,11 +64,11 @@ pub static PRIME: Table = table(&[0x5b], SIX);
 /// Rival, Rival 300 and Rival 310.
 pub static RIVAL_300: Table = table(&[0x31, 0], SIX);
 /// Sensei 310 and TEN.
-pub static SENSEI: Table = table(&[0x31, 0], &[("Left", LEFT), ("Right", RIGHT), ("Wheel", MIDDLE), ("Back", BACK), ("Forward", FORWARD), (NAMES[5], PAGE_DOWN), (NAMES[6], PAGE_UP), ("DPI button", CYCLE)]);
+pub static SENSEI: Table = table(&[0x31, 0], &[("Left", LEFT), ("Right", RIGHT), ("Wheel", MIDDLE), ("Back", BACK), ("Forward", FORWARD), ("Right rear", PAGE_DOWN), ("Right front", PAGE_UP), ("DPI button", CYCLE)]);
 pub static SENSEI_RAW: Table = Table {
     size: 3,
     keys: [0x10, 0x11],
-    ..table(&[0x31, 0], &[("Left", LEFT), ("Right", RIGHT), ("Wheel", MIDDLE), ("Back", BACK), ("Forward", FORWARD), (NAMES[6], PAGE_UP), (NAMES[5], PAGE_DOWN), ("DPI button", CYCLE)])
+    ..table(&[0x31, 0], &[("Left", LEFT), ("Right", RIGHT), ("Wheel", MIDDLE), ("Back", BACK), ("Forward", FORWARD), ("Right front", PAGE_UP), ("Right rear", PAGE_DOWN), ("DPI button", CYCLE)])
 };
 pub static RIVAL_3: Table = Table { size: 2, keys: [0x33, 0x34], ..table(&[7, 0], EIGHT) };
 pub static RIVAL_3_WIRELESS: Table = Table { wheel: Some(0x1a), ..table(&[0x19], EIGHT) };

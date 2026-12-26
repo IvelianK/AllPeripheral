@@ -60,6 +60,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    SHAPES.iter().map(|&shape| (format!("{NAME} {shape:?}"), Pad { io: (), shape, id: String::new() }.keys().into_iter().map(|k| k.0).collect())).collect()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     IDS.into_iter()
 }
@@ -175,9 +180,9 @@ impl<P: Port> Pad<P> {
         let (count, knobs, _, rows) = self.shape;
         let knob = (0..knobs).flat_map(|n| {
             let labels = [format!("Knob {}, left", n + 1), format!("Knob {}, press", n + 1), format!("Knob {}, right", n + 1)];
-            (0..).zip(labels).map(move |(i, l)| Key { id: KNOBS[n as usize] + i, label: intern(&l), row: n, x: 3.0 * i as f32, w: 3.0 })
+            (0..).zip(labels).map(move |(i, l)| Key { x: 1.5 * f32::from(n), ..Key::control(KNOBS[n as usize] + i, intern(&l), Form::Dial) })
         });
-        let key = (0..count).map(|n| Key { id: n + 1, label: intern(&format!("Key {}", n + 1)), row: knobs + rows - 1 - n % rows, x: 1.5 * (n / rows) as f32, w: 1.5 });
+        let key = (0..count).map(|n| Key::new(n + 1, intern(&format!("Key {}", n + 1)), (knobs > 0) as u8 + rows - 1 - n % rows, 1.5 * f32::from(n / rows), 1.5));
         knob.chain(key).map(|k| (k.id as usize, k)).map(|(slot, k)| (k, slot)).collect()
     }
 
@@ -368,7 +373,7 @@ mod tests {
             let mut d = driver(&f);
             let all = d.keys();
             for (i, (a, slot)) in all.iter().enumerate() {
-                assert!(all[..i].iter().all(|(b, other)| slot != other && (a.row, a.x) != (b.row, b.x)), "{a:?}");
+                assert!(all[..i].iter().all(|(b, other)| slot != other && (a.form == Form::Dial || (a.row, a.x) != (b.row, b.x))), "{a:?}");
             }
             for (id, layer) in [("keymap", 1), ("keymap_3", 3)] {
                 let v = value(&mut d, id);
@@ -379,7 +384,7 @@ mod tests {
         // The twelve keys with two knobs, as the source found them.
         let f = fake(12, 2);
         let at = |id| driver(&f).keys().into_iter().find(|k| k.1 == id).map(|(k, _)| (k.row, k.x)).unwrap();
-        assert_eq!([at(4), at(1), at(12), at(9)], [(2, 0.0), (5, 0.0), (2, 3.0), (5, 3.0)]);
+        assert_eq!([at(4), at(1), at(12), at(9)], [(1.0, 0.0), (4.0, 0.0), (1.0, 3.0), (4.0, 3.0)]);
     }
 
     #[test]

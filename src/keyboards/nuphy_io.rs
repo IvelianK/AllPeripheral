@@ -108,6 +108,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    vec![(NAME.into(), keys().into_iter().map(|k| k.0).collect())]
+}
+
+#[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, String, Vec<&'static str>)> {
     std::iter::once((ID.0, ID.1, NAME.into(), vec!["keymap", "macros", "light", "keys", "sleep", "game"]))
 }
@@ -125,11 +130,11 @@ fn keys() -> Vec<(Key, usize)> {
         let mut x = 0.0;
         for &(at, id, w) in keys {
             let label = labels.iter().find(|k| k.id == id).map_or("", |k| k.label);
-            out.push((Key { id, label, row, x, w }, at as usize));
+            out.push((Key::new(id, label, row, x, w), at as usize));
             x += w;
         }
     }
-    out.extend((0..).zip(KNOB).map(|(n, (id, label, at))| (Key { id, label, row: 6, x: n as f32 * 3.0, w: 3.0 }, at)));
+    out.extend(KNOB.map(|(id, label, at)| (Key { x: 15.0, ..Key::control(id, label, Form::Dial) }, at)));
     out
 }
 

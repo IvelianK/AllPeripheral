@@ -409,6 +409,8 @@ impl Service {
                 Err(RecvTimeoutError::Disconnected) | Ok(Job::Gone) => return,
                 Ok(Job::Stop { reply }) => {
                     self.relight(&mut devices, &mut dark, l);
+                    // Closing one may have something to give back to the device.
+                    devices.clear();
                     let _ = reply.send(());
                     return;
                 }

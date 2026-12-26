@@ -217,15 +217,6 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .device-board button.hit { background: var(--tint); }
 .device-board button.down { background: var(--accent); color: var(--on-accent); }
 .names button[data-n]:not([data-n=""])::after { content: attr(data-n); margin-left: auto; }
-.extras { display: flex; flex-wrap: wrap; justify-content: end; gap: .75rem 1.25rem; margin-bottom: .75rem; }
-.control { display: grid; gap: .3rem; justify-items: center; }
-.control > div { display: flex; gap: 3px; }
-.control button { display: grid; justify-items: center; align-content: center; min-height: 2.9rem; min-width: 3rem; max-width: 8.5rem; padding: .25rem .5rem; font-size: .8rem; }
-.control button > span:first-child { font-size: 1rem; }
-.control.knob > div { border-radius: 2rem; }
-.control.knob button { border-radius: var(--rs); }
-.control.knob button:first-child { border-radius: 2rem 6px 6px 2rem; padding-left: .9rem; }
-.control.knob button:last-child { border-radius: 6px 2rem 2rem 6px; padding-right: .9rem; }
 .around { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 13rem) minmax(0, 1fr); gap: 1rem clamp(.75rem, 3cqi, 2.5rem); align-items: center; }
 .around svg { width: 100%; max-height: 24rem; touch-action: manipulation; }
 .names { display: grid; gap: .5rem; }
@@ -405,3 +396,33 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 .filters { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
 .filters input { width: 5.5rem; }
 .steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; max-width: 65ch; overflow-wrap: anywhere; }
+
+/* Drawing of the keyboards: controls that are not keys, and the Enter of two rows. */
+.keys button.control { overflow: hidden; background: var(--raised); border: 2px solid var(--edge); }
+.keys .control.button, .keys .control.dial { border-radius: 50%; }
+.keys .control.dial { background: radial-gradient(closest-side, var(--raised) 68%, var(--panel) 70%); }
+.keys .control.lever { border-radius: 40% / 25%; }
+.keys .control:has(.zone) { place-content: stretch; grid: "up up up" auto "left press right" minmax(0, 1fr) "down down down" auto / 1fr 1.1fr 1fr; }
+.keys .control.button:has(.zone) { grid: minmax(0, 1.6fr) minmax(0, 1fr) / 1fr 1fr; }
+.keys .control .now { display: none; }
+.keys .fixed { position: absolute; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--soft); font-size: clamp(.6rem, calc(var(--u) * .25), .82rem); }
+.zone { display: grid; place-items: center; cursor: pointer; line-height: 1; }
+.zone.at-left { grid-area: left; } .zone.at-right { grid-area: right; } .zone.at-up { grid-area: up; } .zone.at-down { grid-area: down; } .zone.at-press { grid-area: press; }
+.keys .button .zone.at-main { grid-area: 1 / 1 / auto / -1; }
+.keys .button .zone:not(.at-main) { grid-area: 2 / auto; font-size: .7em; }
+.zone:hover { background: var(--tint); }
+.zone.on, .zone.hit { background: var(--tint); color: var(--accent); }
+.zone.on { box-shadow: inset 0 0 0 1px var(--accent); }
+.zone.down { background: var(--accent); color: var(--on-accent); }
+.keys button.iso { overflow: visible; border-top-left-radius: 0; }
+.keys button.iso::after { content: ""; position: absolute; top: -1px; right: 100%; width: calc(var(--u) * .25 + 1px); height: calc(var(--u) - 4px); border: inherit; border-right: 0; border-radius: 6px 0 0 6px; background: inherit; }
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; padding: .6rem .75rem; border: 1px solid var(--accent); border-radius: 10px; background: var(--panel); }
+.strip[hidden] { display: none; }
+.strip button { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.5rem; padding: .35rem .75rem; text-align: left; }
+.strip i { font-style: normal; font-weight: 600; }
+
+/* Lights. */
+.chips { display: flex; gap: .25rem; }
+.chips i { width: 1.1rem; height: 1.1rem; border: 1px solid var(--edge); border-radius: 50%; }
+.sheet .row > .tile { flex: 1 1 9rem; }
+@media (forced-colors: active) { .chips i { forced-color-adjust: none; } }

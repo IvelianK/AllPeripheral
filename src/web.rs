@@ -135,6 +135,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         serde_json::from_slice(&b).map_err(|e| (400, format!("Invalid JSON: {e}")))?
     };
     let text = |k: &str| body[k].as_str().ok_or((400, format!("Missing {k}")));
+    let list = |k: &str| serde_json::from_value::<Vec<String>>(body[k].clone()).map_err(|_| (400, format!("Missing {k}")));
     let device = |e: Error| (if matches!(e, Error::Invalid(_)) { 422 } else { 502 }, e.to_string());
     if let Some(name) = path.strip_prefix("/api/part/") {
         if !get {
@@ -179,7 +180,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
             let cards = serde_json::from_value(body["cards"].clone()).map_err(|e| (400, e.to_string()))?;
             s.set_layout(text("page")?, cards).map_err(device)?
         }
-        ("POST", "/api/lights") => left = Some(s.set_lights(text("effect")?, text("color")?).map_err(device)?),
+        ("POST", "/api/lights") => left = Some(s.set_lights(text("effect")?, text("color")?, &list("devices")?).map_err(device)?),
         ("POST", "/api/audio") => s.set_audio(&body).map_err(device)?,
         ("POST", "/api/reset") => s.request_reset(text("device")?).map_err(device)?,
         ("POST", "/api/ui") => s.set_ui(serde_json::from_value(body).map_err(|e| (400, e.to_string()))?).map_err(device)?,
