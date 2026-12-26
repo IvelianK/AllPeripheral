@@ -1,8 +1,9 @@
-# Pushing a tag v1.2.3 prepares a draft release. Publishing it is a manual step.
+# Pushing a tag v1.2.3 prepares a draft release. Publishing it is a manual step. Started by hand it is a rehearsal: everything but the draft.
 name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: release-${{ github.ref }}
@@ -29,7 +30,7 @@ jobs:
         id: check
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[0].version')
-          test "v$version" = "$GITHUB_REF_NAME"
+          [ "$GITHUB_REF_TYPE" != tag ] || test "v$version" = "$GITHUB_REF_NAME"
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: cargo test --locked
@@ -111,6 +112,7 @@ jobs:
   publish:
     name: Draft
     needs: [check, build, try, sbom]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
