@@ -206,6 +206,10 @@ ADAPTED = [
     ("devicePEQ", "jeromeof/devicePEQ", "f4630d2ef8a7218e850fb5a404b8c7fb91fbd289", "0BSD", "2024 Jerome O'Flaherty", "USB adapters with an equalizer: Walkplay and FiiO commands and filter coefficients"),
     ("glacier-eq", "Bukutsu/glacier-eq", "2554a3ec4bd4aa2ebcab967b4b7ce78bc23700e1", "GPL-3.0-only", "2026 Bukutsu", "USB adapters with an equalizer: Walkplay and FiiO commands"),
     ("Equalizer APO", "mirror/equalizerapo", "53d885f7f1a097b457e17a5206b7d60f647877a8", "GPL-2.0-or-later", "2012 Jonas Thedering", "Where it is installed, which devices use it and the response of its filters"),
+    ("SDL", "libsdl-org/SDL", "f87f902c31bde67668a5d72f49e84dbe6d4d537e", "Zlib", "1997-2026 Sam Lantinga", "Names of game controllers, and the reports of those of Sony and Nintendo"),
+    ("Linux", "torvalds/linux", "adc218676eef25575469234709c2d87185ca223a", "GPL-2.0-or-later", "Sony Interactive Entertainment, Daniel J. Ogorchock, David Herrmann and contributors", "Reports of the DualShock 4, the DualSense, the Switch controllers and the Wii Remote"),
+    ("ViGEmClient", "nefarius/ViGEmClient", "b66d02d57e32cc8595369c53418b843e958649b4", "MIT", "2018 Benjamin Höglinger-Stelzer", "Orders of the ViGEmBus driver"),
+    ("HidHide", "nefarius/HidHide", "5aba4b1bfda159f87f5e37bd48f72201616bf87a", "MIT", "2020 Eric Korff de Gidts, 2021-2024 Benjamin Höglinger-Stelzer", "Orders of the HidHide driver"),
 ]
 
 # The MIT license of adapted code requires including its text.
@@ -236,6 +240,7 @@ texts = {
     (ROOT / "LICENSES/MIT.txt").read_text("utf-8").strip(): ["libratbag"],
     MIT % "\n".join("Copyright (c) " + who for a in short for who in a[4].split(", ")): [a[0] for a in short],
     (ROOT / "LICENSES/Apache-2.0.txt").read_text("utf-8").strip(): [a[0] for a in ADAPTED if a[3] == "Apache-2.0"],
+    "Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>\n\n" + (ROOT / "LICENSES/Zlib.txt").read_text("utf-8").strip(): ["SDL"],
 }
 missing = []
 out = ["# Third-party components", "", "Generated with `tools/third_party.py`. AllPeripheral is distributed under GPL-3.0; these components keep their own license.", "", "## Adapted code and data", "", "Adapted to Rust and modified in 2026.", "", "| Project | Copyright | License | What is used |", "|---|---|---|---|"]

@@ -426,3 +426,44 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 .chips i { width: 1.1rem; height: 1.1rem; border: 1px solid var(--edge); border-radius: 50%; }
 .sheet .row > .tile { flex: 1 1 9rem; }
 @media (forced-colors: active) { .chips i { forced-color-adjust: none; } }
+
+/* Controllers */
+.pad-list button { display: grid; gap: .15rem; align-content: start; text-align: start; }
+.panel > .pad-name { display: block; padding-top: .9rem; padding-bottom: .6rem; }
+.pad-front { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+svg.pad { width: 100%; max-height: 18rem; fill: var(--raised); stroke: var(--edge); stroke-width: 1.5; }
+svg.pad .body { fill: var(--bg); }
+svg.pad .well { fill: var(--panel); }
+svg.pad text { fill: var(--text); stroke: none; text-anchor: middle; font-weight: 600; }
+svg.pad .down > :is(circle, rect) { fill: var(--accent); stroke: var(--accent); }
+svg.pad .down > text { fill: var(--on-accent); }
+svg.pad [data-trigger].down > rect:first-child { fill: var(--raised); stroke: var(--accent); }
+svg.pad [data-trigger].down > text { fill: var(--text); }
+svg.pad rect.fill { fill: var(--accent); stroke: none; opacity: .55; }
+.pad-front .facts strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pad-motion label { display: flex; gap: .5rem; align-items: center; }
+.pad-motion meter { flex: 1; min-width: 0; }
+.pad-stick { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.pad-stick .facts strong { font-variant-numeric: tabular-nums; }
+.pad-stick .actions { justify-content: start; }
+svg.plot { width: 100%; fill: none; stroke: var(--edge); stroke-width: 1; }
+svg.plot .zone { fill: var(--tint); stroke: var(--accent); }
+svg.plot .limit { stroke: var(--accent); stroke-dasharray: 3 3; }
+svg.plot .edge { stroke: var(--soft); }
+svg.plot .dot { fill: var(--accent); stroke: var(--panel); }
+.pad-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .6rem 1.5rem; margin-top: 1rem; }
+.pad-map label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .75rem; align-items: center; }
+.pad-map select { width: 100%; min-width: 0; }
+.pad-map .changed > span { font-weight: 700; color: var(--accent); }
+.pad-steps { padding-left: 2.5rem; display: grid; gap: 1.5rem; }
+.pad-steps > li { display: list-item; }
+.pad-steps > li > * + * { margin-top: .75rem; }
+.pad-steps > li > a { display: table; }
+.pad-steps > li::marker { font-weight: 700; color: var(--accent); }
+.pad-steps .head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; }
+.pad-steps .state { color: var(--bad); }
+.pad-steps .done .state { color: var(--soft); }
+.pad-code { display: block; background: var(--bg); padding: .75rem; overflow-wrap: anywhere; user-select: all; }
+@media (max-width: 62rem) { .pad-front { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) { .pad-stick { grid-template-columns: minmax(0, 1fr); } svg.plot { max-width: 10rem; } .pad-map label { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .pad-steps { padding-left: 1.75rem; } }
+@media (forced-colors: active) { svg.pad .down > :is(circle, rect), svg.plot .dot { fill: Highlight; } }

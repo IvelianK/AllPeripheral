@@ -228,6 +228,23 @@ mod tests {
         all
     }
 
+    /// The scripts share one scope: a name declared in two of them leaves the page blank.
+    #[test]
+    fn scripts_do_not_share_names() {
+        let mut names = BTreeMap::new();
+        for (file, text) in SCRIPTS {
+            for line in text.lines() {
+                let line = line.strip_prefix("async ").unwrap_or(line);
+                let Some(rest) = ["const ", "let ", "class ", "function "].iter().find_map(|k| line.strip_prefix(k)) else { continue };
+                let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || "_$".contains(*c)).collect();
+                if let Some(other) = names.insert(name.clone(), file) {
+                    panic!("{name} is in {other} and in {file}");
+                }
+            }
+        }
+        assert!(names.len() > 100);
+    }
+
     #[test]
     fn only_this_computer_is_a_valid_address() {
         let key = "0a".repeat(32);

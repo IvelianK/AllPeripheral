@@ -54,7 +54,7 @@ impl Runner {
 }
 
 #[cfg(windows)]
-pub use windows::Runner;
+pub use windows::{Runner, send};
 
 #[cfg(windows)]
 mod windows {
@@ -227,7 +227,7 @@ mod windows {
         assert!(!down(&Event::Up { key: shift }), "closing leaves it held");
     }
 
-    fn send(e: &Event) -> bool {
+    pub fn send(e: &Event) -> bool {
         let key = |usage: u8, up: u32| {
             let code = usages::scancode(usage);
             // Pause has no single-press scan code: it goes through its virtual key.

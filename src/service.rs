@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Ui, Config, Saved, Store}};
+use crate::{controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -906,7 +906,7 @@ impl Service {
     }
 
     /// Starts a software macro, or stops the one under way, and says its name.
-    fn launch(&self, id: u8) -> Result<String> {
+    pub(crate) fn launch(&self, id: u8) -> Result<String> {
         let name = lock(&self.store).config.soft.macros.iter().find(|m| m.id == id).map(|m| m.name.clone());
         let Some(name) = name else { return invalid("that macro does not exist") };
         match &*lock(&self.runner) {
@@ -915,6 +915,11 @@ impl Service {
             None => return invalid("software macros are turned off"),
         }
         Ok(name)
+    }
+
+    /// Whether this user is the one in front of the computer.
+    pub(crate) fn in_front(&self) -> bool {
+        (self.here)()
     }
 
     fn restart_soft(&self) {
@@ -983,6 +988,8 @@ impl Service {
             s.onboard.clear();
             s.memory.clear();
         });
+        // Paths of this computer, of no use anywhere else.
+        c.controllers.hidden = Default::default();
         c.devices.retain(|_, s| !s.settings.is_empty() || !s.others.is_empty() || !s.profiles.is_empty() || !s.curves.is_empty());
         c
     }
@@ -995,6 +1002,7 @@ impl Service {
         self.alter(|config| {
             control::merge(config, c.shortcuts, c.scenes)?;
             sound::merge(config, c.sound)?;
+            controllers::merge(config, c.controllers.profiles)?;
             config.layout.extend(c.layout);
             for (id, new) in c.devices {
                 let s = config.devices.entry(id).or_default();
@@ -1135,6 +1143,20 @@ pub(crate) mod tests {
         let m = json!([{"id": 1, "name": "x", "events": [{"t": "down", "key": 4}, {"t": "up", "key": 4}]}]);
         s.set_soft(&json!({"on": false, "macros": m})).unwrap();
         assert!(s.set_soft(&json!({"on": false, "macros": 1})).is_err());
+        assert!(s.launch(1).is_err_and(|e| e.to_string().contains("turned off")) && s.launch(2).is_err());
+        // Turned on, but with their section off.
+        let ui = Ui { off: ["soft".into()].into(), ..s.ui() };
+        s.alter(|c| { (c.soft.on, c.ui) = (true, ui); Ok(()) }).unwrap();
+        s.restart_soft();
+        assert!(s.launch(1).is_err_and(|e| e.to_string().contains("turned off")));
+        s.alter(|c| { (c.soft.on, c.ui) = (false, Default::default()); Ok(()) }).unwrap();
+        // What there is to undo in HidHide stays in this computer: it neither goes out nor comes in.
+        s.alter(|c| { c.controllers.hidden.devices = vec![r"HID\MINE".into()]; Ok(()) }).unwrap();
+        let mut other = s.export();
+        assert!(!serde_json::to_string(&other).unwrap().contains("MINE"));
+        other.controllers.hidden.devices = vec![r"HID\THEIRS".into()];
+        s.import(other).unwrap();
+        assert_eq!(lock(&s.store).config.controllers.hidden.devices, [r"HID\MINE"]);
         let mut c = s.export();
         assert_eq!(c.soft.macros.len(), 1);
         // Importing never turns them on or overwrites existing ones.

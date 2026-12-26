@@ -22,10 +22,10 @@ const isLevel = (s) => s.type === "range" && /(^|_)brightness$|^bright_(?!screen
 const isLight = (s) => s.type === "effect" || isLevel(s);
 const lit = () => Object.entries(state.devices).filter(([id, d]) => visible(id, d).some(isLight));
 const marked = () => lit().filter(([id]) => !spared.has(id));
-const percent = (s) => Math.round(((s.value - s.min) / (s.max - s.min)) * 100);
+const levelOf = (s) => Math.round(((s.value - s.min) / (s.max - s.min)) * 100);
 /// The brightness they share, if they do.
 function shared(devices) {
-  const all = new Set(devices.flatMap(([id, d]) => visible(id, d).filter(isLevel).map((s) => (s.value === null ? null : percent(s)))));
+  const all = new Set(devices.flatMap(([id, d]) => visible(id, d).filter(isLevel).map((s) => (s.value === null ? null : levelOf(s)))));
   return all.size === 1 ? [...all][0] : null;
 }
 
