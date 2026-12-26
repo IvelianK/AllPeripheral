@@ -6,7 +6,7 @@ AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and i
 
 ## What it stores
 
-One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, the equalizers of your audio devices, the profiles of your controllers and cameras, and your preferences and themes.
+One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, the equalizers of your audio devices, the profiles of your controllers and cameras, your preferences and themes, and the notices you closed or accepted, by model.
 
 | System | Folder |
 |---|---|
@@ -33,6 +33,8 @@ Do not record passwords, codes or other secrets. Before selling or lending the d
 ## The device report
 
 "Create device report" shows a text with your devices, the settings found in each one and the HID interfaces of the computer. It has no serial numbers, no values of your settings and no names of Bluetooth devices. It is not sent anywhere: you decide whether to copy it.
+
+"Did it work for you?" and "Ask for support" open a form on GitHub in your browser with the model, its USB identifier, the version of AllPeripheral and your system already written in the address, which GitHub receives when the page opens. There are no serial numbers. Nothing is published unless you send the form.
 
 ## The interface in the browser
 

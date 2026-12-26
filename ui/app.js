@@ -201,13 +201,17 @@ function deviceForm(title, name, id) {
   return `${REPO}/issues/new?${new URLSearchParams({ template: "device.yml", title: `${title}: ${model}`, model, report: `AllPeripheral ${state.version}, ${state.system}` })}`;
 }
 
-/// Asks once per session before changing a model nobody has tested.
+/// The USB numbers of a device of ours and, unless it could be the one its owner gave it, its name.
+const modelOf = (id, d) => [id.endsWith("-lamps") ? "" : d.name, id.slice(0, 9).replace("-", ":")];
+
+/// Asks once for each model before changing one nobody has tested.
 async function trusted(id = current) {
   await closed("ask");
   const d = state.devices[id];
-  if (!d || d.verified || sessionStorage[`ok ${id}`]) return true;
+  const model = d && [...`untested ${id.slice(0, 9)} ${d.name}`.replace(/\p{Cc}/gu, "")].slice(0, 200).join("");
+  if (!d || d.verified || told(model)) return true;
   if (!(await ask(t("Untested model"), t("Nobody has tested {} with this app yet. Its commands come from other free projects, not from the manufacturer. Some may not work, and what the device does not let us read cannot be restored.", d.name), t("Continue")))) return false;
-  sessionStorage[`ok ${id}`] = 1;
+  await remember(model);
   return true;
 }
 

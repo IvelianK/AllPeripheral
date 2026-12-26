@@ -1628,6 +1628,15 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn what_was_told_is_optional_and_bounded() {
+        let old = crate::store::parse(br#"{"version":1,"ui":{"lang":"es","off":[]}}"#).unwrap().ui;
+        assert!(old.seen.is_empty() && old.valid());
+        for (what, ok) in [("untested 1038-22a1 Arctis Nova 7", true), ("", false), ("a\nb", false), (&"a".repeat(201), false)] {
+            assert_eq!(Ui { seen: [what.to_string()].into(), ..old.clone() }.valid(), ok, "{what}");
+        }
+    }
+
+    #[test]
     fn retrying_leaves_alone_what_works() {
         let (s, dir) = service("retry");
         let l = |key: &str| Link { key: key.into(), ..link() };

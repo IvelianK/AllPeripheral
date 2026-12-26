@@ -484,7 +484,7 @@ function device(d) {
   const usable = d.settings.length > 0;
   const parts = [title(d.name, ...battery(d), el("div", { className: "fields" }, ...(usable ? [undo, ...arrange(current)] : []), reset))];
   if (d.error) parts.push(trouble(d.error, current));
-  if (!d.verified && usable) parts.push(el("p", { className: "notice" }, t("Model not tested on real hardware yet.")));
+  if (!d.verified && usable) parts.push(el("div", { className: "notice row" }, el("p", {}, t("Model not tested on real hardware yet.")), outside(t("Did it work for you?"), deviceForm("Device report", ...modelOf(current, d)), t("Did it work for you? It opens a form on GitHub, and you decide whether to send it."))));
   if (d.unread.length > 1 && d.settings.every((s) => s.type === "info" || d.unread.includes(s.id))) parts.push(el("p", { className: "notice" }, t("This device does not let its settings be read: you see the last ones sent.")));
   if (usable) parts.push(...grid(current, sections(d)));
   return parts;
