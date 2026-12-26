@@ -15,6 +15,8 @@
           version = (nixpkgs.lib.importTOML ../../Cargo.toml).package.version;
           src = ../..;
           cargoLock.lockFile = ../../Cargo.lock;
+          # Optimizing the tests as the program takes several minutes more.
+          checkType = "debug";
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postInstall = ''
             install -Dm644 linux/60-allperipheral.rules -t $out/lib/udev/rules.d

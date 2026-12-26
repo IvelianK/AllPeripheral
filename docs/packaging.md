@@ -121,4 +121,4 @@ These come from [MDN's compatibility data](https://github.com/mdn/browser-compat
 
 `packaging/windows.sh` builds the Windows installer, and `packaging/smoke.ps1` repeats its check.
 
-A `v*` tag in `main` starts `release.yml`. The jobs that compile and try the files only have read permission; a last one, which runs no code from the project, writes `SHA256SUMS`, attests every file and leaves a draft. Publishing is manual. With the same Rust version and commit, two builds of the Linux packages and the ARM64 zip in different folders gave identical files.
+A `v*` tag in `main` starts `release.yml`. `tools/bump.py` changes the version everywhere first. The jobs that compile and try the files, one for each system, only have read permission; a last one, which runs no code from the project, writes `SHA256SUMS`, attests every file and leaves a draft. Publishing is manual. With the same Rust version and commit, two builds of the Linux packages and the ARM64 zip in different folders gave identical files.

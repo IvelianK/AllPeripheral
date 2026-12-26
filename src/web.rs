@@ -4,7 +4,7 @@
 
 use crate::{autostart, device::Error, http::{self, Request}, parts, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
 use serde_json::{Value, json};
-use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, thread, time::Duration};
+use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, time::Duration};
 
 const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 macro_rules! langs {
@@ -96,7 +96,12 @@ fn handle(mut r: Request, port: u16, token: &str, s: &Arc<Service>) {
         ("Referrer-Policy", "no-referrer"),
         ("Cache-Control", "no-store"),
     ];
+    let leaving = code == 200 && r.method == "POST" && r.path == "/api/quit";
     let _ = r.respond(code, &headers, body.as_bytes());
+    // Only now: whoever asked already has the answer, and the devices can take longer than it waits.
+    if leaving {
+        tray::quit(s);
+    }
 }
 
 fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&'static str, String), (u16, String)> {
@@ -185,15 +190,8 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/reset") => s.request_reset(text("device")?).map_err(device)?,
         ("POST", "/api/ui") => s.set_ui(serde_json::from_value(body).map_err(|e| (400, e.to_string()))?).map_err(device)?,
         ("POST", "/api/refresh") => s.refresh(),
-        ("POST", "/api/quit") => {
-            // It also waits for the devices, which can take longer than whoever asked.
-            let s = s.clone();
-            thread::spawn(move || {
-                // Just long enough for the response to go out.
-                thread::sleep(Duration::from_millis(200));
-                tray::quit(&s)
-            });
-        }
+        // Once answered, in `handle`.
+        ("POST", "/api/quit") => {}
         ("POST", "/api/import") => {
             let c = store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")))?;
             s.import(c).map_err(device)?;

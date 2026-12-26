@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the static binaries for x86_64 and aarch64 and leaves every Linux package in dist/.
+# Builds the static binaries for x86_64 and aarch64, or only for the one given, and leaves every Linux package in dist/.
 # Needs rustup, curl and tar; no C compiler or cross toolchain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,9 +22,10 @@ export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld
 export RUST_NOTICES="$work/COPYRIGHT-rust.html"
 cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$RUST_NOTICES"
 
-for pair in x86_64:amd64 aarch64:arm64; do
-  cpu=${pair%:*}
-  export ARCH=${pair#*:} BIN="$target/$cpu-unknown-linux-musl/release/allperipheral"
+[ $# -gt 0 ] || set -- x86_64 aarch64
+for cpu; do
+  case $cpu in x86_64) ARCH=amd64 ;; aarch64) ARCH=arm64 ;; *) echo "unknown architecture: $cpu" >&2; exit 1 ;; esac
+  export ARCH BIN="$target/$cpu-unknown-linux-musl/release/allperipheral"
   cargo build --locked --release --target "$cpu-unknown-linux-musl"
   for format in deb rpm apk archlinux; do
     "$work/nfpm" package -f packaging/nfpm.yaml -p "$format" -t dist/
