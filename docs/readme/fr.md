@@ -67,6 +67,10 @@ L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batt
     <td><img src="../images/mouse-dark.png" alt="Page de la souris avec les DPI, la distance de lift-off et la fréquence d'interrogation"></td>
     <td><img src="../images/headset-dark.png" alt="Page du casque avec l'égaliseur"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Page des manettes avec le test des boutons et des sticks"></td>
+    <td><img src="../images/sound-dark.png" alt="Page du son avec chaque sortie et chaque microphone"></td>
+  </tr>
 </table>
 
 Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en ligne](https://iveliank.github.io/AllPeripheral/), qui s'exécute dans votre navigateur sans toucher à vos appareils. Le casque n'a pas été testé.

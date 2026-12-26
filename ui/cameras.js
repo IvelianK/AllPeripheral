@@ -47,7 +47,7 @@ function cameraProfiles(cam) {
     const n = name.value.trim();
     if (!n) return name.focus();
     if (cam.profiles.includes(n) && !(await ask(t("Replace the profile?"), t('"{}" will have what the camera has now.', n), t("Replace")))) return;
-    if (await order({ do: "save", name: n }, t("Profile saved"))) name.value = "";
+    if (await order({ do: "save", name: n }, t("Profile saved"))) { name.value = ""; refreshed(); }
   };
   return [
     row({ label: t("Apply when connected"), help: t("Many cameras forget their settings when unplugged. It sends what you chose here on startup and every time the camera appears.") }, toggle(t("Apply when connected"), cam.apply, (on) => order({ do: "apply", on }, t("Saved")))),
@@ -221,6 +221,10 @@ document.addEventListener("visibilitychange", () => {
 PARTS.cameras = {
   label: "Cameras", icon: "cameras", every: 3000,
   stop: previewStop,
+  // Without its card, there would be no way to turn it off.
+  drawn() {
+    if (preview.stream && preview.box && !preview.box.isConnected) previewStop();
+  },
   view({ cameras, away, controls }) {
     const cam = cameras.find((c) => c.key === preview.key) ?? cameras[0];
     const twins = (c) => (cameras.filter((o) => o.name === c.name).length > 1 ? `${c.name} (${cameras.filter((o) => o.name === c.name).indexOf(c) + 1})` : c.name);

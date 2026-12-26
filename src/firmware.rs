@@ -28,6 +28,16 @@ pub struct State {
     fwupd: Arc<Mutex<fwupd::Fwupd>>,
 }
 
+impl State {
+    /// Meanwhile nobody else must talk to the devices.
+    pub fn writing(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        return lock(&self.fwupd).writing();
+        #[cfg(not(target_os = "linux"))]
+        false
+    }
+}
+
 /// What is plugged in. It opens nothing.
 fn plugged() -> Result<Vec<Usb>> {
     let api = device::hid().map_err(|e| Error::Rejected(e.to_string()))?;

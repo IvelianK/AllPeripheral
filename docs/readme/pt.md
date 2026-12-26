@@ -67,6 +67,10 @@ O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de 
     <td><img src="../images/mouse-dark.png" alt="Página do mouse com DPI, distância de lift-off e taxa de polling"></td>
     <td><img src="../images/headset-dark.png" alt="Página do headset com o equalizador"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Página dos controles com o teste de botões e analógicos"></td>
+    <td><img src="../images/sound-dark.png" alt="Página de som com cada saída e microfone"></td>
+  </tr>
 </table>
 
 Estas capturas de tela mostram dispositivos de exemplo, os mesmos da [demonstração ao vivo](https://iveliank.github.io/AllPeripheral/), que roda no seu navegador sem mexer nos seus dispositivos. O headset não foi testado.

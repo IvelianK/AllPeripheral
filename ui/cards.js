@@ -202,9 +202,8 @@ function lightCard() {
     light.effect = effect;
     return sameLight(Object.entries(state.devices).filter(([, d]) => hasEffect(d)), effect);
   };
-  const options = [["off", "Off"], ["static", "Static"], ["breathing", "Breathing"], ["spectrum", "Spectrum"], ["wave", "Wave"]];
   return card("lights", t("All the lights"), 1,
-    el("div", { className: "tiles small" }, ...options.map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value) })), el("label", { className: "fields" }, color, t("Color"))),
+    el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value) })), el("label", { className: "fields" }, color, t("Color"))),
     hint(t("The same light on every device that has it.")),
     line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))));
 }
@@ -366,7 +365,6 @@ function index() {
   return [...pages, ...devices, ...cards, ...scenes, ...prefs];
 }
 
-const plainText = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 function search() {
   if (!state || document.querySelector("dialog[open]") || capturing || testing) return;
   const all = index();

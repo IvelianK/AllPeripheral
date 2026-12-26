@@ -31,9 +31,11 @@ let capturing = false;
 /// Whether the page can be redrawn without erasing what is being typed, dragged or pressed.
 function quiet() {
   const e = document.activeElement;
-  const writing = ["text", "number"].includes(e?.type) && e.value !== e.defaultValue && !e.closest("dialog");
+  const writing = ["text", "number", "textarea"].includes(e?.type) && e.value !== e.defaultValue && !e.closest("dialog");
   return !busy && !held && !capturing && !writing;
 }
+/// Redraws now, or as soon as nothing would be lost by it.
+const refreshed = () => (quiet() ? render(true) : (shown = ""));
 /// Unapplied edits in the key panels, by setting. They survive a redraw.
 const drafts = {};
 const dirty = () => Object.keys(drafts).length > 0;
@@ -110,6 +112,9 @@ function outside(text, href, label = text) {
   return el("a", { href, target: "_blank", rel: "noreferrer", ariaLabel: label }, text);
 }
 
+/// To compare what is typed: without accents or capitals.
+const plainText = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 function icon(name) {
   return shape("svg", { class: "icon", "aria-hidden": "true" }, shape("use", { href: `#i-${name}` }));
 }
@@ -169,8 +174,7 @@ async function send(path, body, done) {
     return false;
   } finally {
     busy--;
-    if (quiet()) render(true);
-    else shown = "";
+    refreshed();
   }
 }
 
@@ -602,11 +606,9 @@ function painter(s) {
   const panel = editor(s, () => c.value);
   const [groups, board] = keyboard(s, (b, k) => {
     const c = colors[k.id] ?? "#000000";
-    const [r, g, l] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     b.style.background = c;
-    // Relative luminance: above 0.179 black reads better than white.
-    const [x, y, z] = [r, g, l].map((v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    b.style.color = 0.2126 * x + 0.7152 * y + 0.0722 * z > 0.179 ? "#000" : "#fff";
+    // Above 0.179 black reads better than white.
+    b.style.color = luma(c) > 0.179 ? "#000" : "#fff";
     b.title = `${cap(k.label)}: ${c}`;
   }, (ids) => {
     if (!ids.length) return panel.replaceChildren(hint(t("Click or drag over keys to change their color.")), ...(all ? [] : [hint(t("Now another effect is on: painting a key changes to the drawing."))]));
@@ -1099,7 +1101,6 @@ function preferences() {
   const pickLang = choice(t("Language"), [{ value: null, label: t("Automatic") }, ...Object.entries(LANGS).map(([value, label]) => ({ value, label, lang: value }))], state.ui.lang, (lang) => ui({ lang }));
   const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   file.onchange = importSettings;
-  const link = (label, href) => el("a", { href, target: "_blank", rel: "noreferrer" }, label);
   const prose = (heading, ...text) => el("div", { className: "prose" }, el("h3", {}, heading), ...text.map((x) => el("p", {}, x)));
   return [
     title(t("Preferences")),
@@ -1114,7 +1115,7 @@ function preferences() {
       row({ label: t("Quit AllPeripheral"), help: t("Your devices keep their current settings, but nothing is applied again until you open it.") }, button(t("Quit"), quit, { ariaLabel: t("Quit AllPeripheral") }))))),
     panel(
       prose(`AllPeripheral ${state.version}`, "Copyright © 2026 IvelianK and contributors.", t("Offered without warranty, to the extent permitted by law. It is free software: you can redistribute and modify it under the GPL, version 3.")),
-      el("div", { className: "fields" }, link(t("License"), "https://www.gnu.org/licenses/gpl-3.0.html"), link(t("Source code"), REPO), link(t("Supported devices"), `${REPO}/blob/main/docs/devices.md`), link(t("Third-party licenses"), `${REPO}/blob/main/THIRD_PARTY.md`)),
+      el("div", { className: "fields" }, outside(t("License"), "https://www.gnu.org/licenses/gpl-3.0.html"), outside(t("Source code"), REPO), outside(t("Supported devices"), `${REPO}/blob/main/docs/devices.md`), outside(t("Third-party licenses"), `${REPO}/blob/main/THIRD_PARTY.md`)),
       prose(t("Privacy"), t("Everything stays on this computer. There are no accounts and no telemetry. The program only connects to the internet if you ask it to look for new versions. Your settings are stored in your user folder.")),
       prose(t("Games"), t("AllPeripheral configures the device and does not touch games, but it cannot guarantee what an anti-cheat will do. Some games forbid features of the device itself, such as Snap Tap or macros. Software macros simulate input: they are off by default and you should turn them off before playing.")),
       prose(t("Trademarks"), t("Product names belong to their owners and are only used to state compatibility. This project is not related to them.")),
@@ -1208,7 +1209,7 @@ function render(force = false) {
   else if (!extra.includes(current) && seen?.id !== current) current = HOME;
   // The keys of a board show values that change: they are known by their number.
   const mark = (e) => (e?.dataset.key ? `${e.closest("[role=group]")?.ariaLabel} ${e.dataset.key}` : e?.ariaLabel ?? (e?.closest("label") ?? e)?.textContent);
-  const stops = () => [...document.querySelectorAll(":is(header, main) :is(a[href], button, input, select):not(:disabled, [type=file])")];
+  const stops = () => [...document.querySelectorAll(":is(header, main) :is(a[href], button, input, select, textarea, summary):not(:disabled, [type=file])")];
   const at = stops().indexOf(document.activeElement);
   const focus = mark(document.activeElement);
   const nth = stops().slice(0, Math.max(at, 0)).filter((e) => mark(e) === focus).length;
@@ -1237,7 +1238,12 @@ function render(force = false) {
   if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));
   for (const k in drafts) if (!boards.has(k)) delete drafts[k];
   const scrolled = [...document.querySelectorAll(".keys")].map((e) => e.scrollLeft);
+  // The ones that do not remember it themselves.
+  const folds = () => [...$("main").querySelectorAll("details")].filter((e) => !e.ontoggle);
+  const unfolded = opened === current ? folds().filter((e) => e.open).map((e) => e.firstChild.textContent) : [];
   $("main").replaceChildren(...parts);
+  for (const e of folds()) if (unfolded.includes(e.firstChild.textContent)) e.open = true;
+  PARTS[current]?.drawn?.();
   pack();
   document.querySelectorAll(".keys").forEach((e, i) => (e.scrollLeft = scrolled[i] ?? 0));
   // Redrawing gives the focus back to the same control.

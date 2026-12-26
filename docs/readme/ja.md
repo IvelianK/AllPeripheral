@@ -67,6 +67,10 @@
     <td><img src="../images/mouse-dark.png" alt="マウスのページ。DPI、リフトオフディスタンス、ポーリングレートの設定"></td>
     <td><img src="../images/headset-dark.png" alt="ヘッドセットのページ。イコライザーの設定"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="コントローラーのページ。ボタンとスティックのテスト"></td>
+    <td><img src="../images/sound-dark.png" alt="サウンドのページ。各出力とマイク"></td>
+  </tr>
 </table>
 
 スクリーンショットに写っているのはサンプルのデバイスで、[ライブデモ](https://iveliank.github.io/AllPeripheral/)と同じものです。デモはブラウザー内で動作し、お使いのデバイスには触れません。このヘッドセットは未検証です。

@@ -3,17 +3,27 @@
 // Sections with a page and an address of their own. They only ask and work while their page is open.
 "use strict";
 
-/// Each section: `{ label, icon, view(data) -> nodes, every?, stop?() }`. `every` is how often it asks, in ms; 0, only once.
+/// Each section: `{ label, icon, view(data) -> nodes, every?, drawn?(), stop?() }`. `every` is how often it asks, in ms; 0, only once.
 const PARTS = {};
 /// What each one last answered.
 const partData = {};
 let partTimer;
+/// Which visit to a page is asking, so that an earlier one does not go on.
+let partVisit = 0;
+/// How many orders have been sent. Only the answer to the last one says how things are.
+let orders = 0;
+/// They go one after the other: the program could otherwise take the second one first.
+let lastOrder = Promise.resolve();
 
 const has = (id) => !state.ui.off.includes(id);
 
 async function loadPart(id, body) {
   const seen = JSON.stringify(partData[id]);
-  partData[id] = await api(`part/${id}`, body);
+  const at = body ? ++orders : orders;
+  const ask = () => api(`part/${id}`, body);
+  const answer = await (body ? (lastOrder = lastOrder.then(ask, ask)) : ask());
+  if (at !== orders) return;
+  partData[id] = answer;
   if (current === id && (body || JSON.stringify(partData[id]) !== seen)) quiet() ? render(true) : (shown = "");
 }
 
@@ -26,21 +36,24 @@ async function sendPart(id, body, done) {
     return true;
   } catch (e) {
     say(e.message, true);
+    // What the page had already changed may not be so.
+    await loadPart(id).catch(() => {});
     return false;
   } finally {
     busy--;
-    render(true);
+    refreshed();
   }
 }
 
 function openPart(id) {
   clearTimeout(partTimer);
   const p = PARTS[id];
+  const mine = ++partVisit;
   if (!p || p.own) return;
   const turn = async () => {
-    if (current !== id || stopped) return;
+    if (mine !== partVisit || stopped) return;
     if (!document.hidden && quiet() && !document.querySelector("dialog[open]")) await loadPart(id).catch((e) => say(e.message, true));
-    if (p.every && current === id) partTimer = setTimeout(turn, p.every);
+    if (p.every && mine === partVisit) partTimer = setTimeout(turn, p.every);
   };
   turn();
 }

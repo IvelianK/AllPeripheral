@@ -67,6 +67,10 @@ El icono junto al reloj abre un panel pequeño con el perfil y la batería de ca
     <td><img src="../images/mouse-dark.png" alt="Página del ratón con DPI, altura de despegue y tasa de sondeo"></td>
     <td><img src="../images/headset-dark.png" alt="Página de los auriculares con el ecualizador"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Página de mandos con la prueba de botones y palancas"></td>
+    <td><img src="../images/sound-dark.png" alt="Página de sonido con cada salida y micrófono"></td>
+  </tr>
 </table>
 
 Estas capturas muestran aparatos de ejemplo, los mismos que la [demo en vivo](https://iveliank.github.io/AllPeripheral/), que funciona en tu navegador sin tocar tus aparatos. Los auriculares no se han probado.

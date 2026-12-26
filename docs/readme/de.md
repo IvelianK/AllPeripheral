@@ -67,6 +67,10 @@ Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand je
     <td><img src="../images/mouse-dark.png" alt="Mausseite mit DPI, Lift-off-Distanz und Abfragerate"></td>
     <td><img src="../images/headset-dark.png" alt="Headset-Seite mit dem Equalizer"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Controller-Seite mit dem Test von Tasten und Sticks"></td>
+    <td><img src="../images/sound-dark.png" alt="Ton-Seite mit allen Ausgängen und Mikrofonen"></td>
+  </tr>
 </table>
 
 Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https://iveliank.github.io/AllPeripheral/), die in deinem Browser läuft, ohne auf deine Geräte zuzugreifen. Das Headset wurde nicht getestet.

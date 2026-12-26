@@ -33,6 +33,12 @@ pub struct Fwupd {
     done: Option<Done>,
 }
 
+impl Fwupd {
+    pub fn writing(&self) -> bool {
+        self.now.is_some()
+    }
+}
+
 struct Done {
     name: String,
     from: String,

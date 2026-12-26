@@ -12,7 +12,6 @@ const OCTAVES = ["31 Hz", "63 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz
 const soundOpen = new Set();
 const pasted = {};
 
-
 // Test tones
 
 let tone = null;
@@ -115,7 +114,6 @@ function playClip() {
   mic.playing.start();
 }
 
-/// Draws while the canvas is in the page.
 function listenMic(canvas, level, texts) {
   const { ear, audio, turn } = mic;
   const wave = new Float32Array(ear.fftSize);
@@ -210,20 +208,21 @@ const voices = () => [["none", t("Off")], ["radio", t("Radio")], ["phone", t("Ph
 
 function tuner(d, input, data) {
   const { tune } = d;
-  const save = (change) => soundSend(d, input, { do: "tune", tune: { ...tune, ...change } }, t("Applied and saved"));
-  const flat = OCTAVES.map(() => 0);
-  const graphic = tune.graphic.length ? tune.graphic : flat;
+  // It is changed here too: the next change may come before the answer to this one.
+  const save = (change) => soundSend(d, input, { do: "tune", tune: Object.assign(tune, change) }, t("Applied and saved"));
+  const gains = () => (tune.graphic.length ? tune.graphic : OCTAVES.map(() => 0));
+  const graphic = gains();
   const all = Object.entries(CURVES).map(([n, gains], value) => ({ value, label: t(n), gains }));
   const sliders = graphic.map((v, i) => {
     const out = el("output", {}, num(v));
     const r = el("input", { type: "range", min: -12, max: 12, step: 0.5, ariaLabel: `${d.name}, ${OCTAVES[i]}` });
     r.value = v;
     r.oninput = () => (out.textContent = num(r.valueAsNumber));
-    r.onchange = () => save({ on: true, graphic: graphic.with(i, r.valueAsNumber) });
+    r.onchange = () => save({ on: true, graphic: gains().with(i, r.valueAsNumber) });
     return el("label", { title: OCTAVES[i] }, out, r, OCTAVES[i].replace(" Hz", "").replace(" kHz", "k"));
   });
   const filters = tune.bands.map((b, i) => {
-    const put = (change) => save({ bands: tune.bands.with(i, { ...b, ...change }) });
+    const put = (change) => save({ bands: tune.bands.with(i, { ...tune.bands[i], ...change }) });
     const n = i + 1;
     const field = (label, key, min, max, step) => {
       const e = el("input", { type: "number", min, max, step, value: b[key], defaultValue: b[key], ariaLabel: t("Filter {}: {}", n, label) });
@@ -250,7 +249,7 @@ function tuner(d, input, data) {
     el("div", { className: "bands" }, ...sliders),
     el("div", { className: "block" }, el("h4", {}, t("Filters")), ...(filters.length ? [el("ol", { className: "filters" }, ...filters)] : []),
       el("div", { className: "actions" }, button(t("Add a filter"), () => save({ on: true, bands: [...tune.bands, { kind: "peak", freq: 1000, gain: 0, q: 1 }] }), { disabled: tune.bands.length >= 32 }), button(t("Reset"), async () => { if (await ask(t("Reset the equalizer?"), t("The curve and the filters of {} will be deleted.", d.name), t("Reset"))) soundSend(d, input, { do: "forget" }, t("Done")); }))),
-    row({ label: input ? t("Extra gain") : t("Preamp"), help: input ? t("Above 0 it can clip: check it with the microphone test.") : t("Applied: {} dB. It is lowered on its own so that the curve does not clip.", num(d.preamp)) }, slider(t("Preamp"), { min: -20, max: input ? 20 : 0, step: 0.5, unit: "dB" }, Math.max(-20, Math.min(input ? 20 : 0, tune.preamp)), (preamp) => save({ on: true, preamp }))),
+    row({ label: input ? t("Extra gain") : t("Preamp"), help: input ? t("Above 0 it can clip: check it with the microphone test.") : t("Applied: {} dB. It is lowered on its own so that the curve does not clip.", num(d.preamp)) }, slider(input ? t("Extra gain") : t("Preamp"), { min: -20, max: input ? 20 : 0, step: 0.5, unit: "dB" }, Math.max(-20, Math.min(input ? 20 : 0, tune.preamp)), (preamp) => save({ on: true, preamp }))),
     ...(input ? [] : [el("div", { className: "block" }, el("h4", {}, t("In-ears and headphones")),
       el("p", { className: "help" }, t("AutoEq has corrections for thousands of models. Choose yours and the parametric equalizer for Equalizer APO, download the file and open it here. It replaces the curve and the filters."), " ", outside("autoeq.app", AUTOEQ)),
       text, el("div", { className: "actions" }, button(t("Apply the text"), () => take(text.value)), button(t("Open a file"), () => file.click()), file))]));
@@ -294,6 +293,10 @@ PARTS.sound = {
     return [title(t("Sound"), el("div", { className: "fields" }, ...arrange("sound"))),
       ...(outputs.length || inputs.length ? [] : [el("p", { className: "empty" }, t("There are no audio devices."))]),
       ...grid("sound", [...outputs.map((d) => deviceCard(d, false, data)), ...(outputs.length ? [toneCard()] : []), ...inputs.map((d) => deviceCard(d, true, data)), ...(inputs.length ? [micCard()] : []), ...equalizerCard(data)])];
+  },
+  // Without its card, there would be no way to turn it off.
+  drawn() {
+    if (mic.card && !mic.card[0].isConnected) stopMic();
   },
   stop() {
     quietTone();

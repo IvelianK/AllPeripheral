@@ -67,6 +67,10 @@
     <td><img src="../images/mouse-dark.png" alt="鼠标页面，包含 DPI、抬起距离和回报率"></td>
     <td><img src="../images/headset-dark.png" alt="耳机页面，包含均衡器"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="手柄页面，包含按键和摇杆测试"></td>
+    <td><img src="../images/sound-dark.png" alt="声音页面，包含每个输出和麦克风"></td>
+  </tr>
 </table>
 
 截图中显示的是示例设备，与[在线演示](https://iveliank.github.io/AllPeripheral/)中的相同。演示在浏览器中运行，不会触及你的设备。其中的耳机未经测试。

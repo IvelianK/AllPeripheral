@@ -17,12 +17,15 @@ function pickOne(heading, groups, extra = [], later) {
     b.append(...(i.icon ? [icon(i.icon)] : []), el("span", { ...(i.lang && { lang: i.lang }) }, i.label), ...(i.note ? [el("small", {}, i.note)] : []));
     return b;
   };
-  const words = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const draw = () => {
-    const asked = words(box.value).split(/\s+/).filter(Boolean);
-    const found = asked.length ? groups.map((g) => ({ ...g, items: g.items.filter((i) => { const w = words(`${i.label} ${i.note ?? ""} ${g.label}`); return asked.every((a) => w.includes(a)); }) })).filter((g) => g.items.length) : [at].filter(Boolean);
+    const asked = plainText(box.value).split(/\s+/).filter(Boolean);
+    const found = asked.length ? groups.map((g) => ({ ...g, items: g.items.filter((i) => { const w = plainText(`${i.label} ${i.note ?? ""} ${g.label}`); return asked.every((a) => w.includes(a)); }) })).filter((g) => g.items.length) : [at].filter(Boolean);
     // The closest to what was typed goes first: Enter takes it.
-    if (asked.length) for (const g of found) g.items.sort((a, b) => (words(b.label) === words(box.value)) - (words(a.label) === words(box.value)));
+    const same = (i) => plainText(i.label) === plainText(box.value.trim());
+    if (asked.length) {
+      for (const g of found) g.items.sort((a, b) => same(b) - same(a));
+      found.sort((a, b) => same(b.items[0]) - same(a.items[0]));
+    }
     list.replaceChildren(...found.map((g) => el("section", { ariaLabel: g.label }, ...(asked.length || groups.length === 1 && g.label ? [el("h3", {}, g.label)] : []), ...(g.help ? [hint(g.help)] : []), el("div", { className: "options" }, ...g.items.map(card)))));
     list.scrollTop = 0;
     $("pick-none").hidden = !!found.length;

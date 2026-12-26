@@ -10,6 +10,8 @@ const ALIKE = {
   static: ["solid", "fixed", "steady", "on"], breathing: ["breath", "breathe", "pulse"],
   spectrum: ["cycle", "color_cycle", "neon", "rainbow"], wave: ["rainbow_wave", "color_wave", "rainbow_horizontal"],
 };
+/// The ones that can be asked of several devices at once.
+const EFFECTS = { off: "Off", static: "Static", breathing: "Breathing", spectrum: "Spectrum", wave: "Wave" };
 const PALETTES = [
   [() => t("Sunset"), ["#ff3c00", "#ff9a00", "#ff2d78"]], [() => t("Ocean"), ["#0050ff", "#00c8ff", "#00ffb0"]], [() => t("Forest"), ["#00a030", "#8cff00", "#ffc800"]],
   [() => t("Neon"), ["#ff00c8", "#00ffe1", "#7a00ff"]], [() => t("Ice"), ["#ffffff", "#9fdcff", "#3c8cff"]], [() => t("Fire"), ["#ff0000", "#ff5a00", "#ffb400"]],
@@ -51,7 +53,7 @@ async function relight(devices, orders) {
     state = await api("state").catch(() => state);
     say(t("Could not be applied to: {}", failed.join(", ")), true);
   } else if (devices.length) say(t("Applied and saved"));
-  render(true);
+  refreshed();
 }
 
 const levels = (list, level) => list.filter(isLevel).map((s) => [s.id, s.min + Math.round((((s.max - s.min) * level) / 100) / s.step) * s.step]);
@@ -98,11 +100,10 @@ function together(all) {
   const colored = () => (["static", "breathing"].includes(light.effect) ? light.effect : "static");
   const color = el("input", { type: "color", value: light.color, ariaLabel: t("Color"), disabled: none });
   color.onchange = () => { light.color = color.value; palette = null; go(colored()); };
-  const effects = [["off", "Off"], ["static", "Static"], ["breathing", "Breathing"], ["spectrum", "Spectrum"], ["wave", "Wave"]];
   const level = slider(t("Brightness"), { min: 0, max: 100, step: 1, unit: "%" }, shared(some), (v) => relight(some.filter(([id, d]) => visible(id, d).some(isLevel)), (list) => levels(list, v)));
   level.firstChild.disabled = !some.some(([id, d]) => visible(id, d).some(isLevel));
   return card("together", t("All the lights"), 2,
-    el("div", { className: "tiles small" }, ...effects.map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value), disabled: none })), el("label", { className: "fields" }, color, t("Color"))),
+    el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value), disabled: none })), el("label", { className: "fields" }, color, t("Color"))),
     line(t("Brightness"), level),
     el("div", { className: "fields", role: "group", ariaLabel: t("Change together") }, el("span", {}, t("Change together")), ...all.map(([id, d]) => el("label", {}, el("input", { type: "checkbox", checked: !spared.has(id), onchange: (e) => { spared[e.target.checked ? "delete" : "add"](id); render(true); } }), d.name))),
     line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))));
@@ -113,14 +114,13 @@ function palettes() {
   const tile = (name, colors, act, pressed, detail = []) => { const b = button("", act, { className: "tile", disabled: none, ...(pressed !== undefined && { ariaPressed: String(pressed) }) }); b.append(el("span", {}, name), chips(colors), ...detail); return b; };
   const mine = looks();
   const drop = async (l) => { if (await ask(t("Delete these lights?"), t('"{}" will be deleted.', l.name), t("Delete"))) saveLooks(mine.filter((o) => o.name !== l.name), t("Deleted")); };
-  const names = { off: "Off", static: "Static", breathing: "Breathing", spectrum: "Spectrum", wave: "Wave" };
   return [
     card("palettes", t("Palettes"), 1,
       el("div", { className: "tiles small" }, ...PALETTES.map(([name, colors]) => tile(name(), colors, () => { palette = colors; light.effect = "static"; shine(marked(), "static", colors); }, palette === colors))),
       hint(t("Each device takes one of the colors."))),
     card("looks", t("Saved lights"), 1,
       ...(mine.length ? mine.map((l) => el("div", { className: "row" },
-        tile(l.name, ["static", "breathing"].includes(l.effect) ? l.colors : [], () => { light.effect = l.effect; light.color = l.colors[0]; palette = l.colors.length > 1 ? l.colors : null; shine(marked(), l.effect, l.colors, l.level); }, undefined, [el("small", {}, [t(names[l.effect] ?? l.effect), ...(l.level === null ? [] : [`${num(l.level)} %`])].join(", "))]),
+        tile(l.name, ["static", "breathing"].includes(l.effect) ? l.colors : [], () => { light.effect = l.effect; light.color = l.colors[0]; palette = l.colors.length > 1 ? l.colors : null; shine(marked(), l.effect, l.colors, l.level); }, undefined, [el("small", {}, [t(EFFECTS[l.effect] ?? l.effect), ...(l.level === null ? [] : [`${num(l.level)} %`])].join(", "))]),
         button(t("Delete"), () => drop(l), { ariaLabel: t("Delete {}", l.name) }))) : [hint(t("Keep here the effect, the colors and the brightness chosen for all of them."))]),
       el("div", { className: "actions" }, button(t("Save these lights"), saveLook, { disabled: none }))),
   ];

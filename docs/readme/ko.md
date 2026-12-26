@@ -67,6 +67,10 @@
     <td><img src="../images/mouse-dark.png" alt="DPI, 리프트 오프 거리, 폴링레이트가 있는 마우스 페이지"></td>
     <td><img src="../images/headset-dark.png" alt="이퀄라이저가 있는 헤드셋 페이지"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="버튼과 스틱 테스트가 있는 컨트롤러 페이지"></td>
+    <td><img src="../images/sound-dark.png" alt="각 출력과 마이크가 있는 사운드 페이지"></td>
+  </tr>
 </table>
 
 스크린샷에 나오는 장치는 예시이며, [라이브 데모](https://iveliank.github.io/AllPeripheral/)에 나오는 것과 같습니다. 데모는 브라우저에서 실행되며 실제 장치는 건드리지 않습니다. 이 헤드셋은 테스트하지 않았습니다.

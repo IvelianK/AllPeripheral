@@ -371,7 +371,8 @@ impl Service {
         let mut dark = extras::Dark::new();
         loop {
             // With several sessions open, each user has a copy running: the devices follow whoever is in front.
-            match ((self.here)(), away) {
+            // While fwupd writes the firmware of one, they are all left alone.
+            match ((self.here)() && !self.parts.firmware.writing(), away) {
                 (false, _) => away = true,
                 (true, true) => (away, open, retries) = (false, true, 5),
                 _ => {}

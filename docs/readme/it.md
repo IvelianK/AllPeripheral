@@ -67,6 +67,10 @@ L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batter
     <td><img src="../images/mouse-dark.png" alt="Pagina del mouse con DPI, distanza di sollevamento e frequenza di polling"></td>
     <td><img src="../images/headset-dark.png" alt="Pagina delle cuffie con l'equalizzatore"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Pagina dei controller con la prova di pulsanti e levette"></td>
+    <td><img src="../images/sound-dark.png" alt="Pagina dell'audio con ogni uscita e microfono"></td>
+  </tr>
 </table>
 
 Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online](https://iveliank.github.io/AllPeripheral/), che funziona nel tuo browser senza toccare i tuoi dispositivi. Le cuffie non sono state testate.

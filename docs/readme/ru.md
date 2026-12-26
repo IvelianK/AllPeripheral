@@ -67,6 +67,10 @@
     <td><img src="../images/mouse-dark.png" alt="Страница мыши с DPI, высотой отрыва и частотой опроса"></td>
     <td><img src="../images/headset-dark.png" alt="Страница гарнитуры с эквалайзером"></td>
   </tr>
+  <tr>
+    <td><img src="../images/controllers-dark.png" alt="Страница контроллеров с проверкой кнопок и стиков"></td>
+    <td><img src="../images/sound-dark.png" alt="Страница звука со всеми выходами и микрофонами"></td>
+  </tr>
 </table>
 
 На снимках экрана показаны устройства для примера, те же, что и в [онлайн-демо](https://iveliank.github.io/AllPeripheral/), которое работает в браузере и не трогает ваши устройства. Гарнитура не проверялась.

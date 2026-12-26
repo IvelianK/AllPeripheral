@@ -88,14 +88,15 @@ async function padAsk(c) {
   try {
     const lease = look && performance.now() - (pads.leased ?? -9999) > 1000;
     if (lease) pads.leased = performance.now();
+    const at = orders;
     const data = await api("part/controllers", lease ? { do: "look", id: c.id } : undefined);
     pads.live = data.controllers.find((o) => o.id === c?.id)?.live ?? null;
-    if (due && !busy) {
+    if (due && !busy && at === orders) {
       pads.asked = performance.now();
       const still = (d) => JSON.stringify(d, (k, v) => (["pad", "motion", "rate", "battery"].includes(k) ? undefined : v));
       const changed = still(data) !== still(padData() ?? null);
       partData.controllers = data;
-      if (changed && quiet() && !document.querySelector("dialog[open]")) render(true);
+      if (changed) document.querySelector("dialog[open]") ? (shown = "") : refreshed();
     }
   } catch (e) {
     pads.asked = performance.now();
@@ -130,7 +131,8 @@ function padStop() {
 }
 
 const padOrder = (c, body, done) => sendPart("controllers", { id: c.id, ...body }, done);
-const padSave = (c, change) => padOrder(c, { do: "save", profile: { ...c.profile, ...change } }, t("Saved"));
+/// It is changed here too: the next change may come before the answer to this one.
+const padSave = (c, change) => padOrder(c, { do: "save", profile: Object.assign(c.profile, change) }, t("Saved"));
 
 /// A drawing of our own of each family. `data-b` says which button each part is.
 function padDrawing(layout) {
@@ -214,7 +216,7 @@ function padTest(c) {
   const use = (i) => { const z = padZone(pads.sticks[i]); z === null ? say(t("Let go of the stick for a moment first."), true) : padSave(c, { [i ? "right" : "left"]: { ...c.profile[i ? "right" : "left"], inner: z } }); };
   return [
     title(t("Test"), ...source),
-    el("div", { className: "panel pad-test" }, el("div", { className: "pad-front" }, art, el("div", { className: "block" }, none, el("div", { className: "facts" }, pressed, pull, rate), gyro,
+    el("div", { className: "panel" }, el("div", { className: "pad-front" }, art, el("div", { className: "block" }, none, el("div", { className: "facts" }, pressed, pull, rate), gyro,
       hint(pads.program ? t("It is read only while this page is open. Between two readings of the page there may be movements that the drawing does not show.") : t("The browser reads it, and only while this page is open. It may not see the buttons of the back."))))),
     pair(...[0, 1].map((i) => panel(el("div", { className: "pad-stick" }, plots[i][0], el("div", { className: "block" }, el("strong", {}, i ? t("Right stick") : t("Left stick")), el("div", { className: "facts" }, ...facts[i].map(([e]) => e)),
       el("div", { className: "actions" }, ...(c.profile ? [button(t("Use the recommended dead zone"), () => use(i))] : []), button(t("Measure again"), () => padFresh()))))))),
@@ -249,7 +251,7 @@ function padShape(c) {
   const p = c.profile;
   const stick = (id, name) => {
     const s = p[id];
-    const put = (change) => padSave(c, { [id]: { ...s, ...change } });
+    const put = (change) => padSave(c, { [id]: { ...p[id], ...change } });
     return panel(el("strong", { className: "pad-name" }, name),
       row({ label: t("Dead zone at the center") }, slider(`${name}: ${t("Dead zone at the center")}`, { min: 0, max: 50, step: 1, unit: "%" }, s.inner, (inner) => put({ inner }))),
       row({ label: t("Full travel at") }, slider(`${name}: ${t("Full travel at")}`, { min: 55, max: 100, step: 1, unit: "%" }, s.outer, (outer) => put({ outer }))),
@@ -278,11 +280,13 @@ function padMap(c) {
   const lacks = { xbox: ["mic", "fn1", "fn2", "sl", "sr"], playstation: ["sl", "sr"], nintendo: ["mic", "fn1", "fn2", "paddle1", "paddle2"] }[c.layout];
   for (const id of ids.filter((o) => !lacks.includes(o) || p.map[o])) {
     const name = padButton(id, c.layout);
+    // With their section off, only the one it already has.
+    const macros = (state.soft?.macros ?? []).filter((m) => has("soft") || (p.map[id]?.t === "macro" && p.map[id].id === m.id));
     const s = el("select", { ariaLabel: t("What {} does", name) },
       option("", t("The usual")), option('{"t":"nothing"}', t("Nothing")),
       el("optgroup", { label: t("Another button") }, ...ids.filter((o) => o !== id && ids.indexOf(o) < 18).map((o) => option(JSON.stringify({ t: "button", button: o }), padButton(o, c.layout)))),
       el("optgroup", { label: t("Mouse") }, ...BUTTONS.map((b, i) => option(JSON.stringify({ t: "mouse", button: i + 1 }), t(b))), option('{"t":"wheel","up":true}', t("Scroll up")), option('{"t":"wheel","up":false}', t("Scroll down"))),
-      ...(state.soft?.macros.length ? [el("optgroup", { label: t("Software macros") }, ...state.soft.macros.map((m) => option(JSON.stringify({ t: "macro", id: m.id }), m.name)))] : []),
+      ...(macros.length ? [el("optgroup", { label: t("Software macros") }, ...macros.map((m) => option(JSON.stringify({ t: "macro", id: m.id }), m.name)))] : []),
       ...[...groups].map(([g, all]) => el("optgroup", { label: t(g) }, ...all.map((o) => o.cloneNode(true)))));
     s.value = p.map[id] ? plain(p.map[id]) : "";
     if (s.selectedIndex < 0) {
@@ -297,8 +301,6 @@ function padMap(c) {
   }
   return list;
 }
-
-const padLink = (href, text) => el("a", { href, target: "_blank", rel: "noreferrer" }, text);
 
 /// Everything it takes to emulate, one step at a time. Each step checks itself every few seconds.
 function padEmulate(c) {
@@ -321,12 +323,12 @@ function padEmulate(c) {
   } else if (virtual) {
     step(t("Install ViGEmBus"), data.driver,
       hint(t("It is the driver that makes virtual controllers. Its author retired it in 2023: version 1.22.0 is the last one and it will not get any more fixes. AllPeripheral neither includes it nor installs it: download it from its page, run the installer and come back here.")),
-      padLink("https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0", t("ViGEmBus 1.22.0, official page")));
+      outside(t("ViGEmBus 1.22.0, official page"), "https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0"));
   }
   if (virtual) {
     step(t("Hide the real controller"), !p.hide || data.hider,
       row({ label: t("Hide it from games"), help: linux ? t("While the emulation is on, only this program receives what the controller says. Steam can still see it.") : t("Without this, many games see two controllers and everything happens twice. It needs HidHide. While the emulation is on, only this program sees the real one, and when it ends HidHide goes back to how it was.") }, toggle(t("Hide it from games"), p.hide, (hide) => padSave(c, { hide }))),
-      ...(linux || data.hider ? [] : [padLink("https://github.com/nefarius/HidHide/releases/latest", t("HidHide, official page")), hint(t("After installing it, Windows has to be restarted."))]));
+      ...(linux || data.hider ? [] : [outside(t("HidHide, official page"), "https://github.com/nefarius/HidHide/releases/latest"), hint(t("After installing it, Windows has to be restarted."))]));
     steps.push(el("li", { className: "done" }, row({ label: t("Vibration that reaches the controller") }, slider(t("Vibration that reaches the controller"), { min: 0, max: 100, step: 5, unit: "%" }, p.rumble, (rumble) => padSave(c, { rumble })))));
   }
   if (Object.values(p.map).some((a) => a.t === "macro") && (!state.soft?.on || !has("soft"))) steps.push(el("li", {}, el("p", { className: "notice" }, t("A button of this profile launches a macro, and software macros are turned off. Turn them on in their page, or the button will do nothing."))));

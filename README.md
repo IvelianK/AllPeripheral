@@ -65,6 +65,10 @@ The icon next to the clock opens a small panel with the profile and battery of e
     <td><img src="docs/images/mouse-dark.png" alt="Mouse page with DPI, lift-off distance and polling rate"></td>
     <td><img src="docs/images/headset-dark.png" alt="Headset page with the equalizer"></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/controllers-dark.png" alt="Controllers page with the test of buttons and sticks"></td>
+    <td><img src="docs/images/sound-dark.png" alt="Sound page with each output and microphone"></td>
+  </tr>
 </table>
 
 These screenshots show example devices, the same as the [live demo](https://iveliank.github.io/AllPeripheral/), which runs in your browser without touching your devices. The headset has not been tested.
