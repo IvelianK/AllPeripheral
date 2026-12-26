@@ -12,7 +12,7 @@ mod models;
 #[cfg_attr(windows, path = "controllers/windows.rs")]
 #[cfg_attr(not(any(windows, target_os = "linux")), path = "controllers/other.rs")]
 mod os;
-mod pads;
+pub(crate) mod pads;
 mod shape;
 
 use crate::{device::{self, Error, Result, color, invalid, number}, service::Service};

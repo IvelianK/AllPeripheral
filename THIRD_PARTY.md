@@ -184,6 +184,10 @@ Adapted to Rust and modified in 2026.
 | [astro-cc](https://github.com/SyberHexen/astro-cc/tree/8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f) | 2026 Andrew Hexen | GPL-3.0-or-later | Settings of the ASTRO A50 Gen 4 |
 | [FIFINE Lite](https://github.com/Holorigg/fifine-lite/tree/e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76) | 2026 Holorigg | GPL-3.0-only | FIFINE microphones |
 | [HeadsetLink](https://github.com/JOCKER3201/headsetlink/tree/360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8) | 2026 HeadsetLink contributors | MIT | Voice, equalizer and light times of the Logitech G522 |
+| [SDL](https://github.com/libsdl-org/SDL/tree/f87f902c31bde67668a5d72f49e84dbe6d4d537e) | 1997-2026 Sam Lantinga | Zlib | Names of game controllers, and the reports of those of Sony and Nintendo |
+| [Linux](https://github.com/torvalds/linux/tree/adc218676eef25575469234709c2d87185ca223a) | Sony Interactive Entertainment, Daniel J. Ogorchock, David Herrmann and contributors | GPL-2.0-or-later | Reports of the DualShock 4, the DualSense, the Switch controllers and the Wii Remote |
+| [ViGEmClient](https://github.com/nefarius/ViGEmClient/tree/b66d02d57e32cc8595369c53418b843e958649b4) | 2018 Benjamin Höglinger-Stelzer | MIT | Orders of the ViGEmBus driver |
+| [HidHide](https://github.com/nefarius/HidHide/tree/5aba4b1bfda159f87f5e37bd48f72201616bf87a) | 2020 Eric Korff de Gidts, 2021-2024 Benjamin Höglinger-Stelzer | MIT | Orders of the HidHide driver |
 
 NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
 
@@ -299,7 +303,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink
+## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, ViGEmClient, HidHide
 
 ~~~text
 MIT License
@@ -416,6 +420,9 @@ Copyright (c) 2026 Gabriel
 Copyright (c) 2026 teerryn
 Copyright (c) 2026 MV7+ Control contributors
 Copyright (c) 2026 HeadsetLink contributors
+Copyright (c) 2018 Benjamin Höglinger-Stelzer
+Copyright (c) 2020 Eric Korff de Gidts
+Copyright (c) 2021-2024 Benjamin Höglinger-Stelzer
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -640,6 +647,28 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+~~~
+
+## SDL
+
+~~~text
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
 ~~~
 
 ## async-trait 0.1.92, itoa 1.0.19, libc 0.2.192, pastey 0.2.4, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.5, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_json 1.0.157, serde_repr 0.1.21, syn 3.0.10, unicode-ident 1.0.27

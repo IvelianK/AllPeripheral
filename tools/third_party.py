@@ -201,6 +201,10 @@ ADAPTED = [
     ("astro-cc", "SyberHexen/astro-cc", "8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f", "GPL-3.0-or-later", "2026 Andrew Hexen", "Settings of the ASTRO A50 Gen 4"),
     ("FIFINE Lite", "Holorigg/fifine-lite", "e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76", "GPL-3.0-only", "2026 Holorigg", "FIFINE microphones"),
     ("HeadsetLink", "JOCKER3201/headsetlink", "360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8", "MIT", "2026 HeadsetLink contributors", "Voice, equalizer and light times of the Logitech G522"),
+    ("SDL", "libsdl-org/SDL", "f87f902c31bde67668a5d72f49e84dbe6d4d537e", "Zlib", "1997-2026 Sam Lantinga", "Names of game controllers, and the reports of those of Sony and Nintendo"),
+    ("Linux", "torvalds/linux", "adc218676eef25575469234709c2d87185ca223a", "GPL-2.0-or-later", "Sony Interactive Entertainment, Daniel J. Ogorchock, David Herrmann and contributors", "Reports of the DualShock 4, the DualSense, the Switch controllers and the Wii Remote"),
+    ("ViGEmClient", "nefarius/ViGEmClient", "b66d02d57e32cc8595369c53418b843e958649b4", "MIT", "2018 Benjamin Höglinger-Stelzer", "Orders of the ViGEmBus driver"),
+    ("HidHide", "nefarius/HidHide", "5aba4b1bfda159f87f5e37bd48f72201616bf87a", "MIT", "2020 Eric Korff de Gidts, 2021-2024 Benjamin Höglinger-Stelzer", "Orders of the HidHide driver"),
 ]
 
 # The MIT license of adapted code requires including its text.
@@ -231,6 +235,7 @@ texts = {
     (ROOT / "LICENSES/MIT.txt").read_text("utf-8").strip(): ["libratbag"],
     MIT % "\n".join("Copyright (c) " + who for a in short for who in a[4].split(", ")): [a[0] for a in short],
     (ROOT / "LICENSES/Apache-2.0.txt").read_text("utf-8").strip(): [a[0] for a in ADAPTED if a[3] == "Apache-2.0"],
+    "Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>\n\n" + (ROOT / "LICENSES/Zlib.txt").read_text("utf-8").strip(): ["SDL"],
 }
 missing = []
 out = ["# Third-party components", "", "Generated with `tools/third_party.py`. AllPeripheral is distributed under GPL-3.0; these components keep their own license.", "", "## Adapted code and data", "", "Adapted to Rust and modified in 2026.", "", "| Project | Copyright | License | What is used |", "|---|---|---|---|"]

@@ -751,6 +751,11 @@ fn rules() -> String {
         let ids: Vec<_> = if SHARED.contains(&vid) { pids.into_iter().flatten().map(|p| format!("0003:{vid:04X}:{p:04X}.*")).collect() } else { vec![format!("0003:{vid:04X}:*")] };
         out += &format!("KERNEL==\"hidraw*\", KERNELS==\"{}\", TAG+=\"uaccess\"\n", ids.join("|"));
     }
+    out += "# Game controllers, over the cable or Bluetooth.\n";
+    for vid in [0x054c, 0x057e] {
+        let ids: Vec<_> = (0..=u16::MAX).filter(|p| crate::controllers::pads::proto(vid, *p).is_some()).flat_map(|p| ["0003", "0005"].map(|bus| format!("{bus}:{vid:04X}:{p:04X}.*"))).collect();
+        out += &format!("KERNEL==\"hidraw*\", KERNELS==\"{}\", TAG+=\"uaccess\"\n", ids.join("|"));
+    }
     out + "# Acer Nitro laptops: the keyboard is on I2C, with no idVendor.\n\
            KERNEL==\"hidraw*\", KERNELS==\"0018:0CF2:5130.*\", TAG+=\"uaccess\"\n\
            # A QMK or VIA keyboard has whatever vendor id its author chose: docs/packaging.md says how to add yours in a file of its own.\n"

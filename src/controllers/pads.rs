@@ -8,6 +8,7 @@
 //! Controllers that speak HID: how to read them, make them vibrate and light them up.
 
 use crate::{device::Result, keyboards::Port};
+use std::time::{Duration, Instant};
 
 /// Bit N of `Pad::buttons`. The first 17 are in the order of the W3C standard gamepad, by position and not by letter:
 /// `a` is the bottom one and `b` the one on the right, whatever the brand writes on them.
@@ -270,6 +271,8 @@ pub struct Hid {
     battery: Option<(u8, bool)>,
     /// What the last order said: some take the vibration and the light together.
     motors: [u8; 2],
+    /// When it was last told, for those that stop by themselves.
+    told: Instant,
     light: [u8; 3],
     leds: u8,
     /// Newer DualSense firmware wants another flag to vibrate.
@@ -278,7 +281,7 @@ pub struct Hid {
 
 impl Hid {
     pub fn new(port: Box<dyn Port>, proto: Proto, pid: u16, bluetooth: bool) -> Self {
-        Hid { port, proto, pid, bluetooth, seq: 0, cal: [PLAIN; 4], ext: Extension::None, battery: None, motors: [0; 2], light: [0, 0, 0x40], leds: 0, second: pid == 0x0df2 }
+        Hid { port, proto, pid, bluetooth, seq: 0, cal: [PLAIN; 4], ext: Extension::None, battery: None, motors: [0; 2], told: Instant::now(), light: [0, 0, 0x40], leds: 0, second: pid == 0x0df2 }
     }
 
     /// Leaves it sending its full report. It stores nothing in the controller.
@@ -372,6 +375,10 @@ impl Hid {
     pub fn read(&mut self, ms: i32) -> Result<Option<Input>> {
         let mut b = [0; 128];
         let n = self.port.read(&mut b, ms)?;
+        // Those of the Switch only vibrate for a moment each time.
+        if self.proto == Proto::Switch && self.motors != [0; 2] && self.told.elapsed() >= Duration::from_millis(50) {
+            self.rumble(self.motors[0], self.motors[1])?;
+        }
         let r = &b[..n];
         if n == 0 {
             return Ok(None);
@@ -422,7 +429,7 @@ impl Hid {
 
     /// The big motor and the small one.
     pub fn rumble(&mut self, strong: u8, weak: u8) -> Result<()> {
-        self.motors = [strong, weak];
+        (self.motors, self.told) = ([strong, weak], Instant::now());
         match self.proto {
             Proto::DualShock4 => self.dualshock4_out(),
             Proto::DualSense => self.dualsense_out(|c, h| {
@@ -654,6 +661,23 @@ pub mod tests {
         assert_eq!(port.sent.borrow().last().unwrap()[10..], [0x30, 7]);
         // It does not answer: it is asleep.
         assert!(matches!(h.light(None, 1), Err(crate::device::Error::Offline)));
+    }
+
+    #[test]
+    fn the_vibration_of_the_switch_goes_on() {
+        let (port, mut h) = open(Proto::Switch, 0x2009, true, &[]);
+        h.read(0).unwrap();
+        h.rumble(255, 0).unwrap();
+        h.read(0).unwrap();
+        assert_eq!(port.sent.borrow().len(), 1);
+        std::thread::sleep(Duration::from_millis(55));
+        h.read(0).unwrap();
+        let sent = port.sent.borrow().clone();
+        assert!(sent.len() == 2 && sent[0][2..] == sent[1][2..] && sent[0][1] != sent[1][1]);
+        h.rumble(0, 0).unwrap();
+        std::thread::sleep(Duration::from_millis(55));
+        h.read(0).unwrap();
+        assert_eq!(port.sent.borrow().len(), 3);
     }
 
     #[test]
