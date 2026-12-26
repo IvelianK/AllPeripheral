@@ -3,7 +3,7 @@
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
 use crate::{device::*, hotplug, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
-use hidapi::{DeviceInfo, HidApi};
+use hidapi::DeviceInfo;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGuard, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, thread, time::{Duration, Instant, SystemTime}};
@@ -293,7 +293,7 @@ impl Service {
     }
 
     fn scan(self: &Arc<Self>) {
-        let Ok(api) = HidApi::new() else { return };
+        let Ok(api) = crate::device::hid() else { return };
         let all: Vec<DeviceInfo> = api.device_list().cloned().collect();
         let found = links(&all);
         *lock(&self.denied) = found.iter().filter(|l| denied(&l.key)).filter_map(|l| all.iter().find(|d| d.path().to_string_lossy() == l.key)).map(|d| format!("{:04x}:{:04x} {}", d.vendor_id(), d.product_id(), d.product_string().unwrap_or("")).trim().to_string()).collect();
@@ -337,7 +337,7 @@ impl Service {
             }
             if open && !away {
                 devices.clear();
-                match HidApi::new().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(&api, all, &l.key)) {
+                match crate::device::hid().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(&api, all, &l.key)) {
                     Ok(d) => (devices, retries) = (d, 5),
                     Err(_) => retries -= 1,
                 }
@@ -879,6 +879,7 @@ impl Service {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hidapi::HidApi;
 
     /// Simulated device: "b" can only be written while "a" is on.
     struct Fake {

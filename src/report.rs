@@ -4,7 +4,7 @@
 //! Bluetooth devices, which often carry the name of their owner.
 
 use crate::{device::Kind, service::View};
-use hidapi::{BusType, HidApi};
+use hidapi::BusType;
 use std::{collections::{BTreeMap, BTreeSet}, env::consts};
 
 /// Some errors quote the name of a macro, which is the user's.
@@ -32,7 +32,7 @@ pub fn text(views: &BTreeMap<String, View>) -> String {
         }
     }
     out += "\nHID interfaces\n";
-    match HidApi::new() {
+    match crate::device::hid() {
         Ok(api) => {
             let list: BTreeSet<_> = api.device_list().map(|d| {
                 let name = if matches!(d.bus_type(), BusType::Usb) { d.product_string().unwrap_or("").trim() } else { "(not USB)" };

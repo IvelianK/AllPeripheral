@@ -51,7 +51,7 @@ fn poll(tx: Sender<()>) {
         loop {
             // Only a change is worth a notification: each one makes every device be read. On Linux a device plugged back in
             // gets the same path, but its file is new; and a change of permissions also counts.
-            let now = hidapi::HidApi::new().ok().map(|a| a.device_list().map(|d| (d.path().to_owned(), changed(d.path()))).collect::<std::collections::BTreeSet<_>>());
+            let now = crate::device::hid().ok().map(|a| a.device_list().map(|d| (d.path().to_owned(), changed(d.path()))).collect::<std::collections::BTreeSet<_>>());
             if now != last && tx.send(()).is_err() {
                 return;
             }

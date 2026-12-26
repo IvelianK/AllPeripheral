@@ -18,13 +18,13 @@ What runs where, how it was checked, and how each package is built. Last checked
 | NixOS and Nix | nixpkgs 26.11 | `packaging/nix/flake.nix` | Package built and started in a container; the NixOS module was not tested |
 | Homebrew on Linux | 7.0 | `packaging/homebrew/allperipheral.rb` | Installed from source and tested in the official container; not tried on macOS |
 | Other Linux | kernel 3.2 or later (Rust's minimum) | `linux-x86_64.tar.gz` | The same static binary ran in every container above |
-| Linux on ARM64 | the same | the ARM64 variant of each file | The binary ran under QEMU; the packages were built but not installed |
+| Linux on ARM64 | the same | the ARM64 variant of each file | Container, on an ARM64 computer: Debian, Fedora and Alpine |
 | Windows, x64 | 10 version 1607 or later, 11 | `setup.exe` | Minimum deduced from its imports, not tested on old versions |
 | Windows, ARM64 | 10 version 1607 or later, 11 | `windows-arm64.zip` | Builds; not run |
 | Windows, 32-bit | | None | Not supported, see below |
 | macOS, Intel and Apple silicon | 11 or later | None | Not tested: the bundle is only built by the workflow, and is not offered until someone tries it |
 
-The workflows have been checked with actionlint and zizmor. Until they run on GitHub, their ARM64, Windows and macOS jobs are also untested.
+The tests of the code also run on GitHub, on every push, on Linux and Windows for x64 and ARM64, and on macOS for both processors.
 
 ## Linux
 

@@ -180,6 +180,13 @@ pub struct Link {
     pub open: fn(&HidApi, &[DeviceInfo], &str) -> Result<Devices>,
 }
 
+/// One at a time: on macOS every caller shares one IOKit manager, and two threads listing devices at once can crash the program.
+pub fn hid() -> hidapi::HidResult<HidApi> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _guard = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    HidApi::new()
+}
+
 pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
     all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).collect()
 }

@@ -14,7 +14,8 @@ case $file in
   *) flag=--background files= add="install -m755 /pkg/$file /usr/bin/allperipheral" del='rm /usr/bin/allperipheral' ;;
 esac
 
-# The host reads the interface, so the image needs no HTTP client.
+# The host reads the interface, so the image needs no HTTP client. The program runs as root and only answers its own user.
+[ "$(id -u)" = 0 ] && sudo= || sudo=sudo
 box=$("$engine" run -d --network host -v "$dir:/pkg:ro" "$image" sleep 900)
 trap '"$engine" kill "$box" >/dev/null; "$engine" rm -f "$box" >/dev/null' EXIT
 run() { "$engine" exec "$box" sh -euc "$1"; }
@@ -30,8 +31,8 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do
   [ -n "$url" ] && break
   sleep 1
 done
-curl -fsS "${url%#*}" | grep -q '<title>AllPeripheral'
-curl -fsS -H "Authorization: Bearer ${url#*#}" "${url%#*}api/state" | grep -q '"devices":'
+$sudo curl -fsS "${url%#*}" | grep -q '<title>AllPeripheral'
+$sudo curl -fsS -H "Authorization: Bearer ${url#*#}" "${url%#*}api/state" | grep -q '"devices":'
 run 'allperipheral --quit'
 wait "$app"
 run "$del" >/dev/null
