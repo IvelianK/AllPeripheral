@@ -76,9 +76,9 @@ The option in Preferences writes an [XDG autostart entry](https://specifications
 
 ### AUR, Nix and Homebrew
 
-- **AUR.** Once the tag is public, run `updpkgsums` and `makepkg --printsrcinfo > .SRCINFO` in a copy of `packaging/aur`.
+- **AUR.** Run `makepkg --printsrcinfo > .SRCINFO` in a copy of `packaging/aur`.
 - **Nix.** `nix --extra-experimental-features 'nix-command flakes' run 'github:IvelianK/AllPeripheral?dir=packaging/nix'`. On NixOS, import `nixosModules.default`: it also installs the udev rules. The autostart entry points at a path in the store, so turn the option off and on after an update.
-- **Homebrew.** `packaging/homebrew/allperipheral.rb` is for a tap of our own. It compiles on the user's computer, so there is no downloaded app for Gatekeeper to check. Fill in the checksum when the tag is public.
+- **Homebrew.** `packaging/homebrew/allperipheral.rb` is for a tap of our own. It compiles on the user's computer, so there is no downloaded app for Gatekeeper to check.
 
 ## Windows
 

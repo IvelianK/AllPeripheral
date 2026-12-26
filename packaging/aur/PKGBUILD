@@ -13,8 +13,7 @@ makedepends=(cargo)
 # Cargo already strips the binary.
 options=(!debug)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$_tag.tar.gz")
-# Run updpkgsums once the tag is published: SKIP is not acceptable in the AUR for a fixed archive.
-sha256sums=('SKIP')
+sha256sums=('f0251893ee3a2f6c70e09a3a6b7926e03c933fa1c2995b528acef3418808b879')
 
 prepare() {
   cd "AllPeripheral-$_tag"

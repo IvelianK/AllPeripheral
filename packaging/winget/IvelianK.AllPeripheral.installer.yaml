@@ -13,8 +13,7 @@ UpgradeBehavior: install
 ProductCode: AllPeripheral
 Installers:
 - Architecture: x64
-  # TODO on release: check the URL and set the SHA-256. The zeros are not valid.
   InstallerUrl: https://github.com/IvelianK/AllPeripheral/releases/download/v0.1.0-alpha.2/AllPeripheral-0.1.0-alpha.2-setup.exe
-  InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+  InstallerSha256: 31933F62D725943C7399471FCA2301674FFDC23D93A80FE78762DAB0A1BECD5C
 ManifestType: installer
 ManifestVersion: 1.28.0
