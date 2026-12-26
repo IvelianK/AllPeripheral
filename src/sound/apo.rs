@@ -7,7 +7,7 @@
 
 use super::{Band, Kind, OCTAVES, Tune, Voice};
 use crate::{device::{Error, Result}, store::write_atomic};
-use std::{f64::consts::PI, fmt::Write, fs, io::ErrorKind, path::Path};
+use std::{f64::consts::PI, fmt::Write, fs, io::ErrorKind, path::Path, thread::sleep, time::Duration};
 
 pub const FILE: &str = "AllPeripheral.txt";
 /// It goes first: after a `Device:` line of the user it would only count for that device. The end of an included file undoes its own.
@@ -164,6 +164,21 @@ fn failed(e: std::io::Error) -> Error {
     }
 }
 
+/// Equalizer APO reads its files again on every change, and meanwhile Windows lets nobody replace them.
+fn insist<T>(f: impl Fn() -> std::io::Result<T>) -> Result<T> {
+    for _ in 0..20 {
+        match f() {
+            Err(e) if e.kind() != ErrorKind::NotFound => sleep(Duration::from_millis(10)),
+            r => return r.map_err(failed),
+        }
+    }
+    f().map_err(failed)
+}
+
+fn put(path: &Path, data: &[u8]) -> Result<()> {
+    insist(|| write_atomic(path, data)).inspect_err(|_| drop(fs::remove_file(path.with_extension("tmp"))))
+}
+
 fn ours(line: &[u8]) -> bool {
     line.trim_ascii() == LINE.as_bytes()
 }
@@ -194,27 +209,27 @@ pub fn apply(folder: &Path, backup: &Path, text: Option<&str>) -> Result<()> {
             Ok(now) => {
                 let clean = without(&now);
                 if clean != now {
-                    write_atomic(&config, &clean).map_err(failed)?;
+                    put(&config, &clean)?;
                 }
             }
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             Err(e) => return Err(failed(e)),
         }
-        return match fs::remove_file(own) {
-            Err(e) if e.kind() != ErrorKind::NotFound => Err(failed(e)),
-            _ => Ok(()),
-        };
+        return insist(|| match fs::remove_file(&own) {
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+            r => r,
+        });
     };
     let now = fs::read(&config).map_err(failed)?;
     if now.starts_with(b"\xFF\xFE") || now.starts_with(b"\xFE\xFF") {
         return Err(Error::Busy("the configuration of Equalizer APO is not a text file in UTF-8".into()));
     }
     if fs::read(&own).map_or(true, |t| t != text.as_bytes()) {
-        write_atomic(&own, text.as_bytes()).map_err(failed)?;
+        put(&own, text.as_bytes())?;
     }
     if !now.split(|b| *b == b'\n').any(ours) {
         write_atomic(backup, &now).map_err(failed)?;
-        write_atomic(&config, &[LINE.as_bytes(), b"\r\n", &now].concat()).map_err(failed)?;
+        put(&config, &[LINE.as_bytes(), b"\r\n", &now].concat())?;
     }
     Ok(())
 }
@@ -340,6 +355,18 @@ mod tests {
         assert!(!backup.exists(), "the line was already there");
         apply(&dir, &backup, None).unwrap();
         assert_eq!(fs::read(dir.join("config.txt")).unwrap(), b"\xEF\xBB\xBFPreamp: -1 dB\n");
+    }
+
+    #[test]
+    fn it_waits_while_it_is_being_read() {
+        let left = std::cell::Cell::new(3);
+        let busy = || if left.replace(left.get() - 1) > 0 { Err(ErrorKind::PermissionDenied.into()) } else { Ok(7) };
+        assert_eq!(insist(busy).unwrap(), 7);
+        assert!(matches!(insist(|| std::io::Result::<()>::Err(ErrorKind::PermissionDenied.into())), Err(Error::Busy(_))));
+        // What cannot be replaced leaves nothing of ours behind.
+        let (dir, _) = folder("stuck", b"");
+        fs::create_dir_all(dir.join("full.txt/x")).unwrap();
+        assert!(put(&dir.join("full.txt"), b"a").is_err() && !dir.join("full.tmp").exists());
     }
 
     #[test]

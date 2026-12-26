@@ -5,7 +5,7 @@
 #[cfg(any(windows, test))]
 mod apo;
 
-use crate::{actions::{Named, check_name}, audio, device::{Error, Result, invalid, number}, service::Service, store::Config};
+use crate::{actions::check_name, audio, device::{Error, Result, invalid, number}, service::Service, store::Config};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
@@ -153,15 +153,30 @@ pub fn worn(c: &Config, name: &str) -> bool {
     c.sound.profiles.get(name).is_some_and(|p| tuned(&c.sound.tunes, p) == c.sound.tunes)
 }
 
+/// The devices of a profile by the identifier they have now. Windows gives them another one when the driver is installed again.
+fn found(p: &BTreeMap<String, Kept>, now: &audio::Details) -> BTreeMap<String, Kept> {
+    let mut out = p.clone();
+    for (id, k) in p {
+        let all = if k.input { &now.inputs } else { &now.outputs };
+        // Another one with the same name may be here with what is its own.
+        if all.iter().all(|d| d.at.id != *id)
+            && let Some(d) = all.iter().find(|d| d.at.name == k.name && !out.contains_key(&d.at.id))
+            && let Some(k) = out.remove(id)
+        {
+            out.insert(d.at.id.clone(), k);
+        }
+    }
+    out
+}
+
 /// Puts a sound profile in place, on the devices that are connected. Equalizer APO stays on or off, as it was.
 pub fn wear(s: &Service, name: &str) -> Result<()> {
     let Some(p) = s.look(|c| c.sound.profiles.get(name).cloned()) else { return invalid("that profile does not exist") };
     let now = audio::details()?;
+    let p = found(&p, &now);
     let mut failed = None;
     for (id, k) in &p {
-        let all = if k.input { &now.inputs } else { &now.outputs };
-        let device = Named { id: id.clone(), name: k.name.clone() };
-        let Some(d) = all.iter().find(|d| d.at.id == device.id).or_else(|| all.iter().find(|d| d.at.name == device.name)) else { continue };
+        let Some(d) = if k.input { &now.inputs } else { &now.outputs }.iter().find(|d| d.at.id == *id) else { continue };
         if let Some(n) = k.volume.filter(|n| d.volume.is_some_and(|v| v != *n)) {
             failed = failed.or(audio::set_level(k.input, &d.at.id, n).err());
         }
@@ -171,6 +186,9 @@ pub fn wear(s: &Service, name: &str) -> Result<()> {
     }
     s.alter(|c| {
         c.sound.tunes = tuned(&c.sound.tunes, &p);
+        if let Some(kept) = c.sound.profiles.get_mut(name) {
+            *kept = found(kept, &now);
+        }
         if c.sound.tunes.len() > MAX_TUNES { invalid("there are too many equalizers") } else { Ok(()) }
     })?;
     sync(s)?;
@@ -425,6 +443,17 @@ mod tests {
         c.sound.tunes = want;
         assert!(worn(&c, "Films"));
         assert!(merge(&mut c, Saved { profiles: [("x".into(), [("a".into(), kept(Some(t(99.0))))].into())].into(), ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn a_device_with_a_new_identifier() {
+        let kept = |name: &str, volume| Kept { name: name.into(), volume: Some(volume), tune: Some(Tune::default()), ..Default::default() };
+        let at = |id: &str, name: &str| audio::Detail { at: audio::Endpoint { id: id.into(), name: name.into(), sound: false, calls: false }, volume: None, muted: None, balance: None, format: None, enhanced: None };
+        let p: BTreeMap<_, _> = [("old".to_string(), kept("Headset", 1)), ("a".into(), kept("Twin", 2)), ("b".into(), kept("Twin", 3)), ("tv".into(), kept("TV", 4))].into();
+        let now = audio::Details { outputs: vec![at("new", "Headset"), at("a", "Twin")], inputs: vec![at("mic", "TV")], calls: true };
+        // The equalizer goes with it. The twin that is away does not give its own to the other.
+        let want: BTreeMap<_, _> = [("new".to_string(), kept("Headset", 1)), ("a".into(), kept("Twin", 2)), ("b".into(), kept("Twin", 3)), ("tv".into(), kept("TV", 4))].into();
+        assert_eq!(found(&p, &now), want);
     }
 
     #[test]

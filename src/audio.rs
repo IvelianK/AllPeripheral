@@ -370,10 +370,16 @@ mod windows {
     pub fn mute(on: bool) -> Result<()> {
         let _com = Session::new();
         let all = Com::new(&ENUMERATOR, &IENUMERATOR)?;
-        for m in microphones(&all)? {
-            call!(m, 14, on as i32 => i32, ptr::null() => *const GUID)?;
+        // If one fails, the other one must not stay open.
+        let mut failed = Ok(());
+        for role in [CONSOLE, CALLS] {
+            let one = || match default(&all, true, role)? {
+                Some(d) => call!(knob(&d)?, 14, on as i32 => i32, ptr::null() => *const GUID),
+                None => Ok(()),
+            };
+            failed = failed.and(one());
         }
-        Ok(())
+        failed
     }
 }
 
@@ -450,12 +456,16 @@ mod linux {
         Ok(Details { outputs: side(false)?, inputs: side(true)?, calls: false })
     }
 
-    /// The orders for a volume: one number for all, or one for each side.
-    fn spread(input: bool, id: &str, top: f32, balance: Option<i8>) -> Result<()> {
-        let each: Vec<String> = match balance {
+    /// The volumes to ask for: one for all, or one for each side. A single one would put both sides at the same.
+    pub(super) fn each(top: f32, balance: Option<i8>) -> Vec<String> {
+        match balance {
             Some(b) => split(top, b).iter().map(|v| format!("{}%", v.round())).collect(),
             None => vec![format!("{}%", top.round())],
-        };
+        }
+    }
+
+    fn spread(input: bool, id: &str, top: f32, balance: Option<i8>) -> Result<()> {
+        let each = each(top, balance);
         let mut args = vec![if input { "set-source-volume" } else { "set-sink-volume" }, id];
         args.extend(each.iter().map(|s| &**s));
         pactl(&args).map(drop)
@@ -482,14 +492,15 @@ mod linux {
         pactl(&[if input { "set-source-mute" } else { "set-sink-mute" }, id, if on { "1" } else { "0" }]).map(drop)
     }
 
-    /// "Volume: front-left: 32768 /  50% / -18.06 dB, …". Above 100 it is amplified.
+    /// "Volume: front-left: 32768 /  50% / -18.06 dB, …": the loudest channel, as in `detail`. Above 100 it is amplified.
     pub(super) fn percent(s: &str) -> Option<u8> {
-        s.split('%').next()?.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse::<u16>().ok().map(|n| n.min(100) as u8)
+        let (all, _) = s.rsplit_once('%')?;
+        all.split('%').filter_map(|p| p.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse::<u16>().ok()).max().map(|n| n.min(100) as u8)
     }
 
     pub fn set_volume(input: bool, n: u8) -> Result<()> {
-        let (what, at) = if input { ("set-source-volume", "@DEFAULT_SOURCE@") } else { ("set-sink-volume", "@DEFAULT_SINK@") };
-        pactl(&[what, at, &format!("{}%", n.min(100))]).map(drop)
+        let d = side(input)?.into_iter().find(|d| d.at.sound).ok_or_else(|| Error::Busy("that audio device is not connected".into()))?;
+        spread(input, &d.at.id, n.min(100) as f32, d.balance)
     }
 
     pub fn silence(on: bool) -> Result<()> {
@@ -648,7 +659,11 @@ mod macos {
     }
 
     pub fn set_level(input: bool, id: &str, n: u8) -> Result<()> {
-        let d = at(id)?;
+        raise(at(id)?, input, n)
+    }
+
+    /// The balance stays.
+    fn raise(d: u32, input: bool, n: u8) -> Result<()> {
         let top = n.min(100) as f32 / 100.0;
         match (channels(d, input).len(), sides(d, input)) {
             (2, Some([l, r])) => both(d, input, split(top, balance(l, r))),
@@ -680,7 +695,7 @@ mod macos {
     }
 
     pub fn set_volume(input: bool, n: u8) -> Result<()> {
-        put(current(input)?, input, n.min(100) as f32 / 100.0)
+        raise(current(input)?, input, n)
     }
 
     fn put(d: u32, input: bool, v: f32) -> Result<()> {
@@ -735,7 +750,9 @@ mod tests {
         assert_eq!(got.iter().map(|e| (&*e.name, e.sound)).collect::<Vec<_>>(), [("PRO X", true), ("x", false)]);
         assert!(linux::parse("no", "").is_err());
         let volume = |s| linux::percent(s);
-        assert_eq!([volume("Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: 65536 / 100% / 0.00 dB"), volume("Volume: mono: 98304 / 150% / 10 dB"), volume(""), volume("x%")], [Some(50), Some(100), None, None]);
+        assert_eq!([volume("Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: 65536 / 100% / 0.00 dB"), volume("Volume: mono: 98304 / 150% / 10 dB"), volume(""), volume("x%")], [Some(100), Some(100), None, None]);
+        assert_eq!(volume("Volume: front-left: 65536 / 100% / 0.00 dB,   front-right: 13107 /  20% / -41.94 dB"), Some(100));
+        assert_eq!((linux::each(40.0, Some(50)), linux::each(40.0, None)), (vec!["20%".to_string(), "40%".into()], vec!["40%".to_string()]));
     }
 
     #[test]
