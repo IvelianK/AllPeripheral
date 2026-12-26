@@ -128,6 +128,8 @@ pub(super) struct Control {
     muted: Mutex<Option<bool>>,
     /// Whether the lights are off because the screen is locked.
     pub(super) dark: Mutex<bool>,
+    /// The last input before the lights went off for lack of use.
+    idle: Mutex<Option<u32>>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
     /// Which search for new versions counts: the others are over.
@@ -431,7 +433,13 @@ impl Service {
     }
 
     fn watch(&self, i: u32) {
-        let dark = self.ui().dark && extras::locked() == Some(true);
+        let ui = self.ui();
+        let idle = {
+            let mut since = lock(&self.control.idle);
+            *since = (ui.idle > 0).then(extras::input).flatten().and_then(|(last, now)| extras::unused(last, now, ui.idle, *since));
+            since.is_some()
+        };
+        let dark = idle || ui.dark && extras::locked() == Some(true);
         if std::mem::replace(&mut *lock(&self.control.dark), dark) != dark {
             self.dim(dark);
         }

@@ -64,6 +64,8 @@ pub struct Ui {
     pub sign: bool,
     /// Whether to turn the lights off while the screen is locked.
     pub dark: bool,
+    /// Minutes without using the computer after which the lights go off. Zero, never.
+    pub idle: u8,
     pub look: Look,
     /// Looks saved with a name.
     pub looks: BTreeMap<String, Look>,
@@ -108,7 +110,7 @@ impl Look {
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, idle: 0, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
     }
 }
 

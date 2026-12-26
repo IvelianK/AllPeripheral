@@ -287,6 +287,27 @@ impl Service {
     }
 }
 
+/// When the keyboard or the mouse was last used and what time it is, in milliseconds that start over every 49 days.
+#[cfg(windows)]
+pub(super) fn input() -> Option<(u32, u32)> {
+    use windows_sys::Win32::{System::SystemInformation::GetTickCount, UI::Input::KeyboardAndMouse::*};
+    let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: it only fills the structure, which carries its size.
+    unsafe { (GetLastInputInfo(&mut last) != 0).then(|| (last.dwTime, GetTickCount())) }
+}
+
+#[cfg(not(windows))]
+pub(super) fn input() -> Option<(u32, u32)> {
+    None
+}
+
+/// The last input if the computer has gone unused for that long since. `before` is what it gave the last time: without anything new, it stays however long it takes.
+pub(super) fn unused(last: u32, now: u32, minutes: u8, before: Option<u32>) -> Option<u32> {
+    let gone = now.wrapping_sub(last);
+    // More than half a turn is an input that says it is after now.
+    (before == Some(last) || (u32::from(minutes) * 60_000..=u32::MAX / 2).contains(&gone)).then_some(last)
+}
+
 /// Whether the screen is locked. `None` if the system does not say.
 #[cfg(windows)]
 pub(super) fn locked() -> Option<bool> {

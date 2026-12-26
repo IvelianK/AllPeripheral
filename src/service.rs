@@ -1628,6 +1628,30 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn lights_rest_when_the_computer_does() {
+        use extras::unused;
+        const FIVE: u32 = 5 * 60_000;
+        for (last, now, before, rests) in [
+            (1000, 1000 + FIVE - 1, None, false),
+            (1000, 1000 + FIVE, None, true),
+            (0, FIVE, None, true),
+            // The count started over in between.
+            (u32::MAX - 10, 10, None, false),
+            (u32::MAX - 10, FIVE, None, true),
+            // An input dated after now.
+            (1000, 990, None, false),
+            // A month later, nobody has come back.
+            (1000, 1000 + 30 * 86_400_000, Some(1000), true),
+            (1000, 1000, Some(1000), true),
+            (2000, 2100, Some(1000), false),
+        ] {
+            assert_eq!(unused(last, now, 5, before), rests.then_some(last), "{last} {now} {before:?}");
+        }
+        assert_eq!(unused(0, 255 * 60_000, 255, None), Some(0));
+        assert_eq!(crate::store::parse(br#"{"version":1,"ui":{"dark":true}}"#).unwrap().ui.idle, 0);
+    }
+
+    #[test]
     fn what_was_told_is_optional_and_bounded() {
         let old = crate::store::parse(br#"{"version":1,"ui":{"lang":"es","off":[]}}"#).unwrap().ui;
         assert!(old.seen.is_empty() && old.valid());
