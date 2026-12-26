@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Game controllers: what is connected, tests, profiles and optional emulation.
 
+mod models;
+mod pads;
+mod shape;
+
 use crate::{device::{Result, invalid}, service::Service};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
