@@ -4,7 +4,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Brands with a single protocol: MSI, Ducky, Lenovo Legion K500, EVGA and Alienware.
 
-use super::{*, Step::*};
+use super::{*, Step::*, plain::Plain};
 
 pub const MSI: &[Fx] = &[
     fx("off", "Off", 0, 0, 0),
@@ -57,6 +57,21 @@ pub const DUCKY: &[Fx] = &[
     fx("snake", "Snake", 9, 0, SPEED),
     fx("snake-color", "Snake, one color", 9, 1, SPEED),
 ];
+
+/// Ducky Shine 7 and One 2 RGB.
+pub const SHINE: &Plain = &Plain {
+    effects: &[&[fx("off", "Off", 0, 0, 0), fx("static", "Static", 0, 1, 0), fx("keys", "Per key", 0, 0, KEYS)]],
+    leds: leds::SHINE,
+    dims: false,
+    encode: |l| {
+        let mut out = vec![vec![(1, vec![0x41, 1])], vec![(1, vec![0x56, 0x81, 0, 0, 1, 0, 0, 0, 8]), (13, vec![0xaa; 4])]];
+        let data = l.cells(leds::SHINE, 155).concat();
+        out.push(vec![(1, vec![0x56, 0x83, 0, 0, 1, 0, 0, 0, 0x80, 1, 0, 0xc1]), (17, vec![0xff; 4]), (25, data[..40].to_vec())]);
+        out.extend(data[40..460].chunks(60).enumerate().map(|(i, part)| vec![(1, vec![0x56, 0x83, i as u8 + 1]), (5, part.to_vec())]));
+        out.push(vec![(1, vec![0x51, 0x28, 0, 0, 0xff])]);
+        out.iter().flat_map(|parts| [Write(packet(65, &parts.iter().map(|(at, d)| (*at, &d[..])).collect::<Vec<_>>())), Wait(2)]).collect()
+    },
+};
 
 pub fn ducky(l: &Look) -> Vec<Step> {
     let order = |data: &[u8], ms| [Write(packet(65, &[(1, data)])), Reply(100), Wait(ms)];

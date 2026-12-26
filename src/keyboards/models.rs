@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 
-use super::{Model, Proto::{self, *}, Size::{self, *}, asus::Kind::*, das::Das as DasKind, kludge, laptops, plain::{self, Plain as PlainProto}, roccat::Kind::*, royuan::Kind::*, sonix04, steelseries::Apex};
+use super::{Model, Proto::{self, *}, Size::{self, *}, asus::Kind::*, cooler_master, das::Das as DasKind, kludge, laptops, others, plain::{self, Plain as PlainProto}, roccat::Kind::*, royuan::Kind::*, sonix04, steelseries::Apex};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: (i32, u16, u16), size: Size, proto: Proto) -> Model {
     Model { vid, pid, name, at, size, proto }
@@ -87,6 +87,10 @@ pub const MODELS: &[Model] = &[
     corsair(0x1bc6, "Corsair K70 RGB PRO", Full, Corsair { tail: 24 }),
     corsair(0x1b11, "Corsair K95 RGB", Full, Corsair { tail: 48 }),
     corsair(0x1b20, "Corsair Strafe RGB", Full, Corsair { tail: 24 }),
+    corsair(0x1b36, "Corsair K70 LUX", Full, Corsair { tail: 24 }),
+    corsair(0x1b3f, "Corsair K68 RED", Full, Corsair { tail: 24 }),
+    corsair(0x1ba5, "Corsair K68 RED SHADOW", Full, Corsair { tail: 24 }),
+    corsair(0x1b44, "Corsair Strafe Red", Full, Corsair { tail: 24 }),
     corsair(0x1b49, "Corsair K70 RGB MK.2", Full, CorsairStored),
     corsair(0x1b55, "Corsair K70 RGB MK.2 Low Profile", Full, CorsairStored),
     m(0x0951, 0x16be, "HyperX Alloy Elite RGB", (2, 0xff01, 0), Full, HyperX),
@@ -97,6 +101,7 @@ pub const MODELS: &[Model] = &[
     vulcan(0x1e7d, 0x311a, "ROCCAT Vulcan TKL Pro", NoPad, TklPro),
     vulcan(0x1e7d, 0x2f4e, "ROCCAT Vulcan II", Full, Two),
     vulcan(0x1e7d, 0x2ee2, "ROCCAT Vulcan II Max", Full, Max),
+    vulcan(0x1e7d, 0x2f09, "ROCCAT Vulcan II Mini", NoPad, Mini2),
     vulcan(0x1e7d, 0x314c, "ROCCAT Pyro", Full, Pyro),
     vulcan(0x1e7d, 0x3124, "ROCCAT Magma", Full, Magma),
     vulcan(0x1e7d, 0x69a0, "ROCCAT Magma Mini", Mini, Magma),
@@ -131,6 +136,9 @@ pub const MODELS: &[Model] = &[
     asus(0x1c5e, "ASUS TUF Gaming K3 Gen II Miku", Classic),
     asus(0x1899, "ASUS TUF Gaming K5", K5),
     asus(0x18aa, "ASUS TUF Gaming K7", Classic),
+    cherry(0x00ab, "CHERRY MX 1.0 FL BL", Full, false),
+    cherry(0x00c9, "CHERRY CCF MX 8.0 TKL BL", NoPad, false),
+    cherry(0x00ca, "CHERRY CCF MX 1.0 TKL BL", NoPad, false),
     cherry(0x0079, "CHERRY MX BOARD 3.0S RGB", Full, false),
     cherry(0x0083, "CHERRY MX BOARD 3.0S RGB (Korea)", Full, false),
     cherry(0x00ac, "CHERRY MX BOARD 1.0 TKL RGB", NoPad, true),
@@ -164,6 +172,16 @@ pub const MODELS: &[Model] = &[
     sonix(0x320f, 0x5084),
     m(0x17ef, 0x619a, "Lenovo Legion K510 Mini Pro", (1, 0xff1c, 0x92), Mini, LegionK510),
     m(0x17ef, 0x60d5, "Lenovo Legion K500", (3, 0, 0), Full, LegionK500),
+    plain(0x2516, 0x003c, "Cooler Master MasterKeys Pro S", (1, 0xff00, 1), NoPad, cooler_master::MASTERKEYS_S),
+    plain(0x2516, 0x003b, "Cooler Master MasterKeys Pro L", (1, 0xff00, 1), Full, cooler_master::MASTERKEYS_L),
+    plain(0x2516, 0x0047, "Cooler Master MasterKeys Pro L White", (1, 0xff00, 1), Full, cooler_master::MASTERKEYS_L),
+    plain(0x2516, 0x014f, "Cooler Master CK351", (3, 0xff00, 2), Full, cooler_master::CK351),
+    plain(0x2516, 0x016d, "Cooler Master CK721", (3, 0xff00, 2), NoPad, cooler_master::CK721),
+    plain(0x2516, 0x0183, "Cooler Master CK721 (2.4 GHz)", (3, 0xff0a, 1), NoPad, cooler_master::CK721_RECEIVER),
+    plain(0x2516, 0x01ee, "Cooler Master CK721 LINE", (3, 0xff00, 2), NoPad, cooler_master::CK721),
+    plain(0x2516, 0x01f2, "Cooler Master CK721 LINE (2.4 GHz)", (3, 0xff0a, 1), NoPad, cooler_master::CK721_RECEIVER),
+    plain(0x2516, 0x016f, "Cooler Master MK721", (3, 0xff00, 2), NoPad, cooler_master::CK721),
+    plain(0x2516, 0x01c3, "Cooler Master MK721 (2.4 GHz)", (3, 0xff0a, 1), NoPad, cooler_master::CK721_RECEIVER),
     master(0x0069, "Cooler Master MK850"),
     master(0x008f, "Cooler Master MK730"),
     master(0x0067, "Cooler Master MK750"),
@@ -181,6 +199,8 @@ pub const MODELS: &[Model] = &[
     master(0x0145, "Cooler Master CK550 V2"),
     m(0x0db0, 0x0b30, "MSI Vigor GK30", (1, 0xff01, 1), Full, Msi),
     m(0x04d9, 0x0245, "Ducky One (DKON1708ST)", (1, 0xff00, 0), Full, Ducky),
+    plain(0x04d9, 0x0348, "Ducky Shine 7 or One 2 RGB", (1, 0, 0), Full, others::SHINE),
+    plain(0x04d9, 0x0356, "Ducky One 2 RGB TKL", (1, 0, 0), NoPad, others::SHINE),
     evga(0x2608, "EVGA Z15"),
     evga(0x260e, "EVGA Z15 (ISO)"),
     evga(0x260a, "EVGA Z20"),

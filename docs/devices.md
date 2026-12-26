@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1295 models of 137 brands. A row can cover several versions of the same device.
+1312 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -32,11 +32,11 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [AULA](#aula) |  | 9 |  |
 | [Bloody](#bloody) | 4 |  |  |
 | [BYGG](#bygg) |  | 1 |  |
-| [CHERRY](#cherry) | 1 | 19 |  |
+| [CHERRY](#cherry) | 1 | 22 |  |
 | [Chilkey](#chilkey) |  | 1 |  |
 | [Clevo](#clevo) |  | 2 |  |
-| [Cooler Master](#cooler-master) | 5 | 15 |  |
-| [Corsair](#corsair) | 46 | 33 | 16 |
+| [Cooler Master](#cooler-master) | 5 | 22 |  |
+| [Corsair](#corsair) | 46 | 37 | 16 |
 | [Cougar](#cougar) | 3 | 1 |  |
 | [Creative](#creative) |  |  | 1 |
 | [CrinEar](#crinear) |  |  | 2 |
@@ -47,7 +47,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [DELUX](#delux) | 1 |  |  |
 | [DreamMachines](#dreammachines) | 1 |  |  |
 | [DrunkDeer](#drunkdeer) |  | 13 |  |
-| [Ducky](#ducky) |  | 1 |  |
+| [Ducky](#ducky) |  | 3 |  |
 | [Edifier](#edifier) |  |  | 1 |
 | [Endgame Gear](#endgame-gear) | 13 |  |  |
 | [ENDORFY](#endorfy) | 2 | 1 |  |
@@ -116,7 +116,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Razer](#razer) | 94 | 126 | 22 |
 | [Red Square](#red-square) | 1 | 2 |  |
 | [Redragon](#redragon) | 19 | 2 |  |
-| [ROCCAT](#roccat) | 12 | 10 | 2 |
+| [ROCCAT](#roccat) | 12 | 11 | 2 |
 | [Ronin](#ronin) |  | 1 |  |
 | [Royal](#royal) |  | 87 |  |
 | [ROYALAXE](#royalaxe) |  | 1 |  |
@@ -474,6 +474,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | CHERRY XTRFY, receiver | Mouse | Battery level, read only | `046a:0330` | No |
+| CHERRY CCF MX 1.0 TKL BL | Keyboard | Lighting, Per-key lighting | `046a:00ca` | No |
+| CHERRY CCF MX 8.0 TKL BL | Keyboard | Lighting, Per-key lighting | `046a:00c9` | No |
 | CHERRY G80-3000 TKL RGB | Keyboard | Lighting, Per-key lighting | `046a:00c5` | No |
 | CHERRY G80-3000N RGB | Keyboard | Lighting, Per-key lighting | `046a:00de` | No |
 | CHERRY G80-3000N RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00e1` | No |
@@ -481,6 +483,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | CHERRY G80-3000N TKL RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00e0` | No |
 | Cherry K5 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `046a:0141` | No |
 | CHERRY MV BOARD 3.0 RGB | Keyboard | Lighting, Per-key lighting | `046a:00c7` | No |
+| CHERRY MX 1.0 FL BL | Keyboard | Lighting, Per-key lighting | `046a:00ab` | No |
 | CHERRY MX 1.0 RGB | Keyboard | Lighting, Per-key lighting | `046a:00d3` | No |
 | Cherry MX 8.2 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `046a:012d` | No |
 | Cherry MX 8.2 TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `046a:012d` | No |
@@ -516,10 +519,17 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Cooler Master MM712 | Mouse | Lighting | `2516:0169` | No |
 | Cooler Master MM720 | Mouse | Lighting | `2516:0141` | No |
 | Cooler Master MM730 | Mouse | Lighting | `2516:0165` | No |
+| Cooler Master CK351 | Keyboard | Lighting, Per-key lighting | `2516:014f` | No |
 | Cooler Master CK530 | Keyboard | Lighting | `2516:009f` | No |
 | Cooler Master CK530 V2 | Keyboard | Lighting | `2516:0147` | No |
 | Cooler Master CK550 V1 and CK552 | Keyboard | Lighting | `2516:007f` | No |
 | Cooler Master CK550 V2 | Keyboard | Lighting | `2516:0145` | No |
+| Cooler Master CK721 | Keyboard | Lighting, Per-key lighting | `2516:016d` `2516:0183` | No |
+| Cooler Master CK721 LINE | Keyboard | Lighting, Per-key lighting | `2516:01ee` `2516:01f2` | No |
+| Cooler Master MasterKeys Pro L | Keyboard | Lighting, Per-key lighting | `2516:003b` | No |
+| Cooler Master MasterKeys Pro L White | Keyboard | Lighting, Per-key lighting | `2516:0047` | No |
+| Cooler Master MasterKeys Pro S | Keyboard | Lighting, Per-key lighting | `2516:003c` | No |
+| Cooler Master MK721 | Keyboard | Lighting, Per-key lighting | `2516:016f` `2516:01c3` | No |
 | Cooler Master MK730 | Keyboard | Lighting | `2516:008f` | No |
 | Cooler Master MK750 | Keyboard | Lighting | `2516:0067` | No |
 | Cooler Master MK850 | Keyboard | Lighting | `2516:0069` | No |
@@ -597,9 +607,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K65 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b17` | No |
 | Corsair K65 RGB MINI | Keyboard | Game mode, Polling rate | `1b1c:1baf` `1b1c:1bc3` `1b1c:1bcf` | No |
 | Corsair K65 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b39` | No |
+| Corsair K68 RED | Keyboard | Lighting, Per-key lighting | `1b1c:1b3f` | No |
+| Corsair K68 RED SHADOW | Keyboard | Lighting, Per-key lighting | `1b1c:1ba5` | No |
 | Corsair K70 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfd` `1b1c:1bff` `1b1c:2b0a` | No |
 | Corsair K70 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b01` | No |
 | Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b02` | No |
+| Corsair K70 LUX | Keyboard | Lighting, Per-key lighting | `1b1c:1b36` | No |
 | Corsair K70 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b33` | No |
 | Corsair K70 MAX | Keyboard | Game mode, Polling rate | `1b1c:1bc0` | No |
 | Corsair K70 PRO | Keyboard | Game mode, Polling rate | `1b1c:1bb3` `1b1c:1bc4` `1b1c:1bd4` | No |
@@ -614,6 +627,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K95 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b11` | No |
 | Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Polling rate | `1b1c:1b89` | No |
 | Corsair MAKR 75 | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b04` | No |
+| Corsair Strafe Red | Keyboard | Lighting, Per-key lighting | `1b1c:1b44` | No |
 | Corsair Strafe RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b20` | No |
 | Corsair HS55 Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a8f` | No |
 | Corsair HS70 Pro Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a4f` | No |
@@ -716,6 +730,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Ducky One (DKON1708ST) | Keyboard | Lighting | `04d9:0245` | No |
+| Ducky One 2 RGB TKL | Keyboard | Lighting, Per-key lighting | `04d9:0356` | No |
+| Ducky Shine 7 or One 2 RGB | Keyboard | Lighting, Per-key lighting | `04d9:0348` | No |
 
 ## Edifier
 
@@ -1638,6 +1654,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ROCCAT Vulcan 120 AIMO | Keyboard | Lighting, Per-key lighting | `1e7d:3098` | No |
 | ROCCAT Vulcan II | Keyboard | Lighting, Per-key lighting | `1e7d:2f4e` | No |
 | ROCCAT Vulcan II Max | Keyboard | Lighting, Per-key lighting | `1e7d:2ee2` | No |
+| ROCCAT Vulcan II Mini | Keyboard | Lighting, Per-key lighting | `1e7d:2f09` | No |
 | ROCCAT Vulcan Pro | Keyboard | Lighting, Per-key lighting | `1e7d:30f7` | No |
 | ROCCAT Vulcan TKL | Keyboard | Lighting, Per-key lighting | `1e7d:2fee` | No |
 | ROCCAT Vulcan TKL Pro | Keyboard | Lighting, Per-key lighting | `1e7d:311a` | No |

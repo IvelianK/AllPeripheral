@@ -198,6 +198,8 @@ enum Step {
     Answer,
     /// Order, packets that will follow and sum of the bytes sent before: see `sonix04::order`.
     Order(u8, u8, u16),
+    /// Values for the profile in use: see `cooler_master::store`.
+    Store(&'static cooler_master::Board, Vec<(u16, Vec<u8>)>),
 }
 
 /// Zeroed `len`-byte report with these parts in place.
@@ -611,6 +613,7 @@ fn run(io: &impl Port, steps: &[Step]) -> Result<()> {
             Step::Ready(len) => ready(io, *len)?,
             Step::Answer => drop(das::answer(io)),
             Step::Order(op, count, sum) => sonix04::order(io, *op, *count, *sum)?,
+            Step::Store(board, values) => cooler_master::store(io, board, values)?,
         }
     }
     Ok(())
@@ -835,7 +838,7 @@ mod tests {
         all.sort_unstable();
         all.dedup();
         assert_eq!((all.len(), n), (n, 105));
-        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA] {
+        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
             let mut l: Vec<u8> = t.iter().map(|p| p.1).collect();
             l.sort_unstable();
             // The layout has Fn where the right Windows key would be.
@@ -854,7 +857,7 @@ mod tests {
                 assert!(fx[..i].iter().all(|o| o.id != f.id && o.label != f.label), "{}: {} duplicated", m.name, f.id);
                 let v = sample(f, &keys);
                 for level in [0.0, 50.0, 100.0] {
-                    assert!(!sent(&m.proto.encode(&m.look(&v, level).unwrap())).is_empty());
+                    assert!(m.proto.encode(&m.look(&v, level).unwrap()).iter().any(|s| matches!(s, Write(_) | Feature(_) | Store(..))));
                 }
                 let mut bad = vec![json!({ "effect": f.id, "colors": ["#010203", "#010203", "#010203"] }), json!({ "effect": f.id, "colors": "x" }), json!({ "effect": f.id, "colors": ["red"] })];
                 if f.flags & SPEED != 0 {
@@ -955,6 +958,61 @@ mod tests {
     }
 
     #[test]
+    fn cooler_master_v3() {
+        let keyboard = |pid, v: Value, profile: &[u8]| {
+            let io = Fake::default();
+            io.0.borrow_mut().replies.extend([vec![9; 64], profile.to_vec()]);
+            let m = model(0x2516, pid);
+            let r = run(&io, &m.proto.encode(&m.look(&v, 100.0).unwrap()));
+            let sent = io.0.borrow().sent.clone();
+            (r, sent)
+        };
+        let reply = [2, 0x81, 0x24, 3, 1, 0, 2, 0];
+        let fire = json!({ "effect": "fireball", "speed": 3, "colors": ["#010203"] });
+        let (r, s) = keyboard(0x016f, fire.clone(), &reply);
+        r.unwrap();
+        assert!(s.iter().all(|b| b.len() == 65));
+        assert_eq!(s[0][..8], [0, 2, 0x81, 0x24, 3, 1, 0, 0]);
+        // 2 * 0xc9 + 0xc8, and 2 * 0xc9 + 12 * 10.
+        assert_eq!(s[1][..9], [0, 1, 0x81, 0x5a, 2, 1, 0, 12, 0]);
+        assert_eq!(s[2][..18], [0, 1, 0x81, 0x0a, 2, 10, 0, 255, 255, 0x54, 1, 2, 3, 0, 0, 0, 1, 0]);
+        let (r, s) = keyboard(0x014f, fire.clone(), &[2, 0x81, 0x44, 2, 1, 0, 0]);
+        r.unwrap();
+        assert_eq!((&s[0][..5], &s[1][..8], &s[2][..16]), (&[0, 2, 0x81, 0x44, 2][..], &[0, 1, 0x81, 0x90, 0, 1, 0, 11][..], &[0, 1, 0x81, 99, 0, 9, 0, 255, 255, 0x54, 1, 2, 3, 0, 0, 0][..]));
+        // Without knowing the profile, or in one that does not exist, nothing is written.
+        for bad in [&[][..], &[2, 0x81, 0x24, 3, 1], &[2, 0x81, 0x24, 3, 1, 0, 4]] {
+            let (r, s) = keyboard(0x016f, fire.clone(), bad);
+            assert!(r.is_err() && s.len() == 1);
+        }
+        // Per key, the receiver takes 20 bytes per packet: 4 + 71 * 4.
+        let (r, s) = keyboard(0x01c3, json!({ "effect": "keys", "keys": { "110": "#010203" } }), &reply);
+        r.unwrap();
+        let keys: Vec<_> = s.iter().filter(|b| b[1] == 0x0a).collect();
+        assert!(s.iter().all(|b| b.len() == 33) && keys.len() == 15);
+        assert_eq!((&keys[0][..12], keys[1][2]), (&[0, 0x0a, 0x8f, 0, 0, 0x1c, 1, 1, 2, 3, 255, 0][..], 1));
+    }
+
+    #[test]
+    fn masterkeys_bytes() {
+        let s = sent(&steps(0x2516, 0x003b, json!({ "effect": "wave", "speed": 3, "direction": 2, "colors": ["#010203"] }), 100.0));
+        assert_eq!((s[0].0.clone(), s[1].0.clone()), (vec![0, 0x41, 1], vec![0, 0x51, 0x28, 0, 0, 4]));
+        assert_eq!(s[2], ([&[0, 0x51, 0x2c, 0, 0, 4, 0x2a, 4, 255, 255, 255, 1, 2, 3, 0, 0, 0][..], &[255; 48]].concat(), 65));
+        // Q is light 8 on the large one.
+        let s = sent(&steps(0x2516, 0x003b, json!({ "effect": "keys", "keys": { "17": "#010203" } }), 100.0));
+        assert_eq!((s.len(), s[0].0.clone(), s[1].0[..5].to_vec(), s[1].0[29..].to_vec(), s[8].0.clone()), (9, vec![0, 0x41, 2], vec![0, 0xc0, 2, 0, 0], vec![1, 2, 3], vec![0, 0xc0, 2, 14]));
+    }
+
+    #[test]
+    fn ducky_shine_bytes() {
+        let s = sent(&steps(0x04d9, 0x0348, json!({ "effect": "keys", "keys": { "110": "#010203", "57": "#040506" } }), 100.0));
+        assert_eq!((s.len(), s[0].0.clone(), s[10].0.clone()), (11, vec![0, 0x41, 1], vec![0, 0x51, 0x28, 0, 0, 255]));
+        assert_eq!(s[1].0, [0, 0x56, 0x81, 0, 0, 1, 0, 0, 0, 8, 0, 0, 0, 0xaa, 0xaa, 0xaa, 0xaa]);
+        assert_eq!(s[2].0, [0, 0x56, 0x83, 0, 0, 1, 0, 0, 0, 0x80, 1, 0, 0xc1, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 1, 2, 3]);
+        // Right Shift is light 82, at 246 - 40 = 3 * 60 + 26.
+        assert_eq!((&s[6].0[..5], &s[6].0[31..]), (&[0, 0x56, 0x83, 4, 0][..], &[4, 5, 6][..]));
+    }
+
+    #[test]
     fn roccat_bytes() {
         let sum = |b: &[u8]| b[..b.len() - 2].iter().map(|v| *v as u16).sum::<u16>().to_le_bytes();
         let s = steps(0x1e7d, 0x307a, json!({ "effect": "keys", "keys": { "110": "#010203", "17": "#040506" } }), 100.0);
@@ -968,6 +1026,11 @@ mod tests {
         assert_eq!(b[..24], [0x11, 26, 0, 1, 6, 1, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3]);
         assert_eq!((b[24..].to_vec(), off.clone()), (sum(b).to_vec(), vec![0x0e, 5, 0, 0, 0]));
         assert_eq!(sent(&steps(0x1e7d, 0x2ee2, json!({ "effect": "wave", "speed": 3 }), 100.0))[0].0[..7], [0x11, 0x1e, 2, 0, 0x0a, 11, 0x45]);
+        let s = steps(0x1e7d, 0x2f09, json!({ "effect": "keys", "keys": { "17": "#040506" } }), 100.0);
+        let ([Feature(b), Ready(3), Feature(keep), ..], [.., Feature(off), Ready(3)]) = (&s[..], &s[..]) else { panic!("{s:?}") };
+        assert_eq!((b.len(), &b[..9], b[9 + 21], b[9 + 22], b[9 + 23], &b[330..]), (332, &[0x11, 0x4c, 1, 2, 1, 6, 0x45, 0xfb, 0][..], 4, 5, 6, &sum(b)[..]));
+        assert_eq!((keep.len(), &keep[..3], keep[19], keep[23], keep[67], keep[91], off.len()), (123, &[0x13, 0x7b, 0x1e][..], 0xa4, 0xa5, 0xb0, 0xb6, 5));
+        assert_eq!(s.iter().filter(|x| *x == &Feature(keep.clone())).count(), 3);
     }
 
     #[test]

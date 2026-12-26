@@ -14,6 +14,7 @@ pub enum Kind {
     TklPro,
     Two,
     Max,
+    Mini2,
     Pyro,
     /// Five zones.
     Magma,
@@ -38,6 +39,7 @@ pub fn leds(k: Kind) -> &'static [(u8, u8)] {
         Kind::Pro | Kind::Pyro => leds::PYRO,
         Kind::Two => leds::VULCAN2,
         Kind::Max => leds::VULCAN2MAX,
+        Kind::Mini2 => leds::VULCAN2MINI,
         Kind::Magma => &[],
     }
 }
@@ -49,6 +51,7 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
         Kind::Pro | Kind::TklPro => (371, 12),
         Kind::Two => (377, 1),
         Kind::Max => (542, 1),
+        Kind::Mini2 => (332, 1),
         Kind::Pyro => (365, 1),
         Kind::Magma => (26, 5),
     };
@@ -61,6 +64,9 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
     let speed = if l.fx.flags & SPEED != 0 { l.pick([1, 6, 11]) } else { 6 };
     b[at + 1..at + 3].copy_from_slice(&[l.fx.code, speed]);
     b[at + if old { 4 } else { 3 }] = l.bright(1, 0x45);
+    if k == Kind::Mini2 {
+        (b[at], b[at + 4]) = (2, 0xfb);
+    }
     if l.fx.code == 1 {
         // Color positions do not change with the header length.
         for (i, c) in l.cells(leds(k), 256).iter().enumerate() {
@@ -77,5 +83,13 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
     let ready = Ready(if matches!(k, Kind::Pyro | Kind::Magma | Kind::Pro | Kind::TklPro) { 4 } else { 3 });
     // Without this it would keep waiting for colors from the program.
     let release = if old { vec![0x15, 0, 0] } else { vec![0x0e, 5, 0, 0, 0] };
-    vec![Feature(b), ready.clone(), Feature(release), ready]
+    let mut out = vec![Feature(b), ready.clone()];
+    if k == Kind::Mini2 && l.fx.code == 1 {
+        // This one does not keep fixed colors without it.
+        for _ in 0..3 {
+            out.extend([Feature(packet(123, &[(0, &[0x13, 0x7b, 0x1e]), (19, &[0xa4]), (23, &[0xa5]), (67, &[0xb0]), (91, &[0xb6])])), Wait(25)]);
+        }
+    }
+    out.extend([Feature(release), ready]);
+    out
 }
