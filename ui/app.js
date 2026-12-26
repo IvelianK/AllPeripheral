@@ -503,7 +503,7 @@ function keyboard(s, face, edit, still = false) {
   const paint = () => {
     buttons.forEach((b, id) => (b.ariaPressed = selected.has(id)));
     for (const p of pieces) {
-      p.strip.hidden = !p.ids.some((id) => selected.has(id)) || selected.size === s.keys.length;
+      p.strip.hidden = !p.ids.some((id) => selected.has(id));
       p.piece.ariaExpanded = !p.strip.hidden;
     }
     for (const e of board.querySelectorAll(".spot, .zone")) e.classList.toggle("on", selected.has(+e.dataset.key));
@@ -512,9 +512,13 @@ function keyboard(s, face, edit, still = false) {
     edit(ids);
     if (board.isConnected) pack();
   };
+  const apart = new Set(mouse ? [] : s.keys.filter(isControl).map((k) => k.id));
   const begin = (id) => {
-    if (applied.delete(s.id) || (mouse && !selected.has(id))) { selected.clear(); delete drafts[s.id]; }
+    // Keys can be changed together; the buttons of a mouse and the controls that are not keys, one by one.
+    if (applied.delete(s.id) || (!selected.has(id) && (mouse || apart.has(id) || [...selected].some((i) => apart.has(i))))) { selected.clear(); delete drafts[s.id]; }
   };
+  // What opens its window with a click is not let go by another one.
+  const stays = (id, e) => mouse || (apart.has(id) && !e.target.closest(".control:has(.zone)"));
   const flip = (id, on) => {
     // Of a control, one action at a time.
     if (on) pieces.find((p) => p.ids.includes(id))?.ids.forEach((i) => selected.delete(i));
@@ -528,12 +532,12 @@ function keyboard(s, face, edit, still = false) {
     const id = under(e);
     if (!id || e.button || e.pointerType === "touch") return;
     begin(id);
-    drag = !selected.has(id);
+    drag = stays(id, e) || !selected.has(id);
     flip(id, drag);
   };
   board.onpointermove = (e) => {
     const id = drag !== null && !mouse && under(e);
-    if (id && buttons.has(id) && selected.has(id) !== drag) flip(id, drag);
+    if (id && buttons.has(id) && !apart.has(id) && ![...selected].some((i) => apart.has(i)) && selected.has(id) !== drag) flip(id, drag);
   };
   board.onpointerup = board.onpointerleave = board.onpointercancel = () => (drag = null);
   // A click made with the keyboard has detail 0.
@@ -544,7 +548,7 @@ function keyboard(s, face, edit, still = false) {
     const id = p ? p.ids.find((id) => selected.has(id)) ?? p.ids[0] : +e.target.closest("[data-key]")?.dataset.key;
     if (!id) return;
     begin(id);
-    flip(id, !selected.has(id));
+    flip(id, stays(id, e) || !selected.has(id));
     // On a phone the panel is below what is seen.
     if (e.detail) board.closest(".work").querySelector(".edit").scrollIntoView({ block: "nearest" });
   };
@@ -552,7 +556,7 @@ function keyboard(s, face, edit, still = false) {
   const wasd = ["W", "A", "S", "D"].flatMap((l) => s.keys.find((k) => k.label === l)?.id ?? []);
   paint();
   return [
-    el("div", { className: "fields groups" }, ...(mouse ? [] : [...version, group(t("All"), s.keys.map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
+    el("div", { className: "fields groups" }, ...(mouse ? [] : [...version, group(t("All"), s.keys.filter((k) => !apart.has(k.id)).map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
     el("div", { className: "board" }, board, ...(!layout && wasd.length ? [hint(t("Keys are named as on a US keyboard."))] : [])),
   ];
 }
@@ -651,6 +655,8 @@ function keymap(s) {
   });
   // The buttons of a mouse go one at a time: a click is enough.
   if (mouse) box.addEventListener("click", (e) => e.target.closest("[data-key]") && change?.());
+  // Neither do the controls that are not keys. One with several actions opens its list first.
+  else box.addEventListener("click", (e) => e.target.closest(".strip [data-key], .control[data-key]") && change?.());
   if (s.layers.length > 1) groups.prepend(choice(t("Layer"), s.layers.map((label, i) => ({ value: "nf"[i], label: t(label) })), layer, (l) => { layers[s.id] = l; render(true); }));
   box.append(groups, board, panel);
   return box;

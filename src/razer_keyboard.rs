@@ -36,7 +36,7 @@ pub struct Model {
     /// Unless `razer_keys` has its matrix.
     board: Board,
     max_mm: f64,
-    /// Macro buttons next to the dial, or `None` without a dial, as in Razer's manuals.
+    /// Buttons M next to the dial, or `None` without a dial, as in Razer's manuals.
     dial: Option<usize>,
 }
 
@@ -49,11 +49,11 @@ const DIAL: [(u8, &str); 8] = [
     (0xce, "Knob, left"),
     (0xc8, "Knob, press"),
     (0xcc, "Knob, right"),
-    (0xcd, "Media button"),
+    (0xcd, "Media button, once"),
     (0xca, "Media button, twice"),
     (0xc9, "Media button, three times"),
-    (0xd6, "Macro button 1"),
-    (0xd7, "Macro button 2"),
+    (0xd6, "Button M1"),
+    (0xd7, "Button M2"),
 ];
 
 pub const MODELS: &[Model] = &[
@@ -262,11 +262,17 @@ impl<P: Port> Keyboard<P> {
                 ids.iter().for_each(|id| args.extend([*id, layer, 0, 0, 0, 0, 0, 0, 0]));
                 self.ask(2, 0x9e, args.len() as u8, &args)
             };
-            let (normal, func) = (query(0)?, query(1)?);
-            for (i, id) in ids.iter().enumerate() {
-                let (n, f) = (&normal[1 + i * 9..][..9], &func[1 + i * 9..][..9]);
-                if n[..2] == [*id, 0] && f[..2] == [*id, 1] {
-                    out.insert(*id, [keymap::raw(&n[2..]), keymap::raw(&f[2..])]);
+            // Another program talking to the keyboard can leave us its reply: what is missing is asked for again, once.
+            for _ in 0..2 {
+                let (normal, func) = (query(0)?, query(1)?);
+                for (i, id) in ids.iter().enumerate() {
+                    let (n, f) = (&normal[1 + i * 9..][..9], &func[1 + i * 9..][..9]);
+                    if n[..2] == [*id, 0] && f[..2] == [*id, 1] {
+                        out.insert(*id, [keymap::raw(&n[2..]), keymap::raw(&f[2..])]);
+                    }
+                }
+                if ids.iter().all(|id| out.contains_key(id)) {
+                    break;
                 }
             }
         }
@@ -345,6 +351,8 @@ impl<P: Port> Driver for Keyboard<P> {
         let only = |m: &Map<String, Value>| self.keys().into_iter().filter(|k| m.contains_key(&k.id.to_string())).collect::<Vec<_>>();
         let mut actions = keymap::actions();
         actions.extend(keymap::macro_actions(&macros));
+        // What the buttons M bring from the factory: without it here, there would be no way back to it.
+        actions.extend((1..=self.model.dial.unwrap_or(0) as u8).map(|n| Action { group: "Special", label: format!("Factory function of M{n}"), value: format!("1101{:02x}", 0xf4 + n) }));
         let mut s = |id: &'static str, group, label: &str, kind, help| Setting { id, group, label: label.into(), kind, value: v.remove(id).unwrap_or_default(), help };
         let slots = (1..=SLOTS).map(|n| opt(n, format!("Profile {n}"))).collect();
         let mut out = vec![

@@ -98,13 +98,14 @@ const headsetPicture = () => shape("svg", { class: "headset", viewBox: "0 0 240 
 const picture = (d) => (d.category === "mouse" ? mousePicture() : d.category === "headset" ? headsetPicture() : icon("keyboard"));
 
 /// Knobs, wheels and buttons that are not keys.
-const APART = /^(Knob|Lever|Dial|Wheel|Roller|Encoder|Media button|Macro button)\b/;
+const APART = /^(Knob|Lever|Dial|Wheel|Roller|Encoder|Media button|Button M\d)\b/;
 const GLYPHS = { left: "↺", right: "↻", press: "•", up: "↑", down: "↓", once: "1×", twice: "2×", "three times": "3×" };
-const MARKS = [[/^Media button/, "▶"], [/^Macro button/, "M"], [/^Previous/, "◀◀"], [/^Play/, "▶"], [/^Next/, "▶▶"], [/^(Knob|Dial|Lever|Wheel|Roller|Encoder)/, "•"]];
+const MARKS = [[/^Media button/, "▶"], [/^Button M\d/, "M"], [/^Previous/, "◀◀"], [/^Play/, "▶"], [/^Next/, "▶▶"], [/^(Knob|Dial|Lever|Wheel|Roller|Encoder)/, "•"]];
 const isControl = (k) => (k.form ?? "key") !== "key";
 const nameOf = (k) => k.label.split(",")[0];
 const actionOf = (k) => k.label.slice(nameOf(k).length + 2);
-const markOf = (k) => GLYPHS[actionOf(k)] ?? MARKS.find(([re]) => re.test(k.label))?.[1];
+const faceOf = (k) => MARKS.find(([re]) => re.test(k.label))?.[1];
+const markOf = (k) => GLYPHS[actionOf(k)] ?? faceOf(k);
 /// The controls that do several things, each with its list.
 const severals = (keys) => [...Map.groupBy(keys.filter(isControl), (k) => [k.row, k.x, nameOf(k)].join()).values()].filter((l) => l.length > 1);
 
@@ -121,7 +122,7 @@ function missingFn(keys) {
 function several(list, buttons) {
   const name = t(nameOf(list[0]));
   const piece = el("button", { type: "button", className: `control ${list[0].form}`, ariaLabel: name }, ...list.map((k) => {
-    const zone = el("span", { className: `zone at-${{ left: "left", right: "right", up: "up", down: "down", press: "press", "": "main" }[actionOf(k)] ?? "more"}`, "aria-hidden": "true" }, markOf(k) ?? "•");
+    const zone = el("span", { className: `zone at-${{ left: "left", right: "right", up: "up", down: "down", press: "press", "": "main", once: "main" }[actionOf(k)] ?? "more"}`, "aria-hidden": "true" }, (actionOf(k) === "once" ? faceOf(k) : markOf(k)) ?? "•");
     zone.dataset.key = k.id;
     return zone;
   }));
@@ -157,7 +158,7 @@ const versionPick = (keys) => (keys.some((k) => k.other) ? [choice(t("Keyboard v
 // What the browser calls the keys of a wheel or of a media button, what this program calls them and where they come from the factory.
 const MEDIA = {
   AudioVolumeDown: ["Volume down", /^Knob( \d+)?, left/], AudioVolumeUp: ["Volume up", /^Knob( \d+)?, right/], AudioVolumeMute: ["Mute", /^Knob( \d+)?, press/],
-  MediaPlayPause: ["Play/pause", /^Media button$/], MediaTrackNext: ["Next track", /^Media button, twice/], MediaTrackPrevious: ["Previous track", /^Media button, three/], MediaStop: ["Stop", /^$/],
+  MediaPlayPause: ["Play/pause", /^Media button, once/], MediaTrackNext: ["Next track", /^Media button, twice/], MediaTrackPrevious: ["Previous track", /^Media button, three/], MediaStop: ["Stop", /^$/],
 };
 /// Which keys send something, by its name: those that have it assigned now or, of those whose function is not known, the ones that `factory` says.
 /// Two with the same function cannot be told apart, so it is both.
