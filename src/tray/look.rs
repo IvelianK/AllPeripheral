@@ -232,6 +232,11 @@ impl Look {
         }
     }
 
+    /// Radius of what is inside the window.
+    pub fn corner(&self) -> i32 {
+        self.px((self.corners as i32 * 3 / 7).min(12))
+    }
+
     /// Rounded corners and the color of the edge, where Windows has them.
     pub fn dress(&self, window: HWND) {
         let corners = if self.corners == 0 { DWMWCP_DONOTROUND } else if self.corners < 8 { DWMWCP_ROUNDSMALL } else { DWMWCP_ROUND };

@@ -673,12 +673,12 @@ impl Panel {
         // What only shows its shape when pointed at.
         let bare = || {
             if hot {
-                k.frame(dc, r, k.px(6), if focus || k.contrast { (2 * thin, k.accent) } else { (0, k.raised) }, k.raised);
+                k.frame(dc, r, k.corner(), if focus || k.contrast { (2 * thin, k.accent) } else { (0, k.raised) }, k.raised);
             }
         };
         let boxed = |on: bool| {
             let edge = if focus { (2 * thin, k.accent) } else { (thin, if on { k.accent } else if hot { k.soft } else { k.line }) };
-            k.frame(dc, r, k.px(6), edge, if on { k.tint } else if hot { k.raised } else { k.panel });
+            k.frame(dc, r, k.corner(), edge, if on { k.tint } else if hot { k.raised } else { k.panel });
         };
         match part {
             Part::Rule => k.fill(dc, r, k.line),
@@ -711,7 +711,7 @@ impl Panel {
             Part::Item(s, i) => {
                 let i = &self.sections[s].items[i];
                 if i.on {
-                    k.round(dc, r, k.px(6), k.tint);
+                    k.round(dc, r, k.corner(), k.tint);
                 }
                 bare();
                 if i.on {
