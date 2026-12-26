@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+mod autostart;
+#[cfg(test)]
+mod catalog;
+mod device;
+mod headsets;
+mod hidpp;
+mod hotplug;
+mod http;
+mod keyboards;
+mod keychron;
+mod keymap;
+mod keys;
+mod logitech;
+mod logitech_extra;
+mod logitech_macros;
+mod logitech_memory;
+mod macros;
+mod madlions;
+mod mice;
+mod razer;
+mod razer_boards;
+mod razer_buttons;
+mod razer_keyboard;
+mod razer_keys;
+mod razer_lights;
+mod razer_mice;
+mod razer_mouse;
+mod report;
+pub mod service;
+mod soft;
+pub mod store;
+pub mod tray;
+mod usages;
+mod via;
+mod via_keymap;
+mod via_layout;
+mod via_macros;
+mod via_menus;
+mod vial;
+pub mod web;

@@ -1,0 +1,1756 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
+
+use crate::{device::*, hotplug, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
+use hidapi::{DeviceInfo, HidApi};
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGuard, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, thread, time::{Duration, Instant, SystemTime}};
+
+#[derive(Serialize, Clone)]
+pub struct View {
+    pub name: String,
+    pub category: &'static str,
+    pub verified: bool,
+    pub settings: Vec<Setting>,
+    /// Onboard profiles of the device that can be saved to.
+    pub slots: u8,
+    /// Profiles saved on this computer, and whether they match the current state.
+    pub profiles: BTreeMap<String, bool>,
+    /// Settings the device does not let us read: their value is the last one sent, or none.
+    pub unread: Vec<&'static str>,
+    /// The last failure, if anything failed.
+    pub error: Option<String>,
+    #[serde(skip)]
+    link: String,
+    /// It did not answer last time: the saved settings are not applied.
+    #[serde(skip)]
+    offline: bool,
+    /// Its handle failed: it was unplugged and plugged back in, or reset.
+    #[serde(skip)]
+    broken: bool,
+}
+
+enum Job {
+    Set { device: String, id: String, value: Value, reply: Sender<Result<()>> },
+    Reset { device: String, reply: Sender<Result<()>> },
+    Profile { device: String, op: ProfileOp, reply: Sender<Result<()>> },
+    Refresh,
+    /// Reads again and applies the saved settings, after an import.
+    Apply,
+    Gone,
+    Stop { reply: Sender<()> },
+}
+
+pub enum ProfileOp {
+    /// Saves the current state under that name.
+    Save(String),
+    Load(String),
+    Delete(String),
+    /// Copies the current state to an onboard profile of the device.
+    Store(u8),
+}
+
+const MAX_PROFILES: usize = 50;
+/// Each exchange with a device has its own limit. Some take most of a second per key, and giving up halfway would repeat the order.
+const PATIENCE: Duration = Duration::from_secs(120);
+
+pub struct Service {
+    store: Mutex<Store>,
+    views: Mutex<BTreeMap<String, View>>,
+    links: Mutex<HashMap<String, Sender<Job>>>,
+    /// The running software macros, if enabled, or why they are not.
+    runner: Mutex<Option<Result<Runner>>>,
+    /// Devices this user has no permission to open.
+    denied: Mutex<BTreeSet<String>>,
+    /// Whether this user is the one in front of the computer.
+    here: fn() -> bool,
+}
+
+/// A panic on another thread must not bring the service down: each lock protects data that stays consistent.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// What goes into a profile: everything adjustable that does not live in device memory.
+fn snapshot(d: &dyn Driver, settings: &[Setting]) -> Map<String, Value> {
+    settings.iter().filter(|s| !matches!(s.kind, Kind::Info) && !d.stored(s.id) && !s.value.is_null()).map(|s| (s.id.into(), s.value.clone())).collect()
+}
+
+/// Does the device have what was asked for? An object may carry only some of the fields.
+fn matches(want: &Value, got: &Value) -> bool {
+    match (want, got) {
+        (Value::Number(a), Value::Number(b)) => (a.as_f64().unwrap_or(f64::NAN) - b.as_f64().unwrap_or(f64::NAN)).abs() < 0.011,
+        (Value::Object(a), Value::Object(b)) => a.iter().all(|(k, v)| b.get(k).is_some_and(|g| matches(v, g))),
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| matches(a, b)),
+        _ => want == got,
+    }
+}
+
+fn value(settings: &[Setting], id: &str) -> Option<Value> {
+    settings.iter().find(|s| s.id == id && !matches!(s.kind, Kind::Info)).map(|s| s.value.clone())
+}
+
+/// The setting that chooses the onboard profile, on devices that have one.
+fn loader(d: &dyn Driver, now: &[Setting]) -> Option<(&'static str, Value)> {
+    now.iter().find(|s| d.reloads(s.id) && !s.value.is_null()).map(|s| (s.id, s.value.clone()))
+}
+
+fn slot(d: &dyn Driver, now: &[Setting]) -> Option<String> {
+    loader(d, now).map(|(_, v)| v.to_string())
+}
+
+/// Before the first change, what the device has is its original state: all of it, because one change can alter other settings.
+fn originals(s: &mut Saved, d: &dyn Driver, now: &[Setting]) {
+    let here = slot(d, now);
+    for x in now.iter().filter(|x| !matches!(x.kind, Kind::Info)) {
+        let kept = match &here {
+            Some(p) if d.per_profile(x.id) && !d.reloads(x.id) => s.onboard.entry(p.clone()).or_default(),
+            _ => &mut s.original,
+        };
+        kept.entry(x.id).or_insert_with(|| x.value.clone());
+    }
+}
+
+/// Swaps in the settings chosen for the onboard profile in use and puts away those of the previous one.
+fn enter(s: &mut Saved, d: &dyn Driver, now: &[Setting]) {
+    let Some((id, v)) = loader(d, now) else { return };
+    let here = v.to_string();
+    let own = |id: &str| d.per_profile(id) && !d.reloads(id);
+    if let Some(old) = s.slot.replace(here.clone()).filter(|old| *old != here) {
+        let (away, stay) = std::mem::take(&mut s.settings).into_iter().partition(|(id, _)| own(id));
+        s.settings = stay;
+        let away: Map<_, _> = away;
+        if !away.is_empty() {
+            s.others.insert(old, away);
+        }
+    }
+    // An import puts away everything, also what all of them share.
+    for m in s.others.values_mut() {
+        let (own, shared) = std::mem::take(m).into_iter().partition(|(id, _)| d.per_profile(id) || d.reloads(id));
+        *m = own;
+        let shared: Map<_, _> = shared;
+        for (id, v) in shared {
+            s.settings.entry(id).or_insert(v);
+        }
+    }
+    s.settings.extend(s.others.remove(&here).into_iter().flatten().filter(|(id, _)| own(id)));
+    if let Some(chosen) = s.settings.get_mut(id) {
+        *chosen = v;
+    }
+}
+
+/// Writes, reads back and compares.
+fn change(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Result<Vec<Setting>> {
+    let v = &d.fit(id, v);
+    d.write(id, v)?;
+    let now = d.read()?;
+    // Its own button, between the reading and the writing.
+    if !d.reloads(id) && slot(d, before) != slot(d, &now) {
+        return Err(Error::Rejected("the device changed profile meanwhile".into()));
+    }
+    match value(&now, id) {
+        Some(got) if !got.is_null() && !matches(v, &got) => Err(Error::Rejected(format!("{} did not change", now.iter().find(|s| s.id == id).map_or(id, |s| &s.label)))),
+        _ => Ok(now),
+    }
+}
+
+/// After a refusal the rest can go on, unless the device is now in another onboard profile.
+fn go_on(d: &mut dyn Driver, now: &mut Vec<Setting>, e: &Error) -> Result<()> {
+    if matches!(e, Error::Offline | Error::Io(_)) {
+        return Err(e.clone());
+    }
+    let before = std::mem::replace(now, d.read()?);
+    if slot(d, &before) == slot(d, now) { Ok(()) } else { Err(e.clone()) }
+}
+
+/// Brings the device to the given values, in the order it declares them. What already matches is not written.
+fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -> Result<Vec<Setting>> {
+    let mut done = vec![];
+    let mut failed = None;
+    // A change can bring in new settings, so what comes next is looked up each time.
+    while let Some(id) = now.iter().map(|s| s.id).find(|id| !done.contains(id) && !d.reloads(id)) {
+        done.push(id);
+        let (Some(v), Some(got)) = (want.get(id), value(&now, id)) else { continue };
+        if matches(&d.fit(id, v), &got) {
+            continue;
+        }
+        match change(d, &now, id, v) {
+            Ok(n) => now = n,
+            // A setting the device does not accept right now does not stop the rest from being applied.
+            Err(Error::Invalid(_)) => {}
+            Err(e) => {
+                go_on(d, &mut now, &e)?;
+                failed = Some(e);
+            }
+        }
+    }
+    failed.map_or(Ok(now), Err)
+}
+
+/// Writes the original values back and forgets them, or keeps them all and returns what failed.
+fn undo(d: &mut dyn Driver, now: &mut Vec<Setting>, original: &mut Map<String, Value>) -> Result<Option<Error>> {
+    let mut failed = None;
+    // What was right at some point: going back can hide a setting that was only in view because of another.
+    let mut seen = BTreeSet::new();
+    // Up to three times: a setting may only be accepted, or only exist, once another one is back.
+    for _ in 0..3 {
+        failed = None;
+        let mut again = false;
+        // In reverse: what enables other settings is declared first and undone last.
+        let ids: Vec<&'static str> = now.iter().rev().map(|s| s.id).filter(|id| !d.reloads(id)).collect();
+        for id in ids {
+            // What could not be read cannot be restored: it stays as last sent.
+            let (Some(v), Some(got)) = (original.get(id).filter(|v| !v.is_null()), value(now, id)) else { continue };
+            if matches(v, &got) {
+                seen.insert(id);
+                continue;
+            }
+            match change(d, now, id, v) {
+                Ok(n) => {
+                    (*now, again) = (n, again || !got.is_null());
+                    seen.insert(id);
+                }
+                Err(Error::Invalid(_)) => again = true,
+                Err(e) => {
+                    go_on(d, now, &e)?;
+                    failed = Some(e);
+                }
+            }
+        }
+        if !again {
+            break;
+        }
+    }
+    let left = original.iter().find(|(id, v)| {
+        !v.is_null() && !d.reloads(id) && match value(now, id) {
+            Some(got) => !got.is_null() && !matches(v, &got) && !seen.contains(id.as_str()),
+            None => !seen.contains(id.as_str()),
+        }
+    });
+    let left = left.map(|(id, _)| Error::Rejected(format!("{} could not be restored", now.iter().find(|s| s.id == id).map_or(id, |s| &s.label))));
+    failed = failed.or(left);
+    if failed.is_none() {
+        original.clear();
+    }
+    Ok(failed)
+}
+
+/// Another user can take over without signing this one out.
+#[cfg(windows)]
+fn here() -> bool {
+    use windows_sys::Win32::System::RemoteDesktop::*;
+    let (mut state, mut size) = (std::ptr::null_mut(), 0);
+    // SAFETY: on success it gives a buffer with the state, freed right here.
+    unsafe {
+        if WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSConnectState, &mut state, &mut size) == 0 {
+            return true;
+        }
+        let active = *(state as *const WTS_CONNECTSTATE_CLASS) == WTSActive;
+        WTSFreeMemory(state as _);
+        active
+    }
+}
+
+// ponytail: logind and macOS can also tell; use them if someone shares a computer there.
+#[cfg(not(windows))]
+fn here() -> bool {
+    true
+}
+
+/// On Linux it takes a udev rule to open a device.
+fn denied(path: &str) -> bool {
+    cfg!(target_os = "linux") && std::fs::OpenOptions::new().read(true).write(true).open(path).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
+}
+
+/// With macros off, or none defined, nothing is registered with the system.
+fn run(s: &Soft) -> Option<Result<Runner>> {
+    (s.on && !s.macros.is_empty()).then(|| Runner::start(&s.macros))
+}
+
+impl Service {
+    fn new(store: Store) -> Self {
+        let runner = Mutex::new(run(&store.config.soft));
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here }
+    }
+
+    pub fn start(store: Store) -> Arc<Self> {
+        let s = Arc::new(Self::new(store));
+        let me = s.clone();
+        thread::spawn(move || {
+            let (tx, rx) = channel();
+            let _ = tx.send(());
+            hotplug::watch(tx);
+            while rx.recv().is_ok() {
+                // One device shows up as several interfaces in a row.
+                thread::sleep(Duration::from_millis(500));
+                while rx.try_recv().is_ok() {}
+                me.scan();
+            }
+        });
+        s
+    }
+
+    fn scan(self: &Arc<Self>) {
+        let Ok(api) = HidApi::new() else { return };
+        let all: Vec<DeviceInfo> = api.device_list().cloned().collect();
+        let found = links(&all);
+        *lock(&self.denied) = found.iter().filter(|l| denied(&l.key)).filter_map(|l| all.iter().find(|d| d.path().to_string_lossy() == l.key)).map(|d| format!("{:04x}:{:04x} {}", d.vendor_id(), d.product_id(), d.product_string().unwrap_or("")).trim().to_string()).collect();
+        let mut links = lock(&self.links);
+        links.retain(|key, tx| {
+            let here = found.iter().any(|l| l.key == *key);
+            // Something changed: a device that left and came back at once has the same key and a dead handle.
+            tx.send(if here { Job::Refresh } else { Job::Gone }).is_ok() && here
+        });
+        for l in found {
+            if !links.contains_key(&l.key) {
+                let (tx, rx) = channel();
+                links.insert(l.key.clone(), tx);
+                let me = self.clone();
+                let all = all.clone();
+                thread::spawn(move || {
+                    me.work(&l, &all, &rx);
+                    // If it has reconnected, these entries already belong to the new thread.
+                    if !lock(&me.links).contains_key(&l.key) {
+                        lock(&me.views).retain(|_, v| v.link != l.key);
+                        // Another unit of the same model may still be there.
+                        me.refresh();
+                    }
+                });
+            }
+        }
+    }
+
+    fn work(&self, l: &Link, all: &[DeviceInfo], rx: &Receiver<Job>) {
+        let mut devices: Devices = Vec::new();
+        let mut open = true;
+        let mut retries = 5;
+        let (mut idle, mut tried) = (0u32, false);
+        let (mut pending, mut away) = (None, false);
+        loop {
+            // With several sessions open, each user has a copy running: the devices follow whoever is in front.
+            match ((self.here)(), away) {
+                (false, _) => away = true,
+                (true, true) => (away, open, retries) = (false, true, 5),
+                _ => {}
+            }
+            if open && !away {
+                devices.clear();
+                match HidApi::new().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(&api, all, &l.key)) {
+                    Ok(d) => (devices, retries) = (d, 5),
+                    Err(_) => retries -= 1,
+                }
+                lock(&self.views).retain(|id, v| v.link != l.key || devices.iter().any(|d| d.id() == *id));
+                for d in &mut devices {
+                    self.restore(d.as_mut(), l);
+                }
+                open = false;
+            }
+            let tick = SystemTime::now();
+            // ponytail: wake every second to check notifications already received; sends nothing to the device.
+            let job = pending.take().map_or_else(|| rx.recv_timeout(Duration::from_secs(1)), Ok);
+            // A clock jump means a suspend, after which the device may have lost what it held in RAM. That goes first.
+            if tick.elapsed().map_or(true, |t| t > Duration::from_secs(10)) {
+                (open, retries, pending) = (true, 5, job.ok());
+                continue;
+            }
+            match job {
+                Err(RecvTimeoutError::Timeout) | Ok(Job::Refresh | Job::Apply) if away => {}
+                Err(RecvTimeoutError::Timeout) => {
+                    idle = idle.wrapping_add(1);
+                    // ponytail: once every 30 s, only for what does not answer.
+                    let again = idle.is_multiple_of(30);
+                    let broken = lock(&self.views).values().any(|v| v.link == l.key && v.broken);
+                    open = (devices.is_empty() && (again || (1..5).contains(&retries))) || (broken && (again || !tried)) || devices.iter_mut().any(|d| d.reconnected());
+                    tried = broken;
+                    if again && !open {
+                        for d in &mut devices {
+                            self.restore_late(d.as_mut(), l);
+                        }
+                    }
+                }
+                Err(RecvTimeoutError::Disconnected) | Ok(Job::Gone) => return,
+                Ok(Job::Stop { reply }) => {
+                    let _ = reply.send(());
+                    return;
+                }
+                Ok(Job::Refresh) if devices.is_empty() => (open, retries) = (true, 5),
+                Ok(Job::Refresh) => {
+                    for d in &mut devices {
+                        if !self.restore_late(d.as_mut(), l) {
+                            let r = d.read();
+                            self.publish(d.as_ref(), l, r);
+                        }
+                    }
+                }
+                Ok(Job::Apply) => devices.iter_mut().for_each(|d| self.restore(d.as_mut(), l)),
+                Ok(Job::Set { device, id, value, reply }) => {
+                    let r = match devices.iter_mut().find(|d| d.id() == device) {
+                        Some(d) => {
+                            self.restore_late(d.as_mut(), l);
+                            self.set(d.as_mut(), l, &id, &value)
+                        }
+                        None => Err(Error::Offline),
+                    };
+                    let _ = reply.send(r);
+                }
+                Ok(Job::Profile { device, op, reply }) => {
+                    let r = match devices.iter_mut().find(|d| d.id() == device) {
+                        Some(d) => {
+                            self.restore_late(d.as_mut(), l);
+                            self.profile(d.as_mut(), l, op)
+                        }
+                        None => Err(Error::Offline),
+                    };
+                    let _ = reply.send(r);
+                }
+                Ok(Job::Reset { device, reply }) => {
+                    let r = match devices.iter_mut().find(|d| d.id() == device) {
+                        Some(d) => self.reset(d.as_mut(), l),
+                        None => Err(Error::Offline),
+                    };
+                    let _ = reply.send(r);
+                }
+            }
+        }
+    }
+
+    fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
+        let mut views = lock(&self.views);
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
+        v.offline = matches!(r, Err(Error::Offline));
+        v.broken = matches!(r, Err(Error::Io(_)));
+        v.link = l.key.clone();
+        // A sleeping device does not report its full name, nor its model, until it wakes.
+        (v.name, v.verified) = (d.name(), d.verified());
+        match r {
+            Ok(s) => (v.settings, v.error) = (s, None),
+            Err(e) => v.error = Some(e.to_string()),
+        }
+    }
+
+    fn restore(&self, d: &mut dyn Driver, l: &Link) {
+        let r = self.bring(d);
+        self.show(d, l, r);
+    }
+
+    /// Publishes a result. After a failure, what the device has is read again.
+    fn show(&self, d: &mut dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
+        if matches!(r, Err(Error::Rejected(_) | Error::Invalid(_))) {
+            let now = d.read();
+            self.publish(d, l, now);
+        }
+        self.publish(d, l, r);
+    }
+
+    /// Applies the saved settings, those of an onboard profile only to that profile.
+    fn bring(&self, d: &mut dyn Driver) -> Result<Vec<Setting>> {
+        let now = d.read()?;
+        let mut saved = self.saved(d);
+        if saved.settings.is_empty() && saved.others.is_empty() {
+            return Ok(now);
+        }
+        // Once tried, the owner decides again which profile is in use. Another import may arrive while this one is applied.
+        if saved.imported {
+            self.save(d, |s| {
+                saved = s.clone();
+                s.imported = false;
+            })?;
+        }
+        let r = self.bring_from(d, &saved, now);
+        if saved.imported && matches!(r, Err(Error::Offline | Error::Io(_))) {
+            self.save(d, |s| s.imported = true)?;
+        }
+        r
+    }
+
+    fn bring_from(&self, d: &mut dyn Driver, saved: &Saved, mut now: Vec<Setting>) -> Result<Vec<Setting>> {
+        self.save(d, |s| originals(s, d, &now))?;
+        if let Some((id, got)) = loader(d, &now) {
+            // The profile chosen here, if any. An import also has to reach its own.
+            let own = || saved.slot.as_ref().filter(|_| saved.imported).and_then(|s| serde_json::from_str(s).ok());
+            if let Some(v) = saved.settings.get(id).cloned().or_else(own).filter(|v| !matches(v, &got)) {
+                now = change(d, &now, id, &v)?;
+            }
+        }
+        self.save(d, |s| {
+            enter(s, d, &now);
+            originals(s, d, &now);
+        })?;
+        let want = self.saved(d).settings;
+        apply(d, now, &want)
+    }
+
+    fn saved(&self, d: &dyn Driver) -> Saved {
+        lock(&self.store).config.devices.get(&d.id()).cloned().unwrap_or_default()
+    }
+
+    /// Applies the saved settings to a device that was off when its receiver connected.
+    fn restore_late(&self, d: &mut dyn Driver, l: &Link) -> bool {
+        let offline = lock(&self.views).get(&d.id()).is_some_and(|v| v.offline);
+        if offline {
+            self.restore(d, l);
+        }
+        offline
+    }
+
+    fn set(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
+        let before = d.read()?;
+        if value(&before, id).is_none() {
+            return invalid("unknown setting");
+        }
+        let old = self.saved(d);
+        // The original state is saved to disk before touching anything.
+        self.save(d, |s| {
+            enter(s, d, &before);
+            originals(s, d, &before);
+        })?;
+        let mut r = change(d, &before, id, v);
+        if matches!(r, Err(Error::Invalid(_))) {
+            self.save(d, |s| (s.original, s.onboard) = (old.original, old.onboard))?;
+        }
+        let mut out = r.as_ref().map(|_| ()).map_err(Clone::clone);
+        if let Ok(now) = &r {
+            let got = value(now, id).filter(|g| !g.is_null()).unwrap_or_else(|| v.clone());
+            out = self.save(d, |s| {
+                s.settings.insert(id.into(), got);
+                enter(s, d, now);
+            });
+            // The profile loads what it has stored; what was chosen here for it may not be there.
+            if out.is_ok() && d.reloads(id) {
+                let want = self.saved(d).settings;
+                r = apply(d, now.clone(), &want);
+                out = r.as_ref().map(|_| ()).map_err(Clone::clone);
+            }
+        }
+        // An invalid value is the requester's fault, not the device's.
+        if !matches!(out, Err(Error::Invalid(_))) {
+            self.publish(d, l, r);
+        }
+        out
+    }
+
+    fn reset(&self, d: &mut dyn Driver, l: &Link) -> Result<()> {
+        match self.undo_all(d) {
+            Ok((now, failed)) => {
+                self.publish(d, l, Ok(now));
+                failed.map_or(Ok(()), Err)
+            }
+            Err(e) => {
+                self.publish(d, l, Err(e.clone()));
+                Err(e)
+            }
+        }
+    }
+
+    /// Returns what the device has at the end and the last failure.
+    fn undo_all(&self, d: &mut dyn Driver) -> Result<(Vec<Setting>, Option<Error>)> {
+        let mut now = d.read()?;
+        let here = loader(d, &now);
+        if let Some((id, v)) = &here {
+            // If this stops halfway, the next attempt has to end in the same profile.
+            self.save(d, |s| {
+                s.original.entry(*id).or_insert_with(|| v.clone());
+            })?;
+        }
+        let mut left = self.saved(d);
+        let chosen = (left.settings.clone(), left.others.clone());
+        let mut failed = None;
+        for (slot, old) in std::mem::take(&mut left.memory) {
+            match d.write_slot(slot, &old).and_then(|()| d.read_slot(slot)) {
+                Ok(got) if old.iter().all(|(id, v)| v.is_null() || got.get(id).is_some_and(|g| matches(v, g))) => {}
+                Err(e @ (Error::Offline | Error::Io(_))) => return Err(e),
+                r => {
+                    failed = Some(r.err().unwrap_or_else(|| Error::Rejected(format!("Onboard profile {slot} could not be restored"))));
+                    left.memory.insert(slot, old);
+                }
+            }
+        }
+        if let Some((id, here)) = here {
+            let home = left.original.get(id).cloned().unwrap_or(here);
+            let mut slots: Vec<(Value, Map<String, Value>)> = std::mem::take(&mut left.onboard).into_iter().filter_map(|(p, m)| Some((serde_json::from_str(&p).ok()?, m))).collect();
+            if slots.iter().all(|(p, _)| *p != home) {
+                slots.push((home.clone(), Map::new()));
+            }
+            // The profile the device had goes last, and stays in use.
+            slots.sort_by_key(|(p, _)| *p == home);
+            for (p, mut original) in slots {
+                let there = if value(&now, id).is_some_and(|v| matches(&p, &v)) { Ok(now.clone()) } else { change(d, &now, id, &p) };
+                let r = there.and_then(|n| {
+                    now = n;
+                    undo(d, &mut now, &mut original)
+                });
+                match r {
+                    Ok(e) => failed = e.or(failed),
+                    Err(e @ (Error::Offline | Error::Io(_))) => return Err(e),
+                    Err(e) => failed = Some(e),
+                }
+                if !original.is_empty() {
+                    left.onboard.insert(p.to_string(), original);
+                }
+            }
+        }
+        failed = undo(d, &mut now, &mut left.original)?.or(failed);
+        self.save(d, |s| {
+            // Unless a file was imported meanwhile.
+            if (&s.settings, &s.others) == (&chosen.0, &chosen.1) {
+                s.settings.clear();
+                s.others.clear();
+                (s.slot, s.imported) = (None, false);
+            }
+            (s.original, s.onboard, s.memory) = (left.original, left.onboard, left.memory);
+        })?;
+        Ok((now, failed))
+    }
+
+    fn profile(&self, d: &mut dyn Driver, l: &Link, op: ProfileOp) -> Result<()> {
+        let id = d.id();
+        let known = |name: &str| lock(&self.store).config.devices.get(&id).and_then(|s| s.profiles.get(name).cloned());
+        match op {
+            ProfileOp::Save(name) => {
+                let name = name.trim().to_string();
+                if name.is_empty() || name.chars().count() > 60 || name.chars().any(char::is_control) {
+                    return invalid("the name must have between 1 and 60 characters");
+                }
+                let now = d.read()?;
+                let mut p = self.current(d, &now);
+                p.retain(|id, _| !d.stored(id));
+                if p.is_empty() {
+                    return invalid("everything this device has is in its own memory");
+                }
+                self.keep(d, name, p)
+            }
+            ProfileOp::Load(name) => {
+                let Some(mut p) = known(&name) else { return invalid("that profile does not exist") };
+                p.retain(|id, v| !d.reloads(id) && !v.is_null());
+                let before = d.read()?;
+                self.save(d, |s| {
+                    enter(s, d, &before);
+                    originals(s, d, &before);
+                    s.settings.extend(p.clone());
+                })?;
+                let mut r = apply(d, before, &p);
+                if let Ok(now) = &r
+                    && loader(d, now).is_some()
+                    && p.keys().any(|id| value(now, id).is_none())
+                {
+                    self.save(d, |s| s.settings.retain(|id, _| !p.contains_key(id) || value(now, id).is_some()))?;
+                    r = Err(Error::Rejected("part of that profile belongs to another onboard profile".into()));
+                }
+                let out = r.as_ref().map(|_| ()).map_err(Clone::clone);
+                self.show(d, l, r);
+                out
+            }
+            ProfileOp::Delete(name) => self.save(d, |s| {
+                s.profiles.remove(&name);
+            }),
+            ProfileOp::Store(slot) => {
+                // What was there the first time, not what the application has already written.
+                let old = match self.saved(d).memory.remove(&slot) {
+                    Some(old) => old,
+                    None => d.read_slot(slot)?,
+                };
+                let now = d.read()?;
+                let p = self.current(d, &now);
+                let copy = format!("Copy of onboard profile {slot}");
+                if known(&copy).is_none() {
+                    // What cannot be read cannot be loaded back.
+                    self.keep(d, copy, old.clone().into_iter().filter(|(_, v)| !v.is_null()).collect())?;
+                }
+                self.save(d, |s| {
+                    // If that profile comes into use, what it loads is no longer the original.
+                    let kept = s.onboard.entry(slot.to_string()).or_default();
+                    for (id, v) in old.iter().filter(|(id, _)| d.per_profile(id)) {
+                        kept.entry(id.clone()).or_insert_with(|| v.clone());
+                    }
+                    s.memory.insert(slot, old);
+                })?;
+                d.write_slot(slot, &p)?;
+                let now = d.read_slot(slot)?;
+                let bad = now.iter().find(|(id, v)| !v.is_null() && p.get(*id).is_some_and(|w| !matches(w, v)));
+                let r = d.read();
+                self.publish(d, l, r);
+                bad.map_or(Ok(()), |(id, _)| Err(Error::Rejected(format!("{id} was not stored"))))
+            }
+        }
+    }
+
+    /// What is in use, with the last value sent where it cannot be read.
+    fn current(&self, d: &dyn Driver, now: &[Setting]) -> Map<String, Value> {
+        let mut s = self.saved(d);
+        enter(&mut s, d, now);
+        s.settings.extend(snapshot(d, now));
+        s.settings
+    }
+
+    fn keep(&self, d: &dyn Driver, name: String, p: Map<String, Value>) -> Result<()> {
+        let full = lock(&self.store).config.devices.get(&d.id()).is_some_and(|s| s.profiles.len() >= MAX_PROFILES && !s.profiles.contains_key(&name));
+        if full {
+            return invalid("there are already 50 saved profiles");
+        }
+        self.save(d, |s| {
+            s.profiles.insert(name, p);
+        })
+    }
+
+    fn save(&self, d: &dyn Driver, f: impl FnOnce(&mut Saved)) -> Result<()> {
+        self.alter(|c| {
+            let s = c.devices.entry(d.id()).or_default();
+            s.name = d.name();
+            f(s);
+            Ok(())
+        })
+    }
+
+    /// Changes the configuration and writes it to disk, or leaves it as it was.
+    fn alter(&self, f: impl FnOnce(&mut Config) -> Result<()>) -> Result<()> {
+        let mut store = lock(&self.store);
+        let before = store.config.clone();
+        let mut r = f(&mut store.config);
+        if r.is_ok() && store.config != before {
+            r = store.save().map_err(|e| Error::Io(format!("could not save: {e}")));
+        }
+        if r.is_err() {
+            store.config = before;
+        }
+        r
+    }
+
+    /// What the device does not allow reading shows the last value sent.
+    pub fn denied(&self) -> BTreeSet<String> {
+        lock(&self.denied).clone()
+    }
+
+    /// The settings file that could not be read when starting.
+    pub fn aside(&self) -> Option<String> {
+        lock(&self.store).aside.clone()
+    }
+
+    pub fn views(&self) -> BTreeMap<String, View> {
+        let mut views = lock(&self.views).clone();
+        let store = lock(&self.store);
+        for (id, v) in &mut views {
+            let saved = store.config.devices.get(id).map(|s| &s.settings);
+            v.unread = v.settings.iter().filter(|s| s.value.is_null()).map(|s| s.id).collect();
+            for s in v.settings.iter_mut().filter(|s| s.value.is_null()) {
+                let sent = saved.and_then(|m| m.get(s.id)).cloned();
+                s.value = match &s.kind {
+                    Kind::Bands { labels, .. } => sent.filter(|v| v.as_array().is_some_and(|a| a.len() == labels.len())).unwrap_or_default(),
+                    _ => sent.unwrap_or_default(),
+                };
+            }
+            let all = store.config.devices.get(id).map(|s| &s.profiles);
+            v.profiles = all.into_iter().flatten().map(|(name, p)| (name.clone(), p.iter().all(|(id, want)| value(&v.settings, id).is_some_and(|got| matches(want, &got))))).collect();
+        }
+        views
+    }
+
+    fn send(&self, device: &str, job: impl FnOnce(Sender<Result<()>>) -> Job) -> Result<()> {
+        let link = lock(&self.views).get(device).map(|v| v.link.clone()).ok_or(Error::Offline)?;
+        let tx = lock(&self.links).get(&link).cloned().ok_or(Error::Offline)?;
+        let (reply, rx) = channel();
+        tx.send(job(reply)).map_err(|_| Error::Offline)?;
+        rx.recv_timeout(PATIENCE).unwrap_or(Err(Error::Offline))
+    }
+
+    pub fn request_set(&self, device: &str, id: &str, value: Value) -> Result<()> {
+        self.send(device, |reply| Job::Set { device: device.into(), id: id.into(), value, reply })
+    }
+
+    pub fn request_profile(&self, device: &str, op: ProfileOp) -> Result<()> {
+        self.send(device, |reply| Job::Profile { device: device.into(), op, reply })
+    }
+
+    /// There is something to restore.
+    pub fn changed(&self, device: &str) -> bool {
+        lock(&self.store).config.devices.get(device).is_some_and(|s| !s.original.is_empty() || !s.onboard.is_empty())
+    }
+
+    pub fn request_reset(&self, device: &str) -> Result<()> {
+        self.send(device, |reply| Job::Reset { device: device.into(), reply })
+    }
+
+    pub fn soft(&self) -> Value {
+        let runner = lock(&self.runner);
+        soft::view(&lock(&self.store).config.soft, runner.as_ref().and_then(|r| r.as_ref().err()))
+    }
+
+    /// If it cannot be enabled or saved, the previous state stays.
+    pub fn set_soft(&self, v: &Value) -> Result<()> {
+        let new = soft::parse(v)?;
+        let mut runner = lock(&self.runner);
+        let mut store = lock(&self.store);
+        // Release the previous hotkeys first: they would be the same ones.
+        *runner = None;
+        let next = run(&new).transpose();
+        let old = std::mem::replace(&mut store.config.soft, new);
+        let r = next.and_then(|n| {
+            *runner = n.map(Ok);
+            store.save().map_err(|e| Error::Io(format!("could not save: {e}")))
+        });
+        if r.is_err() {
+            *runner = None;
+            *runner = run(&old);
+            store.config.soft = old;
+        }
+        r
+    }
+
+    pub fn ui(&self) -> Ui {
+        lock(&self.store).config.ui.clone()
+    }
+
+    pub fn set_ui(&self, ui: Ui) -> Result<()> {
+        if !ui.valid() {
+            return invalid("unknown preference");
+        }
+        self.alter(|c| {
+            c.ui = ui;
+            Ok(())
+        })
+    }
+
+    pub fn refresh(&self) {
+        lock(&self.links).values().for_each(|t| drop(t.send(Job::Refresh)));
+    }
+
+    /// Closes the connections once each one finishes what it is doing.
+    pub fn stop(&self) {
+        *lock(&self.runner) = None;
+        // All at once, and in less than what `--quit` waits.
+        let (reply, done) = channel();
+        lock(&self.links).values().for_each(|tx| drop(tx.send(Job::Stop { reply: reply.clone() })));
+        drop(reply);
+        let end = Instant::now() + Duration::from_secs(25);
+        while done.recv_timeout(end.saturating_duration_since(Instant::now())).is_ok() {}
+    }
+
+    /// Without the original values, which only make sense on this computer.
+    pub fn export(&self) -> Config {
+        let mut c = lock(&self.store).config.clone();
+        c.devices.values_mut().for_each(|s| {
+            s.original.clear();
+            s.onboard.clear();
+            s.memory.clear();
+        });
+        c.devices.retain(|_, s| !s.settings.is_empty() || !s.others.is_empty() || !s.profiles.is_empty());
+        c
+    }
+
+    /// Each driver validates the values when applying them. Software macros never enable themselves:
+    /// they arrive off, and only if there were none here.
+    pub fn import(&self, c: Config) -> Result<()> {
+        let soft = json!({ "on": false, "macros": c.soft.macros });
+        soft::parse(&soft)?;
+        self.alter(|config| {
+            for (id, new) in c.devices {
+                let s = config.devices.entry(id).or_default();
+                s.name = new.name;
+                if !new.settings.is_empty() {
+                    // Those of one onboard profile do not mix with those of another.
+                    if s.slot != new.slot
+                        && let Some(old) = &s.slot
+                    {
+                        s.others.insert(old.clone(), std::mem::take(&mut s.settings));
+                        s.settings = new.slot.as_ref().and_then(|n| s.others.remove(n)).unwrap_or_default();
+                    }
+                    (s.slot, s.imported) = (new.slot, true);
+                }
+                s.settings.extend(new.settings);
+                for (slot, all) in new.others {
+                    s.others.entry(slot).or_default().extend(all);
+                }
+                s.profiles.extend(new.profiles);
+                if s.profiles.len() > MAX_PROFILES {
+                    return invalid("there are more than 50 profiles for one device");
+                }
+            }
+            Ok(())
+        })?;
+        lock(&self.links).values().for_each(|t| drop(t.send(Job::Apply)));
+        if !c.soft.macros.is_empty() && lock(&self.store).config.soft.macros.is_empty() {
+            self.set_soft(&soft)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Simulated device: "b" can only be written while "a" is on.
+    struct Fake {
+        a: bool,
+        b: u64,
+        writes: Vec<String>,
+    }
+    impl Driver for Fake {
+        fn id(&self) -> String {
+            "fake".into()
+        }
+        fn name(&self) -> String {
+            "Fake".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, kind, value| Setting { id, group: "", label: "".into(), kind, value, help: "" };
+            Ok(vec![s("a", Kind::Toggle, json!(self.a)), s("b", Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" }, json!(self.b))])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            match id {
+                "a" => self.a = v.as_bool().unwrap(),
+                _ if !self.a => return invalid("a"),
+                // It accepts 7 without applying it.
+                _ if v == 7 => {}
+                _ => self.b = v.as_u64().unwrap(),
+            }
+            self.writes.push(id.into());
+            Ok(())
+        }
+        /// Up there only odd values exist.
+        fn fit(&self, id: &str, v: &Value) -> Value {
+            if id == "b" && *v == 8 { json!(9) } else { v.clone() }
+        }
+    }
+
+    #[test]
+    fn apply_in_order_and_only_differences() {
+        let mut f = Fake { a: false, b: 1, writes: vec![] };
+        let want = json!({"b": 5, "a": true, "unknown": 1});
+        let now = f.read().unwrap();
+        apply(&mut f, now, want.as_object().unwrap()).unwrap();
+        assert_eq!((f.b, f.writes.as_slice()), (5, &["a".to_string(), "b".to_string()][..]));
+        let now = f.read().unwrap();
+        apply(&mut f, now, want.as_object().unwrap()).unwrap();
+        assert_eq!(f.writes.len(), 2);
+        assert!(matches!(change(&mut f, &[], "b", &json!(7)), Err(Error::Rejected(_))));
+    }
+
+    #[test]
+    fn software_macros() {
+        let dir = std::env::temp_dir().join(format!("allperipheral-soft-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Service::new(Store::open(dir.join("config.json")).unwrap());
+        assert!(!s.export().soft.on);
+        let m = json!([{"id": 1, "name": "x", "events": [{"t": "down", "key": 4}, {"t": "up", "key": 4}]}]);
+        s.set_soft(&json!({"on": false, "macros": m})).unwrap();
+        assert!(s.set_soft(&json!({"on": false, "macros": 1})).is_err());
+        let mut c = s.export();
+        assert_eq!(c.soft.macros.len(), 1);
+        // Importing never turns them on or overwrites existing ones.
+        c.soft.on = true;
+        c.soft.macros[0].name = "y".into();
+        s.import(c.clone()).unwrap();
+        assert!(!s.export().soft.on && s.export().soft.macros[0].name == "x");
+        s.set_soft(&json!({"on": false, "macros": []})).unwrap();
+        s.import(c).unwrap();
+        assert!(!s.export().soft.on && s.export().soft.macros[0].name == "y");
+        assert!(lock(&s.runner).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_fitted_value_is_not_a_rejected_one() {
+        let (s, dir) = service("fit");
+        let mut f = Fake { a: true, b: 1, writes: vec![] };
+        s.set(&mut f, &link(), "b", &json!(8)).unwrap();
+        assert_eq!((f.b, &lock(&s.store).config.devices["fake"].settings["b"]), (9, &json!(9)));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn compare() {
+        assert!(matches(&json!({"18": {"act": 1}}), &json!({"18": {"act": 1.0, "rel": 2}, "19": {}})));
+        assert!(!matches(&json!({"20": {}}), &json!({"18": {}})));
+        assert!(!matches(&json!([1]), &json!([1, 2])));
+        assert!(!matches(&json!(true), &json!(false)));
+    }
+
+    /// Device with two settings that cannot be read. It may be off.
+    #[derive(Default)]
+    struct Blind {
+        off: bool,
+        writes: Vec<Value>,
+    }
+    impl Driver for Blind {
+        fn id(&self) -> String {
+            "blind".into()
+        }
+        fn name(&self) -> String {
+            "Blind".into()
+        }
+        fn category(&self) -> &'static str {
+            "headset"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            if self.off {
+                return Err(Error::Offline);
+            }
+            let s = |id, kind| Setting { id, group: "", label: "".into(), kind, value: Value::Null, help: "" };
+            Ok(vec![s("eq", Kind::Bands { labels: vec!["1".into(), "2".into()], min: -6, max: 6 }), s("tone", Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" })])
+        }
+        fn write(&mut self, _: &str, v: &Value) -> Result<()> {
+            if v.is_null() {
+                return invalid("null");
+            }
+            self.writes.push(v.clone());
+            Ok(())
+        }
+    }
+
+    /// "profile" loads another value into "x". There is only one onboard profile, number 1.
+    struct Memory {
+        profile: u64,
+        x: u64,
+        slot: u64,
+    }
+    impl Driver for Memory {
+        fn id(&self) -> String {
+            "memory".into()
+        }
+        fn name(&self) -> String {
+            "Memory".into()
+        }
+        fn category(&self) -> &'static str {
+            "keyboard"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, value: u64| Setting { id, group: "", label: "".into(), kind: Kind::Range { min: 0.0, max: 99.0, step: 1.0, unit: "" }, value: value.into(), help: "" };
+            Ok(vec![s("profile", self.profile), s("x", self.x)])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            let n = v.as_u64().ok_or(Error::Offline)?;
+            match id {
+                "profile" => (self.profile, self.x) = (n, n * 10),
+                _ => self.x = n,
+            }
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn slots(&self) -> u8 {
+            1
+        }
+        fn read_slot(&mut self, _: u8) -> Result<Map<String, Value>> {
+            Ok(Map::from_iter([("x".into(), self.slot.into())]))
+        }
+        fn write_slot(&mut self, _: u8, s: &Map<String, Value>) -> Result<()> {
+            self.slot = s["x"].as_u64().ok_or(Error::Offline)?;
+            Ok(())
+        }
+    }
+
+    fn service(name: &str) -> (Service, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("allperipheral-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        (Service::new(Store::open(dir.join("config.json")).unwrap()), dir)
+    }
+
+    fn link() -> Link {
+        Link { key: "k".into(), open: |_, _, _| Err(Error::Offline) }
+    }
+
+    #[test]
+    fn imported_while_off_can_be_undone() {
+        let (s, dir) = service("import");
+        s.import(serde_json::from_value(json!({"version": 1, "devices": {"fake": {"name": "Fake", "settings": {"a": true, "b": 5}}}})).unwrap()).unwrap();
+        let mut f = Fake { a: false, b: 1, writes: vec![] };
+        s.restore(&mut f, &link());
+        assert_eq!((f.a, f.b), (true, 5));
+        s.reset(&mut f, &link()).unwrap();
+        assert_eq!((f.a, f.b), (false, 1));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn reset_returns_to_the_first_profile_as_it_was() {
+        let (s, dir) = service("first-profile");
+        let mut d = Memory { profile: 1, x: 5, slot: 0 };
+        s.set(&mut d, &link(), "profile", &json!(3)).unwrap();
+        s.set(&mut d, &link(), "x", &json!(31)).unwrap();
+        s.reset(&mut d, &link()).unwrap();
+        assert_eq!((d.profile, d.x), (1, 5));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Mouse with three onboard profiles of up to three DPI stages. Its button changes profile without telling anyone.
+    struct Onboard {
+        at: usize,
+        dpi: [Vec<u64>; 3],
+    }
+    impl Driver for Onboard {
+        fn id(&self) -> String {
+            "onboard".into()
+        }
+        fn name(&self) -> String {
+            "Onboard".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, value: u64| Setting { id, group: "", label: "".into(), kind: Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" }, value: value.into(), help: "" };
+            let d = &self.dpi[self.at];
+            Ok([s("profile", self.at as u64), s("stages", d.len() as u64)].into_iter().chain(["d1", "d2", "d3"].into_iter().zip(d).map(|(id, v)| s(id, *v))).collect())
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            let n = v.as_u64().ok_or(Error::Offline)?;
+            let d = &mut self.dpi[self.at];
+            match id {
+                "profile" => self.at = n as usize,
+                "stages" => d.resize(n as usize, 9),
+                _ => d[id[1..].parse::<usize>().unwrap() - 1] = n,
+            }
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+    }
+
+    #[test]
+    fn each_onboard_profile_keeps_its_own() {
+        let (s, dir) = service("onboard");
+        let l = link();
+        let factory = [vec![1, 2, 3], vec![4, 5, 6], vec![7]];
+        let mut d = Onboard { at: 0, dpi: factory.clone() };
+        s.set(&mut d, &l, "d1", &json!(8)).unwrap();
+        // Another profile, chosen with the button: reconnecting must not write the values of the first.
+        d.at = 1;
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, &d.dpi), (1, &[vec![8, 2, 3], vec![4, 5, 6], vec![7]]));
+        s.set(&mut d, &l, "stages", &json!(1)).unwrap();
+        s.set(&mut d, &l, "stages", &json!(2)).unwrap();
+        s.set(&mut d, &l, "d2", &json!(0)).unwrap();
+        assert_eq!(d.dpi[1], [4, 0]);
+        // Back to the first, which was not touched since.
+        d.at = 0;
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, &d.dpi[0]), (0, &vec![8, 2, 3]));
+        // Restoring reaches every profile it changed and stays where the owner is.
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!((d.at, &d.dpi), (0, &factory));
+        assert!(lock(&s.store).config.devices["onboard"].onboard.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Two onboard profiles with their own "x", a "common" setting, and "ram", which the device never reports.
+    struct Mixed {
+        at: usize,
+        x: [u64; 2],
+        common: u64,
+        slots: [u64; 2],
+        /// It stops accepting "x".
+        stuck: bool,
+    }
+    impl Driver for Mixed {
+        fn id(&self) -> String {
+            "mixed".into()
+        }
+        fn name(&self) -> String {
+            "Mixed".into()
+        }
+        fn category(&self) -> &'static str {
+            "keyboard"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, value: Value| Setting { id, group: "", label: id.into(), kind: Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" }, value, help: "" };
+            Ok(vec![s("profile", json!(self.at)), s("x", json!(self.x[self.at])), s("common", json!(self.common)), s("ram", Value::Null)])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            let n = v.as_u64().ok_or(Error::Offline)?;
+            match id {
+                "profile" if n > 1 => return invalid("unknown profile"),
+                "profile" => self.at = n as usize,
+                "x" if self.stuck => return invalid("stuck"),
+                "x" => self.x[self.at] = n,
+                "common" => self.common = n,
+                _ => {}
+            }
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn per_profile(&self, id: &str) -> bool {
+            id != "common"
+        }
+        fn slots(&self) -> u8 {
+            2
+        }
+        fn read_slot(&mut self, slot: u8) -> Result<Map<String, Value>> {
+            Ok(Map::from_iter([("x".into(), self.slots[slot as usize - 1].into())]))
+        }
+        fn write_slot(&mut self, slot: u8, s: &Map<String, Value>) -> Result<()> {
+            self.slots[slot as usize - 1] = s["x"].as_u64().ok_or(Error::Offline)?;
+            Ok(())
+        }
+    }
+
+    fn mixed() -> Mixed {
+        Mixed { at: 0, x: [1, 2], common: 3, slots: [4, 5], stuck: false }
+    }
+
+    #[test]
+    fn common_settings_are_undone_once_and_follow_every_profile() {
+        let (s, dir) = service("common");
+        let l = link();
+        let mut d = mixed();
+        s.set(&mut d, &l, "common", &json!(6)).unwrap();
+        d.at = 1;
+        s.set(&mut d, &l, "common", &json!(7)).unwrap();
+        s.set(&mut d, &l, "x", &json!(8)).unwrap();
+        // It loses the common one when unplugged, and the owner is in the other profile.
+        (d.common, d.at) = (3, 0);
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, d.x, d.common), (0, [1, 8], 7));
+        s.profile(&mut d, &l, ProfileOp::Store(1)).unwrap();
+        assert_eq!(d.slots, [1, 5]);
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!((d.at, d.x, d.common, d.slots), (0, [1, 2], 3, [4, 5]));
+        let saved = lock(&s.store).config.devices["mixed"].clone();
+        assert!(saved.original.is_empty() && saved.onboard.is_empty() && saved.memory.is_empty() && saved.settings.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_import_reaches_its_own_profile() {
+        let (a, dir_a) = service("import-a");
+        let (b, dir_b) = service("import-b");
+        let l = link();
+        let mut d = Mixed { at: 1, ..mixed() };
+        a.set(&mut d, &l, "x", &json!(9)).unwrap();
+        let mut d = mixed();
+        b.import(a.export()).unwrap();
+        b.restore(&mut d, &l);
+        assert_eq!((d.at, d.x), (1, [1, 9]));
+        // Only the first time: later the owner decides.
+        d.at = 0;
+        b.restore(&mut d, &l);
+        assert_eq!((d.at, d.x), (0, [1, 9]));
+        b.reset(&mut d, &l).unwrap();
+        assert_eq!((d.at, d.x), (0, [1, 2]));
+        [dir_a, dir_b].iter().for_each(|p| std::fs::remove_dir_all(p).unwrap());
+    }
+
+    /// What changes in a profile is lost when it loads another one.
+    struct Volatile {
+        at: usize,
+        x: u64,
+        stages: u64,
+        /// Someone presses its profile button right after the next change.
+        press: bool,
+        /// It goes to sleep right after the next change.
+        sleepy: bool,
+        off: bool,
+    }
+    impl Volatile {
+        fn new() -> Self {
+            Volatile { at: 0, x: 1, stages: 3, press: false, sleepy: false, off: false }
+        }
+        fn load(&mut self, at: usize) {
+            (self.at, self.x) = (at, at as u64 + 1);
+        }
+    }
+    impl Driver for Volatile {
+        fn id(&self) -> String {
+            "volatile".into()
+        }
+        fn name(&self) -> String {
+            "Volatile".into()
+        }
+        fn category(&self) -> &'static str {
+            "keyboard"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            if self.off {
+                return Err(Error::Offline);
+            }
+            let s = |id, value: u64| Setting { id, group: "", label: id.into(), kind: Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" }, value: json!(value), help: "" };
+            let mut out = vec![s("profile", self.at as u64), s("stages", self.stages), s("x", self.x), s("fixed", 0)];
+            if self.stages > 2 {
+                out.push(s("third", 7));
+            }
+            Ok(out)
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            let n = v.as_u64().filter(|n| *n < 10).ok_or(Error::Invalid("too much".into()))?;
+            match id {
+                "profile" => self.load(n as usize),
+                "stages" => self.stages = n,
+                "x" => self.x = n,
+                _ => {}
+            }
+            if std::mem::take(&mut self.press) {
+                self.load(1 - self.at);
+            }
+            self.off = std::mem::take(&mut self.sleepy);
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+    }
+
+    #[test]
+    fn each_profile_keeps_what_was_chosen_in_it() {
+        let (s, dir) = service("chosen");
+        let l = link();
+        let mut d = Volatile::new();
+        s.set(&mut d, &l, "x", &json!(9)).unwrap();
+        d.load(1);
+        s.profile(&mut d, &l, ProfileOp::Save("p".into())).unwrap();
+        assert!(s.set(&mut d, &l, "x", &json!(77)).is_err());
+        s.set(&mut d, &l, "x", &json!(8)).unwrap();
+        for (at, x) in [(0, 9), (1, 8)] {
+            d.load(at);
+            s.restore(&mut d, &l);
+            assert_eq!((d.at, d.x), (at, x));
+        }
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!((d.at, d.x), (0, 1));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_rejected_value_leaves_nothing_to_restore() {
+        let (s, dir) = service("rejected");
+        let mut d = Volatile::new();
+        assert!(s.set(&mut d, &link(), "x", &json!(77)).is_err());
+        assert!(!s.changed("volatile"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn its_profile_button_stops_what_was_being_applied() {
+        let (s, dir) = service("button");
+        let l = link();
+        let mut d = Volatile::new();
+        s.set(&mut d, &l, "x", &json!(9)).unwrap();
+        s.set(&mut d, &l, "stages", &json!(2)).unwrap();
+        s.profile(&mut d, &l, ProfileOp::Save("p".into())).unwrap();
+        s.reset(&mut d, &l).unwrap();
+        d.press = true;
+        assert!(matches!(s.profile(&mut d, &l, ProfileOp::Load("p".into())), Err(Error::Rejected(_))));
+        assert_eq!((d.at, d.x), (1, 2), "nothing more was written to the other profile");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn asleep_after_a_change_keeps_every_original() {
+        let (s, dir) = service("asleep");
+        let l = link();
+        let mut d = Volatile { sleepy: true, ..Volatile::new() };
+        assert!(matches!(s.set(&mut d, &l, "stages", &json!(2)), Err(Error::Offline)));
+        assert_eq!(lock(&s.store).config.devices["volatile"].onboard["0"]["third"], 7);
+        d.off = false;
+        s.reset(&mut d, &l).unwrap();
+        assert!(d.stages == 3 && !s.changed("volatile"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_import_that_does_not_fit_is_tried_once() {
+        let (s, dir) = service("misfit");
+        let l = link();
+        let mut d = Volatile::new();
+        s.import(serde_json::from_value(json!({"version": 1, "devices": {"volatile": {"name": "V", "slot": "1", "settings": {"x": 9, "fixed": 5}}}})).unwrap()).unwrap();
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, d.x), (1, 9));
+        d.load(0);
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, d.x), (0, 1));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn nothing_unread_moves_to_another_profile() {
+        let (s, dir) = service("unread");
+        let l = link();
+        let mut d = mixed();
+        s.set(&mut d, &l, "ram", &json!(5)).unwrap();
+        d.at = 1;
+        s.set(&mut d, &l, "x", &json!(4)).unwrap();
+        assert_eq!(lock(&s.store).config.devices["mixed"].settings, *json!({"x": 4}).as_object().unwrap());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_failed_reset_says_so_and_can_be_repeated() {
+        let (s, dir) = service("stuck");
+        let l = link();
+        let mut d = mixed();
+        s.set(&mut d, &l, "x", &json!(4)).unwrap();
+        d.stuck = true;
+        assert!(matches!(s.reset(&mut d, &l), Err(Error::Rejected(e)) if e == "x could not be restored"));
+        d.stuck = false;
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!(d.x, [1, 2]);
+        // An active profile that does not exist still leaves the controls in view.
+        s.import(serde_json::from_value(json!({"version": 1, "devices": {"mixed": {"name": "M", "settings": {"profile": 7}}}})).unwrap()).unwrap();
+        s.restore(&mut d, &l);
+        let v = &s.views()["mixed"];
+        assert!(v.error.is_some() && v.settings.len() == 4);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn applying_reaches_settings_that_appear() {
+        let mut d = Onboard { at: 2, dpi: [vec![], vec![], vec![7]] };
+        let now = d.read().unwrap();
+        apply(&mut d, now, json!({"stages": 3, "d3": 5}).as_object().unwrap()).unwrap();
+        assert_eq!(d.dpi[2], [7, 9, 5]);
+    }
+
+    #[test]
+    fn reset_undoes_what_depends_on_another_setting() {
+        let (s, dir) = service("gated");
+        let mut f = Fake { a: true, b: 1, writes: vec![] };
+        s.set(&mut f, &link(), "b", &json!(5)).unwrap();
+        s.set(&mut f, &link(), "a", &json!(false)).unwrap();
+        s.reset(&mut f, &link()).unwrap();
+        assert_eq!((f.a, f.b), (true, 1));
+        assert!(lock(&s.store).config.devices["fake"].original.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_rejected_setting_does_not_hide_the_rest() {
+        let (s, dir) = service("rejected-rest");
+        lock(&s.store).config.devices.entry("fake".into()).or_default().settings.insert("b".into(), json!(7));
+        s.restore(&mut Fake { a: true, b: 1, writes: vec![] }, &link());
+        let v = &s.views()["fake"];
+        assert!(v.error.is_some() && v.settings.len() == 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The handle of the first open fails once the device has been unplugged.
+    struct Handle(bool);
+    impl Driver for Handle {
+        fn id(&self) -> String {
+            "handle".into()
+        }
+        fn name(&self) -> String {
+            "Handle".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            if self.0 { Err(Error::Io("not connected".into())) } else { Ok(vec![]) }
+        }
+        fn write(&mut self, _: &str, _: &Value) -> Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn devices_follow_the_user_in_front() {
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
+        static HERE: AtomicBool = AtomicBool::new(false);
+        static OPENED: AtomicU32 = AtomicU32::new(0);
+        let (mut s, dir) = service("sessions");
+        s.here = || HERE.load(SeqCst);
+        let s = Arc::new(s);
+        let (tx, rx) = channel();
+        let me = s.clone();
+        let open = |_: &HidApi, _: &[DeviceInfo], _: &str| {
+            OPENED.fetch_add(1, SeqCst);
+            Ok(vec![Box::new(Handle(false)) as Box<dyn Driver>])
+        };
+        let t = thread::spawn(move || me.work(&Link { key: "k".into(), open }, &[], &rx));
+        tx.send(Job::Refresh).unwrap();
+        thread::sleep(Duration::from_millis(1500));
+        assert_eq!(OPENED.load(SeqCst), 0);
+        for times in 1..=2 {
+            HERE.store(true, SeqCst);
+            thread::sleep(Duration::from_millis(1500));
+            assert_eq!(OPENED.load(SeqCst), times);
+            HERE.store(false, SeqCst);
+            thread::sleep(Duration::from_millis(1500));
+        }
+        tx.send(Job::Gone).unwrap();
+        t.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_dead_handle_is_opened_again() {
+        static OPENED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let (s, dir) = service("replug");
+        let s = Arc::new(s);
+        let (tx, rx) = channel();
+        let me = s.clone();
+        let open = |_: &HidApi, _: &[DeviceInfo], _: &str| Ok(vec![Box::new(Handle(!OPENED.swap(true, std::sync::atomic::Ordering::SeqCst))) as Box<dyn Driver>]);
+        let t = thread::spawn(move || me.work(&Link { key: "k".into(), open }, &[], &rx));
+        let end = std::time::Instant::now() + Duration::from_secs(20);
+        while lock(&s.views).get("handle").is_none_or(|v| v.broken) {
+            assert!(std::time::Instant::now() < end);
+            thread::sleep(Duration::from_millis(50));
+        }
+        tx.send(Job::Gone).unwrap();
+        t.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn profiles() {
+        let dir = std::env::temp_dir().join(format!("allperipheral-profiles-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Service::new(Store::open(dir.join("config.json")).unwrap());
+        let l = Link { key: "l".into(), open: |_, _, _| Err(Error::Offline) };
+        let mut d = Memory { profile: 1, x: 5, slot: 7 };
+        let saved = |s: &Service| lock(&s.store).config.devices["memory"].clone();
+
+        s.set(&mut d, &l, "x", &json!(6)).unwrap();
+        s.profile(&mut d, &l, ProfileOp::Save(" one ".into())).unwrap();
+        assert_eq!(saved(&s).profiles["one"], *json!({"x": 6}).as_object().unwrap());
+        s.set(&mut d, &l, "x", &json!(8)).unwrap();
+        assert!(!s.views()["memory"].profiles["one"]);
+        s.profile(&mut d, &l, ProfileOp::Load("one".into())).unwrap();
+        assert!(d.x == 6 && saved(&s).settings["x"] == 6 && s.views()["memory"].profiles["one"]);
+
+        // Switching onboard profiles does not keep the previous one's values saved.
+        s.set(&mut d, &l, "profile", &json!(3)).unwrap();
+        assert!(d.x == 30 && !saved(&s).settings.contains_key("x") && saved(&s).others["1"]["x"] == 6);
+
+        s.profile(&mut d, &l, ProfileOp::Store(1)).unwrap();
+        d.x = 31;
+        s.profile(&mut d, &l, ProfileOp::Store(1)).unwrap();
+        assert!(d.slot == 31 && saved(&s).profiles["Copy of onboard profile 1"]["x"] == 7);
+
+        s.profile(&mut d, &l, ProfileOp::Delete("one".into())).unwrap();
+        assert!(!saved(&s).profiles.contains_key("one"));
+        for op in [ProfileOp::Load("one".into()), ProfileOp::Save("  ".into()), ProfileOp::Save("a\n".repeat(2)), ProfileOp::Save("x".repeat(61))] {
+            assert!(matches!(s.profile(&mut d, &l, op), Err(Error::Invalid(_))));
+        }
+
+        // Restoring loads the profile first and then the original values.
+        lock(&s.store).config.devices.get_mut("memory").unwrap().original.insert("other".into(), json!(1));
+        assert!(matches!(s.reset(&mut d, &l), Err(Error::Rejected(e)) if e == "other could not be restored"), "what is not in view was not restored");
+        assert_eq!((d.profile, d.x, saved(&s).original["other"].clone()), (1, 5, json!(1)));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Onboard profiles 0 and 1 load their own "x" and "light", which cannot be read from them. "all" is common.
+    /// "dpi" is only accepted in managed mode, and leaving it loads another.
+    #[derive(Default)]
+    struct Board {
+        at: usize,
+        x: u64,
+        all: u64,
+        light: Value,
+        managed: bool,
+        dpi: u64,
+        hook: Option<Box<dyn FnOnce()>>,
+    }
+    impl Driver for Board {
+        fn id(&self) -> String {
+            "board".into()
+        }
+        fn name(&self) -> String {
+            "Board".into()
+        }
+        fn category(&self) -> &'static str {
+            "keyboard"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, value| Setting { id, group: "", label: "".into(), kind: Kind::Range { min: 0.0, max: 9999.0, step: 1.0, unit: "" }, value, help: "" };
+            Ok(vec![s("profile", json!(self.at)), s("x", json!(self.x)), s("all", json!(self.all)), s("light", self.light.clone()), s("managed", json!(self.managed)), s("dpi", json!(self.dpi))])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            if let Some(f) = self.hook.take() {
+                f();
+            }
+            let n = v.as_u64().unwrap_or(0);
+            match id {
+                "profile" => (self.at, self.x, self.light) = (n as usize, n + 1, json!("stored")),
+                "x" => self.x = n,
+                "all" => self.all = n,
+                "light" if v.is_null() => return invalid("null"),
+                "light" => self.light = v.clone(),
+                "managed" => {
+                    self.managed = v == true;
+                    self.dpi = if self.managed { self.dpi } else { 800 };
+                }
+                _ if !self.managed => return invalid("not managed"),
+                _ => self.dpi = n,
+            }
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn per_profile(&self, id: &str) -> bool {
+            matches!(id, "x" | "light")
+        }
+        fn slots(&self) -> u8 {
+            1
+        }
+        fn read_slot(&mut self, _: u8) -> Result<Map<String, Value>> {
+            Ok(Map::from_iter([("light".into(), Value::Null)]))
+        }
+        fn write_slot(&mut self, _: u8, _: &Map<String, Value>) -> Result<()> {
+            Ok(())
+        }
+    }
+
+    fn board() -> Board {
+        Board { x: 1, all: 1, light: json!("stored"), dpi: 1600, ..Default::default() }
+    }
+
+    fn file(slot: &str, x: u64) -> Config {
+        serde_json::from_value(json!({"version": 1, "devices": {"board": {"name": "Board", "slot": slot, "settings": {"x": x}}}})).unwrap()
+    }
+
+    #[test]
+    fn imports_with_onboard_profiles() {
+        let (s, dir) = service("import-slots");
+        let l = link();
+        let mut d = board();
+        s.set(&mut d, &l, "all", &json!(7)).unwrap();
+        s.set(&mut d, &l, "profile", &json!(1)).unwrap();
+        s.set(&mut d, &l, "x", &json!(9)).unwrap();
+        let copy = s.export();
+        s.set(&mut d, &l, "x", &json!(5)).unwrap();
+        s.set(&mut d, &l, "profile", &json!(0)).unwrap();
+        s.set(&mut d, &l, "x", &json!(4)).unwrap();
+        s.import(copy).unwrap();
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, d.x), (1, 9), "what the file has wins");
+
+        s.import(file("0", 3)).unwrap();
+        s.restore(&mut d, &l);
+        let mut d = board();
+        s.restore(&mut d, &l);
+        assert_eq!((d.at, d.x, d.all), (0, 3, 7), "what all profiles share is still applied");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_import_during_another() {
+        let (s, dir) = service("import-twice");
+        let s = Arc::new(s);
+        let me = s.clone();
+        s.import(file("0", 4)).unwrap();
+        let mut d = Board { hook: Some(Box::new(move || me.import(file("1", 9)).unwrap())), ..board() };
+        s.restore(&mut d, &link());
+        s.restore(&mut d, &link());
+        assert_eq!((d.at, d.x), (1, 9));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_refused_import_changes_nothing() {
+        let (s, dir) = service("import-refused");
+        let many: Map<String, Value> = (0..=MAX_PROFILES).map(|i| (i.to_string(), json!({}))).collect();
+        let events = json!([{"t": "down", "key": 4}, {"t": "up", "key": 4}]);
+        let c = json!({"version": 1, "devices": {"board": {"name": "Board", "profiles": many}}, "soft": {"on": false, "macros": [{"id": 1, "name": "x", "events": events}]}});
+        assert!(s.import(serde_json::from_value(c).unwrap()).is_err());
+        assert!(s.export().soft.macros.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn what_was_chosen_in_each_onboard_profile() {
+        let (s, dir) = service("chosen-slots");
+        let l = link();
+        let mut d = board();
+        s.set(&mut d, &l, "x", &json!(9)).unwrap();
+        s.set(&mut d, &l, "light", &json!("red")).unwrap();
+        s.set(&mut d, &l, "profile", &json!(1)).unwrap();
+        assert_eq!(d.x, 2);
+        s.set(&mut d, &l, "profile", &json!(0)).unwrap();
+        assert_eq!((d.x, &d.light), (9, &json!("red")));
+
+        // The copy of a profile with a light that cannot be read does not erase the chosen one.
+        s.profile(&mut d, &l, ProfileOp::Store(1)).unwrap();
+        s.profile(&mut d, &l, ProfileOp::Load("Copy of onboard profile 1".into())).unwrap();
+        assert_eq!(s.saved(&d).settings["light"], "red");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn restoring_loads_another_stage() {
+        let (s, dir) = service("stage");
+        let l = link();
+        let mut d = board();
+        s.set(&mut d, &l, "managed", &json!(true)).unwrap();
+        s.set(&mut d, &l, "dpi", &json!(3200)).unwrap();
+        s.reset(&mut d, &l).unwrap();
+        assert!(!d.managed && !s.changed("board"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn settings_that_cannot_be_read() {
+        let dir = std::env::temp_dir().join(format!("allperipheral-null-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Service::new(Store::open(dir.join("config.json")).unwrap());
+        let l = Link { key: "l".into(), open: |_, _, _| Err(Error::Offline) };
+        let shown = |s: &Service| s.views()["blind"].settings.iter().map(|s| s.value.clone()).collect::<Vec<_>>();
+        let mut d = Blind::default();
+
+        s.restore(&mut d, &l);
+        assert!(d.writes.is_empty());
+        assert_eq!(shown(&s), [json!(null), json!(null)]);
+
+        s.set(&mut d, &l, "tone", &json!(4)).unwrap();
+        s.set(&mut d, &l, "eq", &json!([1, -1])).unwrap();
+        assert_eq!(shown(&s), [json!([1, -1]), json!(4)]);
+        assert!(lock(&s.store).config.devices["blind"].original.values().all(Value::is_null));
+
+        // On connect each one is sent once, and reading again does not repeat them.
+        let mut d = Blind::default();
+        s.restore(&mut d, &l);
+        assert_eq!(d.writes, [json!([1, -1]), json!(4)]);
+        assert!(!s.restore_late(&mut d, &l));
+
+        // Off on connect: sent when it answers again.
+        let mut d = Blind { off: true, ..Default::default() };
+        s.restore(&mut d, &l);
+        s.restore_late(&mut d, &l);
+        assert!(d.writes.is_empty());
+        d.off = false;
+        assert!(s.restore_late(&mut d, &l));
+        assert!(!s.restore_late(&mut d, &l));
+        assert_eq!(d.writes.len(), 2);
+
+        // Importing does not take the last value sent as the original value.
+        let mut c = s.export();
+        lock(&s.store).config.devices.clear();
+        c.devices.get_mut("blind").unwrap().settings.insert("eq".into(), json!("bad"));
+        s.import(c).unwrap();
+        assert!(lock(&s.store).config.devices["blind"].original.values().all(Value::is_null));
+        assert_eq!(shown(&s)[0], json!(null));
+
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!(d.writes.len(), 2);
+        assert_eq!(shown(&s), [json!(null), json!(null)]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

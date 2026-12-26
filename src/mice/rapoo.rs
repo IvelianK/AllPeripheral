@@ -1,0 +1,554 @@
+// SPDX-FileCopyrightText: 2026 D3m0nZOnFire
+// SPDX-FileCopyrightText: 2026 zizyfuzz
+// SPDX-FileCopyrightText: 2026 ShuiJu
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-only AND MIT
+// Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
+//! Rapoo VT3 and VT2: each memory block is read, the requested change applied and the block read again.
+
+use super::{compx::battery, *};
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Variant {
+    /// VT3 PRO, by cable or through its receiver.
+    Wired = 0xff,
+    Receiver = 0xa5,
+    /// VT3 of 2nd generation.
+    Gen2 = 1,
+    Vt3s = 2,
+    Vt2Rt = 3,
+}
+use Variant::*;
+
+const REPORT: u8 = 0xba;
+const READ: u8 = 0xa4;
+const WRITE: u8 = 0xa5;
+const BATTERY: u8 = 0xaa;
+
+/// Address and size of each block.
+type Block = (u16, usize);
+const RATE: Block = (0x880, 4);
+const SENSOR: Block = (0x884, 4);
+const DPI_X: Block = (0x888, 16);
+const ACTIVE: Block = (0x898, 4);
+const TIMING: Block = (0x8c0, 4);
+const DPI_Y: Block = (0x8c8, 16);
+
+const HZ: [(u8, u16); 7] = [(8, 125), (4, 250), (2, 500), (1, 1000), (0x84, 2000), (0x82, 4000), (0x81, 8000)];
+const DEBOUNCE: [u16; 7] = [1, 2, 4, 8, 16, 24, 32];
+/// Toggles: block, position, bit and whether the bit turns them off.
+const TOGGLES: [(&str, &str, Block, usize, u8, bool); 3] =
+    [("motion_sync", "Motion Sync", SENSOR, 1, 1, false), ("angle_snap", "Angle snapping", TIMING, 3, 1, true), ("ripple", "Ripple control", TIMING, 3, 2, true)];
+const TIMES: [(&str, &str, usize); 2] = [("debounce", "Press debounce time", 0), ("debounce_up", "Release debounce time", 1)];
+
+/// Until it picks up the request it shows the previous response: only one that arrives after seeing it busy counts.
+fn call(d: &Dev, v: Variant, cmd: u8, at: u16, len: usize, data: &[u8]) -> Result<Vec<u8>> {
+    let [lo, hi] = at.to_le_bytes();
+    for _ in 0..4 {
+        d.port().pause(50);
+        d.io.send(&[&[REPORT, v as u8, cmd, len as u8, lo, hi, 0, 0], data].concat(), 33)?;
+        let mut busy = false;
+        for again in 0..500 {
+            d.port().pause(2);
+            let mut b = [0; 33];
+            b[0] = REPORT;
+            if d.port().input(&mut b)? < 33 || b[0] != REPORT {
+                return rejected("incomplete response");
+            }
+            match b[1] {
+                1 if busy => return Ok(b[1..].to_vec()),
+                1 if again > 50 => break,
+                1 => {}
+                _ => busy = true,
+            }
+        }
+    }
+    Err(Error::Offline)
+}
+
+/// Has a 1 or a 2 where other responses have a 0.
+fn power(d: &Dev, v: Variant) -> Result<(u8, bool)> {
+    for _ in 0..4 {
+        let r = call(d, v, BATTERY, 0, 0, &[])?;
+        if r[1] != 0 {
+            return Ok((r[2], r[1] == 2));
+        }
+    }
+    rejected("the mouse repeats an earlier response")
+}
+
+/// Sometimes it repeats the previous response; asking for the battery first reveals it.
+fn get(d: &Dev, v: Variant, b: Block) -> Result<Vec<u8>> {
+    for _ in 0..4 {
+        power(d, v)?;
+        let r = call(d, v, READ, b.0, b.1, &[])?;
+        if r[1] == 0 {
+            return Ok(r[4..4 + b.1].to_vec());
+        }
+    }
+    rejected("the mouse repeats an earlier response")
+}
+
+fn put(d: &Dev, v: Variant, b: Block, data: &[u8]) -> Result<()> {
+    for _ in 0..4 {
+        call(d, v, WRITE, b.0, b.1, data)?;
+        if get(d, v, b)? == data {
+            return Ok(());
+        }
+    }
+    rejected("the mouse did not store the change")
+}
+
+/// Wired and wireless polling rates are stored separately.
+fn rate_at(v: Variant) -> usize {
+    if v == Variant::Wired { 2 } else { 0 }
+}
+
+/// Which of the eight profiles is active. They all have the same layout.
+const PROFILE_AT: u16 = 0x10c;
+const MODES: [&str; 6] = ["Office", "Balanced", "Firepower", "Turbo", "Competitive", "Frenzy"];
+/// First and last mode at each rate, which keeps its own.
+const ALLOWED: [(usize, usize); 7] = [(0, 1), (0, 1), (0, 2), (1, 5), (2, 5), (3, 5), (3, 5)];
+const SCAN: [u16; 4] = [1000, 2000, 4000, 8000];
+const NEVER: u8 = 0xff;
+/// Setting, name, place, and place of its switch.
+const CLICKS: [(&str, &str, u16, u16); 6] = [
+    ("click_left_point", "Left click: actuation point", 744, 0), ("click_left_rapid", "Left click: Rapid Trigger", 745, 740), ("click_left_haptic", "Left click: vibration", 756, 0),
+    ("click_right_point", "Right click: actuation point", 752, 0), ("click_right_rapid", "Right click: Rapid Trigger", 753, 748), ("click_right_haptic", "Right click: vibration", 760, 0),
+];
+const SWITCHES: [(&str, &str, &str, u16, u8); 5] = [
+    ("angle_snap", PERFORMANCE, "Angle snapping", 707, 1), ("ripple", PERFORMANCE, "Ripple control", 707, 2), ("glass", PERFORMANCE, "Work on glass", 709, 1),
+    ("full_power", "Power", "Full radio power", 728, 1), ("low_light", LIGHT, "Low battery light", 729, 1),
+];
+/// By place in the memory. The nameless ones are not on this mouse.
+const SLOTS: [&str; 15] = ["Left", "Wheel", "Right", "DPI up", "DPI down", "Forward", "Back", "", "", "Scroll up", "Scroll down", "", "", "Bottom", ""];
+const LEFT: u32 = 0x0300_0100;
+const ACTIONS: [Act; 15] = [
+    (LEFT, "Left click"), (0x0300_0200, "Right click"), (0x0300_0400, "Middle click"), (0x0300_0800, "Back"), (0x0300_1000, "Forward"), (0x0800_0500, "DPI up"), (0x0800_0600, "DPI down"),
+    (0x0400_00cd, "Play/pause"), (0x0400_00b5, "Next track"), (0x0400_00b6, "Previous track"), (0x0400_00b7, "Stop"), (0x0400_00e2, "Mute"), (0x0400_00e9, "Volume up"), (0x0400_00ea, "Volume down"), (0x0700_0000, "Disabled"),
+];
+const COMBO: &str = "0002";
+
+/// Keys go with their modifiers in front, whether the mouse stores any or not.
+fn code(b: &[u8]) -> u32 {
+    match *b {
+        [0, 0, key, 0] => 0x0002_0000 | key as u32,
+        [2, key, mods, 0] => 0x0002_0000 | (mods as u32) << 8 | key as u32,
+        // Would look like one of the above.
+        [0, a, b, c] => u32::from_be_bytes([0xfe, a, b, c]),
+        _ => u32::from_be_bytes([b[0], b[1], b[2], b[3]]),
+    }
+}
+
+fn record(code: u32) -> [u8; 4] {
+    match code.to_be_bytes() {
+        [0, 2, 0, key] => [0, 0, key, 0],
+        [0, 2, mods, key] => [2, key, mods, 0],
+        b => b,
+    }
+}
+
+/// The answer replaces the request, and on some systems also the number of the report.
+fn exchange(d: &Dev, v: Variant, cmd: u8, at: u16, len: usize, data: &[u8]) -> Result<Vec<u8>> {
+    let [lo, hi] = at.to_le_bytes();
+    d.io.send(&[&[6, 0xa5, cmd, len as u8, lo, hi, 0, 0], data].concat(), 33)?;
+    for _ in 0..50 {
+        d.port().pause(10);
+        let mut b = [0; 33];
+        b[0] = if v == Gen2 { 8 } else { 6 };
+        let id = b[0];
+        let n = if v == Gen2 { d.port().get_feature(&mut b)? } else { d.port().input(&mut b)? };
+        let r = &b[..n.min(33)];
+        let r = r.strip_prefix(&[id]).unwrap_or(r);
+        if r.len() < 4 + len {
+            return rejected("incomplete response");
+        }
+        if r[0] == 1 {
+            return Ok(r.to_vec());
+        }
+    }
+    Err(Error::Offline)
+}
+
+fn peek(d: &Dev, v: Variant, at: u16, len: usize) -> Result<Vec<u8>> {
+    Ok(exchange(d, v, READ, at, len, &[])?[4..4 + len].to_vec())
+}
+
+fn poke(d: &Dev, v: Variant, at: u16, data: &[u8]) -> Result<()> {
+    exchange(d, v, WRITE, at, data.len(), data)?;
+    if peek(d, v, at, data.len())? == data { Ok(()) } else { rejected("the mouse did not store the change") }
+}
+
+/// Active profile and where it starts.
+fn active(d: &Dev, v: Variant) -> Result<(u8, u16)> {
+    let n = peek(d, v, PROFILE_AT, 1)?[0];
+    if n < 8 { Ok((n, 0x600 + 0x400 * n as u16)) } else { rejected("unknown profile") }
+}
+
+fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    let (now, base) = active(d, v)?;
+    let get = |at: u16, len| peek(d, v, base + at, len);
+    let mut s = vec![];
+    if v == Gen2 {
+        s.push(profile(8, now + 1));
+    }
+    let (perf, timing, radio, modes) = (get(640, 8)?, get(704, 8)?, get(728, 4)?, get(732, 8)?);
+    let hz = HZ.iter().position(|h| h.0 == perf[0]);
+    s.push(known(rate(&HZ.map(|h| h.1)), hz.map(|h| HZ[h].1)));
+    if let Some(h) = hz {
+        let (first, last) = ALLOWED[h];
+        s.push(known(unread("mode", PERFORMANCE, "Performance mode", Kind::Choice { options: (first..=last).map(|m| opt(m as u8, MODES[m])).collect() }, "Each polling rate has its own."), modes[h]));
+    }
+    let low = if v == Vt2Rt { 7 } else { 10 };
+    s.push(known(unread("lod", PERFORMANCE, "Lift-off distance", Kind::Choice { options: (0..11).map(|i| opt(i + 1, format!("{} mm", (low + i) as f32 / 10.0))).collect() }, ""), perf[4]));
+    s.push(known(unread("motion_sync", PERFORMANCE, "Motion Sync", Kind::Toggle, ""), (perf[5] < 2).then_some(perf[5] == 1)));
+    let mut minutes = vec![2, 3, 5, 10, 15, 20, 30, 60, 120];
+    if (2..=120).contains(&timing[2]) && !minutes.contains(&timing[2]) {
+        minutes.push(timing[2]);
+        minutes.sort_unstable();
+    }
+    minutes.push(NEVER);
+    let sleep = minutes.iter().map(|m| opt(*m, if *m == NEVER { "Never".into() } else { format!("{m} min") })).collect();
+    s.push(known(unread("sleep", "Power", "Sleep", Kind::Choice { options: sleep }, ""), timing[2]));
+    for (id, group, label, at, bit) in SWITCHES {
+        if v == Gen2 || id == "full_power" {
+            let b = if at < 728 { timing[at as usize - 704] } else { radio[at as usize - 728] };
+            s.push(with(unread(id, group, label, Kind::Toggle, ""), b & bit != 0));
+        }
+    }
+    if v == Gen2 {
+        s.push(known(unread("scan", PERFORMANCE, "Button scan rate", Kind::Choice { options: SCAN.iter().zip(3..).map(|(hz, n)| opt(n, format!("{hz} Hz"))).collect() }, ""), perf[1]));
+        for (id, label, at) in TIMES {
+            s.push(known(span(id, PERFORMANCE, label, 0, 32, 1, "ms"), timing[at]));
+        }
+        let kind = Kind::Range { min: -30.0, max: 30.0, step: 1.0, unit: "°" };
+        s.push(known(unread("rotation", PERFORMANCE, "Sensor rotation", kind, "Makes up for holding the mouse at an angle."), timing[4] as i8));
+        s.push(known(nth("dpi_stage", STAGES, "Active stage", 7), get(664, 1)?[0] as u16 + 1));
+        let dpi = get(648, 14)?;
+        s.extend((0..7).map(|i| known(stage(i, 50, 26000, 50), word(&dpi, 2 * i))));
+        let mut keys = vec![];
+        for at in (0..60).step_by(12) {
+            keys.extend(get(at, 12)?.as_chunks::<4>().0.iter().map(|b| code(b)));
+        }
+        let mut o = actions(&ACTIONS);
+        o.extend(key_actions(2));
+        s.push(buttons(&SLOTS, o, ALONE, COMBO, &[keys]));
+    }
+    if v == Vt2Rt {
+        for (id, label, at, switch) in CLICKS {
+            let n = get(at, 1)?[0];
+            if switch > 0 {
+                let options = (0..=10).map(|n| opt(n, if n == 0 { "Off".into() } else { n.to_string() })).collect();
+                s.push(known(unread(id, "Actuation", label, Kind::Choice { options }, ""), if get(switch, 1)?[0] == 0 { 0 } else { n }));
+            } else {
+                s.push(known(span(id, "Actuation", label, id.ends_with("point") as u16, 10, 1, ""), n));
+            }
+        }
+    }
+    let (level, charging) = exchange(d, v, BATTERY, 0, 0, &[]).map_or((255, false), |r| (r[2], matches!(r[1], 2 | 3)));
+    s.push(battery(level, charging));
+    Ok(s)
+}
+
+fn write_slots(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
+    let n = i.n as u8;
+    if id == "profile" {
+        return poke(d, v, PROFILE_AT, &[n - 1]);
+    }
+    let base = active(d, v)?.1;
+    let put = |at: u16, n: u8| poke(d, v, base + at, &[n]);
+    if let Some(s) = SWITCHES.iter().find(|s| s.0 == id) {
+        let now = peek(d, v, base + s.3, 1)?[0];
+        return put(s.3, if n > 0 { now | s.4 } else { now & !s.4 });
+    }
+    if let Some((_, _, at)) = TIMES.into_iter().find(|t| t.0 == id) {
+        return put(704 + at as u16, n);
+    }
+    if let Some((.., at, switch)) = CLICKS.into_iter().find(|c| c.0 == id) {
+        if switch == 0 || n > 0 {
+            put(at, n)?;
+        }
+        return if switch > 0 { put(switch, (n > 0) as u8) } else { Ok(()) };
+    }
+    match id {
+        "rate" => put(640, HZ.iter().find(|h| h.1 == i.n).map_or(1, |h| h.0)),
+        "mode" => {
+            let rate = peek(d, v, base + 640, 1)?[0];
+            match HZ.iter().position(|h| h.0 == rate) {
+                Some(h) if (ALLOWED[h].0..=ALLOWED[h].1).contains(&(n as usize)) => put(732 + h as u16, n),
+                _ => invalid("the current polling rate does not have that mode"),
+            }
+        }
+        "scan" => put(641, n),
+        "lod" => put(644, n),
+        "motion_sync" => put(645, n),
+        "sleep" => put(706, n),
+        "rotation" => put(708, n),
+        "dpi_stage" => put(664, n - 1),
+        BUTTONS => {
+            let mut keys = vec![];
+            for at in (0..60).step_by(12) {
+                keys.extend(peek(d, v, base + at, 12)?.as_chunks::<4>().0.iter().map(|b| code(b)));
+            }
+            // Places without a button do not count as a left click.
+            keys.iter_mut().zip(SLOTS).filter(|(_, name)| name.is_empty()).for_each(|(k, _)| *k = 0);
+            remap(&mut [keys], i, LEFT)?.iter().try_for_each(|(_, at, code)| poke(d, v, base + 4 * *at as u16, &record(*code)))
+        }
+        _ => {
+            let Some(at) = place(&DPI, id).filter(|at| *at < 7) else { return invalid("unknown setting") };
+            let (mut x, mut y) = (peek(d, v, base + 648, 14)?, peek(d, v, base + 712, 14)?);
+            let new = vertical(word(&x, 2 * at), word(&y, 2 * at), i.n);
+            x[2 * at..][..2].copy_from_slice(&i.n.to_le_bytes());
+            y[2 * at..][..2].copy_from_slice(&new.to_le_bytes());
+            let empty = |s: &[u8]| matches!(word(s, 0), 0 | 0xffff);
+            // Last of the stages in use, which only grows: how many there were is the owner's choice.
+            let last = peek(d, v, base + 662, 1)?[0] as usize;
+            let used = if last < 7 { last + 1 } else { (0..at).take_while(|i| !empty(&x[2 * i..])).count() };
+            for axis in [&mut x, &mut y] {
+                fill(axis, 2, used, at, empty);
+            }
+            poke(d, v, base + 648, &x)?;
+            poke(d, v, base + 712, &y)?;
+            if last < 7 && at < used { Ok(()) } else { put(662, at as u8) }
+        }
+    }
+}
+
+pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    if !matches!(v, Wired | Receiver) {
+        return read_slots(d, v);
+    }
+    let (rates, sensor, dpi, active, timing) = (get(d, v, RATE)?, get(d, v, SENSOR)?, get(d, v, DPI_X)?, get(d, v, ACTIVE)?, get(d, v, TIMING)?);
+    // Its receiver stops at 4000.
+    let hz: Vec<u16> = HZ[..6].iter().map(|h| h.1).collect();
+    let mut s = vec![match HZ.iter().find(|h| h.0 == rates[rate_at(v)]) {
+        Some(h) => known(rate(&hz), h.1),
+        None => rate(&hz),
+    }];
+    s.push(known(nth("dpi_stage", STAGES, "Active stage", 7), active[0] as u16 + 1));
+    s.extend((0..7).map(|i| known(stage(i, 50, 26000, 50), word(&dpi, 2 * i))));
+    for (id, label, b, at, bit, off) in TOGGLES {
+        let now = if b == SENSOR { &sensor } else { &timing };
+        s.push(with(unread(id, PERFORMANCE, label, Kind::Toggle, ""), (now[at] & bit != 0) != off));
+    }
+    for (id, label, at) in TIMES {
+        s.push(known(unread(id, PERFORMANCE, label, Kind::Choice { options: DEBOUNCE.iter().map(|m| opt(*m, format!("{m} ms"))).collect() }, ""), timing[at]));
+    }
+    s.push(known(span("sleep", "Power", "Sleep", 1, 60, 1, " min"), timing[2]));
+    let (level, charging) = power(d, v)?;
+    s.push(battery(level, charging));
+    Ok(s)
+}
+
+pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
+    if !matches!(v, Wired | Receiver) {
+        return write_slots(d, v, id, i);
+    }
+    let n = i.n as u8;
+    let change = |b: Block, f: &dyn Fn(&mut [u8])| {
+        let mut data = get(d, v, b)?;
+        f(&mut data);
+        put(d, v, b, &data)
+    };
+    if let Some((_, _, b, at, bit, off)) = TOGGLES.into_iter().find(|t| t.0 == id) {
+        return change(b, &|x| x[at] = if (n != 0) != off { x[at] | bit } else { x[at] & !bit });
+    }
+    if let Some((_, _, at)) = TIMES.into_iter().find(|t| t.0 == id) {
+        return change(TIMING, &|x| x[at] = n);
+    }
+    match id {
+        "rate" => change(RATE, &|x| x[rate_at(v)] = HZ.iter().find(|h| h.1 == i.n).map_or(1, |h| h.0)),
+        "dpi_stage" => change(ACTIVE, &|x| x[0] = n - 1),
+        "sleep" => change(TIMING, &|x| x[2] = n),
+        _ => {
+            let Some(at) = place(&DPI, id).filter(|at| *at < 7) else { return invalid("unknown setting") };
+            let (x, y) = (get(d, v, DPI_X)?, get(d, v, DPI_Y)?);
+            // With split axes, the vertical one stays as it was.
+            let same = word(&x, 2 * at) == word(&y, 2 * at);
+            for (block, mut data) in [(DPI_X, x), (DPI_Y, y)].into_iter().take(1 + same as usize) {
+                data[2 * at..2 * at + 2].copy_from_slice(&i.n.to_le_bytes());
+                put(d, v, block, &data)?;
+            }
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mice::tests::{Sim, SimMouse};
+
+    #[derive(Clone)]
+    struct Rapoo {
+        mem: Vec<u8>,
+        last: Vec<u8>,
+        drop: usize,
+        stale: usize,
+        stuck: bool,
+    }
+
+    fn answer(m: &mut Rapoo, b: &[u8]) -> Vec<Vec<u8>> {
+        assert!(b.len() == 33 && b[0] == 0xba && b[1] == 0xa5 && b[6..8] == [0, 0]);
+        if m.drop > 0 {
+            m.drop -= 1;
+            return vec![m.last.clone(); 52];
+        }
+        let (len, at) = (b[3] as usize, word(b, 4) as usize);
+        let mut r = vec![0xba, 1, 0, 0, 0];
+        match b[2] {
+            0xa4 => r.extend(&m.mem[at..at + len]),
+            0xa5 if !m.stuck => m.mem[at..at + len].copy_from_slice(&b[8..8 + len]),
+            0xa5 => {}
+            0xaa => r[2..4].copy_from_slice(&[2, 88]),
+            c => panic!("command {c:02x}"),
+        }
+        if m.stale > 0 && b[2] == 0xa4 {
+            m.stale -= 1;
+        } else {
+            m.last = padded(&r, 33);
+        }
+        vec![vec![0xba, 1], vec![0xba, 2], m.last.clone()].into_iter().map(|r| padded(&r, 33)).collect()
+    }
+
+    fn mouse() -> SimMouse<Rapoo> {
+        let mut mem = vec![0x5a; 0x900];
+        mem[0x880..0x884].copy_from_slice(&[0x84, 7, 1, 9]);
+        mem[0x884..0x888].copy_from_slice(&[1, 1, 6, 6]);
+        for i in 0..7 {
+            for at in [0x888, 0x8c8] {
+                mem[at + 2 * i..at + 2 * i + 2].copy_from_slice(&(400 * (i as u16 + 1)).to_le_bytes());
+            }
+        }
+        mem[0x8ca] = 9;
+        mem[0x898] = 2;
+        mem[0x8c0..0x8c4].copy_from_slice(&[4, 8, 10, 1]);
+        Sim::new(Rapoo { mem, last: padded(&[0xba, 1], 33), drop: 0, stale: 0, stuck: false }, answer).mouse(Proto::Rapoo(Variant::Receiver))
+    }
+
+    #[test]
+    fn vt3() {
+        let mut m = mouse();
+        for (id, v) in [("rate", json!(2000)), ("dpi_stage", json!(3)), ("dpi_7", json!(2800)), ("motion_sync", json!(true)), ("angle_snap", json!(false)), ("ripple", json!(true)), ("debounce", json!(4)), ("debounce_up", json!(8)), ("sleep", json!(10)), ("battery", json!("88 %, charging"))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        let write = |s: Vec<Vec<u8>>| s.into_iter().filter(|b| b[2] == 0xa5).map(|b| b[..12].to_vec()).collect::<Vec<_>>();
+        assert_eq!(write(m.set("rate", json!(4000)).unwrap()), [[0xba, 0xa5, 0xa5, 4, 0x80, 8, 0, 0, 0x82, 7, 1, 9]]);
+        assert_eq!(write(m.set("ripple", json!(false)).unwrap()), [[0xba, 0xa5, 0xa5, 4, 0xc0, 8, 0, 0, 4, 8, 10, 3]]);
+        assert_eq!(write(m.set("dpi_1", json!(26000)).unwrap()).len(), 2);
+        assert_eq!(write(m.set("dpi_2", json!(50)).unwrap()).len(), 1);
+        m.round(&[]);
+        // Bytes with no known meaning stay the same.
+        m.sim.edit(|m| assert_eq!((m.mem[0x881], m.mem[0x886], m.mem[0x896], m.mem[0x899], m.mem[0x8a0]), (7, 6, 0x5a, 0x5a, 0x5a)));
+    }
+
+    /// Memory, last answer, and which report it comes in.
+    type Slots = (Vec<u8>, u8);
+
+    fn slots(m: &mut Slots, b: &[u8]) -> Vec<Vec<u8>> {
+        assert!(b.len() == 33 && b[..2] == [6, 0xa5] && b[6..8] == [0, 0]);
+        let (len, at) = (b[3] as usize, word(b, 4) as usize);
+        let mut r = vec![1, 0, 0, 0];
+        match b[2] {
+            0xa4 => r.extend(&m.0[at..at + len]),
+            0xa5 => {
+                m.0[at..at + len].copy_from_slice(&b[8..8 + len]);
+                r.extend(&b[8..8 + len]);
+            }
+            0xaa => r[1..3].copy_from_slice(&[3, 88]),
+            c => panic!("command {c:02x}"),
+        }
+        vec![padded(&[m.1, 2], 33), if m.1 == 8 { padded(&[&[8], &r[..]].concat(), 33) } else { padded(&r, 33) }]
+    }
+
+    fn other(v: Variant) -> SimMouse<Slots> {
+        let mut mem = vec![0; 0x2600];
+        mem[0x10c] = 1;
+        let mut put = |at: usize, b: &[u8]| mem[0xa00 + at..][..b.len()].copy_from_slice(b);
+        put(640, &[0x81, 6, 0, 0, 1, 1]);
+        put(704, &[8, 16, 10, 3, 0xfe, 1]);
+        put(728, &[1, 1, 0, 0, 1, 1, 2, 3, 3, 4, 5, 9]);
+        put(662, &[6, 0, 2]);
+        for i in 0..7 {
+            put(648 + 2 * i, &(400 * (i as u16 + 1)).to_le_bytes());
+            put(712 + 2 * i, &(400 * (i as u16 + 1)).to_le_bytes());
+        }
+        for (i, b) in [[3, 0, 1, 0], [3, 0, 4, 0], [3, 0, 2, 0], [8, 0, 5, 0], [8, 0, 6, 0], [2, 6, 1, 0], [0, 0, 0x3e, 0], [1, 0, 0, 0], [0, 7, 7, 7], [11, 0, 1, 0], [11, 0, 2, 0], [0xff; 4], [0xff; 4], [5, 0, 3, 0], [0xff; 4]].iter().enumerate() {
+            put(4 * i, b);
+        }
+        for (at, n) in [(740, 1), (744, 3), (745, 4), (748, 0), (752, 5), (753, 6), (756, 7), (760, 8)] {
+            put(at, &[n]);
+        }
+        Sim::new((mem, if v == Gen2 { 8 } else { 6 }), slots).mouse(Proto::Rapoo(v))
+    }
+
+    #[test]
+    fn profiles() {
+        let mut m = other(Gen2);
+        for (id, v) in [("profile", json!(2)), ("rate", json!(8000)), ("mode", json!(5)), ("lod", json!(1)), ("scan", json!(6)), ("sleep", json!(10)), ("debounce_up", json!(16)), ("rotation", json!(-2)), ("angle_snap", json!(true)), ("glass", json!(true)), ("full_power", json!(true)), ("dpi_stage", json!(3)), ("dpi_7", json!(2800)), ("battery", json!("88 %, charging"))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        m.round(&["mode"]);
+        let mut m = other(Gen2);
+        assert_eq!((&m.val(BUTTONS)["6"]["n"], &m.val(BUTTONS)["7"]["n"]), (&json!("00020106"), &json!("0002003e")));
+        let write = |s: Vec<Vec<u8>>| s.into_iter().filter(|b| b[2] == 0xa5).map(|b| (b[3], word(&b, 4), b[8..12].to_vec())).collect::<Vec<_>>();
+        assert_eq!(write(m.set("mode", json!(3)).unwrap()), [(1, 0xa00 + 738, vec![3, 0, 0, 0])]);
+        assert_eq!(write(m.set("ripple", json!(false)).unwrap()), [(1, 0xa00 + 707, vec![1, 0, 0, 0])]);
+        assert_eq!(write(m.set(BUTTONS, json!({"3": {"n": "0002010a"}})).unwrap()), [(4, 0xa00 + 8, vec![2, 0x0a, 1, 0])]);
+        assert_eq!(write(m.set(BUTTONS, json!({"3": {"n": "0002000a"}})).unwrap()), [(4, 0xa00 + 8, vec![0, 0, 0x0a, 0])]);
+        assert!(m.set(BUTTONS, json!({"1": {"n": "07000000"}})).is_err());
+        // The new left click goes first.
+        let swap = write(m.set(BUTTONS, json!({"1": {"n": "03000200"}, "3": {"n": "03000100"}})).unwrap());
+        assert_eq!(swap.iter().map(|w| w.1).collect::<Vec<_>>(), [0xa00 + 8, 0xa00]);
+        m.set(BUTTONS, json!({"1": {"n": "03000100"}})).unwrap();
+        // With four stages in use, changing one of them leaves four; the seventh brings in the ones before.
+        m.sim.edit(|m| {
+            m.0[0xa00 + 662] = 3;
+            m.0[0xa00 + 656..][..6].fill(0xff);
+        });
+        m.set("dpi_2", json!(900)).unwrap();
+        m.sim.edit(|m| assert_eq!(m.0[0xa00 + 662], 3));
+        m.set("dpi_7", json!(3000)).unwrap();
+        m.sim.edit(|m| assert_eq!((m.0[0xa00 + 662], word(&m.0, 0xa00 + 656), word(&m.0, 0xa00 + 658), word(&m.0, 0xa00 + 660)), (6, 1600, 1600, 3000)));
+        m.set("rate", json!(500)).unwrap();
+        // Not one of the modes at 500 Hz.
+        assert!(m.set("mode", json!(5)).is_err() && m.val("mode") == 2);
+        m.set("profile", json!(1)).unwrap();
+        assert_eq!((m.val("profile"), m.val("dpi_1"), m.val("rate")), (json!(1), Value::Null, Value::Null));
+        m.set("dpi_1", json!(800)).unwrap();
+        m.sim.edit(|m| assert_eq!((m.0[0x600 + 662], m.0[0x600 + 712..][..2].to_vec()), (0, 800u16.to_le_bytes().to_vec())));
+    }
+
+    #[test]
+    fn vt2_rt() {
+        let mut m = other(Vt2Rt);
+        for (id, v) in [("click_left_point", json!(3)), ("click_left_rapid", json!(4)), ("click_right_rapid", json!(0)), ("click_right_haptic", json!(8))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        assert!(!m.has("dpi_1") && !m.has(BUTTONS) && !m.has("profile"));
+        m.round(&["mode"]);
+        m.set("click_left_rapid", json!(4)).unwrap();
+        m.set("click_left_rapid", json!(0)).unwrap();
+        m.sim.edit(|m| assert_eq!((m.0[0xa00 + 740], m.0[0xa00 + 745]), (0, 4)));
+        let mut m = other(Vt3s);
+        assert!(!m.has("click_left_point") && m.val("mode") == 5);
+        m.round(&["mode"]);
+        m.sim.edit(|m| m.0[0x10c] = 8);
+        assert!(read(&m.sim.dev(), Vt3s).is_err());
+    }
+
+    #[test]
+    fn doubtful_data() {
+        let v = Variant::Receiver;
+        let mut m = mouse();
+        m.sim.edit(|m| (m.drop, m.stale) = (2, 2));
+        assert_eq!(m.val("rate"), 2000);
+        m.sim.edit(|m| m.stuck = true);
+        assert!(m.set("sleep", json!(20)).is_err());
+        for f in [|m: &mut Rapoo| m.drop = 9, |m: &mut Rapoo| m.stale = 9] {
+            let m = mouse();
+            m.sim.edit(f);
+            assert!(read(&m.sim.dev(), v).is_err());
+        }
+    }
+}

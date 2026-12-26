@@ -1,0 +1,148 @@
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral：さまざまなブランドのキーボード、マウス、ヘッドセットを1つのローカルアプリで" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">ダウンロード</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">ライブデモ</a> ·
+  <a href="../devices.md">対応デバイス</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">デバイスを報告</a> ·
+  <a href="../verify.md">自分で確かめる</a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> · <a href="es.md">Español</a> · <a href="zh.md">简体中文</a> · <b>日本語</b> · <a href="ko.md">한국어</a> · <a href="de.md">Deutsch</a> · <a href="fr.md">Français</a> · <a href="it.md">Italiano</a> · <a href="pt.md">Português</a> · <a href="ru.md">Русский</a>
+</p>
+
+*これは[英語版README](../../README.md)の翻訳です。内容が異なる場合は英語版が優先されます。[訂正を歓迎します](../../CONTRIBUTING.md)。*
+
+キーボード、マウス、ヘッドセットのブランドがばらばらだと、たいていはソフトも3つ必要になり、それぞれが独自のサービスをバックグラウンドで動かします。AllPeripheralは、その代わりになる無料のオープンソースソフトウェアです。コンピューター上で動く小さなサービス1つと、すべてをまとめて設定できるページ1つで構成されています。
+
+**アルファ版です。** これまでに実機で検証したデバイスは2台だけで、どちらもWindows上です。コードの大部分はAIエージェントが書きました。[その進め方はこちら](../how-ai-was-used.md)。
+
+- アカウントもクラウドもテレメトリーもありません。インターネットには一切接続せず、[それを自分で確かめられます](../verify.md)。
+- Rustで書かれた5 MBの実行ファイル1つだけで、ブラウザーは内蔵していません。待機時のプライベートメモリーは3 MBで、30秒間のプロセッサー使用量は測定できないほどわずかでした（Windows 11）。
+- ファームウェアは決して書き換えません。書き込むのは設定、プロファイル、マクロだけです。デバイスから読み取れる場合は、最初の変更の前に元の値を保存するので、元に戻せます。
+- 設定はエクスポートできるファイルで、コードは自由ソフトウェアです。
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/keyboard-light.png">
+  <img src="../images/keyboard-dark.png" alt="キーボードのページ。各キーにアクチュエーションの深さが表示されている">
+</picture>
+
+> [!IMPORTANT]
+> Windows上の実機で検証済みなのは、Razer Huntsman V3 Pro TKLとLogitech PRO X SUPERLIGHT 2cです。この2台でも、マクロの再生、キーごとの色、再接続、スリープからの復帰、SynapseやG HUBとの同時使用はまだ検証していません。その他のデバイスへの対応は、ほかの自由ソフトウェアプロジェクトが公開した成果に基づくもので、実機を持っている方による検証を待っています。アプリではそれらを未検証と表示し、最初の変更の前に確認を求めます。[お使いのデバイスでの動作をお知らせください](../../CONTRIBUTING.md#report-a-device)。
+
+## 変更できる項目
+
+| | モデルによって異なります |
+|---|---|
+| **キーボード** | ライティングとキーごとの色、各キーの機能、アクチュエーションポイント、Rapid Trigger、SOCD（RazerではSnap Tap）、マクロ、オンボードプロファイル |
+| **マウス** | DPIとその段階、ポーリングレート、リフトオフディスタンス、ボタン、ホイール、センサー、ライティング、マクロ、オンボードプロファイル、バッテリー |
+| **ヘッドセット** | イコライザー、サイドトーン、マイク、ゲーム/チャットミックス、ノイズキャンセリング、自動電源オフ、ライティング、バッテリー |
+
+このほか、デバイスごとの独自プロファイル、エクスポートとインポート、コンピューター起動時の自動起動、ライトテーマとダークテーマ、10言語の表示に対応しています。Windowsでは、マクロ機能のないデバイス向けに、プログラム側で実行するマクロも使えます。これは任意の機能で、初期設定ではオフです。
+
+<table>
+  <tr>
+    <td><img src="../images/mouse-dark.png" alt="マウスのページ。DPI、リフトオフディスタンス、ポーリングレートの設定"></td>
+    <td><img src="../images/headset-dark.png" alt="ヘッドセットのページ。イコライザーの設定"></td>
+  </tr>
+</table>
+
+スクリーンショットに写っているのはサンプルのデバイスで、[ライブデモ](https://iveliank.github.io/AllPeripheral/)と同じものです。デモはブラウザー内で動作し、お使いのデバイスには触れません。このヘッドセットは未検証です。
+
+## 対応デバイス
+
+**[全リストからモデルを探す](../devices.md)**：各モデルで変更できる項目と、検証済みかどうかを確認できます。
+
+120を超えるブランドの1150以上のモデルに対応しています。
+
+| | モデル数の多いブランド |
+|---|---|
+| **マウス**（550以上） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、Keychron |
+| **キーボード**（450以上） | Razer、Royal Kludge、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、Corsair、HATOR、ROCCAT、AULA |
+| **ヘッドセットとオーディオ**（130以上） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze |
+
+変更できる範囲はモデルによって大きく異なります。約300モデルでは、ライティングかバッテリー残量だけです。インストールする前に、お使いのモデルを確認してください。
+
+リストに頼らず動作するドライバーが2つあります。デバイス自身が対応機能を知らせてくれるためです。1つはLogitech HID++用、もう1つはブランドを問わずVIAまたはVialファームウェアを搭載したキーボード用です。後者は実機では未検証です。設定はモデルごとに保存されます。まったく同じデバイスを2台同時に接続すると1台として表示され、2台目には1台目の設定と元の値が使われます。お使いのモデルが見つからなければ、[対応をリクエストしてください](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
+
+## インストール
+
+**Windows 10と11。** [最新リリース](https://github.com/IvelianK/AllPeripheral/releases)からインストーラーをダウンロードしてください。管理者権限は求められません。まだ署名されていないため、Windowsが警告を表示することがあります。開く前に[ファイルを確認](../verify.md)してください。ページをもう一度開くには、時計の横のアイコンかスタートメニューを使います。削除するには、**設定 > アプリ**を使います。
+
+**Linux。** [最新リリース](https://github.com/IvelianK/AllPeripheral/releases)から、お使いのディストリビューションに合う`.deb`、`.rpm`、`.apk`、`.pkg.tar.zst`のいずれかを、それ以外の場合は`.tar.gz`をダウンロードしてください。パッケージには、ユーザーにデバイスへのアクセスを許可するudevルールが含まれています。`.tar.gz`の場合は自分でコピーします。VIAまたはVialのキーボードでは、[専用の行](../packaging.md#keyboards-with-via-or-vial)が必要になることがあります。ルールを入れると、そのコンピューターに直接ログインしている間、自分のユーザー権限で動くすべてのプログラムが、ルールに含まれるデバイスと通信できるようになります。キーボードも例外ではありません。Linuxで実際のデバイスを使って試した人はまだいません。[確認済みのシステムとその確認方法](../packaging.md)。
+
+**macOS。** Macで試した人がまだいないため、ダウンロードは用意していません。[コードからビルドすることはできます](../packaging.md#macos)。
+
+使う前にメーカーのソフトを終了してください。2つのプログラムが同じデバイスと通信すると、互いに干渉します。メーカーのソフトによるファームウェア更新や、AllPeripheralにない機能が不要であれば、アンインストールしてもかまいません。デバイス本体のメモリーに保存された設定は、AllPeripheralを終了しても残ります。それ以外の設定には、AllPeripheralが動作している必要があります。
+
+## 仕組み
+
+```mermaid
+flowchart LR
+  P["ブラウザーのページ"] <-->|"127.0.0.1、アクセスキー付き"| S["AllPeripheralサービス"]
+  S <-->|HID| K["キーボード"]
+  S <-->|HID| M["マウス"]
+  S <-->|HID| H["ヘッドセット"]
+  S --- F[("設定（ファイルに保存）")]
+```
+
+1. USB識別子でデバイスを認識します。Logitech HID++やVIAのように、対応機能を自ら知らせるデバイスもあります。それ以外はモデルごとの表を使います。
+2. 変更は1つずつ検査してから送信し、デバイスが対応していれば読み直して確認します。読み取れない項目にはその旨を表示します。変更を受け付けるだけのヘッドセットも多くあります。
+3. デバイスの接続時、サインイン時、コンピューターのスリープ復帰時に、設定を再適用するように作られています。再接続とスリープ復帰は、まだ実機で検証していません。
+
+ドライバーをインストールしたり、ほかのプロセスを調べたりすることはありません。Windowsでは時計の横にアイコンが残るので、ページはいつ閉じてもかまいません。
+
+ターミナルからは、`--background`でブラウザーを開かずに起動し、`--quit`で実行中のAllPeripheralを終了できます。
+
+## ゲームとアンチチート
+
+AllPeripheralはゲームを読み取ることも、コードを注入することもありません。ただし、アンチチートがどう反応するかは、どのプログラムにも保証できません。Snap Tapやマクロは、デバイス自体が実行する場合でも、ゲームの規約に違反することがあります。[プレイする前にお読みください](../anti-cheat.md)。
+
+## セキュリティとプライバシー
+
+- 脆弱性を非公開で報告する：[SECURITY.md](../../SECURITY.md)。
+- 何がどこに保存されるか：[PRIVACY.md](../../PRIVACY.md)。マクロは暗号化されずに保存されるので、パスワードは記録しないでください。
+- ダウンロードしたファイルと、コンピューターから何も送信されないことを確かめる方法：[docs/verify.md](../verify.md)。
+
+使用しているプロトコルは公式のものではありません。誤ったコマンドによって、デバイスの設定がおかしくなったり、最悪の場合は使えなくなったりするおそれがあります。デバイスの保証条件が関わってくることもあります。AllPeripheralは、[ライセンス](../../LICENSE)の第15条から第17条にあるとおり、法律で認められる範囲において無保証で提供されます。これは、法律で認められたあなたの権利を制限するものではありません。
+
+## ほかのプロジェクトとの比較
+
+それぞれの分野でより成熟したプロジェクトがあり、そちらのほうが合っているかもしれません。
+
+| やりたいこと | プロジェクト |
+|---|---|
+| コンピューター全体のライティングを、エフェクトやプラグインも使って制御する | [OpenRGB](https://openrgb.org) |
+| LinuxでRazer製品を専用ドライバーで使う | [OpenRazer](https://openrazer.github.io)と[Polychromatic](https://polychromatic.app) |
+| LinuxでLogitech製品を使い、レシーバーのペアリングやルールも設定する | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| Linuxでゲーミングマウスを、ディストリビューションのパッケージから導入して使う | [Piper](https://github.com/libratbag/piper) |
+| ヘッドセットをコマンドラインやスクリプトから操作する | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| 何もインストールせず、Webページからマウスとキーボードを設定する | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheralは、キーボード、マウス、ヘッドセットを、決してオンラインに接続しない1つのプログラムで扱いたい人のためのものです。
+
+## AIをどう使ったか
+
+コードの大部分は、メンテナーの指示のもとでAIエージェントが書きました。エージェントには、プロトコルを1バイトたりとも記憶を頼りに書かないよう指示しています。これは規則であって証明ではないため、照合できるように各ドライバーに出典を明記しています。すべての変更は同じテストに合格しており、別のエージェントが成果物の誤りを立証しようと試みます。検証済みと見なすのは、実機で確かめたものだけです。デバイス対応の大部分はごく短期間で書かれ、第三者によるレビューはまだ受けていません。[方法の全容とその限界](../how-ai-was-used.md)。
+
+## ビルドと貢献
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+必要なのは、Rust 1.89以降（[rustup](https://rustup.rs)から入手）とCコンパイラーです。デバイスの検証、翻訳、バグ修正のいずれも歓迎します。まずは[CONTRIBUTING.md](../../CONTRIBUTING.md)をご覧ください。
+
+## 謝辞
+
+このプロジェクトがあるのは、先人たちが得た知見を公開してくれたおかげです：[OpenRazer](https://github.com/openrazer/openrazer)、[OpenRGB](https://github.com/CalcProgrammer1/OpenRGB)、[Solaar](https://github.com/pwr-Solaar/Solaar)、[libratbag](https://github.com/libratbag/libratbag)、[HeadsetControl](https://github.com/Sapd/HeadsetControl)、[EasyRazer](https://github.com/janeblower/easyrazer)、[QMK](https://github.com/qmk/qmk_firmware)、[Hubless](https://github.com/Ynnad242/hubless)、[その他多数](../../THIRD_PARTY.md)。アイデアは[OpenMouse](https://github.com/OpenMouse-Project/openmouse)から着想を得ました。
+
+## 商標
+
+AllPeripheralは独立したプロジェクトであり、いかなるメーカーとも提携しておらず、後援や承認も受けていません。ブランド、製品、機能の名称は各権利者に帰属し、互換性のあるデバイスを示す目的でのみ使用しています。「互換」とは、検証済みかどうかにかかわらず、そのデバイス用のプロトコルがアプリに含まれているという意味です。メーカーが認証したという意味ではありません。[詳細](../trademarks.md)。
+
+## ライセンス
+
+GPL-3.0。独自のコードはGPL-3.0-or-later、HeadsetControl、OpenLinkHub、vaxee-autoswitch、libatk-rs、VIAから改変して取り入れた部分はGPL-3.0-onlyです。MITおよびApache-2.0のプロジェクトから改変して取り入れた部分については、元の著作権表示とライセンス表示を[THIRD_PARTY.md](../../THIRD_PARTY.md)に残しています。各ファイルにそれぞれのライセンスを明記しています。

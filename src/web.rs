@@ -1,0 +1,223 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Interface and API on 127.0.0.1. The whole API requires the token, which changes on every start.
+
+use crate::{autostart, device::Error, http::{self, Request}, report, service::{ProfileOp, Service}, store, tray, via_layout};
+use serde_json::{Value, json};
+use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, thread, time::Duration};
+
+const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+macro_rules! langs {
+    ($($l:literal)*) => { &[$((concat!($l, ".json"), include_str!(concat!("../ui/lang/", $l, ".json")))),*] };
+}
+/// English is the language of the code and needs no file.
+const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
+/// A text of the interface in that language, or in English.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn text(lang: &str, key: &str) -> String {
+    let dict = LANGS.iter().find(|(name, _)| name.strip_suffix(".json") == Some(lang)).and_then(|(_, t)| serde_json::from_str::<Value>(t).ok());
+    dict.and_then(|d| d[key].as_str().map(String::from)).unwrap_or_else(|| key.into())
+}
+const MAX_BODY: usize = 1 << 20;
+/// What it exports can be bigger, with many profiles.
+const MAX_IMPORT: usize = 16 << 20;
+
+pub struct Web {
+    listener: TcpListener,
+    pub port: u16,
+    pub token: String,
+}
+
+/// Compares without timing revealing how many characters match.
+fn same(a: &str, b: &str) -> bool {
+    a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |d, (a, b)| d | (a ^ b)) == 0
+}
+
+/// The address and the key in the file written on startup. Anything that is not this computer is refused.
+fn parts(url: &str) -> io::Result<(std::net::SocketAddr, &str)> {
+    url.strip_prefix("http://")
+        .and_then(|u| u.split_once("/#"))
+        .and_then(|(host, token)| Some((host.parse::<std::net::SocketAddr>().ok()?, token)))
+        .filter(|(addr, token)| addr.ip().is_loopback() && token.len() == 64 && token.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(|| io::Error::other("invalid address"))
+}
+
+/// Opens the page of the running instance.
+pub fn open(url: &str) -> io::Result<()> {
+    parts(url)?;
+    crate::tray::open(url)
+}
+
+/// Asks the running instance to exit. `url` is the one it wrote on startup.
+pub fn quit(url: &str) -> io::Result<()> {
+    let (addr, token) = parts(url)?;
+    #[expect(clippy::disallowed_methods, reason = "the address was just checked to be this computer")]
+    let mut c = TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;
+    c.set_read_timeout(Some(Duration::from_secs(5)))?;
+    write!(c, "POST /api/quit HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}")?;
+    let mut ok = [0; 12];
+    c.read_exact(&mut ok)?;
+    if &ok == b"HTTP/1.1 200" { Ok(()) } else { Err(io::Error::other("the running instance does not accept the command")) }
+}
+
+impl Web {
+    pub fn bind() -> Result<Self, String> {
+        let listener = http::bind().map_err(|e| e.to_string())?;
+        let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+        let mut b = [0; 32];
+        getrandom::fill(&mut b).map_err(|e| e.to_string())?;
+        Ok(Web { listener, port, token: b.iter().map(|b| format!("{b:02x}")).collect() })
+    }
+
+    pub fn url(&self) -> String {
+        format!("http://127.0.0.1:{}/#{}", self.port, self.token)
+    }
+
+    pub fn run(self, service: Arc<Service>) {
+        let Web { listener, port, token } = self;
+        http::serve(listener, move |r| handle(r, port, &token, &service));
+    }
+}
+
+fn handle(mut r: Request, port: u16, token: &str, s: &Arc<Service>) {
+    let (code, kind, body) = match route(&mut r, port, token, s) {
+        Ok((kind, body)) => (200, kind, body),
+        Err((code, msg)) => (code, "application/json", json!({ "error": msg }).to_string()),
+    };
+    let headers = [
+        ("Content-Type", &*format!("{kind}; charset=utf-8")),
+        ("Content-Security-Policy", CSP),
+        ("Cross-Origin-Resource-Policy", "same-origin"),
+        ("Cross-Origin-Opener-Policy", "same-origin"),
+        ("X-Content-Type-Options", "nosniff"),
+        ("Referrer-Policy", "no-referrer"),
+        ("Cache-Control", "no-store"),
+    ];
+    let _ = r.respond(code, &headers, body.as_bytes());
+}
+
+fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&'static str, String), (u16, String)> {
+    let host = format!("127.0.0.1:{port}");
+    // Stops DNS rebinding.
+    if r.header("host") != Some(&host) {
+        return Err((403, "Host not allowed".into()));
+    }
+    let path = r.path.clone();
+    let get = r.method == "GET";
+    match (get, path.as_str()) {
+        (true, "/") => return Ok(("text/html", include_str!("../ui/index.html").into())),
+        (true, "/icon.svg") => return Ok(("image/svg+xml", include_str!("../assets/icon.svg").into())),
+        (true, "/app.js") => return Ok(("text/javascript", include_str!("../ui/app.js").into())),
+        (true, "/style.css") => return Ok(("text/css", include_str!("../ui/style.css").into())),
+        _ => {}
+    }
+    if let Some(text) = path.strip_prefix("/lang/").filter(|_| get).and_then(|f| LANGS.iter().find(|(name, _)| *name == f)).map(|(_, t)| *t) {
+        return Ok(("application/json", text.into()));
+    }
+    if !r.header("authorization").is_some_and(|h| same(h, &format!("Bearer {token}"))) {
+        return Err((401, "Open the interface from AllPeripheral".into()));
+    }
+    let body = if get {
+        Value::Null
+    } else {
+        if r.header("origin") != Some(&format!("http://{host}")) {
+            return Err((403, "Origin not allowed".into()));
+        }
+        if r.header("content-type") != Some("application/json") {
+            return Err((415, "Expected JSON".into()));
+        }
+        let b = r.body(if path == "/api/import" { MAX_IMPORT } else { MAX_BODY }).map_err(|e| (400, e.to_string()))?.ok_or((413, "Too large".to_string()))?;
+        serde_json::from_slice(&b).map_err(|e| (400, format!("Invalid JSON: {e}")))?
+    };
+    let text = |k: &str| body[k].as_str().ok_or((400, format!("Missing {k}")));
+    let device = |e: Error| (if matches!(e, Error::Invalid(_)) { 422 } else { 502 }, e.to_string());
+    match (r.method.as_str(), path.as_str()) {
+        ("GET", "/api/state") => {}
+        ("GET", "/api/export") => return Ok(("application/json", serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
+        ("GET", "/api/report") => return Ok(("application/json", json!({ "text": report::text(&s.views()) }).to_string())),
+        ("POST", "/api/set") => s.request_set(text("device")?, text("setting")?, body["value"].clone()).map_err(device)?,
+        ("POST", "/api/profile") => {
+            let op = match text("action")? {
+                "save" => ProfileOp::Save(text("name")?.into()),
+                "load" => ProfileOp::Load(text("name")?.into()),
+                "delete" => ProfileOp::Delete(text("name")?.into()),
+                "store" => ProfileOp::Store(body["slot"].as_u64().and_then(|n| n.try_into().ok()).ok_or((400, "Missing slot".to_string()))?),
+                _ => return Err((400, "Unknown action".into())),
+            };
+            s.request_profile(text("device")?, op).map_err(device)?
+        }
+        ("POST", "/api/soft") => s.set_soft(&body).map_err(device)?,
+        ("POST", "/api/definition") => {
+            let folder = store::dir().map_err(|e| (500, e.to_string()))?.join("via");
+            let id = text("device")?;
+            via_layout::import(&folder, id, &body["definition"], s.changed(id)).map_err(device)?;
+            s.refresh();
+        }
+        ("POST", "/api/reset") => s.request_reset(text("device")?).map_err(device)?,
+        ("POST", "/api/ui") => s.set_ui(serde_json::from_value(body).map_err(|e| (400, e.to_string()))?).map_err(device)?,
+        ("POST", "/api/refresh") => s.refresh(),
+        ("POST", "/api/quit") => {
+            // It also waits for the devices, which can take longer than whoever asked.
+            let s = s.clone();
+            thread::spawn(move || {
+                // Just long enough for the response to go out.
+                thread::sleep(Duration::from_millis(200));
+                tray::quit(&s)
+            });
+        }
+        ("POST", "/api/import") => {
+            let c = store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")))?;
+            s.import(c).map_err(device)?;
+        }
+        ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
+        _ => return Err((404, "Not found".into())),
+    }
+    Ok(("application/json", json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION") }).to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    /// Every text the interface translates: `t("…")` in the script and `data-t` in the page.
+    fn interface() -> BTreeSet<String> {
+        let js = include_str!("../ui/app.js");
+        let mut all = BTreeSet::new();
+        for (at, _) in js.match_indices("t(") {
+            let quoted = &js[at + 2..];
+            let Some(q) = quoted.chars().next().filter(|q| ['"', '\''].contains(q)) else { continue };
+            if !js[..at].ends_with(|c: char| c.is_alphanumeric() || c == '.') {
+                all.insert(quoted[1..].split(q).next().unwrap().to_string());
+            }
+        }
+        all.extend(include_str!("../ui/index.html").split(" data-t>").skip(1).map(|t| t.split('<').next().unwrap().to_string()));
+        all
+    }
+
+    #[test]
+    fn only_this_computer_is_a_valid_address() {
+        let key = "0a".repeat(32);
+        assert_eq!(parts(&format!("http://127.0.0.1:80/#{key}")).unwrap().1, key);
+        for bad in ["", "calc.exe", "http://127.0.0.1:80/#", &format!("https://127.0.0.1:80/#{key}"), &format!("http://192.0.2.1:80/#{key}"), &format!("http://127.0.0.1:80/#{key}\n"), &format!("http://127.0.0.1@example.org:80/#{key}")] {
+            assert!(parts(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn translations_are_complete() {
+        let read = |t: &str| serde_json::from_str::<BTreeMap<String, String>>(t).unwrap();
+        let texts = interface();
+        assert!(texts.len() > 100);
+        let reference = read(LANGS[0].1);
+        for (name, text) in LANGS {
+            let dict = read(text);
+            let missing: Vec<_> = texts.iter().chain(reference.keys()).filter(|t| !dict.contains_key(*t)).collect();
+            assert!(missing.is_empty(), "{name} lacks {missing:?}");
+            for (k, v) in &dict {
+                assert_eq!(k.matches("{}").count(), v.matches("{}").count(), "{name}: {k}");
+                assert!(!v.trim().is_empty(), "{name}: {k}");
+            }
+        }
+    }
+}

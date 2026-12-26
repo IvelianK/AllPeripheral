@@ -1,0 +1,148 @@
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: un'unica app locale per tastiere, mouse e cuffie di marche diverse" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">Scarica</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">Demo online</a> ·
+  <a href="../devices.md">Dispositivi supportati</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">Segnala il tuo dispositivo</a> ·
+  <a href="../verify.md">Verifica di persona</a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> · <a href="es.md">Español</a> · <a href="zh.md">简体中文</a> · <a href="ja.md">日本語</a> · <a href="ko.md">한국어</a> · <a href="de.md">Deutsch</a> · <a href="fr.md">Français</a> · <b>Italiano</b> · <a href="pt.md">Português</a> · <a href="ru.md">Русский</a>
+</p>
+
+*Questa è una traduzione del README in inglese, che fa fede in caso di differenze. Le [correzioni](../../CONTRIBUTING.md) sono benvenute.*
+
+Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza significano di solito tre programmi, ognuno con i propri servizi in esecuzione in background. AllPeripheral è un'alternativa gratuita e open source: un solo piccolo servizio sul tuo computer, con una pagina per configurarli tutti.
+
+**Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
+
+- Nessun account, nessun cloud, nessuna telemetria. Non si connette mai a internet, e [puoi verificarlo](../verify.md).
+- Un unico eseguibile da 5 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e l'uso del processore nell'arco di 30 secondi è stato troppo basso per essere misurato (Windows 11).
+- Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
+- Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/keyboard-light.png">
+  <img src="../images/keyboard-dark.png" alt="Pagina della tastiera: ogni tasto mostra la sua profondità di attuazione">
+</picture>
+
+> [!IMPORTANT]
+> Testati su hardware reale, su Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Non ancora testati su questi due: la riproduzione delle macro, il colore di ogni tasto, la riconnessione, la riattivazione dalla sospensione e l'uso insieme a Synapse o G HUB. Gli altri provengono dal lavoro pubblico di altri progetti liberi e aspettano qualcuno che li possieda. L'app li segnala come non testati e chiede conferma alla prima modifica, prima di applicarla. [Raccontaci come funziona il tuo](../../CONTRIBUTING.md#report-a-device).
+
+## Cosa puoi modificare
+
+| | A seconda del modello |
+|---|---|
+| **Tastiere** | Illuminazione e colore di ogni tasto, funzione di ogni tasto, punto di attuazione, Rapid Trigger, SOCD (Snap Tap su Razer), macro, profili integrati |
+| **Mouse** | DPI e relativi livelli, frequenza di polling, distanza di sollevamento, pulsanti, rotellina, sensore, illuminazione, macro, profili integrati, batteria |
+| **Cuffie** | Equalizzatore, sidetone, microfono, mix gioco/chat, cancellazione del rumore, spegnimento automatico, illuminazione, batteria |
+
+Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, tema chiaro e scuro, e dieci lingue. Su Windows, macro facoltative eseguite dal programma per i dispositivi che non ne hanno, disattivate per impostazione predefinita.
+
+<table>
+  <tr>
+    <td><img src="../images/mouse-dark.png" alt="Pagina del mouse con DPI, distanza di sollevamento e frequenza di polling"></td>
+    <td><img src="../images/headset-dark.png" alt="Pagina delle cuffie con l'equalizzatore"></td>
+  </tr>
+</table>
+
+Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online](https://iveliank.github.io/AllPeripheral/), che funziona nel tuo browser senza toccare i tuoi dispositivi. Le cuffie non sono state testate.
+
+## Dispositivi supportati
+
+**[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
+
+Oltre 1150 modelli di più di 120 marche:
+
+| | Marche con più modelli |
+|---|---|
+| **Mouse** (oltre 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
+| **Tastiere** (oltre 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
+| **Cuffie e audio** (oltre 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+
+Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
+
+Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+
+## Installazione
+
+**Windows 10 e 11.** Scarica il programma di installazione dall'[ultima versione](https://github.com/IvelianK/AllPeripheral/releases). Non chiede i diritti di amministratore. Non è ancora firmato, quindi Windows potrebbe mostrare un avviso: [controlla il file](../verify.md) prima di aprirlo. Per riaprire la pagina, usa l'icona accanto all'orologio o il menu Start. Per rimuoverlo, usa **Impostazioni > App**.
+
+**Linux.** Scarica il `.deb`, `.rpm`, `.apk` o `.pkg.tar.zst` per la tua distribuzione, oppure il `.tar.gz` per qualsiasi altra, dall'[ultima versione](https://github.com/IvelianK/AllPeripheral/releases). I pacchetti includono le regole udev che danno al tuo utente l'accesso ai dispositivi; con il `.tar.gz` le copi tu. Le tastiere con VIA o Vial potrebbero aver bisogno di [una riga apposita](../packaging.md#keyboards-with-via-or-vial). Finché hai una sessione aperta direttamente sul computer, qualsiasi programma eseguito con il tuo utente può quindi comunicare con i dispositivi di quelle regole, tastiere comprese. Nessuno lo ha ancora provato con un dispositivo reale su Linux. [Quali sistemi sono stati controllati, e come](../packaging.md).
+
+**macOS.** Nessuno lo ha provato su un Mac, quindi non c'è un download. [Si può compilare dal codice](../packaging.md#macos).
+
+Chiudi il software del produttore prima di usare AllPeripheral: due programmi che comunicano con lo stesso dispositivo si intralciano a vicenda. Puoi disinstallare quello del produttore se non ti servono i suoi aggiornamenti del firmware o le funzioni che qui mancano. Ciò che un dispositivo salva nella propria memoria resta anche quando esci da AllPeripheral; per il resto deve essere in esecuzione.
+
+## Come funziona
+
+```mermaid
+flowchart LR
+  P["Pagina nel tuo browser"] <-->|"127.0.0.1, con una chiave"| S["Servizio AllPeripheral"]
+  S <-->|HID| K["Tastiera"]
+  S <-->|HID| M["Mouse"]
+  S <-->|HID| H["Cuffie"]
+  S --- F[("Le tue impostazioni, in un file")]
+```
+
+1. Riconosce i tuoi dispositivi dal loro identificativo USB. Alcuni, come quelli Logitech HID++ e VIA, dicono che cosa supportano; per gli altri usa una tabella per ogni modello.
+2. Ogni modifica viene controllata, inviata e, se il dispositivo lo permette, riletta per confermarla. Ciò che non si può leggere viene segnalato: molte cuffie accettano solo modifiche.
+3. È pensato per riapplicare le tue impostazioni quando colleghi il dispositivo, accedi o riattivi il computer. La riconnessione e la riattivazione non sono ancora state testate su dispositivi reali.
+
+Non installa driver e non guarda gli altri processi. Su Windows lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
+
+Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
+
+## Giochi e anti-cheat
+
+AllPeripheral non legge i giochi e non inietta codice, ma nessun programma può garantire che cosa farà un anti-cheat. Snap Tap e le macro possono violare le regole di un gioco anche quando è il dispositivo stesso a eseguirli. [Leggi qui prima di giocare](../anti-cheat.md).
+
+## Sicurezza e privacy
+
+- Segnala una vulnerabilità in privato: [SECURITY.md](../../SECURITY.md).
+- Che cosa viene salvato e dove: [PRIVACY.md](../../PRIVACY.md). Le macro vengono salvate senza crittografia, quindi non registrare password.
+- Come verificare un download e che nulla esce dal tuo computer: [docs/verify.md](../verify.md).
+
+I protocolli non sono ufficiali. Un comando sbagliato potrebbe lasciare un dispositivo mal configurato o, nel peggiore dei casi, inutilizzabile, e le condizioni di garanzia del tuo dispositivo potrebbero essere rilevanti. AllPeripheral è offerto senza garanzia, nei limiti consentiti dalla legge, come spiegano le sezioni da 15 a 17 della [licenza](../../LICENSE). Questo non limita i diritti che la legge ti riconosce.
+
+## Confronto con altri progetti
+
+Altri sono più maturi nel loro campo e potrebbero fare di più al caso tuo:
+
+| Se vuoi | Guarda |
+|---|---|
+| Illuminazione per tutto il computer, con effetti e plugin | [OpenRGB](https://openrgb.org) |
+| Razer su Linux, con driver propri | [OpenRazer](https://openrazer.github.io) con [Polychromatic](https://polychromatic.app) |
+| Logitech su Linux, con associazione dei ricevitori e regole | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| Mouse da gioco su Linux, dai pacchetti della tua distribuzione | [Piper](https://github.com/libratbag/piper) |
+| Cuffie dalla riga di comando o da uno script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| Mouse e tastiere da una pagina web, senza installare nulla | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheral è per chi vuole tastiera, mouse e cuffie in un solo programma che non va mai online.
+
+## Come è stata usata l'IA
+
+Gli agenti IA hanno scritto la maggior parte del codice, sotto la direzione del maintainer: agli agenti viene detto di non scrivere mai a memoria un byte di un protocollo, il che è una regola e non una prova, perciò ogni driver indica la sua fonte per permetterti di confrontarli; ogni modifica supera gli stessi test; agenti separati cercano di dimostrare che il lavoro è sbagliato; e vale come testato solo ciò che è stato provato su un dispositivo reale. La maggior parte del supporto ai dispositivi è stata scritta in pochissimo tempo e nessuna persona indipendente l'ha revisionata. [Il metodo completo, e i suoi limiti](../how-ai-was-used.md).
+
+## Compilare e contribuire
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+Servono Rust 1.89 o successivo, da [rustup](https://rustup.rs), e un compilatore C. Testare un dispositivo, tradurre o correggere un bug: ogni aiuto è benvenuto. Comincia da [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Riconoscimenti
+
+Questo progetto esiste perché altri hanno pubblicato ciò che hanno imparato: [OpenRazer](https://github.com/openrazer/openrazer), [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB), [Solaar](https://github.com/pwr-Solaar/Solaar), [libratbag](https://github.com/libratbag/libratbag), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [EasyRazer](https://github.com/janeblower/easyrazer), [QMK](https://github.com/qmk/qmk_firmware), [Hubless](https://github.com/Ynnad242/hubless) e [molti altri](../../THIRD_PARTY.md). [OpenMouse](https://github.com/OpenMouse-Project/openmouse) ha ispirato l'idea.
+
+## Marchi
+
+AllPeripheral è un progetto indipendente, non affiliato ad alcun produttore, né sponsorizzato o approvato da alcuno di essi. I nomi di marche, prodotti e funzioni appartengono ai rispettivi proprietari e sono usati solo per indicare con quali dispositivi è compatibile. "Compatibile" significa che l'app include un protocollo per il dispositivo, testato o no. Non significa che il produttore lo abbia certificato. [Maggiori dettagli](../trademarks.md).
+
+## Licenza
+
+GPL-3.0. Il nostro codice è GPL-3.0-or-later; ciò che è stato adattato da HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs e VIA è GPL-3.0-only. Le parti adattate da progetti MIT e Apache-2.0 mantengono i relativi avvisi in [THIRD_PARTY.md](../../THIRD_PARTY.md). Ogni file indica la propria licenza.

@@ -1,0 +1,432 @@
+// SPDX-FileCopyrightText: 2015 Terri Cain and OpenRazer contributors
+// SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
+//! The other Razer keyboards: lighting, game mode, polling rate and battery. Protocol per OpenRazer (GPL-2.0-or-later);
+//! interfaces per OpenRGB (GPL-2.0-or-later).
+
+use crate::{
+    device::*,
+    keyboards::Port,
+    razer,
+    razer_boards::MODELS,
+    razer_keys,
+};
+use hidapi::{DeviceInfo, HidApi};
+use serde_json::{Value, json};
+
+/// Like OpenRazer, it writes to the keyboard memory.
+const STORE: u8 = 1;
+const LED: u8 = 5;
+const GAME: u8 = 8;
+/// `bright_led` of laptops: their brightness has its own command.
+pub const LAPTOP: u8 = 0xff;
+/// Highest rate of those that allow changing it.
+const RATES: &[(u16, u16)] = &[(0x026b, 8000), (0x026c, 8000), (0x0287, 8000), (0x028d, 8000), (0x02a5, 8000), (0x02d2, 1000), (0x02d4, 1000), (0x02d5, 1000), (0x02d7, 1000)];
+/// They light the colors per key but, according to OpenRazer, do not answer those commands.
+const MUTE: [u16; 4] = [0x0287, 0x028d, 0x02a5, 0x02cd];
+/// Huntsman V2 and V2 Tenkeyless.
+const OPTICAL: [u16; 2] = [0x026b, 0x026c];
+
+pub struct Model {
+    pub pid: u16,
+    pub name: &'static str,
+    /// Interface, usage page and usage.
+    pub port: (i32, u16, u16),
+    /// Uses the 0F commands; otherwise the 03 ones.
+    pub extended: bool,
+    /// Transaction for brightness, effects and static color.
+    pub tids: [u8; 3],
+    pub bright_led: u8,
+    pub spectrum: bool,
+    pub wave: bool,
+}
+
+pub fn link(d: &DeviceInfo) -> Option<Link> {
+    let port = (d.interface_number(), d.usage_page(), d.usage());
+    let ours = d.vendor_id() == 0x1532 && MODELS.iter().any(|m| m.pid == d.product_id() && m.port == port);
+    ours.then(|| Link { key: d.path().to_string_lossy().into_owned(), open })
+}
+
+fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
+    let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
+    let model = MODELS.iter().find(|m| m.pid == d.product_id()).ok_or(Error::Offline)?;
+    let hid = d.open_device(api).map_err(|e| Error::Io(e.to_string()))?;
+    Ok(vec![Box::new(Lights { hid, model })])
+}
+
+#[cfg(test)]
+pub fn count() -> usize {
+    MODELS.len()
+}
+
+#[cfg(test)]
+pub fn fake(i: usize, hid: impl Port + 'static) -> Box<dyn Driver> {
+    let model = &MODELS[i];
+    Box::new(Lights { hid, model })
+}
+
+struct Lights<P: Port> {
+    hid: P,
+    model: &'static Model,
+}
+
+type Command = (u8, u8, u8, Vec<u8>);
+
+fn effects(m: &Model) -> Vec<EffectOpt> {
+    let e = |value, label, colors| EffectOpt { value, label, colors, ..Default::default() };
+    let mut out = vec![e("off", "Off", 0), e("static", "Static", 1)];
+    if m.spectrum {
+        out.push(e("spectrum", "Spectrum", 0));
+    }
+    if m.wave {
+        out.push(EffectOpt { direction: true, ..e("wave", "Wave", 0) });
+    }
+    if matches!(m.pid, 0x0287 | 0x028d | 0x0293 | 0x02a5) {
+        out.push(EffectOpt { direction: true, ..e("wheel", "Wheel", 0) });
+    }
+    if m.pid != 0x0256 {
+        out.push(e("breathing", "Breathing", 2));
+    }
+    if m.wave && !matches!(m.pid, 0x0204 | 0x0207) {
+        out.push(EffectOpt { speed: true, ..e("reactive", "Reactive", 1) });
+    }
+    if m.pid == 0x0221 || m.extended && m.wave && !matches!(m.pid, 0x0266 | 0x0282 | 0x028f | 0x02a1 | 0x02a3) {
+        out.push(EffectOpt { speed: true, ..e("starlight", "Starlight", 2) });
+    }
+    if razer_keys::matrix(m.pid).is_some() {
+        out.push(EffectOpt { keys: true, ..e("custom", "Per key", 0) });
+    }
+    out
+}
+
+/// Transaction, class, command and data.
+fn encode(m: &Model, v: &Value) -> Result<Command> {
+    let Some(e) = effects(m).into_iter().find(|e| v["effect"] == e.value) else { return invalid("unknown effect") };
+    let colors = match &v["colors"] {
+        Value::Null => vec![],
+        Value::Array(a) if a.len() <= e.colors as usize => a.iter().map(color).collect::<Result<Vec<_>>>()?,
+        _ => return invalid("too many colors for this effect"),
+    };
+    if matches!(e.value, "static" | "reactive") && colors.is_empty() {
+        return invalid("this effect needs a color");
+    }
+    let dir = if e.direction { number(v.get("direction").unwrap_or(&json!(1)), 1.0, 2.0)? as u8 } else { 0 };
+    let speed = if e.speed { number(v.get("speed").unwrap_or(&json!(2)), 1.0, 3.0)? as u8 } else { 0 };
+    let n = colors.len() as u8;
+    // With no color it picks them at random.
+    let random = if n == 0 { 3 } else { n };
+    let head = match (e.value, m.extended) {
+        ("off", true) => vec![STORE, LED, 0, 0, 0, 0],
+        ("static", true) => vec![STORE, LED, 1, 0, 0, 1],
+        ("breathing", true) => vec![STORE, LED, 2, n, 0, n],
+        ("spectrum", true) => vec![STORE, LED, 3, 0, 0, 0],
+        ("wave", true) => vec![STORE, LED, 4, dir, 0x28, 0],
+        ("reactive", true) => vec![STORE, LED, 5, 0, speed, 1],
+        ("starlight", true) => vec![STORE, LED, 7, 0, speed, n],
+        ("wheel", true) => vec![STORE, LED, 10, dir, 0x28, 0],
+        ("off", false) => vec![0],
+        ("wave", false) => vec![1, dir],
+        ("reactive", false) => vec![2, speed],
+        ("breathing", false) => vec![3, random],
+        ("spectrum", false) => vec![4],
+        ("static", false) => vec![6],
+        ("starlight", false) => vec![0x19, random, speed],
+        _ => return invalid("unknown effect"),
+    };
+    let (class, id) = if m.extended { (0x0f, 2) } else { (3, 0x0a) };
+    Ok((m.tids[if matches!(e.value, "static" | "reactive") { 2 } else { 1 }], class, id, [head, colors.concat()].concat()))
+}
+
+/// One command per row and the one that shows them. Keys without a color are turned off.
+fn paint(m: &Model, v: &Value) -> Result<Vec<Command>> {
+    let (Some(rows), Some(colors)) = (razer_keys::matrix(m.pid), v["keys"].as_object()) else { return invalid("expected one color per key") };
+    let known = razer_keys::keys(rows);
+    let mut rgb = [[0; 3]; 256];
+    for (id, c) in colors {
+        let Some(k) = known.iter().find(|k| k.id.to_string() == *id) else { return invalid("unknown key") };
+        rgb[k.id as usize] = color(c)?;
+    }
+    let mut out: Vec<Command> = Vec::new();
+    for (n, row) in (0..).zip(rows) {
+        let (id, mut args) = if m.extended { (3, vec![0, 0]) } else { (0x0b, vec![0xff]) };
+        args.extend([n, 0, row.len() as u8 - 1]);
+        args.extend(row.iter().flat_map(|k| rgb[*k as usize]));
+        out.push((m.tids[1], if m.extended { 0x0f } else { 3 }, id, args));
+    }
+    out.push(if m.extended { (m.tids[1], 0x0f, 2, [&[0, 0, 8][..], &[0; 9]].concat()) } else { (m.tids[1], 3, 0x0a, vec![5, 0]) });
+    Ok(out)
+}
+
+/// Declared size, for the commands that do not declare the one of their data.
+fn size(m: &Model, class: u8, args: &[u8]) -> u8 {
+    match (m.extended, class, args.first()) {
+        (false, 3, Some(3)) => 8,
+        // OpenRazer declares 1 and sends the rest: here, what it carries.
+        _ => args.len() as u8,
+    }
+}
+
+fn brightness(m: &Model, set: Option<u8>) -> Command {
+    let read = if set.is_some() { 0 } else { 0x80 };
+    let mut out = match (m.bright_led, m.extended) {
+        (LAPTOP, _) => (m.tids[0], 0x0e, 4 | read, vec![1]),
+        (led, true) => (m.tids[0], 0x0f, 4 | read, vec![STORE, led]),
+        (led, false) => (m.tids[0], 3, 3 | read, vec![STORE, led]),
+    };
+    out.3.push(set.unwrap_or_default());
+    out
+}
+
+fn game(m: &Model, set: Option<bool>) -> Option<Command> {
+    if m.bright_led == LAPTOP || matches!(m.pid, 0x0207 | 0x0208 | 0x0244) {
+        return None;
+    }
+    let (tid, store) = if OPTICAL.contains(&m.pid) { (0x1f, 0) } else { (0xff, STORE) };
+    Some((tid, 3, if set.is_some() { 0 } else { 0x80 }, vec![store, GAME, (set == Some(true)) as u8]))
+}
+
+/// What can be changed on a model.
+#[cfg(test)]
+pub fn offers(m: &Model) -> Vec<&'static str> {
+    let extra = [(razer_keys::matrix(m.pid).is_some(), "keys"), (game(m, None).is_some(), "game"), (RATES.iter().any(|r| r.0 == m.pid), "rate"), (OPTICAL.contains(&m.pid), "switches"), (battery_tid(m).is_some(), "low_battery battery")];
+    std::iter::once("light").chain(extra.into_iter().filter(|e| e.0).flat_map(|e| e.1.split(' '))).collect()
+}
+
+fn battery_tid(m: &Model) -> Option<u8> {
+    match m.pid {
+        0x025c | 0x0271 | 0x0290 | 0x0296 | 0x02ba | 0x02d2 | 0x02d5 => Some(0x9f),
+        0x0258 | 0x0292 | 0x0298 | 0x02b9 | 0x02cd | 0x02d4 | 0x02d7 => Some(0x1f),
+        0x025a => Some(0x3f),
+        _ => None,
+    }
+}
+
+impl<P: Port> Lights<P> {
+    fn ask(&self, (tid, class, id, args): Command) -> Result<Vec<u8>> {
+        Ok(razer::request(&self.hid, tid, class, id, size(self.model, class, &args), &args)?)
+    }
+}
+
+impl<P: Port> Driver for Lights<P> {
+    fn id(&self) -> String {
+        format!("1532-{:04x}", self.model.pid)
+    }
+    fn name(&self) -> String {
+        self.model.name.into()
+    }
+    fn category(&self) -> &'static str {
+        "keyboard"
+    }
+
+    fn read(&mut self) -> Result<Vec<Setting>> {
+        let m = self.model;
+        let b = self.ask(brightness(m, None))?[if m.bright_led == LAPTOP { 1 } else { 2 }];
+        let s = |id, group, label: &str, kind, value, help| Setting { id, group, label: label.into(), kind, value, help };
+        let mut out = vec![
+            s("brightness", "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, json!((b as f64 / 2.55).round()), ""),
+            s("effect", "Lighting", "Effect", Kind::Effect { options: effects(m), keys: razer_keys::matrix(m.pid).map_or_else(Vec::new, razer_keys::keys) }, Value::Null, "The keyboard does not allow reading its current effect."),
+        ];
+        if let Some(r) = game(m, None).and_then(|c| self.ask(c).ok()) {
+            out.push(s("game", "Performance", "Game mode", Kind::Toggle, json!(r[2] != 0), ""));
+        }
+        if let Some((_, max)) = RATES.iter().find(|r| r.0 == m.pid)
+            && let Ok(r) = self.ask((m.tids[0], 0, 0xc0, vec![0]))
+        {
+            let options = [125, 250, 500, 1000, 2000, 4000, 8000].into_iter().filter(|hz| hz <= max).map(|hz| Opt { value: json!(hz), label: format!("{hz} Hz") }).collect();
+            let hz = if r[1].is_power_of_two() && r[1] <= 0x40 { json!(8000 / r[1] as u16) } else { Value::Null };
+            out.push(s("rate", "Performance", "Polling rate", Kind::Choice { options }, hz, ""));
+        }
+        if OPTICAL.contains(&m.pid)
+            && let Ok(r) = self.ask((0x1f, 2, 0x82, vec![0; 4]))
+        {
+            let options = [("typing", "Typing"), ("gaming", "Gaming")].map(|(v, l)| Opt { value: json!(v), label: l.into() }).into();
+            out.push(s("switches", "Performance", "Switch optimization", Kind::Choice { options }, json!(if r[1] == 0x14 { "typing" } else { "gaming" }), "Gaming responds sooner; typing avoids accidental repeats."));
+        }
+        if let Some(tid) = battery_tid(m) {
+            if let (Ok(r), Ok(c)) = (self.ask((tid, 7, 0x80, vec![0; 2])), self.ask((tid, 7, 0x84, vec![0; 2]))) {
+                let percent = r[1] as u16 * 100 / 255;
+                out.push(s("battery", "Information", "Battery", Kind::Info, json!(if c[1] == 1 { format!("{percent} %, charging") } else { format!("{percent} %") }), ""));
+            }
+            if let Ok(r) = self.ask((0xff, 7, 0x81, vec![0])) {
+                out.push(s("low_battery", "Power", "Low battery warning at", Kind::Range { min: 5.0, max: 25.0, step: 1.0, unit: "%" }, json!((r[0] as f64 / 2.55).round()), ""));
+            }
+        }
+        Ok(out)
+    }
+
+    fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+        let m = self.model;
+        let on = || v.as_bool().ok_or(Error::Invalid("expected true or false".into()));
+        let commands = match id {
+            "brightness" => vec![brightness(m, Some((number(v, 0.0, 100.0)? * 2.55).round() as u8))],
+            "effect" if v["effect"] == "custom" => {
+                let commands = paint(m, v)?;
+                if MUTE.contains(&m.pid) {
+                    for (tid, class, id, args) in commands {
+                        let report = razer::encode(tid, class, id, args.len() as u8, &args)?;
+                        self.hid.feature(&[&[0][..], &report].concat())?;
+                        self.hid.pause(2);
+                    }
+                    // It does answer this one: the keyboard is still there and has taken them.
+                    vec![brightness(m, None)]
+                } else {
+                    commands
+                }
+            }
+            "effect" => vec![encode(m, v)?],
+            "game" => game(m, Some(on()?)).into_iter().collect(),
+            "rate" => match RATES.iter().find(|r| r.0 == m.pid) {
+                Some((_, max)) => vec![(m.tids[0], 0, 0x40, vec![0, rate(v, *max)?])],
+                None => return invalid("unknown setting"),
+            },
+            "switches" if OPTICAL.contains(&m.pid) => {
+                let delay = match v.as_str() {
+                    Some("typing") => [0, 0x14, 0, 0x28],
+                    Some("gaming") => [0; 4],
+                    _ => return invalid("unknown option"),
+                };
+                vec![(0x1f, 2, 2, delay.into()), (0x1f, 2, 0x15, [&[1][..], &delay].concat())]
+            }
+            "low_battery" if battery_tid(m).is_some() => vec![(0xff, 7, 1, vec![(number(v, 5.0, 25.0)? * 2.55).round() as u8])],
+            _ => return invalid("unknown setting"),
+        };
+        if commands.is_empty() {
+            return invalid("unknown setting");
+        }
+        commands.into_iter().try_for_each(|c| self.ask(c).map(|_| ()))
+    }
+}
+
+fn rate(v: &Value, max: u16) -> Result<u8> {
+    match v.as_u64() {
+        Some(hz @ (125 | 250 | 500 | 1000 | 2000 | 4000 | 8000)) if hz <= max as u64 => Ok((8000 / hz) as u8),
+        _ => invalid("unknown polling rate"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn table() {
+        for (i, m) in MODELS.iter().enumerate() {
+            assert!(MODELS[..i].iter().all(|o| o.pid != m.pid), "{} is duplicated", m.name);
+            assert!(!m.name.is_empty() && m.tids.iter().all(|t| *t != 0));
+        }
+    }
+
+    #[test]
+    fn bytes() {
+        let by = |extended| MODELS.iter().find(|m| m.extended == extended && m.wave && m.spectrum && m.tids[1] == m.tids[2]).unwrap();
+        let (a, b) = (by(true), by(false));
+        let fixed = json!({"effect": "static", "colors": ["#010203"]});
+        assert_eq!(encode(a, &fixed), Ok((a.tids[2], 0x0f, 2, vec![1, 5, 1, 0, 0, 1, 1, 2, 3])));
+        assert_eq!(encode(b, &fixed), Ok((b.tids[2], 3, 0x0a, vec![6, 1, 2, 3])));
+        assert_eq!(encode(a, &json!({"effect": "wave", "direction": 2})), Ok((a.tids[1], 0x0f, 2, vec![1, 5, 4, 2, 0x28, 0])));
+        for v in [json!(null), json!({"effect": "static"}), json!({"effect": "off", "colors": ["#010203"]}), json!({"effect": "wave", "direction": 0}), json!({"effect": "x"})] {
+            assert!(encode(a, &v).is_err() && encode(b, &v).is_err(), "{v}");
+        }
+    }
+
+    #[test]
+    fn effects_with_colors() {
+        let by = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        let args = |pid, v: Value| encode(by(pid), &v).map(|c| (c.0, c.3));
+        assert_eq!(args(0x0227, json!({"effect": "reactive", "speed": 1, "colors": ["#ffff00"]})), Ok((0x3f, vec![1, 5, 5, 0, 1, 1, 0xff, 0xff, 0])));
+        assert_eq!(args(0x0227, json!({"effect": "starlight", "speed": 3, "colors": ["#ff0000", "#00ff00"]})), Ok((0x3f, vec![1, 5, 7, 0, 3, 2, 0xff, 0, 0, 0, 0xff, 0])));
+        assert_eq!(args(0x0227, json!({"effect": "breathing"})), Ok((0x3f, vec![1, 5, 2, 0, 0, 0])));
+        assert_eq!(args(0x028d, json!({"effect": "wheel", "direction": 2})), Ok((0x1f, vec![1, 5, 10, 2, 0x28, 0])));
+        assert_eq!(args(0x0203, json!({"effect": "breathing", "colors": ["#010203"]})), Ok((0xff, vec![3, 1, 1, 2, 3])));
+        assert_eq!(args(0x0221, json!({"effect": "starlight"})), Ok((0x3f, vec![0x19, 3, 2])));
+        for (pid, v) in [(0x0227, "wheel"), (0x02a1, "starlight"), (0x0204, "reactive"), (0x0256, "breathing"), (0x0252, "wave")] {
+            assert!(args(pid, json!({"effect": v, "colors": []})).is_err(), "{pid:04x} {v}");
+        }
+        for m in MODELS {
+            for e in effects(m).into_iter().filter(|e| !e.keys) {
+                let colors = vec!["#010203"; e.colors as usize];
+                assert!(encode(m, &json!({"effect": e.value, "colors": colors})).is_ok(), "{} {}", m.name, e.value);
+            }
+        }
+    }
+
+    #[test]
+    fn color_per_key() {
+        let by = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        let v = json!({"effect": "custom", "keys": {"17": "#010203", "105": "#040506"}});
+        // Q is in row 2, column 2, and Num - in row 1, column 21.
+        let c = paint(by(0x0227), &v).unwrap();
+        assert_eq!((c.len(), &c[2].3[..5], &c[2].3[11..14], c[2].3.len()), (7, &[0, 0, 2, 0, 21][..], &[1, 2, 3][..], 71));
+        assert_eq!((c[1].0, c[1].1, c[1].2, &c[1].3[68..]), (0x3f, 0x0f, 3, &[4, 5, 6][..]));
+        assert_eq!(c[6], (0x3f, 0x0f, 2, vec![0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+        let c = paint(by(0x0203), &v).unwrap();
+        assert_eq!((c[2].0, c[2].1, c[2].2, &c[2].3[..4], &c[2].3[10..13], c[2].3.len()), (0xff, 3, 0x0b, &[0xff, 2, 0, 21][..], &[1, 2, 3][..], 70));
+        assert_eq!(c[6], (0xff, 3, 0x0a, vec![5, 0]));
+        // One column to the right because of the macro keys.
+        assert_eq!(paint(by(0x0287), &v).unwrap()[2].3[14..17], [1, 2, 3]);
+        for v in [json!({"keys": {"105": "#010203"}}), json!({"keys": {"x": "#010203"}}), json!({"keys": {"17": 1}}), json!({}), json!({"keys": []})] {
+            assert!(paint(by(0x0257), &v).is_err(), "{v}");
+        }
+        assert!(paint(by(0x0294), &v).is_err());
+        for m in MODELS {
+            let Some(rows) = razer_keys::matrix(m.pid) else { continue };
+            let keys = razer_keys::keys(rows);
+            assert!(rows.concat().iter().all(|id| *id == 0 || keys.iter().any(|k| k.id == *id)), "{}", m.name);
+            assert!(rows.iter().all(|r| r.len() == rows[0].len()), "{}", m.name);
+            assert_eq!(paint(m, &v).is_ok(), keys.iter().any(|k| k.id == 105), "{}", m.name);
+            assert!(encode(m, &json!({"effect": "custom"})).is_err());
+        }
+    }
+
+    /// Answers everything but the colors per key.
+    #[derive(Default)]
+    struct Mute(std::cell::RefCell<Vec<Vec<u8>>>);
+
+    impl Port for &Mute {
+        fn write(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+            unreachable!()
+        }
+        fn feature(&self, d: &[u8]) -> Result<()> {
+            self.0.borrow_mut().push(d.to_vec());
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            let last = self.0.borrow().last().unwrap().clone();
+            b.copy_from_slice(&last);
+            b[1] = if last[7..9] == [0x0f, 0x84] { 2 } else { 0 };
+            Ok(b.len())
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    #[test]
+    fn some_do_not_answer_the_colors() {
+        let v = json!({"effect": "custom", "keys": {"17": "#010203"}});
+        for (pid, ok) in [(0x0287, true), (0x0227, false)] {
+            let f = Mute::default();
+            let model = MODELS.iter().find(|m| m.pid == pid).unwrap();
+            assert_eq!(Lights { hid: &f, model }.write("effect", &v).is_ok(), ok);
+            assert_eq!(f.0.borrow().len(), if ok { 8 } else { 1 });
+        }
+    }
+
+    #[test]
+    fn modes() {
+        let by = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        assert_eq!(brightness(by(0x0233), Some(9)), (0xff, 0x0e, 4, vec![1, 9]));
+        assert_eq!(brightness(by(0x0233), None), (0xff, 0x0e, 0x84, vec![1, 0]));
+        assert_eq!(brightness(by(0x0203), None), (0xff, 3, 0x83, vec![1, 5, 0]));
+        assert_eq!(brightness(by(0x022b), Some(9)), (0x1f, 0x0f, 4, vec![1, 0, 9]));
+        assert_eq!(game(by(0x026c), Some(true)), Some((0x1f, 3, 0, vec![0, 8, 1])));
+        assert_eq!(game(by(0x0203), None), Some((0xff, 3, 0x80, vec![1, 8, 0])));
+        assert_eq!(game(by(0x0233), None), None);
+        assert_eq!((rate(&json!(8000), 8000), rate(&json!(125), 1000)), (Ok(1), Ok(0x40)));
+        assert!(rate(&json!(8000), 1000).is_err() && rate(&json!(300), 8000).is_err() && rate(&json!(0), 8000).is_err());
+        assert!(RATES.iter().all(|(p, _)| MODELS.iter().any(|m| m.pid == *p)));
+    }
+}

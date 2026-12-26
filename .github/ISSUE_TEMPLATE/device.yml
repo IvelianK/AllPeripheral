@@ -1,0 +1,59 @@
+name: Device report
+description: Tell us how your device works, or ask for one that does not show up
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. Any language is fine. If the software of the manufacturer is open, close it before testing.
+  - type: input
+    id: model
+    attributes:
+      label: Exact brand and model
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - Cable
+        - Wireless receiver
+        - Bluetooth
+        - More than one, explained below
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Everything I tried works
+        - Some things work
+        - It shows up but nothing works
+        - It does not show up
+        - I have not tried it, I am asking for it
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      description: Which settings you changed and saw change on the device.
+  - type: textarea
+    id: fails
+    attributes:
+      label: What fails or is missing
+      description: Copy the error message if there is one.
+  - type: textarea
+    id: report
+    attributes:
+      label: Device report
+      description: "In the app: Preferences > Device report > Create > Copy. Leave it empty if you do not have the app or the device yet."
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before sending
+      options:
+        - label: I have read the text and it has no serial numbers or personal data.
+          required: true

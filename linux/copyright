@@ -1,0 +1,9 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: AllPeripheral
+Source: https://github.com/IvelianK/AllPeripheral
+Comment: The origin and license of adapted code and of every linked library are in THIRD_PARTY.md, in this folder.
+
+Files: *
+Copyright: 2026 IvelianK
+License: GPL-3.0-or-later AND GPL-3.0-only
+ The full text is in the LICENSE file of this folder and in /usr/share/common-licenses/GPL-3.

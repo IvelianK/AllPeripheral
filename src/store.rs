@@ -1,0 +1,175 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Saved settings, in a JSON file in the user's configuration folder.
+
+use crate::soft::Soft;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::{collections::BTreeMap, env, fs, io, io::Write, path::{Path, PathBuf}};
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+pub struct Config {
+    pub version: u32,
+    #[serde(default)]
+    pub devices: BTreeMap<String, Saved>,
+    #[serde(default)]
+    pub soft: Soft,
+    #[serde(default)]
+    pub ui: Ui,
+}
+
+/// Interface preferences. They live here because the port, and with it the browser storage, changes on every start.
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Ui {
+    /// Two letters. Without it, the browser decides.
+    pub lang: Option<String>,
+    /// `light` or `dark`. Without it, the system decides.
+    pub theme: Option<String>,
+}
+
+impl Ui {
+    pub fn valid(&self) -> bool {
+        self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark"))
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+pub struct Saved {
+    pub name: String,
+    #[serde(default)]
+    pub settings: Map<String, Value>,
+    /// What the device had before it was first touched.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub original: Map<String, Value>,
+    /// The same for each onboard profile, by its value in JSON, on devices that keep several.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub onboard: BTreeMap<String, Map<String, Value>>,
+    /// What each onboard profile had before the application saved to it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub memory: BTreeMap<u8, Map<String, Value>>,
+    /// `settings` come from a file and have not reached the device yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub imported: bool,
+    /// What the user chose in the onboard profiles that are not in use.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub others: BTreeMap<String, Map<String, Value>>,
+    /// The onboard profile `settings` belong to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+    /// Named sets of settings.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub profiles: BTreeMap<String, Map<String, Value>>,
+}
+
+pub struct Store {
+    path: PathBuf,
+    pub config: Config,
+    /// Name given to a file that could not be read, if there was one.
+    pub aside: Option<String>,
+}
+
+/// Where the programs of this user keep their settings.
+pub fn base() -> io::Result<PathBuf> {
+    let var = |k| env::var_os(k).map(PathBuf::from).filter(|p| p.is_absolute());
+    let base = if cfg!(windows) {
+        var("APPDATA")
+    } else if cfg!(target_os = "macos") {
+        var("HOME").map(|h| h.join("Library/Application Support"))
+    } else {
+        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config")))
+    };
+    base.ok_or_else(|| io::Error::other("the configuration folder was not found"))
+}
+
+pub fn dir() -> io::Result<PathBuf> {
+    let d = base()?.join("AllPeripheral");
+    fs::create_dir_all(&d)?;
+    // Otherwise another user can hold the lock file and keep the program from starting.
+    #[cfg(unix)]
+    fs::set_permissions(&d, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
+    Ok(d)
+}
+
+/// Writes to a separate file and swaps it in atomically: an interruption leaves the old one intact.
+pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
+    let tmp = path.with_extension("tmp");
+    let mut o = fs::OpenOptions::new();
+    o.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    let mut f = o.open(&tmp)?;
+    f.write_all(data)?;
+    f.sync_all()?;
+    drop(f);
+    fs::rename(tmp, path)
+}
+
+pub fn parse(data: &[u8]) -> Result<Config, String> {
+    let c: Config = serde_json::from_slice(data).map_err(|e| e.to_string())?;
+    if c.version == 1 { Ok(c) } else { Err(format!("unsupported version {}", c.version)) }
+}
+
+impl Store {
+    /// An unreadable file is set aside, not overwritten.
+    pub fn open(path: PathBuf) -> io::Result<Self> {
+        let mut aside = None;
+        let config = match fs::read(&path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Config { version: 1, ..Default::default() },
+            Err(e) => return Err(e),
+            Ok(data) => match parse(&data) {
+                Ok(c) => c,
+                // Starting without it would lose the original values.
+                Err(_) if serde_json::from_slice::<Value>(&data).is_ok_and(|v| v["version"].as_u64() > Some(1)) => {
+                    return Err(io::Error::other("the settings were saved by a newer version of AllPeripheral: install it again, or move config.json somewhere else"));
+                }
+                Err(_) => {
+                    let secs = std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.as_secs());
+                    let to = path.with_extension(format!("unreadable-{secs}.json"));
+                    fs::rename(&path, &to)?;
+                    aside = Some(to.display().to_string());
+                    Config { version: 1, ..Default::default() }
+                }
+            },
+        };
+        Ok(Store { path, config, aside })
+    }
+
+    pub fn save(&self) -> io::Result<()> {
+        let data = serde_json::to_vec_pretty(&self.config)?;
+        // What could not be read back, such as values nested too deep, never replaces a good file.
+        parse(&data).map_err(io::Error::other)?;
+        write_atomic(&self.path, &data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_and_load() {
+        let d = env::temp_dir().join(format!("allperipheral-{}", std::process::id()));
+        fs::create_dir_all(&d).unwrap();
+        let p = d.join("config.json");
+        let mut s = Store::open(p.clone()).unwrap();
+        s.config.devices.insert("a".into(), Saved { name: "A".into(), settings: Map::from_iter([("x".into(), 5.into())]), ..Default::default() });
+        s.save().unwrap();
+        s.save().unwrap();
+        assert_eq!(Store::open(p.clone()).unwrap().config, s.config);
+        fs::write(&p, "{broken").unwrap();
+        let s2 = Store::open(p).unwrap();
+        assert!(s2.config.devices.is_empty() && s2.aside.is_some_and(|a| a.contains("unreadable-")));
+        let kept = fs::read_dir(&d).unwrap().any(|f| fs::read(f.unwrap().path()).unwrap() == b"{broken");
+        assert!(kept, "the unreadable file is kept");
+        fs::remove_dir_all(d).unwrap();
+        assert!(parse(br#"{"version":2}"#).is_err());
+        let newer = std::env::temp_dir().join(format!("allperipheral-newer-{}.json", std::process::id()));
+        fs::write(&newer, r#"{"version":2}"#).unwrap();
+        assert!(Store::open(newer.clone()).is_err() && newer.exists());
+        fs::remove_file(newer).unwrap();
+        let deep = (0..200).fold(serde_json::Value::Null, |v, _| serde_json::json!([v]));
+        s.config.devices.insert("b".into(), Saved { settings: Map::from_iter([("x".into(), deep)]), ..Default::default() });
+        assert!(s.save().is_err());
+    }
+}

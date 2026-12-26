@@ -1,0 +1,148 @@
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: 여러 브랜드의 키보드, 마우스, 헤드셋을 위한 하나의 로컬 앱" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">다운로드</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">라이브 데모</a> ·
+  <a href="../devices.md">지원 장치</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">내 장치 제보하기</a> ·
+  <a href="../verify.md">직접 확인하기</a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> · <a href="es.md">Español</a> · <a href="zh.md">简体中文</a> · <a href="ja.md">日本語</a> · <b>한국어</b> · <a href="de.md">Deutsch</a> · <a href="fr.md">Français</a> · <a href="it.md">Italiano</a> · <a href="pt.md">Português</a> · <a href="ru.md">Русский</a>
+</p>
+
+*이 문서는 [영어 README](../../README.md)의 번역본입니다. 내용이 서로 다르면 영어판이 우선하며, [번역 수정 제안을 환영합니다](../../CONTRIBUTING.md).*
+
+키보드, 마우스, 헤드셋의 브랜드가 제각각이면 보통 프로그램도 세 개가 필요하고, 프로그램마다 자체 서비스를 백그라운드에서 돌립니다. AllPeripheral은 이를 대신하는 무료 오픈 소스 프로그램입니다. 컴퓨터에서 실행되는 작은 서비스 하나와, 모든 장치를 설정하는 페이지 하나로 이루어져 있습니다.
+
+**알파 버전입니다.** 지금까지 실제 하드웨어에서 테스트한 장치는 두 대이며, 모두 Windows에서 테스트했습니다. 코드 대부분은 AI 에이전트가 작성했습니다. [작업 방식은 여기에서 볼 수 있습니다](../how-ai-was-used.md).
+
+- 계정도, 클라우드도, 텔레메트리도 없습니다. 인터넷에 절대 연결하지 않으며, [이를 직접 확인할 수 있습니다](../verify.md).
+- Rust로 작성한 5 MB짜리 실행 파일 하나이며, 브라우저를 내장하지 않습니다. 유휴 상태에서 전용 메모리를 3 MB 사용했고, 30초 동안의 프로세서 사용량은 측정할 수 없을 만큼 낮았습니다(Windows 11).
+- 펌웨어는 절대 건드리지 않으며 설정, 프로필, 매크로만 기록합니다. 장치에서 값을 읽을 수 있으면 처음 변경하기 전에 원래 값을 저장해 두므로 되돌릴 수 있습니다.
+- 설정은 내보낼 수 있는 파일이고, 코드는 자유 소프트웨어입니다.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/keyboard-light.png">
+  <img src="../images/keyboard-dark.png" alt="키보드 페이지: 키마다 작동 지점 깊이가 표시됨">
+</picture>
+
+> [!IMPORTANT]
+> Windows에서 실제 하드웨어로 테스트한 장치는 Razer Huntsman V3 Pro TKL과 Logitech PRO X SUPERLIGHT 2c입니다. 이 두 장치에서도 매크로 재생, 키별 색상, 재연결, 절전 모드 해제, Synapse 또는 G HUB와의 동시 실행은 아직 테스트하지 않았습니다. 나머지 장치 지원은 다른 자유 소프트웨어 프로젝트가 공개한 작업에서 가져온 것이며, 장치를 가진 분의 테스트를 기다리고 있습니다. 앱은 이런 장치를 미검증으로 표시하고 처음 변경하기 전에 확인을 요청합니다. [사용 중인 장치가 어떻게 작동하는지 알려 주세요](../../CONTRIBUTING.md#report-a-device).
+
+## 변경할 수 있는 항목
+
+| | 모델에 따라 다름 |
+|---|---|
+| **키보드** | 조명과 키별 색상, 각 키의 기능, 작동 지점, Rapid Trigger, SOCD(Razer에서는 Snap Tap), 매크로, 온보드 프로필 |
+| **마우스** | DPI와 DPI 단계, 폴링레이트, 리프트 오프 거리, 버튼, 휠, 센서, 조명, 매크로, 온보드 프로필, 배터리 |
+| **헤드셋** | 이퀄라이저, 사이드톤, 마이크, 게임/채팅 믹스, 노이즈 캔슬링, 자동 전원 끄기, 조명, 배터리 |
+
+이 밖에도 장치별 사용자 프로필, 내보내기와 가져오기, 컴퓨터 시작 시 실행, 라이트 테마와 다크 테마, 10개 언어를 지원합니다. Windows에서는 매크로 기능이 없는 장치를 위해 프로그램이 직접 실행하는 매크로를 선택적으로 사용할 수 있으며, 기본값은 꺼짐입니다.
+
+<table>
+  <tr>
+    <td><img src="../images/mouse-dark.png" alt="DPI, 리프트 오프 거리, 폴링레이트가 있는 마우스 페이지"></td>
+    <td><img src="../images/headset-dark.png" alt="이퀄라이저가 있는 헤드셋 페이지"></td>
+  </tr>
+</table>
+
+스크린샷에 나오는 장치는 예시이며, [라이브 데모](https://iveliank.github.io/AllPeripheral/)에 나오는 것과 같습니다. 데모는 브라우저에서 실행되며 실제 장치는 건드리지 않습니다. 이 헤드셋은 테스트하지 않았습니다.
+
+## 지원 장치
+
+**[전체 목록에서 모델 검색하기](../devices.md)**: 모델별로 변경할 수 있는 항목과 테스트 여부를 볼 수 있습니다.
+
+120개가 넘는 브랜드의 1150개 이상 모델을 지원합니다.
+
+| | 모델이 가장 많은 브랜드 |
+|---|---|
+| **마우스**(550개 이상) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
+| **키보드**(450개 이상) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
+| **헤드셋 및 오디오**(130개 이상) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+
+변경할 수 있는 범위는 모델마다 크게 다릅니다. 약 300개 모델에서는 조명이나 배터리 잔량만 지원하므로, 설치하기 전에 사용 중인 모델을 찾아보세요.
+
+드라이버 두 개는 장치가 스스로 지원 기능을 알려 주기 때문에 목록 없이도 작동합니다. 하나는 Logitech HID++용이고, 다른 하나는 브랜드와 관계없이 VIA 또는 Vial 펌웨어를 쓰는 키보드용입니다. 두 번째 드라이버는 실제 하드웨어에서 테스트하지 않았습니다. 설정은 모델별로 저장됩니다. 똑같은 장치 두 대를 동시에 연결하면 한 대로 표시되고, 두 번째 장치에는 첫 번째 장치의 설정과 원래 값이 적용됩니다. 사용 중인 모델이 없으면 [지원을 요청해 주세요](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+
+## 설치
+
+**Windows 10 및 11.** [최신 릴리스](https://github.com/IvelianK/AllPeripheral/releases)에서 설치 프로그램을 내려받으세요. 관리자 권한을 요구하지 않습니다. 아직 서명되지 않아 Windows에서 경고가 나타날 수 있으니, 열기 전에 [파일을 확인하세요](../verify.md). 페이지를 다시 열려면 시계 옆 아이콘이나 시작 메뉴를 사용하세요. 제거하려면 **설정 > 앱**을 사용하세요.
+
+**Linux.** [최신 릴리스](https://github.com/IvelianK/AllPeripheral/releases)에서 배포판에 맞는 `.deb`, `.rpm`, `.apk`, `.pkg.tar.zst` 중 하나를 내려받고, 그 밖의 배포판이라면 `.tar.gz`를 내려받으세요. 패키지에는 사용자에게 장치 접근 권한을 주는 udev 규칙이 들어 있으며, `.tar.gz`를 쓸 때는 직접 복사해야 합니다. VIA 또는 Vial을 쓰는 키보드에는 [별도의 규칙 한 줄](../packaging.md#keyboards-with-via-or-vial)이 필요할 수 있습니다. 규칙을 적용하면 컴퓨터에 직접 로그인해 있는 동안 내 사용자 권한으로 실행되는 모든 프로그램이 키보드를 포함해 규칙에 있는 장치와 통신할 수 있습니다. Linux에서 실제 장치로 사용해 본 사람은 아직 없습니다. [확인한 시스템과 확인 방법](../packaging.md).
+
+**macOS.** Mac에서 사용해 본 사람이 아직 없어 다운로드를 제공하지 않습니다. [코드에서 직접 빌드할 수는 있습니다](../packaging.md#macos).
+
+사용하기 전에 제조사 소프트웨어를 종료하세요. 두 프로그램이 같은 장치와 통신하면 서로 방해가 됩니다. 제조사 소프트웨어의 펌웨어 업데이트나 AllPeripheral에 없는 기능이 필요하지 않다면 제거해도 됩니다. 장치 자체 메모리에 저장된 설정은 AllPeripheral을 종료해도 유지되지만, 나머지는 AllPeripheral이 실행 중이어야 합니다.
+
+## 작동 방식
+
+```mermaid
+flowchart LR
+  P["브라우저의 페이지"] <-->|"127.0.0.1, 액세스 키 사용"| S["AllPeripheral 서비스"]
+  S <-->|HID| K["키보드"]
+  S <-->|HID| M["마우스"]
+  S <-->|HID| H["헤드셋"]
+  S --- F[("파일에 저장된 설정")]
+```
+
+1. USB 식별자로 장치를 인식합니다. Logitech HID++와 VIA처럼 지원하는 기능을 스스로 알려 주는 장치도 있고, 나머지는 모델별 표를 사용합니다.
+2. 변경할 때마다 값을 검사한 뒤 전송하고, 장치가 허용하면 다시 읽어 확인합니다. 읽을 수 없는 항목은 따로 표시합니다. 변경을 받기만 하는 헤드셋이 많습니다.
+3. 장치를 연결하거나, 로그인하거나, 컴퓨터가 절전 모드에서 깨어날 때 설정을 다시 적용하도록 만들어졌습니다. 재연결과 절전 모드 해제는 아직 실제 장치에서 테스트하지 않았습니다.
+
+드라이버를 설치하거나 다른 프로세스를 들여다보지 않습니다. Windows에서는 시계 옆에 아이콘이 남아 있으므로 페이지는 언제든 닫아도 됩니다.
+
+터미널에서 `--background`를 쓰면 브라우저를 열지 않고 시작하며, `--quit`를 쓰면 실행 중인 AllPeripheral을 종료합니다.
+
+## 게임과 안티치트
+
+AllPeripheral은 게임을 읽거나 코드를 주입하지 않지만, 안티치트가 어떻게 반응할지는 어떤 프로그램도 보장할 수 없습니다. Snap Tap과 매크로는 장치 자체에서 실행되더라도 게임 규정에 어긋날 수 있습니다. [게임을 하기 전에 읽어 보세요](../anti-cheat.md).
+
+## 보안과 개인정보 보호
+
+- 취약점을 비공개로 제보하기: [SECURITY.md](../../SECURITY.md).
+- 저장되는 정보와 저장 위치: [PRIVACY.md](../../PRIVACY.md). 매크로는 암호화되지 않은 상태로 저장되므로 비밀번호는 녹화하지 마세요.
+- 내려받은 파일을 검증하고 컴퓨터에서 아무것도 전송되지 않음을 확인하는 방법: [docs/verify.md](../verify.md).
+
+프로토콜은 공식적인 것이 아닙니다. 잘못된 명령 때문에 장치 설정이 잘못되거나, 최악의 경우 장치를 쓸 수 없게 될 수 있으며, 장치의 보증 조건이 문제가 될 수도 있습니다. AllPeripheral은 [라이선스](../../LICENSE) 제15조부터 제17조까지의 설명과 같이 법이 허용하는 범위에서 보증 없이 제공됩니다. 이는 법이 보장하는 사용자의 권리를 제한하지 않습니다.
+
+## 다른 프로젝트와 비교
+
+각 분야에서 더 성숙한 프로젝트들이 있으며, 그쪽이 더 잘 맞을 수도 있습니다.
+
+| 원하는 것 | 살펴볼 프로젝트 |
+|---|---|
+| 효과와 플러그인을 갖춘 컴퓨터 전체 조명 제어 | [OpenRGB](https://openrgb.org) |
+| Linux에서 전용 드라이버로 Razer 장치 사용 | [OpenRazer](https://openrazer.github.io)와 [Polychromatic](https://polychromatic.app) |
+| Linux에서 Logitech 장치 사용, 수신기 페어링과 규칙 포함 | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| Linux에서 배포판 패키지로 설치해 게이밍 마우스 설정 | [Piper](https://github.com/libratbag/piper) |
+| 명령줄이나 스크립트로 헤드셋 제어 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| 아무것도 설치하지 않고 웹페이지에서 마우스와 키보드 설정 | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheral은 온라인에 절대 접속하지 않는 프로그램 하나로 키보드, 마우스, 헤드셋을 모두 다루고 싶은 분을 위한 것입니다.
+
+## AI를 사용한 방식
+
+코드 대부분은 메인테이너의 지휘 아래 AI 에이전트가 작성했습니다. 에이전트에는 프로토콜을 단 한 바이트도 기억에 의존해 쓰지 말라고 지시합니다. 이는 규칙일 뿐 증명은 아니므로, 직접 대조해 볼 수 있도록 드라이버마다 출처를 밝힙니다. 모든 변경은 같은 테스트를 통과하고, 별도의 에이전트가 작업물이 틀렸음을 입증하려고 시도하며, 실제 장치로 확인한 것만 테스트한 것으로 인정합니다. 장치 지원의 대부분은 아주 짧은 기간에 작성되었고, 독립적인 제3자가 검토한 적은 없습니다. [전체 방식과 그 한계](../how-ai-was-used.md).
+
+## 빌드와 기여
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+[rustup](https://rustup.rs)에서 설치할 수 있는 Rust 1.89 이상과 C 컴파일러가 필요합니다. 장치 테스트, 번역, 버그 수정 모두 환영합니다. [CONTRIBUTING.md](../../CONTRIBUTING.md)부터 읽어 보세요.
+
+## 감사의 말
+
+이 프로젝트는 다른 이들이 알아낸 것을 공개해 준 덕분에 존재합니다: [OpenRazer](https://github.com/openrazer/openrazer), [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB), [Solaar](https://github.com/pwr-Solaar/Solaar), [libratbag](https://github.com/libratbag/libratbag), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [EasyRazer](https://github.com/janeblower/easyrazer), [QMK](https://github.com/qmk/qmk_firmware), [Hubless](https://github.com/Ynnad242/hubless) 그리고 [더 많은 프로젝트](../../THIRD_PARTY.md). 아이디어는 [OpenMouse](https://github.com/OpenMouse-Project/openmouse)에서 영감을 받았습니다.
+
+## 상표
+
+AllPeripheral은 독립 프로젝트이며, 어떤 제조사와도 제휴 관계가 없고 후원이나 승인을 받지 않았습니다. 브랜드, 제품, 기능의 이름은 각 소유자의 것이며, 어떤 장치와 호환되는지 알리는 용도로만 사용합니다. "호환"은 테스트 여부와 관계없이 앱에 해당 장치용 프로토콜이 들어 있다는 뜻이며, 제조사가 인증했다는 뜻이 아닙니다. [자세한 내용](../trademarks.md).
+
+## 라이선스
+
+GPL-3.0. 자체 코드는 GPL-3.0-or-later이고, HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs, VIA에서 가져와 수정한 코드는 GPL-3.0-only입니다. MIT 및 Apache-2.0 프로젝트에서 가져와 수정한 부분은 해당 고지를 [THIRD_PARTY.md](../../THIRD_PARTY.md)에 그대로 유지합니다. 각 파일에 해당 라이선스가 명시되어 있습니다.

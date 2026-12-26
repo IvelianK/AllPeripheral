@@ -1,0 +1,40 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Do not paste serial numbers, passwords, macros with personal text or the address of the interface, which carries its key.
+  - type: input
+    id: version
+    attributes:
+      label: AllPeripheral version
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      placeholder: Windows 11 25H2
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and connection
+      description: Exact model, and whether it uses a cable, a receiver or Bluetooth.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened
+      description: The steps, what you expected and what happened. Copy the error message if there is one.
+    validations:
+      required: true
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before sending
+      options:
+        - label: The software of the manufacturer was closed when I tested.
+        - label: I have removed serial numbers and personal data.
+          required: true

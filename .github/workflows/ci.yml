@@ -1,0 +1,135 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo install --locked cargo-deny@0.22.3 cargo-cyclonedx@0.5.10
+      - name: Licenses, advisories and sources
+        run: cargo deny --locked check
+      - name: Copyright and license of every file
+        run: pipx run reuse==6.3.0 lint
+      - name: Workflows
+        run: pipx run zizmor==1.33.1 --offline .github/workflows
+      - name: THIRD_PARTY.md is up to date
+        run: python3 tools/third_party.py && git diff --exit-code THIRD_PARTY.md
+      - name: udev rules
+        run: udevadm verify linux/60-allperipheral.rules
+      - name: SBOM
+        run: cargo cyclonedx --format json --spec-version 1.6 --target all --override-filename sbom.cdx
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: packaging/linux.sh
+      - run: packaging/windows-arm64.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: dist
+          if-no-files-found: error
+  install:
+    name: Install (${{ matrix.image }}, ${{ matrix.file }})
+    needs: packages
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest]
+        image: ["debian:stable", "debian:oldstable", "ubuntu:22.04", "ubuntu:24.04", "ubuntu:26.04"]
+        file: ["allperipheral_*_amd64.deb"]
+        include:
+          - { runner: ubuntu-latest, image: "registry.fedoraproject.org/fedora:latest", file: "allperipheral-*.x86_64.rpm" }
+          - { runner: ubuntu-latest, image: "rockylinux/rockylinux:9", file: "allperipheral-*.x86_64.rpm" }
+          - { runner: ubuntu-latest, image: "registry.opensuse.org/opensuse/leap:16.0", file: "allperipheral-*.x86_64.rpm" }
+          - { runner: ubuntu-latest, image: "registry.opensuse.org/opensuse/tumbleweed:latest", file: "allperipheral-*.x86_64.rpm" }
+          - { runner: ubuntu-latest, image: "archlinux:latest", file: "allperipheral-*-x86_64.pkg.tar.zst" }
+          - { runner: ubuntu-latest, image: "alpine:latest", file: "allperipheral_*_x86_64.apk" }
+          - { runner: ubuntu-24.04-arm, image: "debian:stable", file: "allperipheral_*_arm64.deb" }
+          - { runner: ubuntu-24.04-arm, image: "registry.fedoraproject.org/fedora:latest", file: "allperipheral-*.aarch64.rpm" }
+          - { runner: ubuntu-24.04-arm, image: "alpine:latest", file: "allperipheral_*_aarch64.apk" }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: dist
+      - name: Install, start, quit and remove
+        env:
+          IMAGE: ${{ matrix.image }}
+          FILE: ${{ matrix.file }}
+        run: packaging/smoke.sh "$IMAGE" "$(find dist -name "$FILE")"
+  nix:
+    name: Nix flake
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD:/src:ro" nixos/nix:latest nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --no-link 'path:/src?dir=packaging/nix'
+  macos:
+    name: macOS bundle
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: packaging/macos/bundle.sh
+      - name: Start and quit
+        run: |
+          app=target/packaging/AllPeripheral.app/Contents/MacOS/allperipheral
+          lipo -info "$app"
+          "$app" --background &
+          sleep 5
+          url=$(cat ~/Library/Application\ Support/AllPeripheral/address)
+          curl -fsS "${url%#*}" | grep '<title>AllPeripheral'
+          "$app" --quit
+          wait

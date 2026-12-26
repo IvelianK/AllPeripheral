@@ -1,0 +1,148 @@
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: una sola aplicación local para teclados, ratones y auriculares de distintas marcas" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">Descargar</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">Demo en vivo</a> ·
+  <a href="../devices.md">Aparatos compatibles</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">Informa sobre tu aparato</a> ·
+  <a href="../verify.md">Compruébalo por tu cuenta</a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> · <b>Español</b> · <a href="zh.md">简体中文</a> · <a href="ja.md">日本語</a> · <a href="ko.md">한국어</a> · <a href="de.md">Deutsch</a> · <a href="fr.md">Français</a> · <a href="it.md">Italiano</a> · <a href="pt.md">Português</a> · <a href="ru.md">Русский</a>
+</p>
+
+*Esto es una traducción del README en inglés, que es el que vale si hay diferencias. Las [correcciones](../../CONTRIBUTING.md) son bienvenidas.*
+
+Tener un teclado de una marca, un ratón de otra y unos auriculares de una tercera suele suponer tres programas, cada uno con sus propios servicios en segundo plano. AllPeripheral es una alternativa gratuita y de código abierto: un único servicio pequeño en tu equipo, con una página para configurarlos todos.
+
+**Versión alfa:** de momento hay dos aparatos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
+
+- Sin cuenta, sin nube y sin telemetría. Nunca se conecta a internet, y [puedes comprobarlo](../verify.md).
+- Un solo ejecutable de 5 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y su uso de procesador durante 30 segundos ha sido demasiado bajo para medirlo (Windows 11).
+- Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el aparato permite leerlo, para que puedas volver atrás.
+- Tus ajustes son un archivo que puedes exportar, y el código es software libre.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/keyboard-light.png">
+  <img src="../images/keyboard-dark.png" alt="Página del teclado: cada tecla muestra su profundidad de actuación">
+</picture>
+
+> [!IMPORTANT]
+> Probados con hardware real, en Windows: Razer Huntsman V3 Pro TKL y Logitech PRO X SUPERLIGHT 2c. Todavía sin probar en ellos: la reproducción de macros, el color de cada tecla, la reconexión, la vuelta del reposo y el uso a la vez que Synapse o G HUB. Los demás proceden del trabajo público de otros proyectos libres y están a la espera de alguien que los tenga. La aplicación los marca como sin probar y pregunta antes del primer cambio. [Cuéntanos cómo funciona el tuyo](../../CONTRIBUTING.md#report-a-device).
+
+## Qué puedes cambiar
+
+| | Según el modelo |
+|---|---|
+| **Teclados** | Iluminación y color de cada tecla, qué hace cada tecla, punto de actuación, Rapid Trigger, SOCD (Snap Tap en Razer), macros, perfiles internos |
+| **Ratones** | DPI y sus etapas, tasa de sondeo, altura de despegue, botones, rueda, sensor, iluminación, macros, perfiles internos, batería |
+| **Auriculares** | Ecualizador, retorno del micrófono, micrófono, mezcla de juego y chat, cancelación de ruido, apagado automático, iluminación, batería |
+
+Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, tema claro y oscuro, y diez idiomas. En Windows, macros opcionales que ejecuta el programa para los aparatos que no tienen, desactivadas por defecto.
+
+<table>
+  <tr>
+    <td><img src="../images/mouse-dark.png" alt="Página del ratón con DPI, altura de despegue y tasa de sondeo"></td>
+    <td><img src="../images/headset-dark.png" alt="Página de los auriculares con el ecualizador"></td>
+  </tr>
+</table>
+
+Estas capturas muestran aparatos de ejemplo, los mismos que la [demo en vivo](https://iveliank.github.io/AllPeripheral/), que funciona en tu navegador sin tocar tus aparatos. Los auriculares no se han probado.
+
+## Aparatos compatibles
+
+**[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
+
+Más de 1150 modelos de más de 120 marcas:
+
+| | Marcas con más modelos |
+|---|---|
+| **Ratones** (más de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
+| **Teclados** (más de 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
+| **Auriculares y audio** (más de 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+
+Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
+
+Dos controladores funcionan sin lista, porque el propio aparato dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Los ajustes se guardan por modelo: dos aparatos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu aparato no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+
+## Instalación
+
+**Windows 10 y 11.** Descarga el instalador de la [última versión](https://github.com/IvelianK/AllPeripheral/releases). No pide permisos de administrador. Aún no está firmado, así que Windows puede mostrar un aviso: [comprueba el archivo](../verify.md) antes de abrirlo. Para volver a abrir la página, usa el icono que hay junto al reloj o el menú Inicio. Para quitarlo, ve a **Configuración > Aplicaciones**.
+
+**Linux.** Descarga el `.deb`, `.rpm`, `.apk` o `.pkg.tar.zst` de tu distribución, o el `.tar.gz` para cualquier otra, de la [última versión](https://github.com/IvelianK/AllPeripheral/releases). Los paquetes incluyen las reglas de udev que dan a tu usuario acceso a los aparatos; con el `.tar.gz` las copias tú. Los teclados con VIA o Vial pueden necesitar [una línea propia](../packaging.md#keyboards-with-via-or-vial). Mientras tengas la sesión abierta en el propio equipo, cualquier programa que se ejecute con tu usuario podrá comunicarse con los aparatos de esas reglas, teclados incluidos. Nadie lo ha probado todavía con un aparato real en Linux. [Qué sistemas se han comprobado, y cómo](../packaging.md).
+
+**macOS.** Nadie lo ha probado en un Mac, así que no hay descarga. [Se puede compilar a partir del código](../packaging.md#macos).
+
+Cierra el software del fabricante antes de usar AllPeripheral: dos programas que hablan con el mismo aparato se estorban. Puedes desinstalar el del fabricante si no necesitas sus actualizaciones de firmware ni las funciones que aquí faltan. Lo que un aparato guarda en su propia memoria se mantiene al salir de AllPeripheral; lo demás necesita que esté en marcha.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  P["Página en tu navegador"] <-->|"127.0.0.1, con una clave"| S["Servicio de AllPeripheral"]
+  S <-->|HID| K["Teclado"]
+  S <-->|HID| M["Ratón"]
+  S <-->|HID| H["Auriculares"]
+  S --- F[("Tus ajustes, en un archivo")]
+```
+
+1. Reconoce tus aparatos por su identificador USB. Algunos, como los de Logitech HID++ y VIA, dicen qué admiten; para el resto usa una tabla por modelo.
+2. Cada cambio se comprueba, se envía y, si el aparato lo permite, se vuelve a leer para confirmarlo. Lo que no se puede leer queda marcado: muchos auriculares solo aceptan cambios.
+3. Está pensado para volver a aplicar tus ajustes cuando conectas el aparato, inicias sesión o el equipo sale del reposo. La reconexión y la vuelta del reposo aún no se han probado con aparatos reales.
+
+No instala controladores ni mira otros procesos. En Windows deja un icono junto al reloj; cierra la página cuando quieras.
+
+Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
+
+## Juegos y anti-cheat
+
+AllPeripheral no lee los juegos ni inyecta código, pero ningún programa puede garantizar lo que hará un anti-cheat. Snap Tap y las macros pueden incumplir las normas de un juego aunque las ejecute el propio aparato. [Lee esto antes de jugar](../anti-cheat.md).
+
+## Seguridad y privacidad
+
+- Informa de una vulnerabilidad en privado: [SECURITY.md](../../SECURITY.md).
+- Qué se guarda y dónde: [PRIVACY.md](../../PRIVACY.md). Las macros se guardan sin cifrar, así que no grabes contraseñas.
+- Cómo verificar una descarga y que nada sale de tu equipo: [docs/verify.md](../verify.md).
+
+Los protocolos no son oficiales. Una orden equivocada podría dejar un aparato mal configurado o, en el peor de los casos, inservible, y las condiciones de garantía de tu aparato pueden ser relevantes. AllPeripheral se ofrece sin garantía, en la medida en que lo permita la ley, como explican las secciones 15 a 17 de la [licencia](../../LICENSE). Esto no limita los derechos que te da la ley.
+
+## Comparado con otros proyectos
+
+Hay otros más maduros en su campo, y puede que te convengan más:
+
+| Si buscas | Mira |
+|---|---|
+| Iluminación para todo el equipo, con efectos y complementos | [OpenRGB](https://openrgb.org) |
+| Razer en Linux, con controladores propios | [OpenRazer](https://openrazer.github.io) con [Polychromatic](https://polychromatic.app) |
+| Logitech en Linux, con emparejamiento de receptores y reglas | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| Ratones para jugar en Linux, desde los paquetes de tu distribución | [Piper](https://github.com/libratbag/piper) |
+| Auriculares desde la línea de comandos o un script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| Ratones y teclados desde una página web, sin instalar nada | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheral es para quien quiere teclado, ratón y auriculares en un solo programa que nunca se conecta a internet.
+
+## Cómo se ha usado la IA
+
+La mayor parte del código la han escrito agentes de IA, dirigidos por el responsable del proyecto: los agentes tienen orden de no escribir nunca de memoria un byte de un protocolo, lo cual es una norma y no una prueba, así que cada controlador indica su fuente para que puedas cotejarlo; todos los cambios pasan las mismas pruebas; otros agentes distintos intentan demostrar que el trabajo está mal; y solo cuenta como probado lo que se prueba en un aparato real. La compatibilidad con la mayoría de los aparatos se ha escrito en muy poco tiempo y no la ha revisado ninguna persona independiente. [El método completo, y sus límites](../how-ai-was-used.md).
+
+## Compilar y colaborar
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+Necesitas Rust 1.89 o posterior, de [rustup](https://rustup.rs), y un compilador de C. Probar un aparato, traducir o corregir un fallo: todo es bienvenido. Empieza por [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Créditos
+
+Este proyecto existe porque otros publicaron lo que aprendieron: [OpenRazer](https://github.com/openrazer/openrazer), [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB), [Solaar](https://github.com/pwr-Solaar/Solaar), [libratbag](https://github.com/libratbag/libratbag), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [EasyRazer](https://github.com/janeblower/easyrazer), [QMK](https://github.com/qmk/qmk_firmware), [Hubless](https://github.com/Ynnad242/hubless) y [muchos más](../../THIRD_PARTY.md). [OpenMouse](https://github.com/OpenMouse-Project/openmouse) inspiró la idea.
+
+## Marcas registradas
+
+AllPeripheral es un proyecto independiente, sin relación con ningún fabricante ni patrocinio o aprobación de ninguno. Los nombres de marcas, productos y funciones pertenecen a sus dueños y solo se usan para decir con qué aparatos es compatible. «Compatible» significa que la aplicación incluye un protocolo para el aparato, probado o no. No significa que su fabricante lo haya certificado. [Más detalles](../trademarks.md).
+
+## Licencia
+
+GPL-3.0. Nuestro propio código es GPL-3.0-or-later; lo adaptado de HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs y VIA es GPL-3.0-only. Las partes adaptadas de proyectos MIT y Apache-2.0 conservan esos avisos en [THIRD_PARTY.md](../../THIRD_PARTY.md). Cada archivo indica su licencia.

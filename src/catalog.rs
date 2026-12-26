@@ -1,0 +1,735 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
+
+use crate::{device::*, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, via};
+use serde_json::{Value, json};
+use std::{
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, BTreeSet},
+    panic::{AssertUnwindSafe, catch_unwind},
+};
+
+/// Answers with noise shaped like the last command, so that part of it passes the drivers' checks.
+struct Hostile {
+    state: Cell<u64>,
+    last: RefCell<Vec<u8>>,
+    left: Cell<u32>,
+}
+
+impl Hostile {
+    fn new(seed: u64) -> Self {
+        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400) }
+    }
+
+    /// Below `n`.
+    fn dice(&self, n: usize) -> usize {
+        let mut x = self.state.get();
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.state.set(x);
+        (x >> 8) as usize % n
+    }
+
+    fn fill(&self, buf: &mut [u8]) -> usize {
+        if self.left.get() == 0 || self.dice(40) == 0 {
+            return 0;
+        }
+        self.left.set(self.left.get() - 1);
+        let last = self.last.borrow();
+        let shape = self.dice(8);
+        for (i, b) in buf.iter_mut().enumerate() {
+            *b = match shape {
+                0 => self.dice(256) as u8,
+                1 => last.get(i + 1).copied().unwrap_or(0),
+                2 => 0xff,
+                _ => last.get(i).copied().unwrap_or(0),
+            };
+        }
+        let from = [0, 4, 6, 8][self.dice(4)];
+        // Wooting frames its answers and sends settings as protobuf.
+        if let [1, 0xd1, 0xda, id, ..] = last[..]
+            && self.dice(8) > 0
+        {
+            let mut inner = vec![];
+            for field in 1..=self.dice(10) as u8 {
+                inner.extend([field << 3, self.dice(128) as u8]);
+            }
+            let body = if id == 11 { vec![self.dice(5) as u8] } else { [&[0x0a, inner.len() as u8], &inner[..]].concat() };
+            let frame = [&[2, 0xd1, 0xda, id, 0x88, body.len() as u8, 0], &body[..]].concat();
+            if let Some(b) = buf.get_mut(..frame.len()) {
+                b.copy_from_slice(&frame);
+                return frame.len();
+            }
+        }
+        for _ in 0..self.dice(24) {
+            let value = [0xff, 0, self.dice(12) as u8, self.dice(256) as u8][self.dice(4)];
+            if let Some(b) = buf.get_mut(from + self.dice(40)) {
+                *b = value;
+            }
+        }
+        // The key maps of NuPhy have the kind of function in the first byte of each entry.
+        if buf.len() == 2047 && self.dice(8) > 0 {
+            for e in buf[8..].chunks_mut(4) {
+                e[0] = [0, 0, 1, 4, 6, 0x0c, 0x0e, 0x20][self.dice(8)];
+                e[e.len() - 1] = self.dice(256) as u8;
+            }
+        }
+        // HyperX accepts the command and then sends the profile.
+        if last.len() == 65 && last[..2] == [0, 4] && self.dice(8) > 0 {
+            buf[1..5].copy_from_slice(&if self.dice(2) == 0 { [4, last[2], 0, 1] } else { [self.dice(5) as u8, 0, 0, 0] });
+            buf[5] = self.dice(2) as u8;
+            buf[9] = self.dice(16) as u8;
+            return 65;
+        }
+        // The Legion repeats the command and lists its lights and its effects.
+        if last.len() == 960 && last[0] == 7 && self.dice(40) > 0 {
+            buf.fill(0);
+            buf[..2].copy_from_slice(&last[..2]);
+            buf[4] = if last[1] == 0xcc { last[4] } else { self.dice(8) as u8 * (last[1] != 0xd1) as u8 };
+            match last[1] {
+                0xc4 => (buf[5], buf[6]) = (1 + self.dice(9) as u8, 1 + self.dice(22) as u8),
+                0xc5 => buf[6..90].chunks_mut(3).for_each(|c| (c[1], c[2]) = [(self.dice(0xaa) as u8, 0), (0xdd, 5)][self.dice(8) / 7]),
+                0xcc => {
+                    for n in 0..self.dice(12) {
+                        let group = [n as u8 + 1, 6, 1, self.dice(15) as u8, 2, self.dice(5) as u8, 3, self.dice(4) as u8, 4, self.dice(7) as u8, 5, self.dice(4) as u8, 6, 0, 1, 9, 8, 7, 2, self.dice(0xaa) as u8, 0, self.dice(0xaa) as u8, 0];
+                        buf[7 + n * group.len()..][..group.len()].copy_from_slice(&group);
+                    }
+                }
+                _ => {}
+            }
+            return buf.len();
+        }
+        // EVision repeats the head of the request.
+        if let [4, _, _, command @ 1..=0x0b, ..] = last[..]
+            && last.len() == 64
+            && self.dice(40) > 0
+        {
+            buf[..8].copy_from_slice(&last[..8]);
+            for b in &mut buf[8..64] {
+                *b = if command == 5 { self.dice(6) as u8 } else { [0x20, 0x30, 0x40, 0, 1, self.dice(256) as u8][self.dice(6)] };
+            }
+            if command == 5 && last[5] == 0 {
+                buf[8] /= 3;
+            }
+            if command == 3 {
+                buf[8..15].copy_from_slice(&[0xaa, 0x55, 0, 0, 0, 128, 4]);
+            }
+            return 64;
+        }
+        // AULA ends its configuration with a mark and, over the air, splits everything into numbered packets.
+        if buf.len() == 520 && self.dice(8) > 0 {
+            buf[134..136].copy_from_slice(&[0x5a, 0xa5]);
+        }
+        if let [0x13, command, _, index, about, ..] = last[..]
+            && let Some(b) = buf.get_mut(..20)
+            && self.dice(80) > 0
+        {
+            let count = match command {
+                0x44 => 10,
+                0x41 => 36,
+                0x42 => 27,
+                0x43 => 37,
+                0x49 => 35,
+                _ => 1,
+            };
+            let index = if command & 0x40 != 0 { (self.left.get() % count) as u8 } else { index };
+            b[..5].copy_from_slice(&[0x13, command, count as u8, index, about & 0xf0 | 14]);
+            if (command, index) == (0x44, 9) {
+                b[5..7].copy_from_slice(&[0x5a, 0xa5]);
+            }
+            b[19] = b[..19].iter().fold(0, |s, x| s.wrapping_add(*x));
+            return 20;
+        }
+        // The two most common checksums.
+        if buf.len() >= 17 && self.dice(2) == 0 {
+            buf[16] = buf[..16].iter().fold(0x55, |a: u8, b| a.wrapping_sub(*b));
+        }
+        if buf.len() >= 91 && self.dice(2) == 0 {
+            buf[1] = 2;
+            buf[89] = buf[3..89].iter().fold(0, |a, b| a ^ b);
+        }
+        match self.dice(6) {
+            0 => self.dice(buf.len() + 1),
+            1 => buf.len().min(17),
+            2 => buf.len().min(20),
+            _ => buf.len(),
+        }
+    }
+}
+
+macro_rules! port {
+    ($port:path, $($input:tt)*) => {
+        impl $port for Hostile {
+            fn write(&self, data: &[u8]) -> Result<()> {
+                *self.last.borrow_mut() = data.to_vec();
+                Ok(())
+            }
+            fn feature(&self, data: &[u8]) -> Result<()> {
+                *self.last.borrow_mut() = data.to_vec();
+                Ok(())
+            }
+            fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
+                Ok(self.fill(buf))
+            }
+            fn read(&self, buf: &mut [u8], ms: i32) -> Result<usize> {
+                Ok(if ms == 0 { 0 } else { self.fill(buf) })
+            }
+            fn pause(&self, _: u64) {}
+            $($input)*
+        }
+    };
+}
+port!(headsets::Port, fn input(&self, buf: &mut [u8]) -> Result<usize> { Ok(self.fill(buf)) });
+port!(keyboards::Port,);
+
+impl via::Io for Hostile {
+    fn write(&self, data: &[u8]) -> Result<()> {
+        // The answer does not carry the report number.
+        *self.last.borrow_mut() = data[1..].to_vec();
+        Ok(())
+    }
+    fn read(&self, ms: i32) -> Result<Option<[u8; via::LEN]>> {
+        let mut b = [0; via::LEN];
+        if ms == 0 || self.left.get() == 0 || self.dice(200) == 0 {
+            return Ok(None);
+        }
+        self.left.set(self.left.get() - 1);
+        // Reading everything takes many requests: only some answers fail to repeat the start of theirs.
+        if self.dice(200) == 0 {
+            self.fill(&mut b);
+        } else {
+            b.iter_mut().zip(&*self.last.borrow()).for_each(|(b, l)| *b = *l);
+            // Vial's start with the result.
+            let vial = b[0] == 0xfe;
+            if vial {
+                b[0] = (self.dice(200) == 0) as u8;
+            }
+            let bare = vial || b[1..4] == [0; 3];
+            let (from, top) = (if bare || self.dice(200) == 0 { 1 + self.dice(3) } else { 4 }, [6, 12, 256][self.dice(3)]);
+            b[from..].fill_with(|| self.dice(top) as u8);
+        }
+        Ok(Some(b))
+    }
+}
+
+type Open = fn(usize, Hostile) -> Box<dyn Driver>;
+
+/// Each table: how many models it has and how to open one.
+fn tables() -> [(usize, Open); 7] {
+    [
+        (mice::models::MODELS.len(), |i, p| mice::fake(i, Box::new(p))),
+        (headsets::models::MODELS.len(), |i, p| headsets::fake(i, Box::new(p))),
+        (keyboards::count(), |i, p| keyboards::fake(i, p)),
+        (razer_keyboard::count(), |i, p| razer_keyboard::fake(i, p)),
+        (razer_lights::count(), |i, p| razer_lights::fake(i, p)),
+        (via::count(), |i, p| via::fake(i, p)),
+        (razer_mice::MODELS.len(), |i, p| razer_mouse::fake(i, p)),
+    ]
+}
+
+fn extremes(s: &Setting) -> Vec<Value> {
+    let mut out = vec![s.value.clone(), json!(null), json!(-1), json!(1e300), json!({}), json!([[]])];
+    match &s.kind {
+        Kind::Range { min, max, .. } => out.extend([json!(min), json!(max)]),
+        Kind::Choice { options } => out.extend(options.iter().map(|o| o.value.clone())),
+        Kind::Toggle => out.extend([json!(true), json!(false)]),
+        Kind::Effect { options, .. } => out.extend(options.iter().map(|o| json!({"effect": o.value, "colors": vec!["#ff80ff"; o.colors as usize], "speed": 3, "direction": 2}))),
+        _ => {}
+    }
+    out
+}
+
+/// A broken or malicious device can make a driver fail, not bring it down.
+#[test]
+fn nothing_a_device_answers_brings_a_driver_down() {
+    let rounds: u64 = std::env::var("ROUNDS").ok().and_then(|r| r.parse().ok()).unwrap_or(4);
+    let (mut read, mut seen) = (0, BTreeMap::<String, u32>::new());
+    let boards = keyboards::listed();
+    for (table, (count, open)) in tables().into_iter().enumerate() {
+        for i in 0..count {
+            let listed = (table < 2 || table == 2 && i < keyboards::plain() || table == 4 || table == 6).then(|| words(match table {
+                0 => mouse(&mice::models::MODELS[i]),
+                1 => headset(&headsets::models::MODELS[i]),
+                4 => razer_lights::offers(&razer_boards::MODELS[i]),
+                6 => razer_mouse::offers(&razer_mice::MODELS[i]),
+                _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
+            }));
+            for round in 0..rounds {
+                let seed = (table as u64) << 40 | (i as u64) << 20 | round;
+                let run = || {
+                    let mut d = open(i, Hostile::new(seed + 1));
+                    let settings = d.read().unwrap_or_default();
+                    for s in &settings {
+                        for v in extremes(s) {
+                            let _ = d.write(s.id, &v);
+                        }
+                    }
+                    // The onboard profile goes before what is saved in it.
+                    assert!(!settings.iter().skip(1).any(|s| d.reloads(s.id)), "the profile is not the first setting");
+                    settings
+                };
+                let settings = catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| panic!("table {table}, model {i}, round {round}"));
+                read += !settings.is_empty() as u32;
+                for s in settings {
+                    let found = shown(&s).map(word);
+                    // Only the wireless ones have a battery to answer about.
+                    // Some Logitech headsets say by themselves which extras they have, so the list does not promise them.
+                    let says = table == 1 && matches!(headsets::models::MODELS[i].proto, headsets::Proto::Logitech(headsets::logitech::Variant::ProX2 | headsets::logitech::Variant::ProX3 | headsets::logitech::Variant::G522 | headsets::logitech::Variant::G325));
+                    let known = says || found.is_none_or(|w| listed.as_ref().is_none_or(|listed| listed.contains(w) || w == "DPI stages" && listed.contains("DPI") || w == "Battery level" && table == 0 && mice::models::MODELS[i].vid == 0x1b1c));
+                    assert!(known, "table {table}, model {i}: {found:?} is not in its list, {listed:?}");
+                    *seen.entry(format!("{table} {} | {}", s.group, s.id)).or_default() += 1;
+                }
+            }
+        }
+    }
+    println!("read {read}");
+    for (k, n) in &seen {
+        println!("SEEN {n} {k}");
+    }
+    assert!(read > 100, "the noise has to get past the first checks: {read}");
+}
+
+/// Id of a setting, if it can be changed or says something about the device.
+fn shown(s: &Setting) -> Option<&'static str> {
+    match &s.kind {
+        Kind::Info if !READ_ONLY.contains(&word(s.id)) => None,
+        Kind::Effect { keys, .. } if !keys.is_empty() => Some("keys"),
+        _ => Some(s.id),
+    }
+}
+
+const READ_ONLY: [&str; 3] = ["Battery level", "Chat mix level", "Microphone state"];
+
+/// The few words the list uses for each setting.
+fn word(id: &str) -> &'static str {
+    match id {
+        "battery" | "battery_left" | "battery_right" | "battery_case" => "Battery level",
+        "chatmix" => "Chat mix level",
+        "mic_state" => "Microphone state",
+        "keys" => "Per-key lighting",
+        "stages" | "dpi_stage" => "DPI stages",
+        "rate" => "Polling rate",
+        "keymap" | "apex_keymap" => "Key assignments",
+        "travel" => "Actuation",
+        "rapid" => "Rapid Trigger",
+        "pair" => "Opposite keys",
+        "deer_turbo" => "Key repeat",
+        "game" => "Game mode",
+        "switches" => "Switch response",
+        "macros" => "Macros",
+        "profile" => "Profiles",
+        "lod" | "motion_sync" | "angle_snap" | "ripple" | "sensor" | "max_fps" | "lift" | "landing" | "rotation" | "mode" | "glass" | "scan" | "acceleration" | "deceleration" => "Sensor",
+        "debounce" | "debounce_up" | "wheel_debounce" | "button_response" | "slamclick" => "Debounce",
+        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_invert" | "invert_scroll" => "Scroll wheel",
+        "turbo" | "turbo_time" | "high_speed" | "tachyon" => "Performance mode",
+        "fan" => "Fan",
+        "saver" => "Battery saver",
+        "long_range" | "full_power" => "Wireless range",
+        "idle" | "sleep" | "deep_sleep" | "sleep_bt" | "auto_sleep" | "wake" => "Sleep",
+        "low_battery" | "low_power" => "Low battery threshold",
+        "eq" | "eq_on" | "eq_preset" | "preset" | "enhancement" => "Equalizer",
+        "volume" => "Volume",
+        "limiter" | "volume_limit" => "Volume limit",
+        "sidetone" => "Sidetone",
+        "chat_mix" | "stream" | "stream_mic" | "stream_chat" | "stream_game" | "stream_aux" => "Chat mix",
+        "anc" | "anc_level" | "anc_adaptive" | "anc_startup" | "anc_button" => "Noise canceling",
+        "spatial" | "dirac" => "Spatial sound",
+        "voice" | "prompts" => "Voice prompts",
+        "noise" | "rotate_mute" => "Microphone",
+        "effect" | "brightness" | "dark" => "Lighting",
+        _ if id.starts_with("buttons") => "Buttons",
+        _ if id.starts_with("dpi") => "DPI",
+        _ if id.starts_with("color_") => "DPI stages",
+        _ if id.starts_with("mic_") => "Microphone",
+        _ if id.starts_with("click_") => "Actuation",
+        _ if id.starts_with("bt_") => "Bluetooth",
+        _ if ["light", "led", "bright_", "mute_light", "dongle_", "dock_", "low_light"].iter().any(|p| id.starts_with(p)) => "Lighting",
+        _ => "",
+    }
+}
+
+fn words(ids: Vec<&'static str>) -> BTreeSet<&'static str> {
+    let mut out: BTreeSet<_> = ids.iter().flat_map(|i| i.split(' ')).map(word).collect();
+    assert!(!out.contains(""), "a setting without a word in {ids:?}");
+    if out.contains("DPI") {
+        out.remove("DPI stages");
+    }
+    out
+}
+
+/// What a mouse offers, read from each driver. For a receiver, what any of its mice does.
+fn mouse(m: &mice::Model) -> Vec<&'static str> {
+    use mice::{Proto::*, aerox::Variant as A, asus, aurora, compx::{self, Buttons, Id}, endgame::{Gen, Variant as G}, esports::Variant as E, fusion::Variant as F, gseries, hyperx, keychron::Variant as K, mchose, others::Variant as O, rapoo, roccat::Variant as R, shark, steelseries::{Dpi, Old, Variant as S}};
+    let optional = |on: bool, id| if on { id } else { "" };
+    let ids = match m.proto {
+        Aerox(v) => match v {
+            A::Aerox9(_) => vec!["rate dpi_1 buttons light sleep battery"],
+            A::Air(..) => vec!["rate dpi_1 light sleep battery"],
+            A::Rival3Wireless => vec!["rate dpi_1 light debounce sleep battery"],
+            A::Mute(v) => vec!["rate dpi", if v.battery { "battery" } else { "light" }],
+        },
+        Asus(asus::Variant { conf: None, .. }) => vec!["light"],
+        Asus(asus::Variant { conf: Some(c), lights, .. }) => vec![
+            "profile rate angle_snap dpi_1 buttons", optional(!lights.zones.is_empty(), "light"), optional(c.debounce, "debounce"), optional(c.battery != asus::Battery::No, "battery"),
+            optional(c.sleep, "sleep"), optional(c.low, "low_battery"), optional(c.lift != asus::Lift::No, "lod"),
+        ],
+        Aurora(v) => vec!["profile rate dpi_1 lod debounce sleep turbo rotation buttons battery", optional(matches!(v, aurora::Variant::WlReceiver(_)), "light")],
+        SteelSeries(S::V1(d, o)) => vec![optional(d != Dpi::No, "rate dpi_1"), optional(o != Old::Dark, "light")],
+        SteelSeries(S::V2(known) | S::V3(known)) => vec!["light", optional(known, "rate dpi_1")],
+        SteelSeries(S::V3Extra(l)) => vec!["rate dpi_1", optional(l.is_some(), "light")],
+        SteelSeries(S::V4) => vec!["rate dpi_1 light battery"],
+        Shark(v) => [vec!["profile rate dpi_1 debounce angle_snap ripple sleep battery"], shark::offers(v)].concat(),
+        SinoWealth => vec!["profile rate debounce dpi_1 buttons light"],
+        Roccat(R::KoneXtd) => vec!["profile rate dpi_1 light buttons macros"],
+        Roccat(R::KonePure) => vec!["profile rate dpi_1 buttons macros"],
+        Roccat(R::KoneEmp) => vec!["profile rate dpi_1 light buttons"],
+        Roccat(_) | Light(_) => vec!["light"],
+        Other(O::Etekcity) => vec!["profile dpi_1 buttons"],
+        Other(O::GSkill) => vec!["profile rate dpi_1"],
+        Other(O::MarsGaming) => vec!["profile rate dpi_1 light buttons"],
+        Other(O::Nubwo) => vec!["dpi rate light"],
+        Compx(v) => match (v.id, v.conf) {
+            (Id::AttackShark, _) => vec!["profile rate dpi_1 lod debounce motion_sync angle_snap ripple sensor sleep led buttons battery"],
+            (Id::Areson, _) => vec!["profile rate dpi_1 lod debounce angle_snap ripple sleep light buttons macros battery"],
+            (_, None) => vec!["battery"],
+            (_, Some(c)) => {
+                let mut out = vec!["rate battery", if matches!(c.dpi, compx::Dpi::Unknown) && !matches!(v.id, Id::Atk | Id::Common) { "stages" } else { "dpi_1" }, optional(v.reply == 8, "profile"), optional(c.buttons != Buttons::None, "buttons")];
+                out.extend(c.fields.iter().map(|f| f.id));
+                out
+            }
+        },
+        Corsair(v) => {
+            let radio = ["Wireless", "Dark Core", "receiver"].iter().any(|w| m.name.contains(w));
+            vec!["dpi rate angle_snap button_response", optional(v.spec.is_none_or(|s| !s.lift.is_empty()), "lod"), optional(radio, "battery")]
+        }
+        CorsairLegacy(v) => vec!["rate dpi_1 angle_snap", optional(v.lift, "lod"), optional(!v.zones.is_empty(), "light")],
+        Endgame(v) => vec![
+            "rate dpi_1 lod angle_snap slamclick",
+            optional(!matches!(v, G::Wired(Gen::V1)), "buttons"),
+            optional(v == G::Receiver, "battery"),
+        ],
+        Esports(E::NinjutsoReceiver | E::Ten | E::SoraV3) => vec!["rate dpi_1 lod battery"],
+        Esports(E::Finalmouse(out, _)) => vec!["dpi rate lod battery", optional(out == 4, "led")],
+        Esports(E::Vaxee(_)) => vec!["rate mode battery"],
+        Esports(E::Glorious) => vec!["rate bright_wired battery"],
+        Esports(E::Darmoshark(_) | E::Ajazz | E::Zowie) => vec!["battery"],
+        Fusion(v) => vec!["profile rate dpi_1 lod debounce buttons", optional(!matches!(v, F::Wired(b) if !b.power), "sleep battery")],
+        GSeries(gseries::Variant::G300 | gseries::Variant::G600) => vec!["profile rate dpi_1 light buttons"],
+        HyperX(v) => vec!["rate dpi_1 lod light buttons battery", optional(v == hyperx::Variant::Haste, "low_battery")],
+        Keychron(v) => vec!["rate dpi_1 lod wheel_invert debounce battery", match v { K::M1 => "buttons light", K::Basic => "", K::EightK => "profile sleep buttons" }],
+        Rapoo(rapoo::Variant::Gen2) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons battery"],
+        Rapoo(rapoo::Variant::Vt3s) => vec!["rate mode lod sleep battery"],
+        Rapoo(rapoo::Variant::Vt2Rt) => vec!["rate mode lod sleep click_left_point click_left_rapid battery"],
+        Rapoo(_) => vec!["rate dpi_1 lod debounce sleep battery"],
+        Redragon(_) => vec!["profile rate scroll_speed dpi_1 buttons light"],
+        Royuan(radio) => vec!["profile rate dpi_1 debounce lod sleep buttons", optional(radio, "battery")],
+        Xctech => vec!["rate dpi_1 lod debounce sleep light buttons battery"],
+        Yjx(_) => vec!["rate dpi_1 lod invert_scroll debounce sleep buttons battery"],
+        Mchose(mchose::Variant::Realtek(..)) => vec!["rate dpi_1 ripple debounce sleep buttons battery"],
+        Mchose(_) => vec!["profile rate dpi_1 lod debounce sleep battery"],
+        BitMouse(_) => vec!["rate dpi_1 lod debounce sleep battery", optional(m.name.contains("A9 Pro Max 2.0") || m.name.contains("receiver"), "profile led buttons")],
+    };
+    ids.into_iter().filter(|i| !i.is_empty()).collect()
+}
+
+/// What a headset offers, read from each driver.
+fn headset(m: &headsets::Model) -> Vec<&'static str> {
+    use headsets::{Proto::*, blackshark::Family, corsair::Variant::*, hyperx::Variant::*, jbl::Variant::*, logitech::Variant as L, asus::Variant as Rog, mchose::Variant as H, others::Variant as O, razer::Variant as R, sony::Variant as S, steelseries::Variant::*, turtle::Variant as T};
+    let ids = match m.proto {
+        SteelSeries(v) => match v {
+            Arctis1 | ArctisPro => "battery sidetone idle",
+            Arctis7 => "battery chatmix sidetone idle lights",
+            Arctis7Plus => "battery chatmix sidetone eq idle",
+            Arctis9 => "battery chatmix sidetone idle",
+            GameBuds => "battery",
+            Nova3 => "sidetone eq mic_volume",
+            Nova3P => "battery sidetone eq mic_volume idle",
+            Nova5 => "battery chatmix sidetone eq limiter mic_volume idle",
+            Nova7 { mix: false, .. } => "battery eq limiter mic_volume idle bt_on",
+            Nova7 { .. } | Nova7Gen2 => "battery chatmix sidetone eq limiter mic_volume idle bt_on",
+            NovaPro => "battery sidetone eq idle lights",
+            NovaProOmni => "battery sidetone",
+        },
+        HyperX(v) => match v {
+            Cloud2 => "battery idle",
+            Cloud2Kingston => "battery sidetone idle",
+            Cloud3 => "sidetone",
+            Cloud3S => "battery sidetone eq idle",
+            CloudAlpha => "battery sidetone idle voice",
+            CloudAlpha2 => "battery chatmix sidetone eq_preset",
+            CloudAlphaS => "sidetone chatmix mic_state",
+            CloudFlight => "battery",
+            QuadCastS | QuadCast2S => "effect",
+            QuadCast2 => "brightness",
+        },
+        Corsair(v) => match v {
+            Void { .. } => "battery mic_state lights sidetone",
+            V2 => "battery mic_state sidetone idle",
+            Virtuoso { sidetone: true, .. } => "battery lights idle sidetone",
+            Virtuoso { .. } => "battery lights idle",
+        },
+        Sony(v) => match v {
+            S::InzoneH5 => "battery chatmix sidetone mic_volume",
+            S::InzoneH9Ii => "battery chatmix sidetone mic_state anc idle voice bt_on",
+            S::InzoneBuds | S::Pulse3D => "battery",
+        },
+        Audeze { first: true } => "battery mic_state chatmix sidetone eq_preset mic_noise limiter voice idle",
+        Audeze { .. } => "battery mic_state chatmix sidetone eq_preset mic_noise voice idle",
+        BlackShark(v) => match v.family {
+            Family::V2 if v.dongle => "battery mic_state sidetone idle eq bt_block dongle_light",
+            Family::V2 => "battery mic_state sidetone idle eq bt_block",
+            Family::V3 => "battery mic_state sidetone idle",
+            Family::V3Pro => "battery mic_state sidetone idle anc eq",
+        },
+        Jbl(Q810) => "battery mic_state chatmix anc sidetone idle light",
+        Jbl(Q950) => "battery mic_state anc spatial chat_mix",
+        Logitech(v) => match v {
+            L::ProX2 => "battery sidetone idle eq",
+            L::ProX3 => "battery sidetone idle eq voice noise",
+            L::G522 => "battery sidetone idle eq voice effect saver",
+            L::G325 => "battery sidetone idle eq voice noise volume_limit",
+            L::A20x { .. } => "battery",
+            L::A50Gen5 => "battery chatmix volume sidetone noise eq light",
+            L::A50Gen4 => "battery chatmix sidetone mic_volume eq",
+            L::MixAmp => "sidetone mic_volume stream eq",
+            L::G535 => "battery sidetone idle",
+            L::G930 => "battery sidetone",
+            L::Zone => "sidetone voice rotate_mute",
+        },
+        Asus(v) => match v {
+            Rog::DeltaII | Rog::Pelta => "battery idle low_battery sidetone mic_noise eq voice effect",
+            Rog::SpeedNova => "battery anc eq voice effect dirac",
+            Rog::Clavis | Rog::DeltaS => "mic_noise effect",
+            Rog::CetraRgb => "effect",
+        },
+        Mchose(v) => match v {
+            H::Plain { lights: true } => "battery eq_preset effect",
+            H::Plain { .. } => "battery eq_preset",
+            H::Turbo => "battery eq_preset idle prompts",
+            H::Framed => "battery eq idle prompts",
+            H::Dock => "effect",
+        },
+        Razer(R::V4 { wireless: true, .. }) => "light battery",
+        Razer(_) => "light",
+        Turtle(T::Stealth600 { .. }) => "battery sidetone prompts eq_preset",
+        Turtle(T::Stealth700) => "battery",
+        Other(v) => match v {
+            O::Epos { .. } => "battery sidetone mic_noise",
+            O::Jabra { .. } => "battery sidetone limiter voice idle lights",
+            O::Poly { .. } => "battery sidetone limiter voice lights",
+            O::Lenovo => "battery sidetone eq_preset limiter voice mic_rotate idle",
+            O::Fifine => "battery idle effect",
+            O::Atk => "battery sidetone eq_preset idle",
+            O::RoccatEloAir => "lights idle",
+            O::RoccatEloUsb => "lights",
+            O::Moondrop => "battery voice lights",
+            O::RogDelta => "battery",
+            O::CreativeG6 | O::EdifierHalo => "effect",
+        },
+    };
+    vec![ids]
+}
+
+struct Entry {
+    kind: &'static str,
+    name: String,
+    /// Vendor and product; without the second, any product.
+    ids: Vec<(u16, Option<u16>)>,
+    what: BTreeSet<&'static str>,
+    tested: bool,
+}
+
+/// Every model with its own code. The same name can appear several times.
+fn entries() -> Vec<Entry> {
+    let mut out = vec![];
+    let mut add = |kind, vid, pid, name: String, what| out.push(Entry { kind, tested: TESTED.contains(&name.as_str()), name, ids: vec![(vid, pid)], what: words(what) });
+    for m in mice::models::MODELS {
+        if let mice::Proto::SinoWealth = m.proto {
+            let known: Vec<_> = mice::sinowealth::KNOWN.iter().filter(|k| k.pid == m.pid).collect();
+            assert!(!known.is_empty(), "{}", m.name);
+            for k in known {
+                let extra = [(k.profiles > 1, "profile"), (k.color != mice::sinowealth::Order::None, "light")];
+                let what = ["rate", "debounce", "dpi_1", "buttons"].into_iter().chain(extra.into_iter().filter(|e| e.0).map(|e| e.1)).collect();
+                add("Mouse", m.vid, Some(m.pid), k.name.into(), what);
+            }
+        } else {
+            add("Mouse", m.vid, Some(m.pid), m.name.into(), mouse(m));
+        }
+    }
+    for m in razer_mice::MODELS {
+        add("Mouse", 0x1532, Some(m.pid), m.name.into(), razer_mouse::offers(m));
+    }
+    for (vid, pid, name, what) in keyboards::listed() {
+        add("Keyboard", vid, Some(pid), name, what);
+    }
+    for m in razer_boards::MODELS {
+        add("Keyboard", 0x1532, Some(m.pid), m.name.into(), razer_lights::offers(m));
+    }
+    for m in razer_keyboard::MODELS {
+        add("Keyboard", 0x1532, Some(m.pid), m.name.into(), vec!["profile macros light keys keymap travel rapid pair"]);
+    }
+    for (pid, name, _) in madlions::BOARDS {
+        add("Keyboard", 0x373b, Some(*pid), name.to_string(), vec!["travel rapid game light keymap macros"]);
+    }
+    add("Keyboard", 0x31e3, None, "Wooting, any with a current firmware".into(), vec!["profile travel rapid tachyon light"]);
+    for m in headsets::models::MODELS {
+        let kind = [("Seiren", "Microphone"), ("Cast", "Microphone"), ("BlasterX", "Sound card"), ("PixelBar", "Speaker"), ("MixAmp", "Mixer"), ("Buds", "Earbuds")].into_iter().find(|k| m.name.contains(k.0));
+        add(kind.map_or("Headset", |k| k.1), m.vid, Some(m.pid), m.name.into(), headset(m));
+    }
+    // It names itself.
+    add("Mouse", 0x046d, None, "Logitech PRO X SUPERLIGHT 2c".into(), vec!["dpi rate lod buttons macros profile battery"]);
+    out
+}
+
+/// Name without the way it is connected, which is of no interest when all of them offer the same.
+fn plain(name: &str) -> &str {
+    [", wired", " (wired)", " (Wired)", " (Wireless)", " (Receiver)", " (receiver)", " (Bluetooth)", " (2.4 GHz)"].iter().find_map(|s| name.strip_suffix(s)).unwrap_or(name)
+}
+
+/// One row for each name and set of functions, in order.
+fn rows() -> Vec<Entry> {
+    let all = entries();
+    // A receiver on its own can be for several mice.
+    let without = |name| plain(name).strip_suffix(", receiver").filter(|n| all.iter().any(|e| plain(&e.name) == *n)).unwrap_or(plain(name));
+    let mut same: BTreeMap<(&str, String), BTreeSet<_>> = BTreeMap::new();
+    for e in &all {
+        same.entry((e.kind, without(&e.name).to_string())).or_default().insert((e.what.clone(), e.tested));
+    }
+    let mut out: Vec<Entry> = vec![];
+    for e in &all {
+        let short = without(&e.name);
+        let name = if same[&(e.kind, short.to_string())].len() == 1 { short } else { &e.name };
+        match out.iter_mut().find(|o| (o.kind, &o.name[..], &o.what, o.tested) == (e.kind, name, &e.what, e.tested)) {
+            Some(o) if !o.ids.contains(&e.ids[0]) => o.ids.extend(&e.ids),
+            Some(_) => {}
+            None => out.push(Entry { name: name.into(), ids: e.ids.clone(), what: e.what.clone(), ..*e }),
+        }
+    }
+    out.sort_by_key(|e| (["Mouse", "Keyboard"].iter().position(|k| *k == e.kind).unwrap_or(2), e.name.to_lowercase()));
+    out
+}
+
+fn brand(name: &str) -> &str {
+    const LONG: [&str; 14] = [
+        "Anne Pro", "Ant Esports", "Ardor Gaming", "Attack Shark", "Cooler Master", "Dark Project", "Das Keyboard", "Endgame Gear", "FL ESPORTS", "Force One", "Mad Dog", "Mars Gaming", "Red Square", "Turtle Beach",
+    ];
+    if let Some(b) = LONG.iter().find(|b| name.starts_with(**b)) {
+        return b;
+    }
+    match name.split([' ', ',']).next().unwrap_or_default() {
+        "ASTRO" => "Logitech",
+        "Plantronics" => "Poly",
+        "Cherry" => "CHERRY",
+        "Holtek" | "N5312A" | "Keyboard" | "AGK75" | "Mi60" | "H60" | "SK61HE" => "Other",
+        b => b,
+    }
+}
+
+type Brands = BTreeMap<(bool, String), Vec<Entry>>;
+
+/// By name, with the nameless ones at the end.
+fn brands() -> Brands {
+    let mut out = Brands::new();
+    for e in rows() {
+        let b = brand(&e.name).to_string();
+        out.entry((b == "Other", b.to_lowercase())).or_default().push(e);
+    }
+    out
+}
+
+/// Mice, keyboards, and headsets and audio.
+fn counts(all: &[Entry]) -> [usize; 3] {
+    let of = |f: fn(&str) -> bool| all.iter().filter(|e| f(e.kind)).count();
+    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard"))]
+}
+
+fn list() -> String {
+    let brands = brands();
+    let rows: usize = brands.values().map(Vec::len).sum();
+    let number = |n: usize| if n == 0 { String::new() } else { n.to_string() };
+    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio |\n|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
+    for all in brands.values() {
+        let b = brand(&all[0].name);
+        let anchor: String = b.to_lowercase().replace(' ', "-").chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
+        let [m, k, h] = counts(all).map(number);
+        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} |\n");
+    }
+    out += OPEN;
+    for all in brands.values() {
+        out += &format!("\n## {}\n\n| Model | Type | What you can change | USB ids | Tested |\n|---|---|---|---|---|\n", brand(&all[0].name));
+        for e in all {
+            let (read, change): (Vec<_>, Vec<_>) = e.what.iter().copied().partition(|w| READ_ONLY.contains(w));
+            let what = if change.is_empty() { format!("{}, read only", read.join(", ")) } else { [change, read].concat().join(", ") };
+            let ids: Vec<_> = e.ids.iter().map(|(v, p)| p.map_or(format!("`{v:04x}`"), |p| format!("`{v:04x}:{p:04x}`"))).collect();
+            out += &format!("| {} | {} | {what} | {} | {} |\n", e.name, e.kind, ids.join(" "), if e.tested { "Yes" } else { "No" });
+        }
+    }
+    out
+}
+
+const INTRO: &str = "
+<!-- Made from the device tables by src/catalog.rs. Do not edit: CONTRIBUTING.md says how to update it. -->
+# Supported devices
+
+Press Ctrl+F and type your model. If you know its USB id, search for that: it is what the program goes by.
+
+- **Tested** means that we have used it on the real device. Everything else comes from the work of other free projects ([which ones](../THIRD_PARTY.md)) and waits for someone who owns it. The program marks those as untested and asks before the first change. [Tell us how yours works](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+- **What you can change** is what the program can do for that model. Your device may offer less if its firmware is older or if it is asleep or connected another way. The key functions of the first SteelSeries Apex Pro need firmware 4.16.8.
+- The battery level, the chat mix level and the microphone state are shown, not changed. \"Read only\" means that there is nothing else.
+- \"Opposite keys\" is what some brands call Snap Tap, Rapid Tap or SOCD. \"Sensor\" is lift-off distance, Motion Sync, angle snapping and the like.
+- If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+";
+
+const OPEN: &str = "
+## Logitech HID++
+
+Current Logitech devices say which functions they have, so models that are not in this list also work, by cable or through their receiver. What you can change depends on what yours declares: DPI, polling rate, lift-off distance, buttons and the force or travel they need, macros and onboard profiles, scroll wheel, lighting, per-key lighting, backlight, equalizer, sidetone, special functions, keys turned off, vibration, sleep and battery level.
+
+## QMK, VIA and Vial
+
+Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, though this has not been tested on real hardware: key assignments, layers, macros, lighting and the menus of its VIA definition. Without a built-in definition, load the VIA file of your keyboard. Vial adds tap dance, combos, key overrides and its own settings. Keychron keyboards also offer polling rate, debounce and per-key lighting and, on the magnetic ones, actuation, Rapid Trigger and opposite keys. On Linux, they may need [a udev rule of their own](packaging.md#keyboards-with-via-or-vial).
+";
+
+/// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
+const SHARED: [u16; 38] = [
+    0x03f0, 0x0416, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0c45, 0x0db0, 0x1189, 0x12cf, 0x125f, 0x1462, 0x17ef, 0x1915, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x248a, 0x249a, 0x258a, 0x25a7, 0x2ea8, 0x30fa, 0x3151,
+    0x320f, 0x3554, 0x36b7, 0x372e, 0x3938, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
+];
+
+fn rules() -> String {
+    let mut vendors: BTreeMap<u16, BTreeSet<Option<u16>>> = BTreeMap::new();
+    for (vid, pid) in entries().into_iter().flat_map(|e| e.ids) {
+        vendors.entry(vid).or_default().insert(pid);
+    }
+    let mut out = String::from(
+        "# Gives the logged-in user access to supported devices, without administrator rights.\n\
+         # sudo cp 60-allperipheral.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger\n\
+         # Made from the device tables by src/catalog.rs. Vendor ids shared by many brands are limited to the supported products.\n",
+    );
+    // Acer's keyboard, below.
+    vendors.remove(&0x0cf2);
+    for (vid, pids) in vendors {
+        // The HID device itself: idVendor would also match a hub of that brand with somebody else's keyboard in it.
+        let ids: Vec<_> = if SHARED.contains(&vid) { pids.into_iter().flatten().map(|p| format!("0003:{vid:04X}:{p:04X}.*")).collect() } else { vec![format!("0003:{vid:04X}:*")] };
+        out += &format!("KERNEL==\"hidraw*\", KERNELS==\"{}\", TAG+=\"uaccess\"\n", ids.join("|"));
+    }
+    out + "# Acer Nitro laptops: the keyboard is on I2C, with no idVendor.\n\
+           KERNEL==\"hidraw*\", KERNELS==\"0018:0CF2:5130.*\", TAG+=\"uaccess\"\n\
+           # A QMK or VIA keyboard has whatever vendor id its author chose: docs/packaging.md says how to add yours in a file of its own.\n"
+}
+
+/// With `UPDATE` in the environment, writes them.
+#[test]
+fn files_made_from_the_tables() {
+    for (file, text) in [("docs/devices.md", list()), ("linux/60-allperipheral.rules", rules())] {
+        assert!(!text.contains(['\u{2013}', '\u{2014}']), "{file}");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(file);
+        if std::env::var_os("UPDATE").is_some() {
+            std::fs::write(&path, &text).unwrap();
+        }
+        let now = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
+        assert!(now == text, "{file} is out of date. CONTRIBUTING.md, \"Add a model\", says how to update it");
+    }
+}

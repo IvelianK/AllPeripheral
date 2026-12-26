@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 IvelianK
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The program never goes online. The only client allowed is `web::quit`, limited to this computer.
+disallowed-methods = [
+  "std::net::TcpStream::connect",
+  "std::net::TcpStream::connect_timeout",
+  "std::net::UdpSocket::bind",
+]

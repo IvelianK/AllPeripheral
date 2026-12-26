@@ -1,0 +1,146 @@
+<p align="center"><img src="docs/images/banner.png" alt="AllPeripheral: one local app for keyboards, mice and headsets from different brands" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">Download</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">Live demo</a> ·
+  <a href="docs/devices.md">Supported devices</a> ·
+  <a href="CONTRIBUTING.md#report-a-device">Report your device</a> ·
+  <a href="docs/verify.md">Check it yourself</a>
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="docs/readme/es.md">Español</a> · <a href="docs/readme/zh.md">简体中文</a> · <a href="docs/readme/ja.md">日本語</a> · <a href="docs/readme/ko.md">한국어</a> · <a href="docs/readme/de.md">Deutsch</a> · <a href="docs/readme/fr.md">Français</a> · <a href="docs/readme/it.md">Italiano</a> · <a href="docs/readme/pt.md">Português</a> · <a href="docs/readme/ru.md">Русский</a>
+</p>
+
+A keyboard from one brand, a mouse from another and a headset from a third usually mean three programs, each with its own services running in the background. AllPeripheral is a free, open source alternative: one small service on your computer with a page to configure them all.
+
+**Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
+
+- No account, no cloud, no telemetry. It never connects to the internet, and [you can check it](docs/verify.md).
+- A single 5 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and its processor use over 30 seconds was too low to measure (Windows 11).
+- It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
+- Your settings are a file you can export, and the code is free software.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/keyboard-light.png">
+  <img src="docs/images/keyboard-dark.png" alt="Keyboard page: each key shows its actuation depth">
+</picture>
+
+> [!IMPORTANT]
+> Tested on real hardware, on Windows: Razer Huntsman V3 Pro TKL and Logitech PRO X SUPERLIGHT 2c. Not yet tested on them: macro playback, the color of each key, reconnecting, waking from sleep and running next to Synapse or G HUB. The others come from the public work of other free projects and are waiting for someone who owns them. The app marks them as untested and asks before the first change. [Tell us how yours works](CONTRIBUTING.md#report-a-device).
+
+## What you can change
+
+| | Depending on the model |
+|---|---|
+| **Keyboards** | Lighting and color of each key, what each key does, actuation point, Rapid Trigger, SOCD (Snap Tap on Razer), macros, onboard profiles |
+| **Mice** | DPI and its stages, polling rate, lift-off distance, buttons, wheel, sensor, lighting, macros, onboard profiles, battery |
+| **Headsets** | Equalizer, sidetone, microphone, game and chat mix, noise canceling, auto power off, lighting, battery |
+
+Also: your own profiles for each device, export and import, start with the computer, light and dark theme, and ten languages. On Windows, optional macros run by the program for devices that have none, off by default.
+
+<table>
+  <tr>
+    <td><img src="docs/images/mouse-dark.png" alt="Mouse page with DPI, lift-off distance and polling rate"></td>
+    <td><img src="docs/images/headset-dark.png" alt="Headset page with the equalizer"></td>
+  </tr>
+</table>
+
+These screenshots show example devices, the same as the [live demo](https://iveliank.github.io/AllPeripheral/), which runs in your browser without touching your devices. The headset has not been tested.
+
+## Supported devices
+
+**[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
+
+More than 1,150 models from over 120 brands:
+
+| | Brands with the most models |
+|---|---|
+| **Mice** (over 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
+| **Keyboards** (over 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
+| **Headsets and audio** (over 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+
+How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
+
+Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+
+## Install
+
+**Windows 10 and 11.** Download the installer from the [latest release](https://github.com/IvelianK/AllPeripheral/releases). It does not ask for administrator rights. It is not signed yet, so Windows may show a warning: [check the file](docs/verify.md) before opening it. To open the page again, use the icon next to the clock or the Start menu. To remove it, use **Settings > Apps**.
+
+**Linux.** Download the `.deb`, `.rpm`, `.apk` or `.pkg.tar.zst` for your distribution, or the `.tar.gz` for any other, from the [latest release](https://github.com/IvelianK/AllPeripheral/releases). The packages include the udev rules that give your user access to the devices; with the `.tar.gz` you copy them yourself. Keyboards with VIA or Vial may need [a line of their own](docs/packaging.md#keyboards-with-via-or-vial). While you are logged in at the computer, any program running as your user can then talk to the devices in those rules, keyboards included. Nobody has tried it with a real device on Linux yet. [Which systems have been checked, and how](docs/packaging.md).
+
+**macOS.** Nobody has tried it on a Mac, so there is no download. [It can be built from the code](docs/packaging.md#macos).
+
+Close the software of the manufacturer before using it: two programs talking to the same device get in each other's way. You can uninstall it if you do not need its firmware updates or the functions that are missing here. What a device saves in its own memory stays when you quit AllPeripheral; the rest needs it running.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P["Page in your browser"] <-->|"127.0.0.1, with a key"| S["AllPeripheral service"]
+  S <-->|HID| K["Keyboard"]
+  S <-->|HID| M["Mouse"]
+  S <-->|HID| H["Headset"]
+  S --- F[("Your settings, in a file")]
+```
+
+1. It recognizes your devices by their USB identifier. Some, such as Logitech HID++ and VIA, say what they support; for the rest it uses a table for each model.
+2. Each change is checked, sent and, if the device allows it, read again to confirm it. What cannot be read is marked: many headsets only accept changes.
+3. It is made to apply your settings again when you connect the device, sign in or wake the computer. Reconnecting and waking have not been tested on real devices yet.
+
+It does not install drivers or look at other processes. On Windows it leaves an icon next to the clock; close the page whenever you want.
+
+From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
+
+## Games and anti-cheat
+
+AllPeripheral does not read games or inject code, but no program can guarantee what an anti-cheat will do. Snap Tap and macros can break the rules of a game even when the device itself runs them. [Read this before you play](docs/anti-cheat.md).
+
+## Security and privacy
+
+- Report a vulnerability in private: [SECURITY.md](SECURITY.md).
+- What is stored and where: [PRIVACY.md](PRIVACY.md). Macros are stored unencrypted, so do not record passwords.
+- How to verify a download and that nothing leaves your computer: [docs/verify.md](docs/verify.md).
+
+The protocols are not official. A wrong command could leave a device misconfigured or, in the worst case, unusable, and the warranty terms of your device may matter. AllPeripheral is offered without warranty, to the extent permitted by law, as sections 15 to 17 of the [license](LICENSE) explain. This does not limit the rights the law gives you.
+
+## Compared with other projects
+
+Others are more mature in their field, and may suit you better:
+
+| If you want | Look at |
+|---|---|
+| Lighting for the whole computer, with effects and plugins | [OpenRGB](https://openrgb.org) |
+| Razer on Linux, with its own drivers | [OpenRazer](https://openrazer.github.io) with [Polychromatic](https://polychromatic.app) |
+| Logitech on Linux, with receiver pairing and rules | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| Gaming mice on Linux, from the packages of your distribution | [Piper](https://github.com/libratbag/piper) |
+| Headsets from the command line or a script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| Mice and keyboards from a web page, with nothing to install | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheral is for those who want keyboard, mouse and headset in one program that never goes online.
+
+## How AI was used
+
+AI agents wrote most of the code, directed by the maintainer: agents are told never to write a byte of a protocol from memory, which is a rule and not a proof, so each driver names its source for you to compare; every change passes the same tests; separate agents try to prove the work wrong; and only a real device counts as tested. Most of the device support was written in a very short time and no independent person has reviewed it. [The full method, and its limits](docs/how-ai-was-used.md).
+
+## Build and contribute
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+You need Rust 1.89 or later, from [rustup](https://rustup.rs), and a C compiler. Testing a device, translating or fixing a bug are all welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+This project exists because others published what they learned: [OpenRazer](https://github.com/openrazer/openrazer), [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB), [Solaar](https://github.com/pwr-Solaar/Solaar), [libratbag](https://github.com/libratbag/libratbag), [HeadsetControl](https://github.com/Sapd/HeadsetControl), [EasyRazer](https://github.com/janeblower/easyrazer), [QMK](https://github.com/qmk/qmk_firmware), [Hubless](https://github.com/Ynnad242/hubless) and [many more](THIRD_PARTY.md). [OpenMouse](https://github.com/OpenMouse-Project/openmouse) inspired the idea.
+
+## Trademarks
+
+AllPeripheral is an independent project, not affiliated with, sponsored or approved by any manufacturer. Names of brands, products and functions belong to their owners and are only used to say which devices it is compatible with. "Compatible" means that the app includes a protocol for the device, tested or not. It does not mean that its manufacturer has certified it. [More details](docs/trademarks.md).
+
+## License
+
+GPL-3.0. Our own code is GPL-3.0-or-later; what was adapted from HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs and VIA is GPL-3.0-only. Parts adapted from MIT and Apache-2.0 projects keep those notices in [THIRD_PARTY.md](THIRD_PARTY.md). Each file states its own.

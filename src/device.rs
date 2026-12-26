@@ -1,0 +1,226 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Common model: each driver describes its settings as data and the interface is generated from them.
+
+use crate::usages::Usage;
+use hidapi::{DeviceInfo, HidApi};
+use serde::Serialize;
+use serde_json::{Map, Value};
+use std::{collections::BTreeSet, sync::Mutex};
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Setting {
+    pub id: &'static str,
+    pub group: &'static str,
+    pub label: String,
+    #[serde(flatten)]
+    pub kind: Kind,
+    /// `null` if the device does not allow reading it.
+    pub value: Value,
+    pub help: &'static str,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Kind {
+    Info,
+    Toggle,
+    Range { min: f64, max: f64, step: f64, unit: &'static str },
+    Choice { options: Vec<Opt> },
+    /// `{effect, colors: ["#rrggbb"], speed, direction, keys: {key id: "#rrggbb"}}`
+    Effect { options: Vec<EffectOpt>, keys: Vec<Key> },
+    /// `{on, a, b}` with key ids.
+    KeyPair { keys: Vec<Key> },
+    /// `{key id: {act, rel, rt, down, up}}` in millimeters. When writing, only the keys that change are needed.
+    KeyTravel { keys: Vec<Key>, max: f64 },
+    /// `{key id: {n, f}}`: what it does on each layer. When writing, only the keys that change are needed.
+    /// A function starting with `combo` is a key press: a HID modifier byte and a key byte follow, in hexadecimal.
+    KeyMap { keys: Vec<Key>, actions: Vec<Action>, layers: Vec<&'static str>, combo: &'static str },
+    /// List of `crate::macros::Macro`, sorted by `id`. `taken` are the numbers of macros that cannot be shown.
+    Macros { keys: Vec<Usage>, max: u8, repeat: bool, #[serde(skip_serializing_if = "Vec::is_empty")] taken: Vec<u8> },
+    /// One gain per band.
+    Bands { labels: Vec<String>, min: i8, max: i8 },
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Opt {
+    pub value: Value,
+    pub label: String,
+}
+
+pub fn opt(value: impl Into<Value>, label: impl Into<String>) -> Opt {
+    Opt { value: value.into(), label: label.into() }
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Action {
+    pub group: &'static str,
+    pub label: String,
+    pub value: String,
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+pub struct EffectOpt {
+    pub value: &'static str,
+    pub label: &'static str,
+    pub colors: u8,
+    pub speed: bool,
+    pub direction: bool,
+    /// One color per key.
+    pub keys: bool,
+}
+
+#[derive(Serialize, Clone, Debug)]
+pub struct Key {
+    pub id: u8,
+    pub label: &'static str,
+    pub row: u8,
+    pub x: f32,
+    pub w: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Error {
+    /// The value is invalid: nothing was sent.
+    Invalid(String),
+    /// The device is asleep, off or out of range.
+    Offline,
+    /// The device rejects the command.
+    Rejected(String),
+    Io(String),
+    /// Something on the computer, not the device, prevents it.
+    Busy(String),
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Error::Invalid(e) => write!(f, "Invalid value: {e}."),
+            Error::Offline => write!(f, "Not responding. It may be off, asleep or out of range."),
+            Error::Rejected(e) => write!(f, "The device rejected the command ({e})."),
+            Error::Busy(e) => write!(f, "Cannot enable: {e}."),
+            Error::Io(e) => write!(f, "Communication error: {e}."),
+        }
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Permanent copy of a text that is only known once the device is read. Each different text is kept once.
+pub fn intern(s: &str) -> &'static str {
+    static SEEN: Mutex<BTreeSet<&str>> = Mutex::new(BTreeSet::new());
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(old) = seen.get(s) {
+        return old;
+    }
+    let new: &'static str = String::from(s).leak();
+    seen.insert(new);
+    new
+}
+
+pub fn invalid<T>(msg: &str) -> Result<T> {
+    Err(Error::Invalid(msg.into()))
+}
+
+/// Names of the models tested on real hardware. CONTRIBUTING.md says what that takes.
+pub const TESTED: &[&str] = &["Razer Huntsman V3 Pro TKL", "Logitech PRO X SUPERLIGHT 2c"];
+
+/// Always created and used on its connection's thread.
+pub trait Driver {
+    /// Stable across reconnections. No plain-text serial number.
+    fn id(&self) -> String;
+    fn name(&self) -> String;
+    /// `keyboard`, `mouse` or `headset`.
+    fn category(&self) -> &'static str;
+    /// Someone has used it on the real device.
+    fn verified(&self) -> bool {
+        TESTED.contains(&self.name().as_str())
+    }
+    fn read(&mut self) -> Result<Vec<Setting>>;
+    /// Checks, without sending anything, whether the device reports that it has reconnected.
+    fn reconnected(&mut self) -> bool {
+        false
+    }
+    /// Validates before sending. The caller reads back to verify.
+    fn write(&mut self, id: &str, value: &Value) -> Result<()>;
+    /// Setting that lives in device memory: it is not part of the application's profiles.
+    fn stored(&self, _id: &str) -> bool {
+        false
+    }
+    /// Setting that, when changed, makes the device load other values into the rest.
+    fn reloads(&self, _id: &str) -> bool {
+        false
+    }
+    /// On devices with onboard profiles, whether each one has its own value. The rest is common to all of them.
+    fn per_profile(&self, _id: &str) -> bool {
+        true
+    }
+    /// The nearest value the device can store, for ranges whose real step grows along the way.
+    fn fit(&self, _id: &str, value: &Value) -> Value {
+        value.clone()
+    }
+    /// Onboard profiles the current state can be saved to.
+    fn slots(&self) -> u8 {
+        0
+    }
+    fn read_slot(&mut self, _slot: u8) -> Result<Map<String, Value>> {
+        invalid("this device does not store profiles")
+    }
+    /// Writes those settings to the onboard profile.
+    fn write_slot(&mut self, _slot: u8, _settings: &Map<String, Value>) -> Result<()> {
+        invalid("this device does not store profiles")
+    }
+}
+
+pub type Devices = Vec<Box<dyn Driver>>;
+
+/// One physical connection. Devices on the same receiver share it and must be used from a single thread.
+pub struct Link {
+    pub key: String,
+    pub open: fn(&HidApi, &[DeviceInfo], &str) -> Result<Devices>,
+}
+
+pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
+    all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).collect()
+}
+
+pub fn number(v: &Value, min: f64, max: f64) -> Result<f64> {
+    match v.as_f64() {
+        Some(n) if (min..=max).contains(&n) => Ok(n),
+        _ => Err(Error::Invalid(format!("expected a number between {min} and {max}"))),
+    }
+}
+
+pub fn color(v: &Value) -> Result<[u8; 3]> {
+    let parse = || {
+        let h = v.as_str()?.strip_prefix('#')?;
+        if h.len() != 6 || !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let n = u32::from_str_radix(h, 16).ok()?;
+        Some([(n >> 16) as u8, (n >> 8) as u8, n as u8])
+    };
+    parse().map_or_else(|| invalid("expected a #rrggbb color"), Ok)
+}
+
+pub fn hex(c: &[u8]) -> String {
+    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn values() {
+        assert_eq!(color(&json!("#ff8000")), Ok([255, 128, 0]));
+        for v in [json!("#ff80"), json!("ff8000"), json!("#+f8000"), json!("#ñññ"), json!(5), json!(null)] {
+            assert!(color(&v).is_err(), "{v}");
+        }
+        assert_eq!(number(&json!(5), 0.0, 5.0), Ok(5.0));
+        for v in [json!(6), json!(-1), json!("5"), json!(null)] {
+            assert!(number(&v, 0.0, 5.0).is_err(), "{v}");
+        }
+    }
+}

@@ -1,0 +1,38 @@
+[package]
+name = "allperipheral"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later AND GPL-3.0-only AND MIT AND Apache-2.0"
+repository = "https://github.com/IvelianK/AllPeripheral"
+publish = false
+description = "Configure keyboards, mice and headsets from many brands through a local service with a web interface"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+lzma-rs = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
+windows-registry = "0.6"
+windows-sys = { version = "0.61", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_RemoteDesktop", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+hidapi = { version = "2.6", default-features = false, features = ["linux-native-basic-udev"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Without it an open device stops working for the rest of the system.
+hidapi = { version = "2.6", default-features = false, features = ["macos-shared-device"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

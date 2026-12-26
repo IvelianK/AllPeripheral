@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 IvelianK
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>AllPeripheral</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></symbol>
+  <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 6.5v4"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></symbol>
+  <symbol id="i-macros" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
+</svg>
+<header>
+  <h1><img src="icon.svg" alt="" width="28" height="28"><span>AllPeripheral</span></h1>
+  <nav id="devices"></nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<p id="status" role="status"></p>
+<dialog id="ask" aria-labelledby="ask-title">
+  <form method="dialog">
+    <h2 id="ask-title"></h2>
+    <p id="ask-text"></p>
+    <pre id="ask-detail" hidden></pre>
+    <div class="actions"><button value="no" autofocus data-t>Cancel</button><button value="yes" class="primary" id="ask-yes"></button></div>
+  </form>
+</dialog>
+<dialog id="macro" aria-labelledby="macro-title">
+  <form method="dialog">
+    <h2 id="macro-title" data-t>Macro</h2>
+    <label class="field"><span data-t>Name</span><input type="text" id="macro-name" maxlength="40" required></label>
+    <label class="field"><span data-t>Fixed delay between steps, in ms (empty: as recorded)</span><input type="number" id="macro-fixed" min="0" max="60000" step="1"></label>
+    <label class="field" id="macro-repeat-field"><span data-t>Repeat</span><select id="macro-repeat"><option value="once" data-t>Do not repeat</option><option value="held" data-t>While the button is held</option><option value="toggle" data-t>Until the button is pressed again</option></select></label>
+    <div id="macro-area" tabindex="0" role="group" aria-labelledby="macro-hint"><span id="macro-hint" data-t>Press "Record", then type, click or scroll inside this box. Hold Esc for one second to stop.</span></div>
+    <div class="field"><output id="macro-count"></output><div class="fields"><button type="button" id="macro-clear" data-t>Clear</button><button type="button" id="macro-record"></button></div></div>
+    <ol id="macro-steps"></ol>
+    <p class="help" data-t>Do not record passwords: macros are stored unencrypted.</p>
+    <div class="actions"><button type="button" id="macro-cancel" data-t>Cancel</button><button value="save" class="primary" data-t>Save</button></div>
+  </form>
+</dialog>
+</body>
+</html>

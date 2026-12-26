@@ -1,0 +1,148 @@
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral：用一个本地应用管理不同品牌的键盘、鼠标和耳机" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/IvelianK/AllPeripheral/releases">下载</a> ·
+  <a href="https://iveliank.github.io/AllPeripheral/">在线演示</a> ·
+  <a href="../devices.md">支持的设备</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">反馈你的设备</a> ·
+  <a href="../verify.md">自行验证</a>
+</p>
+
+<p align="center">
+  <a href="../../README.md">English</a> · <a href="es.md">Español</a> · <b>简体中文</b> · <a href="ja.md">日本語</a> · <a href="ko.md">한국어</a> · <a href="de.md">Deutsch</a> · <a href="fr.md">Français</a> · <a href="it.md">Italiano</a> · <a href="pt.md">Português</a> · <a href="ru.md">Русский</a>
+</p>
+
+*本文译自[英文版 README](../../README.md)，如有出入，以英文版为准。[欢迎指正](../../CONTRIBUTING.md)。*
+
+键盘、鼠标和耳机各来自不同品牌，通常就意味着要装三个程序，每个程序都有自己的服务在后台运行。AllPeripheral 是一个免费的开源替代方案：电脑上只运行一个小型服务，用一个页面配置所有设备。
+
+**Alpha 版本**：到目前为止，只有两款设备在实机上测试过，且都是在 Windows 上。大部分代码由 AI 智能体编写，[具体做法见这里](../how-ai-was-used.md)。
+
+- 无需账号，没有云服务，也没有遥测。它从不连接互联网，[你可以自行验证](../verify.md)。
+- 只有一个 5 MB 的可执行文件，用 Rust 编写，不内置浏览器。空闲时占用 3 MB 专用内存，30 秒内的处理器占用低到无法测出（Windows 11）。
+- 它从不写入固件，只写入设置、配置文件和宏。只要设备允许读取，首次更改前就会保存原始值，方便你恢复。
+- 你的设置就是一个可以导出的文件，代码则是自由软件。
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/keyboard-light.png">
+  <img src="../images/keyboard-dark.png" alt="键盘页面：每个按键上都显示其触发深度">
+</picture>
+
+> [!IMPORTANT]
+> 已在 Windows 上通过实机测试的设备：Razer Huntsman V3 Pro TKL 和 Logitech PRO X SUPERLIGHT 2c。这两款设备上尚未测试的内容：宏回放、单个按键的颜色、重新连接、从睡眠中唤醒，以及与 Synapse 或 G HUB 同时运行。对其他设备的支持来自其他自由软件项目公开的成果，还有待拥有这些设备的人来测试。应用会将它们标为未测试，并在首次更改前征求确认。[告诉我们你的设备用起来如何](../../CONTRIBUTING.md#report-a-device)。
+
+## 可以更改的内容
+
+| | 视型号而定 |
+|---|---|
+| **键盘** | 灯光和单个按键的颜色、每个按键的功能、触发点、Rapid Trigger、SOCD（Razer 称为 Snap Tap）、宏、板载配置文件 |
+| **鼠标** | DPI 及其档位、回报率、抬起距离、按键、滚轮、传感器、灯光、宏、板载配置文件、电池 |
+| **耳机** | 均衡器、侧音、麦克风、游戏/聊天混音、降噪、自动关机、灯光、电池 |
+
+此外还有：每台设备的自定义配置文件、导出和导入、开机自启、浅色和深色主题，以及十种语言。在 Windows 上，对于不带宏功能的设备，还可以选用由程序运行的宏，默认关闭。
+
+<table>
+  <tr>
+    <td><img src="../images/mouse-dark.png" alt="鼠标页面，包含 DPI、抬起距离和回报率"></td>
+    <td><img src="../images/headset-dark.png" alt="耳机页面，包含均衡器"></td>
+  </tr>
+</table>
+
+截图中显示的是示例设备，与[在线演示](https://iveliank.github.io/AllPeripheral/)中的相同。演示在浏览器中运行，不会触及你的设备。其中的耳机未经测试。
+
+## 支持的设备
+
+**[在完整列表中搜索你的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
+
+支持来自 120 多个品牌的 1150 多款型号：
+
+| | 型号最多的品牌 |
+|---|---|
+| **鼠标**（550 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、Keychron |
+| **键盘**（450 多款） | Razer、Royal Kludge、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、Corsair、HATOR、ROCCAT、AULA |
+| **耳机和音频设备**（130 多款） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze |
+
+不同型号可更改的内容差别很大。其中约 300 款只支持灯光或电池电量，安装前请先查一下你的型号。
+
+有两个驱动无需型号列表即可工作，因为设备会自行说明支持哪些功能：一个用于 Logitech HID++，另一个用于采用 VIA 或 Vial 固件的键盘，不限品牌。后者尚未在实机上测试。设置按型号保存：同时连接的两台完全相同的设备会显示为一台，第二台设备会使用第一台的设置和原始值。如果列表中没有你的设备，可以[申请添加支持](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
+
+## 安装
+
+**Windows 10 和 11**：从[最新发行版](https://github.com/IvelianK/AllPeripheral/releases)下载安装程序。安装时不会要求管理员权限。安装程序尚未签名，Windows 可能会显示警告，请在打开前[检查文件](../verify.md)。要再次打开页面，请使用时钟旁的图标或“开始”菜单。要卸载，请前往**设置 > 应用**。
+
+**Linux**：从[最新发行版](https://github.com/IvelianK/AllPeripheral/releases)下载适合你的发行版的 `.deb`、`.rpm`、`.apk` 或 `.pkg.tar.zst`，其他发行版请下载 `.tar.gz`。软件包中包含 udev 规则，用于授予你的用户访问设备的权限；使用 `.tar.gz` 时需要自行复制这些规则。采用 VIA 或 Vial 的键盘可能需要[单独添加一行规则](../packaging.md#keyboards-with-via-or-vial)。此后，只要你在这台电脑上本地登录，任何以你的用户身份运行的程序都能与规则中的设备通信，键盘也不例外。目前还没有人在 Linux 上用真实设备试过。[已检查的系统及检查方式](../packaging.md)。
+
+**macOS**：还没有人在 Mac 上试过，因此不提供下载。[可以从源代码构建](../packaging.md#macos)。
+
+使用前请关闭厂商的软件：两个程序同时与同一设备通信会互相干扰。如果你不需要厂商软件的固件更新，也不需要 AllPeripheral 尚缺的功能，可以将其卸载。保存在设备自身内存中的设置，在退出 AllPeripheral 后依然有效；其余设置则需要它保持运行。
+
+## 工作原理
+
+```mermaid
+flowchart LR
+  P["浏览器中的页面"] <-->|"127.0.0.1，需密钥"| S["AllPeripheral 服务"]
+  S <-->|HID| K["键盘"]
+  S <-->|HID| M["鼠标"]
+  S <-->|HID| H["耳机"]
+  S --- F[("你的设置，存于文件中")]
+```
+
+1. 它通过 USB 标识符识别你的设备。有些设备（例如 Logitech HID++ 和 VIA 设备）会自行说明支持哪些功能；其余设备则使用各型号对应的表。
+2. 每项更改都会先检查再发送，如果设备允许，还会重新读取以确认。无法读取的内容会加以标注：许多耳机只接受更改。
+3. 按照设计，在你连接设备、登录或唤醒电脑时，它会重新应用你的设置。重新连接和唤醒尚未在真实设备上测试。
+
+它不会安装驱动程序，也不会查看其他进程。在 Windows 上，它会在时钟旁保留一个图标，页面可以随时关闭。
+
+在终端中，`--background` 可在不打开浏览器的情况下启动它，`--quit` 可关闭正在运行的实例。
+
+## 游戏与反作弊
+
+AllPeripheral 不会读取游戏，也不会注入代码，但没有任何程序能保证反作弊系统会作何反应。即使 Snap Tap 和宏由设备自身运行，也可能违反游戏规则。[开始游戏前请阅读此文](../anti-cheat.md)。
+
+## 安全与隐私
+
+- 私下报告漏洞：[SECURITY.md](../../SECURITY.md)。
+- 存储哪些内容、存在何处：[PRIVACY.md](../../PRIVACY.md)。宏以未加密方式存储，因此请勿录制密码。
+- 如何验证下载的文件，以及确认没有任何数据离开你的电脑：[docs/verify.md](../verify.md)。
+
+这些协议并非官方协议。错误的命令可能导致设备配置出错，最坏的情况下会使设备无法使用，还可能涉及设备的保修条款。如[许可证](../../LICENSE)第 15 至 17 条所述，在法律允许的范围内，AllPeripheral 不提供任何担保。这不会限制法律赋予你的权利。
+
+## 与其他项目的比较
+
+其他项目在各自领域更为成熟，也可能更适合你：
+
+| 如果你想要 | 可以看看 |
+|---|---|
+| 控制整台电脑的灯光，并支持灯效和插件 | [OpenRGB](https://openrgb.org) |
+| 在 Linux 上使用 Razer 设备，并配有专门的驱动程序 | [OpenRazer](https://openrazer.github.io) 搭配 [Polychromatic](https://polychromatic.app) |
+| 在 Linux 上使用 Logitech 设备，并支持接收器配对和规则 | [Solaar](https://pwr-solaar.github.io/Solaar/) |
+| 在 Linux 上使用游戏鼠标，并从发行版的软件包安装 | [Piper](https://github.com/libratbag/piper) |
+| 通过命令行或脚本控制耳机 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
+| 在网页中配置鼠标和键盘，无需安装任何东西 | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
+
+AllPeripheral 适合想用一个从不联网的程序来管理键盘、鼠标和耳机的人。
+
+## 如何使用 AI
+
+大部分代码由 AI 智能体在维护者的指导下编写。智能体被要求绝不凭记忆写下协议中的任何一个字节，但这只是规则，并非证明，因此每个驱动都注明了来源，供你对照；每项更改都要通过同样的测试；另有独立的智能体设法证明这些工作有误；只有在真实设备上验证过才算已测试。大部分设备支持是在很短的时间内写成的，尚无独立人士审查过。[完整方法及其局限](../how-ai-was-used.md)。
+
+## 构建与贡献
+
+```sh
+cargo test
+cargo build --release --locked
+```
+
+需要 Rust 1.89 或更高版本（可从 [rustup](https://rustup.rs) 安装）和 C 编译器。无论是测试设备、翻译还是修复错误，我们都欢迎：请从 [CONTRIBUTING.md](../../CONTRIBUTING.md) 开始。
+
+## 致谢
+
+本项目之所以存在，是因为其他人公开了他们的研究所得：[OpenRazer](https://github.com/openrazer/openrazer)、[OpenRGB](https://github.com/CalcProgrammer1/OpenRGB)、[Solaar](https://github.com/pwr-Solaar/Solaar)、[libratbag](https://github.com/libratbag/libratbag)、[HeadsetControl](https://github.com/Sapd/HeadsetControl)、[EasyRazer](https://github.com/janeblower/easyrazer)、[QMK](https://github.com/qmk/qmk_firmware)、[Hubless](https://github.com/Ynnad242/hubless) 以及[更多项目](../../THIRD_PARTY.md)。本项目的构想受到了 [OpenMouse](https://github.com/OpenMouse-Project/openmouse) 的启发。
+
+## 商标
+
+AllPeripheral 是独立项目，与任何厂商均无关联，也未获得任何厂商的赞助或认可。品牌、产品和功能的名称归各自所有者所有，此处仅用于说明本应用与哪些设备兼容。“兼容”是指应用中包含该设备的协议，无论是否经过测试，并不表示已获得其厂商认证。[更多详情](../trademarks.md)。
+
+## 许可证
+
+GPL-3.0。我们自己的代码采用 GPL-3.0-or-later；改编自 HeadsetControl、OpenLinkHub、vaxee-autoswitch、libatk-rs 和 VIA 的部分采用 GPL-3.0-only。改编自 MIT 和 Apache-2.0 项目的部分，其原有声明保留在 [THIRD_PARTY.md](../../THIRD_PARTY.md) 中。每个文件都注明了各自的许可证。

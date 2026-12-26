@@ -1,0 +1,205 @@
+# SPDX-FileCopyrightText: 2026 IvelianK
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Generates THIRD_PARTY.md with the licenses of what is linked into the program. Usage: python3 tools/third_party.py"""
+import json, pathlib, subprocess, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TARGETS = ["x86_64-pc-windows-gnu", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+
+crates = {}
+for target in TARGETS:
+    raw = subprocess.run(["cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", target], cwd=ROOT, check=True, capture_output=True).stdout
+    meta = json.loads(raw)
+    packages = {p["id"]: p for p in meta["packages"]}
+    nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
+    todo, seen = [meta["resolve"]["root"]], set()
+    while todo:
+        node = todo.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        # Build-only dependencies are not distributed.
+        todo += [d["pkg"] for d in nodes[node]["deps"] if any(k["kind"] is None for k in d["dep_kinds"])]
+    for i in seen - {meta["resolve"]["root"]}:
+        crates[(packages[i]["name"], packages[i]["version"])] = packages[i]
+
+# Projects whose code or data was adapted. They are not dependencies, so this is maintained by hand.
+ADAPTED = [
+    ("OpenRazer", "openrazer/openrazer", "d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd", "GPL-2.0-or-later", "2015 Terri Cain, 2015 Tim Theede and contributors", "Razer protocol, mouse and keyboard table and Kraken headsets"),
+    ("OpenRGB", "CalcProgrammer1/OpenRGB", "68d357ca6d6ba8c088170236ca9dfc53f3c5a045", "GPL-2.0-or-later", "2021 Adam Honse and contributors", "HID interfaces and key positions of Razer keyboards, Kraken lighting and lighting of other brands' keyboards and mice"),
+    ("EasyRazer", "janeblower/easyrazer", "695830eb6d4f6a343d3e804c9d66ab4607fc1e09", "GPL-3.0-or-later", "2026 Jyn", "Protocol and layout of the analog Huntsman keyboards"),
+    ("Solaar", "pwr-Solaar/Solaar", "e7304c4c451cc9bb4f206a914844525e67856a28", "GPL-2.0-or-later", "2012-2013 Daniel Pavel, 2014-2024 Solaar contributors", "HID++ protocol"),
+    ("libratbag", "libratbag/libratbag", "f77322f9c8fa3d6ef27685628a5bed8080954ac9", "MIT", "2015 Red Hat, Inc., 2015 Benjamin Tissoires, 2015 David Herrmann and contributors", "Mouse protocols of several brands and Logitech onboard memory"),
+    ("hidpp", "cvuchener/hidpp", "474ac10db5673da8f2f1c8911414d394c0eb6d12", "GPL-3.0-or-later", "2017 Clément Vuchener", "Macro format in Logitech mouse memory"),
+    ("HeadsetControl", "Sapd/HeadsetControl", "580e62d43a1f6bb9be0c2f90a589fc68a2ae6c25", "GPL-3.0-only", "2016-2025 Denis Arnst and contributors", "Headset protocols"),
+    ("QMK", "qmk/qmk_firmware", "6edd6171afbf32db7149817868f47aadf6259ebe", "GPL-2.0-or-later", "2019 Jason Williams and contributors", "VIA protocol, keycodes and macro format (quantum/via.h, quantum/keycodes.h and quantum/dynamic_keymap.c)"),
+    ("VIA", "the-via/app", "f97a673828a4b0fbd24b716b9b8724bbd4cb38bc", "GPL-3.0-only", "2026 the-via contributors", "Macro and knob commands and settings menus of VIA definitions"),
+    ("VIA reader", "the-via/reader", "7797d5cf52cd08c897645847c8492fba262b1cc7", "GPL-3.0-only", "2026 the-via contributors", "Format of VIA definitions and names of the lighting effects"),
+    ("Vial QMK", "vial-kb/vial-qmk", "dd43959ae5c08d8a28d38a1acf7b04e86b14a344", "GPL-2.0-or-later", "2020 Ilya Zhuravlev and contributors", "Vial protocol (quantum/vial.c and quantum/vialrgb.c)"),
+    ("Vial GUI", "vial-kb/vial-gui", "aef8222a2d0429a183b2ed692d5f9efcfd383f08", "GPL-2.0-or-later", "2020 Ilya Zhuravlev and contributors", "Vial macros, firmware settings and light effects"),
+    ("Keychron QMK", "Keychron/qmk_firmware", "57e682caa0a821e6de1b589e6f983f266151ab02", "GPL-2.0-or-later", "2024-2025 Keychron", "Keychron commands: debounce, polling rate, sleep, key pairs, key colors and analog profiles"),
+    ("Madlions Control", "NasirA1991/madlions-control", "6249bb9d576fac3b9a8f8a55bda8defd9f4aeaf0", "MIT", "2026 Nasir A.", "Madlions hall-effect keyboards"),
+    ("steelmc", "milescoviello/steelmc", "7f97b20bdce95308930b836028ea13f3077b7f46", "MIT", "2026 milescoviello", "SteelSeries Apex Pro: actuation, Rapid Trigger, Rapid Tap and key functions; Aerox 9 Wireless: sleep"),
+    ("Apex Control", "Rikearon/apex-control", "f7db8c52da12b6cca251305b8878ce98786be2b6", "MIT", "2026 Henrique Aron", "SteelSeries Apex Pro TKL Gen 3: key functions"),
+    ("DrunkDeerSDK", "deerios/DrunkDeerSDK", "80745d00e15acc7ddfcd47609db9b731154a89c7", "MIT", "2026 deerios", "DrunkDeer: identification, switches and fine travel"),
+    ("DrunkDeer Control", "svumo/DrunkDeer-Control", "9bf1e6efaa761bee6d2d67c5c47e76d68ec5896c", "MIT", "2026 svumo", "DrunkDeer: memory of the newest models"),
+    ("AULA Keyboard Software", "marcoslor/aula-keyboard-software", "27cfc054485faaaa3b0c1277d1979dadc48dfb9a", "MIT", "2026 Marcos Rios", "AULA F75, F87, F87 Pro and F99 keyboards"),
+    ("AULA F87 Pro for Linux", "meursault03/aula-f87pro-linux", "825a91a46d9b4573c7bfebdeb90a607b7638b709", "MIT", "2026 AULA F87 Pro for Linux contributors", "AULA F87 keyboards over the cable"),
+    ("Nudelta", "donn/nudelta", "846874860c14a844e8316ba108511c0a07d985b4", "GPL-3.0-or-later", "2022 Mohamed Gaber", "First NuPhy Air60, Air75 and Halo75 keyboards"),
+    ("ak820-rs", "deddroid/ak820-rs", "649b8bcfe990a66b0f568cb969bd088cd92e7702", "MIT", "2026 deddroid", "Ajazz AK820 keyboard"),
+    ("NGENUITY for Linux", "DanielFreitasDev/ngenuity-for-linux", "671d7b8b551b62fe3a03e63924b02cfe6c6d9f84", "GPL-3.0-or-later", "2026 NGENUITY for Linux contributors", "HyperX Alloy Origins keyboard"),
+    ("Lenovo Legion Toolkit", "BartoszCichecki/LenovoLegionToolkit", "63c173024495bae37283e247f11953a09f79ba11", "GPL-3.0-only", "2022 Bartosz Cichecki and contributors", "Lenovo Legion 7 laptops with a light per key"),
+    ("L5P-Keyboard-RGB", "4JX/L5P-Keyboard-RGB", "6e54bd6bc3b91c6ad5ab0ad95887adec5e723bc7", "GPL-3.0-only", "2022 4JX and contributors", "identifiers of the 2023 and 2024 Lenovo LOQ and Legion 5 laptops"),
+    ("Macropad Rebind", "jvspier/macropad-rebind", "a13af1b444161b1859f46673a4bd536817de4106", "MIT", "2026 jvspier", "macro pads with a CH57x chip"),
+    ("Keymotion", "cebersaban44-rgb/keymotion", "ff49ba634f34c132070dd3a4c55e9c454e80e9d6", "MIT OR Apache-2.0", "2026 The Keymotion contributors", "Ajazz and AULA keyboards with a SONiX chip"),
+    ("aula-s75-pro-web-driver", "tahmidxp96/aula-s75-pro-web-driver", "9b82f963bc097e0ef90126bbc9770bcb50026075", "MIT", "2026 aula-s75-pro-web-driver contributors", "Ajazz and AULA keyboards with a SONiX chip"),
+    ("Aula F75 Max Driver", "VitalyArt/Aula-F75-Max-Driver", "2f954d72064579c280d5c6a78b90daefb23f3aa7", "MIT", "2026 Vitaly", "Ajazz and AULA keyboards with a SONiX chip"),
+    ("ajazz-ak820-max-he", "chudoyoodo/ajazz-ak820-max-he", "bb22a2fd5092c92a202d34ef42643bb68cb75d25", "MIT", "2026 chudoyoodo", "Ajazz AK820 Max HE"),
+    ("IO Type 68 for Linux", "m23spectrum/io-type68-linux", "0a63a1200c9684ba630bda8f9693082643e096f1", "GPL-3.0-or-later", "2026 IO Type 68 for Linux contributors", "Actuation of the IO Type 68 Magnetic and other keyboards with a SONiX chip"),
+    ("Slice75 HE Control", "mMobiusStrip/slice75he-native", "6c79686238e7cb9796f0f815ad4646eeecf58769", "MIT", "2026 Tamer Barış Ekin", "Chilkey Slice75 HE"),
+    ("Cool 68 Open Driver", "fernandoorteganu-glitch/Cool-68-open-driver--EN", "8f5ab198f3848b97526214c508d5a8731ff419e4", "MIT", "2026 COOL 68 Open Driver App contributors", "Dareu COOL 68"),
+    ("Rangoli", "rnayabed/rangoli", "503cdc3b5c630d56b14d7f18533f57e39583a7db", "GPL-3.0-or-later", "2023 Debayan Sutradhar (rnayabed)", "Royal Kludge keyboards"),
+    ("Kludge Knight", "vinc3m1/kludgeknight", "443243ef73280a853962b88b88fee779ec579c8d", "GPL-3.0-or-later", "2025 Vince Mi (vinc3m1)", "Royal Kludge keyboards"),
+    ("K609 Keyboard Control", "HypestHyper/k609-keyboard-control", "c1eafbef7287cdfab8385087f9660ca7e133dabb", "MIT", "2026 HypestHyper", "Redragon Horus K609"),
+    ("redragon-k617", "yourpwnguy/redragon-k617", "12a71c7a8f8b6a71894d1c7acc4238708d883735", "MIT", "2026 redragon-k617 contributors", "Redragon K617 Fizz"),
+    ("f108-pro", "parsiya/f108-pro", "f7782b02e254490d9c4ae063a8c27cae38be226f", "MIT", "2026 Parsia Hakimian", "AULA F108 Pro"),
+    ("GX87 Studio", "zerom-code/gx87-studio", "8af87bf0b24d3505a2c0745b772ca858f23a0a59", "MIT", "2026 Roman (GX87 Studio)", "MCHOSE GX87"),
+    ("mchose-hub-rs", "sinkclose/mchose-hub-rs", "8c7746a245df8c19e55887f2d36d8631a553577b", "MIT", "2026 sinkclose", "MCHOSE G75 Pro"),
+    ("mchose-linux", "aipno/mchose-linux", "6711102e7ef0ffa5784e4d563a247228f98af591", "MIT", "2026 aipno", "MCHOSE K99 V2"),
+    ("sharkfin", "dniminenn/sharkfin", "5402ec28bce88e0654df9b8ce8e58d5f98764149", "GPL-3.0-or-later", "2026 JR Lanteigne", "Hall-effect ROYUAN keyboards: protocol, identifiers and key order"),
+    ("Hubless", "Ynnad242/hubless", "b716f073312592d45dd7512eaeb1b9fa78bfac45", "MIT", "2026 The Hubless contributors", "Wooting keyboard protocol and WLmouse Ying"),
+    ("pulsar-mouse-linux", "packerlschupfer/pulsar-mouse-linux", "7c7198d4b419eddbb7fef17ce00a9910d9a4998a", "MIT", "2026 Packerlschupfer", "Pulsar mice"),
+    ("python-pulsar-mouse-tool", "andrewrabert/python-pulsar-mouse-tool", "587f3a996a32aaea0f40e671756808f2f37e7fe2", "MIT", "2026 Andrew Rabert", "Pulsar mice"),
+    ("lamzu-cfg", "LeadSun/lamzu-cfg", "51c087919f731d55ef593b8006030b8aecc97676", "MIT OR Apache-2.0", "2024 Contributors of Project lamzu-cfg", "Lamzu mice"),
+    ("madr", "dkbednarczyk/madr", "aafa864956e4f7df5cef621d18d6b38262d62608", "Apache-2.0", "2026 Damian Bednarczyk", "VXE MAD R mice"),
+    ("atkctl", "cobanov/atkctl", "1755d85106630cacc2f6c77a843b5819c4e07c37", "MIT", "2026 Mert Cobanov", "ATK and VXE mice"),
+    ("shark-deck", "alexandrewillame/shark-deck", "4a71c51d43438312b8b6de97b40891db346e0b09", "GPL-3.0-or-later", "2026 Alexandre Willame", "Attack Shark mice"),
+    ("cheddar", "Wachitugo/cheddar", "82391fc45ea50d9e470e22cbfd037376c61e25b6", "MIT", "2026 Wachitugo", "Mouse battery for several brands"),
+    ("hidtune", "evoziosk/hidtune", "5576a8bd8c014682a3660e71e1d5a6bb44327e54", "GPL-3.0-or-later", "2026 evoziosk", "ATK mice"),
+    ("OpenLinkHub", "jurkovic-nikola/OpenLinkHub", "4bf0a064de6a4540d3480e85c2b7d1e39951d601", "GPL-3.0-only", "2023-2026 Nikola Jurkovic", "Corsair mice, also the ones before Bragi"),
+    ("whisker", "Emlynix/whisker", "2792aa9106586eccd7d84df5f4dc5949f4e571d8", "GPL-3.0-or-later", "2026 Emlynix s.r.o.", "Corsair, ATK and VGN mice"),
+    ("lamzu-hub-linux", "ak4duy/lamzu-hub-linux", "f0755ac69d9da238db5cce4b654fd9477c2a1eb4", "MIT", "2026 Aka Duy", "Lamzu mice"),
+    ("BeastHub", "man1akmn/BeastHub", "b366ffbe3a28e2715b9f77c41999863f18ad131d", "MIT", "2026 Beast Hub contributors", "WLmouse mice"),
+    ("softwares", "joaquimoiio/softwares", "08bfffda46d7d10263c6e0d7393fd46a797072a2", "MIT", "2026 joaquimoiio", "WLmouse mice"),
+    ("mchose-linux", "alexfrih/mchose-linux", "9d6ee2034274c0233801974e2395352674749746", "MIT", "2026 Alexandre Frih", "MCHOSE mice"),
+    ("openl7", "STRIKERnz/OpenL7", "9093984df80a48a82cc6a45cbc03628ceb15d7dc", "MIT", "2026 Strikernz", "MCHOSE L7 Pro"),
+    ("G-Helper", "seerge/g-helper", "ddece35f5cb3b19b46ad88db1e06d3db036f511f", "GPL-3.0-only", "2023-2026 seerge and contributors", "ASUS ROG and TUF mice: battery, power, sensor settings, stage colors and the Omni receiver; ASUS ROG headsets"),
+    ("openmhub", "brayanspagnol/OpenMHub", "537db3da4e83f07447b684e4cf657f83d4d18a17", "MIT", "2026 Brayan Spagnol", "MCHOSE A5 V3, G3 V2 and A7e, headsets and charging dock"),
+    ("m-rusthub", "hadoooooouken/M-RustHub", "af046a5e94bd7a8bc1897c24fc2b1609f703a496", "MIT", "2026 hadoooooouken", "MCHOSE G3 V2 buttons"),
+    ("h-mouse-config", "RicardoHipp/h-mouse-config", "f8adda7712154c43f2b394e66c0e97b5351d7b76", "MIT", "2026 Ricardo Hipp", "Lofree Hypace"),
+    ("zowie-battery", "yleshchuk/zowie-battery", "611828d66bb082c973d089ee514a48094b69992e", "GPL-3.0-or-later", "2026 yleshchuk", "Zowie EC-CW battery"),
+    ("shark-config-mac", "flaviotoribio/shark-config-mac", "f2463046cd37c3645b375a63af71e924f1dee001", "MIT", "2026 Flavio Toribio", "Attack Shark mice with a Beken chip"),
+    ("attack-shark-r1-linux", "redyabigboss/attack-shark-r1-linux", "15182fa5f621e599f637cf8f1578556ac219f925", "MIT", "2026 Attack Shark R1 Linux client contributors", "Attack Shark R1: order of the buttons it stores"),
+    ("attack-shark-x11-driver", "HarukaYamamoto0/attack-shark-x11-driver", "247eda6153bd517e953f7505a133d43f923fe32f", "MIT", "2026 HarukaYamamoto0", "Attack Shark mice: interface and light effects"),
+    ("xm2we-linux", "okms/xm2we-linux", "69f10308258c0a0ef0efad988b81d7d75f4b6c9c", "MIT", "2026 Ole Kristian Mørch-Storstein", "Endgame Gear mice"),
+    ("Tailless", "Gemmoxx/Tailless", "6556b898330149d2aa8d90db00aad9eac6167b2c", "MIT", "2026 Tailless contributors", "Endgame Gear mice"),
+    ("libyolk", "sekkamoyou/libyolk", "c8f7e215fea8298ce162aa450da6c4934e8bebdd", "Apache-2.0", "2026 Inho Kim", "Endgame Gear mice"),
+    ("Endgame Gear Web Configurator", "Janlhin/Endgame_Gear_Web_Configurator", "fa703f95637496441153157cd3445da4281df979", "GPL-3.0-or-later", "2026 Janlhin", "Endgame Gear mice"),
+    ("open-ahub", "hschraep/open-ahub", "ea7900f51cd72e5e22b5d8bbe43e1bea5a6cf615", "GPL-3.0-only", "2026 zizyfuzz", "Rapoo VT3 Gen 2 mice"),
+    ("mouse-hub", "ShuiJu/All-in-One-Mouse-Driver", "684c6d02a1b67d95a5032fad71bc8023d843bcfe", "GPL-3.0-only", "2026 ShuiJu", "Rapoo VT3s and VT2 RT mice"),
+    ("mousectl", "D3m0nZOnFire/mousectl", "8a8ddd7721d46405ed17e84849b92054a2eb4191", "MIT", "2026 D3m0nZOnFire", "Rapoo and Pulsar mice"),
+    ("ninjutso-rs", "Turducken1984/ninjutso-rs", "ac5240859ddd70fb9012b0ab6e70cb1eb5a4e0ae", "GPL-3.0-or-later", "2026 Turducken1984", "Ninjutso mice"),
+    ("proto-finalmouse", "opendevicedriver/proto-finalmouse", "f2d901d58429c8e422cd830371083ae3bc623ab7", "MIT", "2026 The odd authors", "Finalmouse mice"),
+    ("FinalmousePollingRateSwitcher", "xBambooz/FinalmousePollingRateSwitcher", "2d9851dca01c85ddfa401193a48d7fe9f0a277fa", "MIT", "2026 xBambooz", "Finalmouse mice"),
+    ("vaxee-autoswitch", "ShuiJu/vaxee-autoswitch", "20f9b80450b1649e85f5ec78d5a601016adc0359", "GPL-3.0-only", "2026 ShuiJu", "VAXEE mice"),
+    ("mousebatt", "ryanlewis/mousebatt", "8e93fa0c34e58cc673d6c8f2f4d0c0651fa0d6a1", "MIT", "2026 Ryan Lewis", "Mouse battery"),
+    ("glorious-gui", "Ard3ny/glorious-gui", "69af052f1ba73d8f1552743024952d91281d5701", "MIT", "2026 Filip Zverec, 2023 Ola Næss Kaldestad", "Glorious wireless mice"),
+    ("tailglow", "CyberJody/tailglow", "d534a9a0c636b1c935c5f2af20927b27305e63b6", "GPL-3.0-or-later", "2026 CyberJody", "Keychron M1 mice"),
+    ("squeak", "Stoica-Mihai/squeak", "ce5369eadb9b51a7c81bad91184817b61142e62a", "MIT", "2026 MeNotSanta", "Keychron 8K mice"),
+    ("omarchy-keychron-mouse", "danielmrdev/omarchy-keychron-mouse", "2b10760b4b066163a7e2bdecb8b5e3059b2ecf5e", "MIT", "2026 Daniel", "Keychron 8K mice"),
+    ("hyperlight-tray", "fayewave/hyperlight-tray", "8be5b2a50c1120d3fea1c723804353fb9b5806f0", "MIT", "2026 Hyperlight Tray contributors", "Hitscan Hyperlight mice"),
+    ("ardor-mouse", "VitaminDB/ardor-mouse", "b653236a65794243944e2398729e3b34662dbdc9", "MIT", "2026 Alexeyev Vitaly", "Ardor Gaming mice"),
+    ("aj199-control", "K-X-L-U/aj199-control", "6ebfcac5b261a62948f878402ceda6665d481ab4", "MIT", "2026 AJ199 Driver Contributors", "AJAZZ AJ199 mice"),
+    ("opendragon", "pyeom/opendragon", "09284396a9820255d1ead8b19ae176cb44441f6c", "MIT", "2026 Felipe Rojas Saavedra", "Redragon M916 Pro and M901P-KS mice"),
+    ("open-m711pro", "mateusands/open-m711pro", "5bd80380a97b735c54fb216fe70dabb33cd8cf69", "GPL-3.0-only", "2026 Mateus Andrade", "Redragon M711 Pro mice"),
+    ("omarchy-atk-a9", "Acid-hastam/omarchy-atk-a9", "a04af6d460ead003fa35a0dbafe658678f3063c3", "MIT", "2026 Acid-hastam", "ATK mice and shared Compx receivers"),
+    ("ajazz-linux", "a32fred/ajazz-linux", "12f9fc94524aacc976b9fedfb505d55c4529e531", "MIT", "2026 Vela contributors", "AJAZZ AJ199 mice and macros in Compx memory"),
+    ("FantechXD3v3Linux", "Reinazhard/FantechXD3v3Linux", "c0e5e8574e1f9429056314cf7569940c16d7843a", "GPL-3.0-or-later", "2026 Reinazhard", "Fantech Helios II mice"),
+    ("libatk-rs", "cyberphantom52/libatk-rs", "4177f2dc913a5625ca9683a2928f759ddc40c686", "GPL-3.0-only", "2025-2026 cyberphantom52", "Memory layout of VXE and ATK mice"),
+    ("MyATxMouseControl", "666mille/MyATxMouseControl", "5685db6a37e94837dd55a95329b94b953a2634a0", "MIT", "2026 Holger Milz", "ATK X1 Ultimate mice"),
+    ("haste-control", "okms/haste-control", "c5dc048b019a4e83fb9ea2186ed8a980210a10c6", "MIT", "2026 Ole Kristian Mørch-Storstein", "HyperX Pulsefire Haste Wireless mouse"),
+    ("ngenuity-linux-cli", "PMarinov1994/ngenuity-linux-cli", "bc35dc4edfebc2ddf877d0acb4d967b68345f272", "MIT", "2026 Plamen Marinov", "HyperX Pulsefire Haste 2 Wireless mouse"),
+    ("haste2-control", "setLore/haste2-control", "211d2903f0d1fcf7ad6a6609e34ce786255d9fbb", "MIT", "2026 haste2-control contributors", "Saved profile of the HyperX Pulsefire Haste 2 Wireless"),
+    ("Razer-BSK-V3-X-HS-on-Mac", "AaronKhoolb/Razer-BSK-V3-X-HS-on-Mac", "60dbdfef2cf3f6f8fb19bc9bc51e5186daedffef", "MIT", "2026 Aaron Khoo", "Button functions of Razer mice"),
+    ("rz3", "cemozkeser/rz3", "0d5ef35c30b68511a19b38b5d1b988039e28e13c", "MIT", "2026 Rz3 contributors", "Button functions of Razer mice, read in pages; onboard profiles, wheel levels and brightness on battery"),
+    ("freenapse", "TRAAACER/Freenapse-DeathAdder-V4-Pro", "995904a9cbc46f6d8f01a9723c5466b95cd47b50", "MIT", "2026 MatthewSaintbull", "Lift-off distance and sensor rotation of Razer mice, receiver of the DeathAdder V4 Pro"),
+    ("basilisk-v4-pro-macos", "DhanwanthParameswar/basilisk-v4-pro-macos", "13df8af36acb4bec20387f0f74f2d2b9a9c17ed9", "MIT", "2026 DhanwanthParameswar", "Razer Basilisk V4 Pro"),
+    ("PeriHub", "hex-dump/perihub", "6ab83b9373cc77006a49d0db01d4638457c9b8fa", "MIT", "2026 lamasniper7654", "Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi"),
+    ("rivalcfg", "flozz/rivalcfg", "189ff05f4022d58b9bac5cf388ad4a4b4892fc7f", "WTFPL", "Fabien LOISON and contributors", "SteelSeries mice: DPI, rate, lights and sleep"),
+    ("ssmouse", "ViktorPetrov0605/ssmouse", "c515a307ac26e309672bd1be02a3a7ad397653f8", "MIT", "2026 Viktor Petrov", "SteelSeries Rival 3 Wireless"),
+    ("ratcommander-linux", "galdorork/ratcommander-linux", "2879347435dcfd16ffa63a37002afc7d0a9fc9b3", "GPL-3.0-or-later", "2026 galdorork", "Buttons, DPI and rate of the SteelSeries Aerox 9 Wireless"),
+    ("Synapse for Linux", "bbesli/Synapse-for-Linux", "89fac49edb0a9086f941e5d5107453e1b7e3f127", "MIT", "2026 Burak Beşli and Synapse for Linux contributors", "Razer BlackShark V2 HyperSpeed"),
+    ("peridot", "LousySniper/peridot", "67fe8a5729fade7e95a1100ef51ef9bca1bcd248", "GPL-3.0-or-later", "2026 LousySniper", "Razer BlackShark V3 and V3 Pro"),
+    ("jbl-quantum-engine-linux", "umarabdullah23/jbl-quantum-engine-linux", "7230a6c8170efa51143ae1c2969137b03058d6c2", "MIT", "2026 umarabdullah23", "JBL Quantum 810"),
+    ("headset-extension-linux", "eternalthiago/headset-extension-linux", "9f1a8ce44243c15afd57ae7ada286a83d78cbe76", "MIT", "2026 eternalthiago-netizen", "JBL Quantum 810: confirmation of changes"),
+    ("Turtle-Audio-Hub", "Mysterion0713/Turtle-Audio-Hub", "a6c5d1223f7e1089d65359e54089669b71c64fec", "MIT", "2026 Mysterion0713", "Turtle Beach Stealth 600 Gen 2 USB"),
+    ("tb-heal", "richard523/tb-heal", "b2493a2e7e486ab770f0dc6333e7a9b98f2c7741", "MIT", "2026 richard523", "Turtle Beach Stealth 700 Gen 3"),
+    ("RiasDelta", "mstfemre/riasdelta", "5f9111dfe1d3e7d8b856be34ecaadf8720d5c64a", "MIT", "2026 mstfemre", "ASUS ROG Delta S Wireless"),
+    ("QuadCast2-brightness", "SunstriderEx/QuadCast2-brightness", "fcde180366e7fd5db09a273d6667aea386e2d24a", "MIT", "2025 SunstriderEx", "HyperX QuadCast 2"),
+    ("yeti-gx-linux", "hicham-bouchikhi/yeti-gx-linux", "1e2e8d6e8a8a6bfeaadebeaad390cbb4fad2294b", "MIT", "2026 Hicham Bouchikhi", "Logitech Yeti microphones"),
+    ("MyJBxHeadsetControl", "666mille/MyJBxHeadsetControl", "312b57b7bf13c15725b21e3e344553499f97cea8", "MIT", "2026 Holger Milz", "JBL Quantum 950"),
+    ("astro-mixamp", "Some1sm/astro-mixamp", "730a3920f80cb1ba9b74914d3fd4b18c76a834f5", "GPL-3.0-or-later", "2026 Some1sm", "ASTRO MixAmp Pro TR"),
+    ("periferi", "csfh/periferi", "d3a77afe0e2901c96a9b0050a12a734330b03676", "MIT", "2026 Christoffer Hallas", "Razer Seiren V3 Chroma"),
+    ("seiren-control", "TheSiriuss/seiren-control", "6380332e2fd096d945dc9b091764c6d483a9853c", "MIT", "2026 Nikita Miroshnichenko", "Razer Seiren V3 Chroma: reading and color while muted"),
+    ("HS80_Control", "ST1CKEL/HS80_Control", "7164ead8fee4175f911589d83920daec78eb1254", "GPL-3.0-or-later", "2026 ST1CKEL", "Corsair HS80 RGB Wireless identifiers"),
+    ("g604-configurator", "frenchieb/g604-configurator", "1b8462ff87380b684785f5ee89ed99ebc50c448a", "MIT", "2026 The G604 configurator authors", "Repeating macros in Logitech mouse memory"),
+    ("aj179-linux", "Rockeyxx/aj179-linux", "084b23349ed69993824bba30c26598d704fa5b8b", "MIT", "2026 Omar", "AJAZZ AJ179"),
+    ("Ajazz-AJ159P-Linux", "Khabarovsk6000/Ajazz-AJ159P-Linux", "4f4a728502d7907154aebd85e670ebdf461471fd", "MIT", "2026 Khabarovsk6000", "AJAZZ AJ159"),
+    ("OpenAjazz", "Leandro-74/OpenAjazz", "3a7a9a51a9041526647cf8410facc328896dcaa6", "MIT", "2026 Leandro A. Rodrigues", "AJAZZ AJ179 V2 Max"),
+    ("MousePilot", "SoNdA11/MousePilot", "9eabb25f99aab4f7588179f01bd535ffefdabede", "MIT", "2026 paulo sergio", "Mice with a YJX chip"),
+    ("Ajazz-AJ139V2MC-Linux-Driver", "Ripariav/Ajazz-AJ139V2MC-Linux-Driver", "ad1ad509941306c4c0b46093fff5556f95a4b053", "MIT", "2026 Ripariav", "AJAZZ AJ139 V2 MC"),
+    ("fantech-mouse-control", "fhrrrzy/fantech-mouse-control", "927f153d4b413d4ecb286cd9f4b0342f8482901a", "MIT", "2026 Fhrrrzy", "Fantech Yari E WG14E"),
+    ("mouse_m908", "dokutan/mouse_m908", "fd603a8408b09b51d1f9a3395a8115caa6a317a8", "GPL-3.0-or-later", "2026 dokutan", "Redragon M711, M719 and M908"),
+    ("impactse-control", "DankFrappa/impactse-control", "205f8517c2756e7a180c217d99fef0b5a0b06797", "MIT", "2026 DankFrappa", "Redragon Impact SE"),
+    ("hxflight", "lozymon/hxflight", "caeec2687b7040600b70cb8da2f7c4ad0c6a5cd3", "MIT", "2026 Kim Andre Furevikstrand", "HyperX Cloud Flight ids"),
+]
+
+# The MIT license of adapted code requires including its text.
+MIT = """MIT License
+
+%s
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE."""
+ORIGINAL = {"libratbag"}  # Its text has different copyright lines and wording.
+short = [a for a in ADAPTED if "MIT" in a[3] and a[0] not in ORIGINAL]
+texts = {
+    (ROOT / "LICENSES/MIT.txt").read_text("utf-8").strip(): ["libratbag"],
+    MIT % "\n".join("Copyright (c) " + who for a in short for who in a[4].split(", ")): [a[0] for a in short],
+    (ROOT / "LICENSES/Apache-2.0.txt").read_text("utf-8").strip(): [a[0] for a in ADAPTED if a[3] == "Apache-2.0"],
+}
+missing = []
+out = ["# Third-party components", "", "Generated with `tools/third_party.py`. AllPeripheral is distributed under GPL-3.0; these components keep their own license.", "", "## Adapted code and data", "", "Adapted to Rust and modified in 2026.", "", "| Project | Copyright | License | What is used |", "|---|---|---|---|"]
+out += [f"| [{n}](https://github.com/{repo}/tree/{rev}) | {who} | {lic} | {what} |" for n, repo, rev, lic, who, what in ADAPTED]
+out += ["", "NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim"]
+out += ["", "## Libraries", "", "| Component | Version | License |", "|---|---|---|"]
+for (name, version), p in sorted(crates.items()):
+    out.append(f"| [{name}]({p['repository'] or 'https://crates.io/crates/' + name}) | {version} | {p['license']} |")
+    folder = pathlib.Path(p["manifest_path"]).parent
+    files = sorted(f for f in folder.iterdir() if f.is_file() and f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT")))
+    if not files:
+        missing.append(f"{name} {version}")
+    for f in files:
+        texts.setdefault(f.read_text("utf-8", "replace").strip().replace("\r\n", "\n"), []).append(f"{name} {version}")
+out += ["", "The [Rust](https://github.com/rust-lang/rust) standard library is distributed under MIT OR Apache-2.0."]
+if missing:
+    out += ["", "No license text in their package: " + ", ".join(missing) + "."]
+for text, users in texts.items():
+    out += ["", "## " + ", ".join(dict.fromkeys(users)), "", "~~~text", text, "~~~"]
+(ROOT / "THIRD_PARTY.md").write_text("\n".join(out) + "\n", "utf-8", newline="\n")
+print(len(crates), "components;", "without text:", missing or "none", file=sys.stderr)

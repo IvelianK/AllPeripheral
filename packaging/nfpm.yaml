@@ -1,0 +1,43 @@
+# Used by packaging/linux.sh, which sets VERSION, ARCH, BIN and RUST_NOTICES.
+name: allperipheral
+arch: ${ARCH}
+version: ${VERSION}
+section: utils
+maintainer: IvelianK <195200644+IvelianK@users.noreply.github.com>
+description: Configures keyboards, mice and headsets of many brands from a local web interface.
+vendor: IvelianK
+homepage: https://github.com/IvelianK/AllPeripheral
+license: GPL-3.0-or-later AND GPL-3.0-only AND MIT AND Apache-2.0
+depends:
+  - xdg-utils
+contents:
+  - src: ${BIN}
+    dst: /usr/bin/allperipheral
+    expand: true
+    file_info: {mode: 0755}
+  - src: linux/60-allperipheral.rules
+    dst: /usr/lib/udev/rules.d/60-allperipheral.rules
+    file_info: {mode: 0644}
+  - src: linux/allperipheral.desktop
+    dst: /usr/share/applications/allperipheral.desktop
+    file_info: {mode: 0644}
+  - src: assets/icon.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/allperipheral.svg
+    file_info: {mode: 0644}
+  - src: linux/copyright
+    dst: /usr/share/doc/allperipheral/copyright
+    file_info: {mode: 0644}
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/doc/allperipheral/LICENSE
+    file_info: {mode: 0644}
+  - src: THIRD_PARTY.md
+    dst: /usr/share/doc/allperipheral/THIRD_PARTY.md
+    file_info: {mode: 0644}
+  - src: ${RUST_NOTICES}
+    dst: /usr/share/doc/allperipheral/COPYRIGHT-rust.html
+    expand: true
+    file_info: {mode: 0644}
+scripts:
+  postinstall: linux/postinstall.sh
+  postremove: linux/postremove.sh
