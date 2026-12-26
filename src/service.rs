@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
+use crate::{device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -992,6 +992,7 @@ impl Service {
         soft::parse(&soft)?;
         self.alter(|config| {
             control::merge(config, c.shortcuts, c.scenes)?;
+            sound::merge(config, c.sound)?;
             config.layout.extend(c.layout);
             for (id, new) in c.devices {
                 let s = config.devices.entry(id).or_default();

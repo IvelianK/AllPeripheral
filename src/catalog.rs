@@ -355,6 +355,7 @@ fn word(id: &str) -> &'static str {
         _ if id.starts_with("buttons") => "Buttons",
         _ if id.starts_with("dpi") => "DPI",
         _ if id.starts_with("color_") => "DPI stages",
+        _ if id.starts_with("eq_") => "Equalizer",
         _ if id.starts_with("mic_") => "Microphone",
         _ if id.starts_with("click_") => "Actuation",
         _ if id.starts_with("bt_") => "Bluetooth",
@@ -498,6 +499,7 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
             Virtuoso { sidetone: true, .. } => "battery lights idle sidetone mic_state",
             Virtuoso { .. } => "battery lights idle",
         },
+        Dac(_) => "eq",
         Sony(v) => match v {
             S::InzoneH5 => "battery chatmix sidetone mic_volume",
             S::InzoneH9Ii => "battery chat_mix volume sidetone mic_state anc idle voice bt_on",
@@ -729,8 +731,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 ";
 
 /// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
-const SHARED: [u16; 38] = [
-    0x03f0, 0x0416, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0c45, 0x0db0, 0x1189, 0x12cf, 0x125f, 0x1462, 0x17ef, 0x1915, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x248a, 0x249a, 0x258a, 0x25a7, 0x2ea8, 0x30fa, 0x3151,
+const SHARED: [u16; 39] = [
+    0x03f0, 0x0416, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0a12, 0x0c45, 0x0db0, 0x1189, 0x12cf, 0x125f, 0x1462, 0x17ef, 0x1915, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x248a, 0x249a, 0x258a, 0x25a7, 0x2ea8, 0x30fa, 0x3151,
     0x320f, 0x3554, 0x36b7, 0x372e, 0x3938, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
 ];
 

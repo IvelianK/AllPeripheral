@@ -390,3 +390,18 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   .device-board button[aria-pressed=true]:focus-visible { outline: 5px double Highlight; }
   #devices button[aria-current]:focus-visible, .seg label:has(:focus-visible) { outline: 6px double CanvasText; outline-offset: -2px; }
 }
+
+/* Sound */
+.spectrum { display: block; width: 100%; height: 7rem; color: var(--accent); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.sheet meter { width: 100%; height: 1rem; }
+.soft { color: var(--soft); }
+.tag { padding: .3rem .7rem; border-radius: 999px; background: var(--tint); color: var(--text); font-size: .9rem; }
+.tag::before { content: "✓ "; color: var(--accent); }
+.tuner > :not(summary) { margin-top: 1rem; }
+.tuner summary, .sheet details > summary { cursor: pointer; }
+.tuner .bands { grid-auto-columns: minmax(1.9rem, 1fr); }
+.tuner h4 { margin: 0; font-size: .95rem; font-weight: 600; }
+.tuner textarea { width: 100%; font: .85rem/1.4 ui-monospace, Consolas, monospace; }
+.filters { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.filters input { width: 5.5rem; }
+.steps { margin: 0; padding-left: 1.4rem; display: grid; gap: .5rem; max-width: 65ch; overflow-wrap: anywhere; }

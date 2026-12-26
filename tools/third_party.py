@@ -201,6 +201,10 @@ ADAPTED = [
     ("astro-cc", "SyberHexen/astro-cc", "8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f", "GPL-3.0-or-later", "2026 Andrew Hexen", "Settings of the ASTRO A50 Gen 4"),
     ("FIFINE Lite", "Holorigg/fifine-lite", "e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76", "GPL-3.0-only", "2026 Holorigg", "FIFINE microphones"),
     ("HeadsetLink", "JOCKER3201/headsetlink", "360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8", "MIT", "2026 HeadsetLink contributors", "Voice, equalizer and light times of the Logitech G522"),
+    ("Contour", "Chronosauros/contour", "914359f22ed37434043f1d1e845be328d3f2594c", "Apache-2.0", "2026 Chronosaur", "USB adapters with an equalizer: commands, order, pauses and limits of each model"),
+    ("devicePEQ", "jeromeof/devicePEQ", "f4630d2ef8a7218e850fb5a404b8c7fb91fbd289", "0BSD", "2024 Jerome O'Flaherty", "USB adapters with an equalizer: Walkplay and FiiO commands and filter coefficients"),
+    ("glacier-eq", "Bukutsu/glacier-eq", "2554a3ec4bd4aa2ebcab967b4b7ce78bc23700e1", "GPL-3.0-only", "2026 Bukutsu", "USB adapters with an equalizer: Walkplay and FiiO commands"),
+    ("Equalizer APO", "mirror/equalizerapo", "53d885f7f1a097b457e17a5206b7d60f647877a8", "GPL-2.0-or-later", "2012 Jonas Thedering", "Where it is installed, which devices use it and the response of its filters"),
 ]
 
 # The MIT license of adapted code requires including its text.
@@ -236,6 +240,7 @@ missing = []
 out = ["# Third-party components", "", "Generated with `tools/third_party.py`. AllPeripheral is distributed under GPL-3.0; these components keep their own license.", "", "## Adapted code and data", "", "Adapted to Rust and modified in 2026.", "", "| Project | Copyright | License | What is used |", "|---|---|---|---|"]
 out += [f"| [{n}](https://github.com/{repo}/tree/{rev}) | {who} | {lic} | {what} |" for n, repo, rev, lic, who, what in ADAPTED]
 out += ["", "NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim"]
+out += ["", "NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the WalkPlay HID PEQ protocol and the biquad coefficient maths ported from devicePEQ (https://github.com/jeromeof/devicePEQ), commit 0617f382e76629792a5933e6933e4b396a756a93, Copyright 2024 Jerome O'Flaherty, licensed under the 0BSD licence. Contour is unofficial and not affiliated with or endorsed by the owners of the product names it mentions."]
 out += ["", "## Libraries", "", "| Component | Version | License |", "|---|---|---|"]
 for (name, version), p in sorted(crates.items()):
     out.append(f"| [{name}]({p['repository'] or 'https://crates.io/crates/' + name}) | {version} | {p['license']} |")

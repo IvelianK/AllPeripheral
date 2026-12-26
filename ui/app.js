@@ -1202,6 +1202,8 @@ function render(force = false) {
     return b;
   }), ...(has("shortcuts") ? [page("shortcuts", "shortcuts", t("Shortcuts and scenes"))] : []), ...(state.soft && has("soft") ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), ...mine.map((id) => page(id, PARTS[id].icon, t(PARTS[id].label))), page("preferences", "settings", t("Preferences")));
   $("devices").lastChild.classList.add("last");
+  // Before the new cards ask to be watched.
+  watcher.disconnect();
   const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
     : [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
@@ -1210,7 +1212,6 @@ function render(force = false) {
   if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));
   for (const k in drafts) if (!boards.has(k)) delete drafts[k];
   const scrolled = [...document.querySelectorAll(".keys")].map((e) => e.scrollLeft);
-  watcher.disconnect();
   $("main").replaceChildren(...parts);
   pack();
   document.querySelectorAll(".keys").forEach((e, i) => (e.scrollLeft = scrolled[i] ?? 0));

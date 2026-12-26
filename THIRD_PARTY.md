@@ -184,8 +184,14 @@ Adapted to Rust and modified in 2026.
 | [astro-cc](https://github.com/SyberHexen/astro-cc/tree/8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f) | 2026 Andrew Hexen | GPL-3.0-or-later | Settings of the ASTRO A50 Gen 4 |
 | [FIFINE Lite](https://github.com/Holorigg/fifine-lite/tree/e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76) | 2026 Holorigg | GPL-3.0-only | FIFINE microphones |
 | [HeadsetLink](https://github.com/JOCKER3201/headsetlink/tree/360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8) | 2026 HeadsetLink contributors | MIT | Voice, equalizer and light times of the Logitech G522 |
+| [Contour](https://github.com/Chronosauros/contour/tree/914359f22ed37434043f1d1e845be328d3f2594c) | 2026 Chronosaur | Apache-2.0 | USB adapters with an equalizer: commands, order, pauses and limits of each model |
+| [devicePEQ](https://github.com/jeromeof/devicePEQ/tree/f4630d2ef8a7218e850fb5a404b8c7fb91fbd289) | 2024 Jerome O'Flaherty | 0BSD | USB adapters with an equalizer: Walkplay and FiiO commands and filter coefficients |
+| [glacier-eq](https://github.com/Bukutsu/glacier-eq/tree/2554a3ec4bd4aa2ebcab967b4b7ce78bc23700e1) | 2026 Bukutsu | GPL-3.0-only | USB adapters with an equalizer: Walkplay and FiiO commands |
+| [Equalizer APO](https://github.com/mirror/equalizerapo/tree/53d885f7f1a097b457e17a5206b7d60f647877a8) | 2012 Jonas Thedering | GPL-2.0-or-later | Where it is installed, which devices use it and the response of its filters |
 
 NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
+
+NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the WalkPlay HID PEQ protocol and the biquad coefficient maths ported from devicePEQ (https://github.com/jeromeof/devicePEQ), commit 0617f382e76629792a5933e6933e4b396a756a93, Copyright 2024 Jerome O'Flaherty, licensed under the 0BSD licence. Contour is unofficial and not affiliated with or endorsed by the owners of the product names it mentions.
 
 ## Libraries
 
@@ -436,7 +442,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
-## madr, libyolk, OpenSnek, x11rb 0.14.0, x11rb-protocol 0.14.0
+## madr, libyolk, OpenSnek, Contour, x11rb 0.14.0, x11rb-protocol 0.14.0
 
 ~~~text
 Apache License

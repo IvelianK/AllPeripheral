@@ -6,10 +6,18 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Models, each with its HID collection and protocol.
 
-use super::{At::*, Model, Proto::{self, *}, asus::Variant as Rog, blackshark::{self, Family}, corsair::Variant::*, hyperx::Variant::*, jbl::Variant::*, logitech::Variant::{self as Lg, *}, mchose::Variant as Mc, others::{Mic, Variant::*}, razer::Variant::{self as Rz, *}, sony::Variant::*, steelseries::Variant::{self as Ss, *}, turtle::Variant::*};
+use super::{At::*, Model, Proto::{self, *}, asus::Variant as Rog, blackshark::{self, Family}, corsair::Variant::*, dac::{Chip, Fiio, Variant as D}, hyperx::Variant::*, jbl::Variant::*, logitech::Variant::{self as Lg, *}, mchose::Variant as Mc, others::{Mic, Variant::*}, razer::Variant::{self as Rz, *}, sony::Variant::*, steelseries::Variant::{self as Ss, *}, turtle::Variant::*};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: super::At, proto: Proto) -> Model {
     Model { vid, pid, name, at, proto }
+}
+
+const fn walkplay(pid: u16, name: &'static str, chip: Chip, bands: u8, min: i8, max: i8) -> Model {
+    m(0x3302, pid, name, Usage(0x0c, 1), Dac(D::Walkplay(chip, bands, min, max)))
+}
+
+const fn fiio(vid: u16, pid: u16, name: &'static str, interface: i32, v: Fiio) -> Model {
+    m(vid, pid, name, Interface(interface), Dac(D::Fiio(v)))
 }
 
 const fn arctis(pid: u16, name: &'static str, at: super::At, v: Ss) -> Model {
@@ -280,4 +288,22 @@ pub const MODELS: &[Model] = &[
     m(0x0ecb, 0x2126, "JBL Quantum 650 (wired)", Private, Jbl(Q650)),
     m(0x0ecb, 0x2069, "JBL Quantum 810", Usage(0xff13, 1), Jbl(Q810)),
     m(0x0ecb, 0x2127, "JBL Quantum 950", Page(0xff12), Jbl(Q950)),
+    walkplay(0x43e6, "EPZ TP35 Pro", Chip::Plain, 10, -10, 10),
+    walkplay(0x43cc, "CrinEar Protocol Max", Chip::Plain, 10, -12, 12),
+    walkplay(0x4381, "Tanchjim Space II", Chip::Plain, 10, -12, 12),
+    walkplay(0x4367, "Tanchjim Space Pro", Chip::Plain, 10, -10, 10),
+    walkplay(0x39c3, "NiceHCK Octave", Chip::Plain, 10, -10, 10),
+    walkplay(0x43ef, "LETSHUOER LC01", Chip::Plain, 10, -10, 10),
+    walkplay(0x4317, "Audiocular Aura PRO", Chip::Plain, 10, -10, 10),
+    walkplay(0x43e8, "TRN Black Pearl", Chip::BlackPearl, 10, -12, 10),
+    walkplay(0x4362, "Truthear KEYX", Chip::Keyx, 8, -18, 12),
+    walkplay(0xc20f, "CrinEar Protocol Micro", Chip::Coefficients, 8, -10, 10),
+    walkplay(0x12c5, "Moondrop Echo-A", Chip::Coefficients, 8, -10, 10),
+    walkplay(0x126b, "Kinera Celest Ruyi Pro", Chip::Coefficients, 8, -10, 10),
+    walkplay(0x12ca, "TTGK Hi-MAX", Chip::Coefficients, 8, -10, 10),
+    m(0x35d8, 0x011d, "Moondrop Dawn Pro 2", Interface(0), Dac(D::DawnPro2)),
+    fiio(0x2972, 0x0104, "FiiO KA15", 0, Fiio::Ka15),
+    fiio(0x2972, 0x0103, "FiiO KA15 (UAC 1.0)", 0, Fiio::Ka15),
+    fiio(0x2972, 0x0120, "FiiO K13 R2R", 3, Fiio::K13),
+    fiio(0x0a12, 0x4007, "SnowSky Retro Nano", 3, Fiio::RetroNano),
 ];
