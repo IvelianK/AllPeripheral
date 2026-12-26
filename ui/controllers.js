@@ -201,7 +201,7 @@ function padTest(c) {
       const at = f?.sticks[i] ?? [0, 0];
       const [[, where], [, drift], [, round], [, zone]] = facts[i];
       plots[i][1](at, s);
-      where(at.map((v) => num(Math.round(v * 100) / 100)).join(" / "));
+      where(at.map((v) => num(Math.round(v * 100) / 100 || 0)).join(" / "));
       drift(s.rest === null ? t("Let go of it") : percent(s.rest * 100));
       round(padRound(s) === null ? t("Turn it all the way round") : percent(padRound(s)));
       zone(padZone(s) === null ? "…" : percent(padZone(s)));
