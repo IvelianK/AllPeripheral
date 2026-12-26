@@ -6,7 +6,7 @@ use super::lock;
 use crate::device::{Result, invalid};
 use serde_json::{Value, json};
 use std::{collections::HashMap, process::{Command, Stdio}, sync::{Arc, Mutex}, thread, time::Duration};
-use zbus::{Connection, OwnedVariant, Proxy, block_on, proxy::{Builder, CacheProperties}};
+use zbus::{Connection, connection, OwnedVariant, Proxy, block_on, proxy::{Builder, CacheProperties}};
 
 const NAME: &str = "org.freedesktop.fwupd";
 /// `FwupdDeviceFlags`.
@@ -162,6 +162,11 @@ pub fn forget(shared: &Shared) {
     }
 }
 
+/// Without a limit, a service that stops answering would leave every device alone for good.
+async fn system() -> zbus::Result<Connection> {
+    connection::Builder::system().method_timeout(Duration::from_secs(60)).build().await
+}
+
 async fn proxy(c: &Connection) -> zbus::Result<Proxy<'static>> {
     // The progress is read as it is, not as it was.
     Builder::new(c).destination(NAME).path("/").interface(NAME).cache_properties(CacheProperties::No).build().await
@@ -169,7 +174,7 @@ async fn proxy(c: &Connection) -> zbus::Result<Proxy<'static>> {
 
 fn list() -> std::result::Result<Vec<Device>, String> {
     block_on(async {
-        let c = Connection::system().await?;
+        let c = system().await?;
         let p = proxy(&c).await?;
         let all: Vec<Dict> = p.call_method("GetDevices", &()).await?.body().deserialize()?;
         let mut out: Vec<Device> = all.iter().filter_map(device).collect();
@@ -272,7 +277,7 @@ pub fn install(shared: &Shared, id: &str, offer: [&str; 3]) -> Result<()> {
     let shared = shared.clone();
     thread::spawn(move || {
         let link = block_on(async {
-            let c = Connection::system().await?;
+            let c = system().await?;
             proxy(&c).await
         }).ok();
         let daemon = link.as_ref().and_then(|p| block_on(p.get_property::<String>("DaemonVersion")).ok()).unwrap_or_default();

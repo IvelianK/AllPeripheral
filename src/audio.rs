@@ -388,13 +388,13 @@ mod linux {
     use super::*;
     use crate::device::invalid;
     use serde_json::Value;
-    use std::process::Command;
+    use std::{process::Command, time::Duration};
 
     /// `pactl` works with PipeWire and with PulseAudio.
     fn pactl(args: &[&str]) -> Result<String> {
-        let out = Command::new("pactl").args(args).env("LC_ALL", "C.UTF-8").output().map_err(|e| match e.kind() {
+        let out = crate::ask::output(Command::new("pactl").args(args).env("LC_ALL", "C.UTF-8"), Duration::from_secs(5), 8_000_000).map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => Error::Busy("pactl is not installed".into()),
-            _ => io(e),
+            _ => io(format!("pactl: {e}")),
         })?;
         if out.status.success() { Ok(String::from_utf8_lossy(&out.stdout).trim().to_string()) } else { Err(io(String::from_utf8_lossy(&out.stderr).trim())) }
     }

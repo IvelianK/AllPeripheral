@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks GitHub which versions there are, only if the user turned it on. It downloads and installs nothing.
 
+use crate::ask;
 use serde::Serialize;
 use serde_json::Value;
-use std::{path::PathBuf, process::Command};
+use std::{path::PathBuf, process::Command, time::Duration};
 
 const RELEASES: &str = "https://api.github.com/repos/IvelianK/AllPeripheral/releases?per_page=20";
 const PAGE: &str = "https://github.com/IvelianK/AllPeripheral/releases/tag/";
@@ -54,7 +55,8 @@ pub fn check() -> Result<Option<Update>, String> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         std::os::windows::process::CommandExt::creation_flags(&mut c, CREATE_NO_WINDOW);
     }
-    let out = c.output().map_err(|e| format!("curl: {e}"))?;
+    // Older versions of `curl` ignore its size limit when the server does not say the length.
+    let out = ask::output(&mut c, Duration::from_secs(30), 8_000_000).map_err(|e| format!("curl: {e}"))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().into());
     }
