@@ -1,7 +1,7 @@
 class Allperipheral < Formula
   desc "Configure keyboards, mice and headsets of many brands from a local web page"
   homepage "https://github.com/IvelianK/AllPeripheral"
-  url "https://github.com/IvelianK/AllPeripheral/archive/refs/tags/v0.1.0-alpha.3.tar.gz"
+  url "https://github.com/IvelianK/AllPeripheral/archive/refs/tags/v0.1.0-alpha.4.tar.gz"
   sha256 "aa90c15d3d1ad0eaca43512d58cdedff94a1560a5f7376466364645a0de8454f"
   license all_of: ["GPL-3.0-or-later", "GPL-3.0-only"]
 

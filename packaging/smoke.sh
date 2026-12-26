@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs a package (or a bare binary) in a clean container, starts it, reads the interface, quits it and removes it.
-# ENGINE=podman packaging/smoke.sh debian:stable dist/allperipheral_0.1.0-alpha.3_amd64.deb
+# ENGINE=podman packaging/smoke.sh debian:stable dist/allperipheral_0.1.0-alpha.4_amd64.deb
 set -eu
 image=$1 file=$(basename "$2") dir=$(cd "$(dirname "$2")" && pwd)
 engine=${ENGINE:-docker}
