@@ -5,6 +5,8 @@
 use super::*;
 use crate::{controllers, sound, actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
 
+const ADVICE: &str = "Close the program of its maker if it is open, and try again.";
+
 /// Something for the icon to show.
 pub enum Note {
     /// A brief sign on the screen, after a shortcut.
@@ -23,6 +25,8 @@ pub enum Click {
     /// An equalizer, which is a setting like any other.
     Set { device: Named, setting: &'static str, value: Value, label: String },
     Open(String),
+    /// Opens again what went wrong.
+    Retry,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -178,6 +182,12 @@ impl Service {
         }
     }
 
+    /// The same for what a device answered: another program may be talking to it.
+    fn blame(&self, e: &Error) -> String {
+        let text = self.explain(e);
+        if matches!(e, Error::Rejected(_) | Error::Io(_)) { format!("{text}\n{}", self.t(ADVICE)) } else { text }
+    }
+
     pub fn listen(&self, f: Listener) {
         *lock(&self.control.listener) = Some(f);
     }
@@ -273,6 +283,8 @@ impl Service {
         };
         match r {
             Ok(text) => (title, text, false),
+            // In a scene, the other failures can come from the sound of the system.
+            Err(e) if matches!((a, &e), (Action::Profile { .. }, _) | (Action::Scene { .. }, Error::Rejected(_))) => (title, self.blame(&e), true),
             Err(e) => (title, self.explain(&e), true),
         }
     }
@@ -652,11 +664,12 @@ impl Service {
             Click::Act(a) => self.carry_out(std::slice::from_ref(a)),
             Click::Set { device, setting, value, label } => {
                 let r = self.request_set(&device.id, setting, value.clone());
-                let (text, bad) = r.map_or_else(|e| (self.explain(&e), true), |()| (label.clone(), false));
+                let (text, bad) = r.map_or_else(|e| (self.blame(&e), true), |()| (label.clone(), false));
                 if self.ui().sign || bad {
                     self.tell(Note::Sign { title: device.name.clone(), text, bad });
                 }
             }
+            Click::Retry => self.retry(None),
             Click::Open(_) => {}
         }
     }
@@ -673,6 +686,10 @@ impl Service {
             out.push(Section { title: self.tf("AllPeripheral {} is available", &u.version), click: Some(Click::Open(u.url)), ..Default::default() });
         }
         let views = self.views();
+        // One that is off or asleep says so in its own line.
+        if views.values().any(|v| v.error.is_some() && !v.offline) {
+            out.push(Section { title: self.t("Close the maker's program and try again"), click: Some(Click::Retry), ..Default::default() });
+        }
         let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset"].iter().position(|c| *c == v.category), id, v)).collect();
         all.sort_by_key(|(place, ..)| *place);
         let names = shorten(&all.iter().map(|(.., v)| &*v.name).collect::<Vec<_>>(), model);
@@ -877,6 +894,8 @@ mod tests {
         one.choose(9);
         assert_eq!(one.now, "Profile 1");
         assert!(with("none", &[], |_| {}).lines(None).is_empty());
+        let failed = with("failed", &[View { error: Some("Communication error: x.".into()), ..view("Razer Viper", "mouse", vec![]) }], |_| {}).lines(None);
+        assert_eq!(failed.iter().map(|s| (s.line, s.click.clone())).collect::<Vec<_>>(), [(Line::Notice, Some(Click::Retry)), (Line::Device, None)]);
     }
 
     #[test]

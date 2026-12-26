@@ -190,6 +190,11 @@ const told = (what) => state.ui.seen.includes(what);
 const remember = (what) => send("ui", { ...state.ui, seen: [...state.ui.seen, what] });
 const retry = (device) => send("retry", { device }, t("Trying again…"));
 
+const OFFLINE = "Not responding. It may be off, asleep or out of range.";
+const ADVICE = () => t("Close the program of its maker if it is open, and try again.");
+/// What went wrong with a device, and what to do about it.
+const trouble = (error, device) => el("div", { className: "notice bad row" }, el("div", { className: "name" }, el("p", {}, t(error)), hint(ADVICE())), button(t("Try again"), () => retry(device)));
+
 /// The form for a device in GitHub with what is known already written. Whoever opens it decides whether to send it.
 function deviceForm(title, name, id) {
   const model = `${[...name].slice(0, 80).join("")} (${id})`.trim();
@@ -1370,7 +1375,7 @@ function render(force = false) {
   const at = stops().indexOf(document.activeElement);
   const focus = mark(document.activeElement);
   const nth = stops().slice(0, Math.max(at, 0)).filter((e) => mark(e) === focus).length;
-  const problem = () => $("main").querySelector(".notice.bad")?.textContent;
+  const problem = () => $("main").querySelector("p.notice.bad, .notice.bad p")?.textContent;
   const before = problem();
   const page = (id, picture, name, ...detail) => {
     const b = button(icon(picture), () => go(id), id === current ? { "aria-current": "page" } : {});
@@ -1393,7 +1398,7 @@ function render(force = false) {
   // Before the new cards ask to be watched.
   watcher.disconnect();
   const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
-    : [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))];
+    : [title(seen.name), trouble(OFFLINE)];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
   if (state.update?.version) parts.unshift(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
   if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));

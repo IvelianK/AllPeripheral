@@ -346,8 +346,13 @@ const WHY = {
   unsupported: () => t("AllPeripheral does not know this model yet."),
   busy: () => t("Another program is using it. Close the one of its maker and try again."),
   permission: () => t("You have no permission to open it. On Linux, check that the udev rules are installed."),
-  failed: () => t("It could not be opened. Close the program of its maker if it is open, and try again."),
+  failed: () => `${t("It could not be opened.")} ${ADVICE()}`,
 };
+/// The first time, and never again once closed.
+const welcome = () => (told("welcome") ? [] : [el("div", { className: "notice row" }, el("div", { className: "name" },
+  el("p", {}, t("Welcome. What you change is applied at once and saved on this computer.")),
+  hint(`${t("If the program of the maker of your devices is open, close it: two at once get in each other's way.")} ${t("You can close this page: AllPeripheral goes on next to the clock.")}`)), button(t("Got it"), () => remember("welcome")))]);
+
 /// What is plugged in and cannot be set up, until its owner has seen it.
 function unusableCard() {
   const all = state.unusable.filter((u) => !told(`device ${u.id}`));
@@ -362,7 +367,7 @@ function home() {
   const all = Object.entries(state.devices);
   const cards = all.map(([id, d]) => card(id, d.name, 1,
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
-      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error))] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` }))),
+      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error)), ...(d.error === OFFLINE ? [] : [hint(ADVICE())]), button(t("Try again"), () => retry(id), { ariaLabel: t("Try again with {}", d.name) })] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
   cards.push(...unusableCard());
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
@@ -370,6 +375,7 @@ function home() {
   if (has("lights") && all.some(([, d]) => hasEffect(d))) cards.push(lightCard());
   return [
     title(t("Overview"), el("div", { className: "fields" }, ...arrange(HOME))),
+    ...welcome(),
     ...(all.length ? [] : [el("p", { className: "notice" }, `${t("No compatible devices")}. `, t("Connect a compatible keyboard, mouse or headset. It will show up here without reloading the page. On Linux, check that the udev rules are installed.")), panel(reporting())]),
     ...grid(HOME, cards)];
 }
@@ -477,7 +483,7 @@ function device(d) {
   const undo = button(t("Undo"), () => send("undo", { device: current }, t("Undone")), { disabled: !d.steps.length, title: d.steps.length ? t(d.steps[0].what) : "" });
   const usable = d.settings.length > 0;
   const parts = [title(d.name, ...battery(d), el("div", { className: "fields" }, ...(usable ? [undo, ...arrange(current)] : []), reset))];
-  if (d.error) parts.push(el("p", { className: "notice bad" }, t(d.error)));
+  if (d.error) parts.push(trouble(d.error, current));
   if (!d.verified && usable) parts.push(el("p", { className: "notice" }, t("Model not tested on real hardware yet.")));
   if (d.unread.length > 1 && d.settings.every((s) => s.type === "info" || d.unread.includes(s.id))) parts.push(el("p", { className: "notice" }, t("This device does not let its settings be read: you see the last ones sent.")));
   if (usable) parts.push(...grid(current, sections(d)));
