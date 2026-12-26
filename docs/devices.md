@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1247 models of 137 brands. A row can cover several versions of the same device.
+1278 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Pulsar](#pulsar) | 15 |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |
 | [Rapoo](#rapoo) | 4 |  |  |
-| [Razer](#razer) | 81 | 108 | 22 |
+| [Razer](#razer) | 94 | 126 | 22 |
 | [Red Square](#red-square) | 1 | 2 |  |
 | [Redragon](#redragon) | 19 | 2 |  |
 | [ROCCAT](#roccat) | 12 | 10 | 2 |
@@ -1328,7 +1328,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Razer Abyssus 1800 | Mouse | DPI, Lighting, Polling rate | `1532:0020` | No |
 | Razer Abyssus 2000 | Mouse | DPI, Lighting, Polling rate | `1532:005e` | No |
+| Razer Abyssus 2014 | Mouse | Lighting, Polling rate | `1532:0042` | No |
 | Razer Abyssus Elite (D.Va Edition) | Mouse | DPI, Lighting, Polling rate | `1532:006a` | No |
 | Razer Abyssus Essential | Mouse | DPI, Lighting, Polling rate | `1532:006b` | No |
 | Razer Abyssus V2 | Mouse | DPI, Lighting, Polling rate | `1532:005b` | No |
@@ -1350,7 +1352,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Cobra | Mouse | DPI, Lighting, Polling rate | `1532:00a3` | No |
 | Razer Cobra HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00da` `1532:00db` | No |
 | Razer Cobra Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00af` `1532:00b0` | No |
+| Razer DeathAdder 1800 | Mouse | DPI, Lighting, Polling rate | `1532:0038` | No |
 | Razer DeathAdder 2000 | Mouse | DPI, Lighting, Polling rate | `1532:004f` `1532:005f` | No |
+| Razer DeathAdder 2013 | Mouse | DPI, Lighting, Polling rate | `1532:0037` | No |
 | Razer DeathAdder 3500 | Mouse | DPI, Lighting, Polling rate | `1532:0054` | No |
 | Razer DeathAdder Chroma | Mouse | DPI, Lighting, Polling rate | `1532:0043` | No |
 | Razer DeathAdder Elite | Mouse | DPI, Lighting, Polling rate | `1532:005c` | No |
@@ -1367,19 +1371,27 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer DeathAdder V3 Pro | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b6` `1532:00b7` `1532:00c2` `1532:00c3` | No |
 | Razer DeathAdder V4 Pro (Wired) | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00be` | No |
 | Razer DeathAdder V4 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00bf` | No |
+| Razer Diamondback Chroma | Mouse | DPI, Lighting | `1532:004c` | No |
 | Razer HyperPolling Wireless Dongle | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b3` | No |
+| Razer Imperator 2012 | Mouse | DPI, Lighting, Polling rate | `1532:002f` | No |
 | Razer Lancehead | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0059` `1532:005a` | No |
 | Razer Lancehead Tournament Edition | Mouse | DPI, Lighting, Polling rate | `1532:0060` | No |
 | Razer Lancehead Wireless | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:006f` `1532:0070` | No |
 | Razer Mamba | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0044` `1532:0045` | No |
 | Razer Mamba 2012 | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0024` `1532:0025` | No |
 | Razer Mamba Elite | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:006c` | No |
+| Razer Mamba Tournament Edition | Mouse | DPI, Lighting | `1532:0046` | No |
 | Razer Mamba Wireless | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0072` `1532:0073` | No |
+| Razer Naga | Mouse | DPI, Lighting, Polling rate | `1532:0015` | No |
+| Razer Naga 2012 | Mouse | DPI, Lighting, Polling rate | `1532:002e` | No |
 | Razer Naga 2014 | Mouse | DPI, Lighting, Polling rate | `1532:0040` | No |
 | Razer Naga Chroma | Mouse | DPI, Lighting, Polling rate | `1532:0053` | No |
 | Razer Naga Classic Edition | Mouse | DPI, Polling rate | `1532:0093` | No |
+| Razer Naga Epic | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:001f` | No |
 | Razer Naga Epic Chroma | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003e` | No |
 | Razer Naga Epic Chroma Dock | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003f` | No |
+| Razer Naga Hex | Mouse | DPI, Lighting, Polling rate | `1532:0041` | No |
+| Razer Naga Hex Red | Mouse | DPI, Lighting, Polling rate | `1532:0036` | No |
 | Razer Naga Hex V2 | Mouse | DPI, Lighting, Polling rate | `1532:0050` | No |
 | Razer Naga Left-Handed Edition 2020 | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:008d` | No |
 | Razer Naga Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:008f` `1532:0090` | No |
@@ -1389,6 +1401,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Naga V3 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00e7` `1532:00e8` | No |
 | Razer Naga X | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:0096` | No |
 | Razer Orochi | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep | `1532:0048` | No |
+| Razer Orochi 2013 | Mouse | DPI, Lighting, Polling rate | `1532:0039` | No |
 | Razer Orochi V2 | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:0094` `1532:0095` | No |
 | Razer Orochi V2 2026 | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00e0` | No |
 | Razer Ouroboros | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0032` `1532:0033` | No |
@@ -1409,12 +1422,21 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Viper V3 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00c1` | No |
 | Razer Viper V3 Pro SE | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00de` `1532:00df` | No |
 | Razer Viper V4 Pro | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00e5` `1532:00e6` | No |
+| Razer Anansi | Keyboard | Game mode, Lighting | `1532:010f` | No |
 | Razer BlackWidow 2019 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0241` | No |
 | Razer BlackWidow Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0203` | No |
 | Razer BlackWidow Chroma (Overwatch) | Keyboard | Game mode, Lighting | `1532:0211` | No |
 | Razer BlackWidow Chroma Tournament Edition | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0209` | No |
 | Razer BlackWidow Chroma V2 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0221` | No |
 | Razer BlackWidow Elite | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0228` | No |
+| Razer BlackWidow Essential | Keyboard | Game mode, Lighting | `1532:0237` | No |
+| Razer BlackWidow Lite | Keyboard | Game mode, Lighting | `1532:0235` | No |
+| Razer BlackWidow Stealth | Keyboard | Game mode, Lighting | `1532:011b` | No |
+| Razer BlackWidow Stealth Edition | Keyboard | Game mode, Lighting | `1532:010e` | No |
+| Razer BlackWidow Tournament Edition 2014 | Keyboard | Game mode, Lighting | `1532:011c` | No |
+| Razer BlackWidow Ultimate 2012 | Keyboard | Game mode, Lighting | `1532:010d` | No |
+| Razer BlackWidow Ultimate 2013 | Keyboard | Game mode, Lighting | `1532:011a` | No |
+| Razer BlackWidow Ultimate 2016 | Keyboard | Game mode, Lighting | `1532:0214` | No |
 | Razer BlackWidow V3 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:024e` | No |
 | Razer BlackWidow V3 Mini HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Battery level | `1532:0258` `1532:0271` | No |
 | Razer BlackWidow V3 Pro | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Battery level | `1532:025a` `1532:025c` | No |
@@ -1430,6 +1452,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer BlackWidow V4 X | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0293` | No |
 | Razer BlackWidow X Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0216` | No |
 | Razer BlackWidow X Chroma Tournament Edition | Keyboard | Game mode, Lighting, Per-key lighting | `1532:021a` | No |
+| Razer BlackWidow X Ultimate | Keyboard | Game mode, Lighting | `1532:0217` | No |
 | Razer Blade (2016) | Keyboard | Lighting | `1532:020f` | No |
 | Razer Blade (Late 2016) | Keyboard | Lighting | `1532:0224` | No |
 | Razer Blade 14 (2021) | Keyboard | Lighting, Per-key lighting | `1532:0270` | No |
@@ -1448,6 +1471,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Blade 15 (2020 Base) | Keyboard | Lighting | `1532:0255` | No |
 | Razer Blade 15 (2021 Advanced) | Keyboard | Lighting | `1532:026d` | No |
 | Razer Blade 15 (2021 Base) | Keyboard | Lighting | `1532:026f` | No |
+| Razer Blade 15 (2022 Base) | Keyboard | Lighting | `1532:027a` | No |
 | Razer Blade 15 (2022) | Keyboard | Lighting, Per-key lighting | `1532:028a` | No |
 | Razer Blade 15 (2023) | Keyboard | Lighting | `1532:029e` | No |
 | Razer Blade 15 (Late 2020) | Keyboard | Lighting | `1532:0268` | No |
@@ -1483,6 +1507,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Cynosa Lite | Keyboard | Game mode, Lighting | `1532:023f` | No |
 | Razer Cynosa V2 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:025e` | No |
 | Razer DeathStalker Chroma | Keyboard | Game mode, Lighting | `1532:0204` | No |
+| Razer DeathStalker Essential | Keyboard | Game mode, Lighting | `1532:0118` | No |
+| Razer DeathStalker Expert | Keyboard | Game mode, Lighting | `1532:0202` | No |
 | Razer DeathStalker V2 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0295` | No |
 | Razer DeathStalker V2 Pro | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Battery level | `1532:0290` `1532:0292` | No |
 | Razer DeathStalker V2 Pro TKL | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Battery level | `1532:0296` `1532:0298` | No |
@@ -1496,6 +1522,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Huntsman V2 | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate, Switch response | `1532:026c` | No |
 | Razer Huntsman V2 Analog | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0266` | No |
 | Razer Huntsman V2 Tenkeyless | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate, Switch response | `1532:026b` | No |
+| Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz | Keyboard | Game mode, Lighting | `1532:02ea` | No |
 | Razer Huntsman V3 Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02a6` | No |
 | Razer Huntsman V3 Pro 8KHz | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02cf` | No |
 | Razer Huntsman V3 Pro Low-profile TKL 8KHz | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02e6` | No |
@@ -1504,7 +1531,10 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Huntsman V3 Pro TKL 8KHz | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02d0` | No |
 | Razer Huntsman V3 TKL 8KHz | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02e5` | No |
 | Razer Joro | Keyboard | Game mode, Lighting, Low battery threshold, Battery level | `1532:02cd` | No |
+| Razer Nostromo | Keyboard | Lighting | `1532:0111` | No |
+| Razer Orbweaver | Keyboard | Lighting | `1532:0113` | No |
 | Razer Orbweaver Chroma | Keyboard | Lighting | `1532:0207` | No |
+| Razer Ornata | Keyboard | Game mode, Lighting | `1532:021f` | No |
 | Razer Ornata Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:021e` | No |
 | Razer Ornata V2 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:025d` | No |
 | Razer Ornata V3 | Keyboard | Game mode, Lighting | `1532:028f` `1532:02a1` | No |
@@ -1513,6 +1543,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Pro Type Ergo | Keyboard | Game mode, Lighting, Low battery threshold, Polling rate, Battery level | `1532:02c2` `1532:02c4` | No |
 | Razer Pro Type Ultra | Keyboard | Lighting, Low battery threshold, Battery level | `1532:0277` `1532:027b` | No |
 | Razer Reclusa X Mini 65% | Keyboard | Game mode, Lighting | `1532:02e3` | No |
+| Razer Tartarus | Keyboard | Lighting | `1532:0201` | No |
 | Razer Tartarus Chroma | Keyboard | Lighting | `1532:0208` | No |
 | Razer Tartarus Pro | Keyboard | Lighting | `1532:0244` | No |
 | Razer Tartarus V2 | Keyboard | Game mode, Lighting | `1532:022b` | No |

@@ -8,7 +8,7 @@
 //! Generated from OpenRazer and OpenRGB (GPL-2.0-or-later). None has been tested on real hardware.
 //! Those OpenRGB does not have use the port that goes with the interface OpenRazer uses for them.
 
-use crate::razer_lights::{LAPTOP, Model};
+use crate::razer_lights::{ANY, LAPTOP, Model};
 
 const fn laptop(pid: u16, name: &'static str, wave: bool) -> Model {
     Model { pid, name, port: (2, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: LAPTOP, spectrum: true, wave }
@@ -80,6 +80,24 @@ pub const MODELS: &[Model] = &[
     Model { pid: 0x02c9, name: "Razer BlackWidow V4 Low-profile HyperSpeed (Wireless)", port: (2, 0x1, 2), extended: true, tids: [0x9f; 3], bright_led: 5, spectrum: true, wave: true },
     Model { pid: 0x02cc, name: "Razer BlackWidow V4 Low-profile HyperSpeed (Wired)", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
     Model { pid: 0x02eb, name: "Razer Tartarus V2 Pro", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x010d, name: "Razer BlackWidow Ultimate 2012", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 4, spectrum: false, wave: false },
+    Model { pid: 0x010e, name: "Razer BlackWidow Stealth Edition", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 4, spectrum: false, wave: false },
+    Model { pid: 0x011a, name: "Razer BlackWidow Ultimate 2013", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 4, spectrum: false, wave: false },
+    Model { pid: 0x011b, name: "Razer BlackWidow Stealth", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 4, spectrum: false, wave: false },
+    Model { pid: 0x011c, name: "Razer BlackWidow Tournament Edition 2014", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 4, spectrum: false, wave: false },
+    Model { pid: 0x0118, name: "Razer DeathStalker Essential", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0202, name: "Razer DeathStalker Expert", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x010f, name: "Razer Anansi", port: (2, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0111, name: "Razer Nostromo", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0113, name: "Razer Orbweaver", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0201, name: "Razer Tartarus", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0214, name: "Razer BlackWidow Ultimate 2016", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: true },
+    Model { pid: 0x0217, name: "Razer BlackWidow X Ultimate", port: (ANY, 0x1, 2), extended: false, tids: [0xff; 3], bright_led: 5, spectrum: false, wave: true },
+    Model { pid: 0x021f, name: "Razer Ornata", port: (ANY, 0x1, 2), extended: true, tids: [0x3f; 3], bright_led: 5, spectrum: false, wave: true },
+    Model { pid: 0x0235, name: "Razer BlackWidow Lite", port: (ANY, 0x1, 2), extended: true, tids: [0x3f; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x0237, name: "Razer BlackWidow Essential", port: (ANY, 0x1, 2), extended: true, tids: [0x3f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02ea, name: "Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { extended: true, tids: [0xff, 0x1f, 0x1f], ..laptop(0x027a, "Razer Blade 15 (2022 Base)", false) },
     laptop(0x0205, "Razer Blade Stealth (2016)", true),
     laptop(0x020f, "Razer Blade (2016)", true),
     laptop(0x0210, "Razer Blade Pro (2016)", true),

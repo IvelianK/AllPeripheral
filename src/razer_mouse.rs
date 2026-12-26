@@ -24,7 +24,9 @@ pub struct Model {
     pub poll_tid: u8,
     /// Uses the polling command that goes up to 8000 Hz.
     pub fast: bool,
+    /// Empty if it cannot be changed.
     pub rates: &'static [u16],
+    /// 0 if it cannot be changed.
     pub max_dpi: u16,
     pub battery: u8,
     pub idle: u8,
@@ -115,7 +117,7 @@ pub fn offers(m: &Model) -> Vec<&'static str> {
         (m.idle != 0, "sleep"), (m.battery != 0, "battery"), (m.low != 0, "low_battery"), (m.wheel, "wheel"), (m.tid == 0x1f, "profile buttons macros"), (m.lift().is_some(), "lod"),
         (!m.lights.is_empty() || m.dock != 0 || m.dock_bright != 0 || m.led_mode != 0 || m.led_modes != 0, "light"),
     ];
-    ["dpi", "rate"].into_iter().chain(extra.into_iter().filter(|e| e.0).map(|e| e.1)).collect()
+    [(m.max_dpi != 0, "dpi"), (!m.rates.is_empty(), "rate")].into_iter().chain(extra).filter(|e| e.0).map(|e| e.1).collect()
 }
 
 struct Mouse {
@@ -136,6 +138,10 @@ enum Lift {
 }
 
 impl Model {
+    /// Mice up to 2013 take the DPI in one byte, 255 being 6750.
+    fn dpi_in_a_byte(&self) -> bool {
+        matches!(self.pid, 0x0015 | 0x001f | 0x0020 | 0x002e | 0x0036..=0x0038 | 0x0041)
+    }
     fn basilisk_v4_pro(&self) -> bool {
         matches!(self.pid, 0x00e2 | 0x00e3)
     }
@@ -705,8 +711,15 @@ impl Driver for Mouse {
     fn read(&mut self) -> Result<Vec<Setting>> {
         let m = self.model;
         let s = |id, group, label: &str, kind, value, help| Setting { id, group, label: label.into(), kind, value, help };
-        let dpi = self.ask(m.tid, 4, 0x85, 7, &[0])?;
-        let rate = if m.rate_by_profile() { self.ask(m.poll_tid, 0, 0x8e, 2, &[1])?[1] } else { self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[0] };
+        let dpi = match (m.max_dpi, m.dpi_in_a_byte()) {
+            (0, _) => None,
+            (_, true) => Some((self.ask(m.tid, 4, 0x81, 3, &[])?[0] as f64 / 255.0 * 6750.0 / 50.0).round() as u16 * 50),
+            _ => {
+                let r = self.ask(m.tid, 4, 0x85, 7, &[0])?;
+                Some(u16::from_be_bytes([r[1], r[2]]))
+            }
+        };
+        let rate = if m.rates.is_empty() { 0 } else if m.rate_by_profile() { self.ask(m.poll_tid, 0, 0x8e, 2, &[1])?[1] } else { self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[0] };
         let options = m.rates.iter().map(|hz| opt(*hz, format!("{hz} Hz"))).collect();
         let hz = m.rates.iter().find(|hz| rate_code(**hz, m.fast) == rate);
         // If it does not say which one it uses, the rest is still shown; what goes to a profile is not written.
@@ -719,10 +732,12 @@ impl Driver for Mouse {
         if profiles.len() > 1 && profiles.contains(&slot) {
             out.push(s("profile", mice::PROFILE, "Active profile", Kind::Choice { options: profiles.iter().map(|n| opt(*n, n.to_string())).collect() }, json!(slot), mice::OF_PROFILE));
         }
-        out.extend([
-            s("dpi", "Performance", "DPI", Kind::Range { min: 100.0, max: m.max_dpi as f64, step: 50.0, unit: "" }, json!(u16::from_be_bytes([dpi[1], dpi[2]])), ""),
-            s("rate", "Performance", "Polling rate", Kind::Choice { options }, json!(hz), ""),
-        ]);
+        if let Some(dpi) = dpi {
+            out.push(s("dpi", "Performance", "DPI", Kind::Range { min: 100.0, max: m.max_dpi as f64, step: 50.0, unit: "" }, json!(dpi), ""));
+        }
+        if !m.rates.is_empty() {
+            out.push(s("rate", "Performance", "Polling rate", Kind::Choice { options }, json!(hz), ""));
+        }
         // With the cable plugged in some models do not answer this; it must not hide the rest.
         if m.idle != 0
             && let Ok(r) = self.ask(m.idle, 7, 0x83, 2, &[])
@@ -758,14 +773,19 @@ impl Driver for Mouse {
                 let Some(n) = self.profiles().into_iter().find(|n| *v == *n) else { return invalid("unknown profile") };
                 self.ask(0x1f, 5, 4, 1, &[n])?;
             }
-            "dpi" => {
+            "dpi" if m.max_dpi != 0 => {
                 let new = dpi(v, m.max_dpi)?;
+                if m.dpi_in_a_byte() {
+                    let (new, r) = ((new as f64 / 6750.0 * 255.0).round() as u16, self.ask(m.tid, 4, 0x81, 3, &[])?);
+                    let y = mice::vertical(r[0].into(), r[1].into(), new);
+                    return self.ask(m.tid, 4, 1, 3, &[new as u8, y as u8]).map(drop);
+                }
                 let r = self.ask(m.tid, 4, 0x85, 7, &[0])?;
                 let [a, b] = new.to_be_bytes();
                 let [c, d] = mice::vertical(u16::from_be_bytes([r[1], r[2]]), u16::from_be_bytes([r[3], r[4]]), new).to_be_bytes();
                 self.ask(m.tid, 4, 5, 7, &[0, a, b, c, d])?;
             }
-            "rate" => {
+            "rate" if !m.rates.is_empty() => {
                 let Some(hz) = m.rates.iter().find(|hz| v.as_u64() == Some(**hz as u64)) else { return invalid("unsupported rate") };
                 let code = rate_code(*hz, m.fast);
                 if m.rate_by_profile() {
@@ -843,7 +863,7 @@ mod tests {
     fn table() {
         for (i, m) in MODELS.iter().enumerate() {
             assert!(MODELS[..i].iter().all(|o| o.pid != m.pid), "{} is duplicated", m.name);
-            assert!(m.max_dpi >= 100 && !m.rates.is_empty() && m.tid != 0 && m.poll_tid != 0, "{}", m.name);
+            assert!((m.max_dpi == 0 || m.max_dpi >= 100) && (m.max_dpi != 0 || !m.rates.is_empty()) && m.tid != 0 && m.poll_tid != 0, "{}", m.name);
             assert!(m.iface == 0 || m.iface == 3);
             for (i, l) in m.lights.iter().enumerate() {
                 assert!(m.lights[..i].iter().all(|o| zone(o.led).0 != zone(l.led).0) && l.bright.is_none_or(|(f, ..)| matches!(f, Fam::Std | Fam::Ext)), "{}", m.name);
@@ -1034,6 +1054,30 @@ mod tests {
         let sent = s.sent();
         assert_eq!(sent[0].2, [0, 3, 0xe8, 6, 0x40, 0, 0]);
         assert_eq!(sent[1].2[..8], [2, 1, 2, 0, 3, 0xe8, 6, 0x40]);
+    }
+
+    #[test]
+    fn older_mice() {
+        let (s, mut d) = sim(0x0036);
+        s.set(4, 1, &[30, 60]);
+        s.set(3, 0, &[]);
+        assert_eq!(value(&mut d, "dpi"), Some(json!(800)));
+        d.write("dpi", &json!(5600)).unwrap();
+        s.set(4, 1, &[30, 30]);
+        d.write("dpi", &json!(1800)).unwrap();
+        d.write("light_logo", &json!({"effect": "on", "colors": []})).unwrap();
+        assert_eq!(s.sent(), [(4, 1, vec![212, 60, 0]), (4, 1, vec![68, 68, 0]), (3, 0, vec![1, 4, 1])]);
+        assert!(d.write("dpi", &json!(5650)).is_err());
+        for dpi in (100..=6400).step_by(50) {
+            let raw = (dpi as f64 / 6750.0 * 255.0).round();
+            assert_eq!((raw / 255.0 * 6750.0 / 50.0).round() * 50.0, dpi as f64);
+        }
+        let (_, mut d) = sim(0x0042);
+        assert_eq!((value(&mut d, "dpi"), value(&mut d, "rate")), (None, Some(json!(1000))));
+        assert!(d.write("dpi", &json!(800)).is_err());
+        let (_, mut d) = sim(0x0046);
+        assert_eq!((value(&mut d, "dpi"), value(&mut d, "rate")), (Some(json!(800)), None));
+        assert!(d.write("rate", &json!(1000)).is_err());
     }
 
     #[test]

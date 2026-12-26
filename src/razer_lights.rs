@@ -30,13 +30,28 @@ const MUTE: [u16; 4] = [0x0287, 0x028d, 0x02a5, 0x02cd];
 const WHITE: [u16; 2] = [0x0277, 0x027b];
 /// Only what is stored in the profile in use is seen.
 const TARTARUS_V2_PRO: u16 = 0x02eb;
+const HUNTSMAN_V3_HE: u16 = 0x02ea;
+const BY_PROFILE: [u16; 2] = [TARTARUS_V2_PRO, HUNTSMAN_V3_HE];
+/// Of a single color: BlackWidow Ultimate 2016, X Ultimate, Lite and Essential, and Ornata.
+const MONO: [u16; 5] = [0x0214, 0x0217, 0x0235, ESSENTIAL, 0x021f];
+const ESSENTIAL: u16 = 0x0237;
+const BLADE_15_2022: u16 = 0x027a;
+const ANANSI: u16 = 0x010f;
+const NOSTROMO: u16 = 0x0111;
+const ORBWEAVER: u16 = 0x0113;
+const TARTARUS: u16 = 0x0201;
+/// Keypads with three indicator lights, usually for the profile.
+const KEYPADS: [u16; 6] = [NOSTROMO, ORBWEAVER, TARTARUS, 0x0207, 0x0208, 0x022b];
+const INDICATORS: [(&str, &str, u8); 3] = [("led_red", "Red indicator light", 0x0c), ("led_green", "Green indicator light", 0x0d), ("led_blue", "Blue indicator light", 0x0e)];
+/// `port` of those whose interface OpenRazer does not number: it uses the only one with a mouse.
+pub const ANY: i32 = -1;
 /// Huntsman V2 and V2 Tenkeyless.
 const OPTICAL: [u16; 2] = [0x026b, 0x026c];
 
 pub struct Model {
     pub pid: u16,
     pub name: &'static str,
-    /// Interface, usage page and usage.
+    /// Interface, usage page and usage. The interface may be `ANY`.
     pub port: (i32, u16, u16),
     /// Uses the 0F commands; otherwise the 03 ones.
     pub extended: bool,
@@ -48,8 +63,8 @@ pub struct Model {
 }
 
 pub fn link(d: &DeviceInfo) -> Option<Link> {
-    let port = (d.interface_number(), d.usage_page(), d.usage());
-    let ours = d.vendor_id() == 0x1532 && MODELS.iter().any(|m| m.pid == d.product_id() && m.port == port);
+    let (iface, port) = (d.interface_number(), (d.usage_page(), d.usage()));
+    let ours = d.vendor_id() == 0x1532 && MODELS.iter().any(|m| m.pid == d.product_id() && (m.port.1, m.port.2) == port && [ANY, iface].contains(&m.port.0));
     ours.then(|| Link { key: d.path().to_string_lossy().into_owned(), open })
 }
 
@@ -85,6 +100,15 @@ type Command = (u8, u8, u8, Vec<u8>);
 
 fn effects(m: &Model) -> Vec<EffectOpt> {
     let e = |value, label, colors| EffectOpt { value, label, colors, ..Default::default() };
+    match m.pid {
+        ANANSI => return vec![e("off", "Off", 0), e("static", "Static", 1), e("spectrum", "Spectrum", 0)],
+        NOSTROMO => return vec![],
+        ORBWEAVER => return vec![e("off", "Off", 0), e("static", "Static", 0), e("breathing", "Breathing", 0)],
+        TARTARUS => return vec![e("static", "Static", 1), e("breathing", "Breathing", 0)],
+        _ if classic(m) => return vec![e("static", "Static", 0), e("breathing", "Breathing", 0)],
+        _ => {}
+    }
+    let one = WHITE.contains(&m.pid) || MONO.contains(&m.pid);
     let mut out = vec![e("off", "Off", 0), e("static", "Static", 1)];
     if m.spectrum {
         out.push(e("spectrum", "Spectrum", 0));
@@ -96,18 +120,42 @@ fn effects(m: &Model) -> Vec<EffectOpt> {
         out.push(EffectOpt { direction: true, ..e("wheel", "Wheel", 0) });
     }
     if m.pid != 0x0256 {
-        out.push(e("breathing", "Breathing", if WHITE.contains(&m.pid) { 1 } else { 2 }));
+        out.push(e("breathing", "Breathing", if one { 1 } else { 2 }));
     }
-    if m.wave && !matches!(m.pid, 0x0204 | 0x0207) {
+    if m.wave && !matches!(m.pid, 0x0204 | 0x0207) || m.pid == BLADE_15_2022 {
         out.push(EffectOpt { speed: true, ..e("reactive", "Reactive", 1) });
     }
-    if m.pid == 0x0221 || m.extended && m.wave && !matches!(m.pid, 0x0266 | 0x0282 | 0x028f | 0x02a1 | 0x02a3) {
-        out.push(EffectOpt { speed: true, ..e("starlight", "Starlight", 2) });
+    if matches!(m.pid, 0x0214 | 0x0217 | 0x0221) || m.extended && m.wave && !matches!(m.pid, 0x0266 | 0x0282 | 0x028f | 0x02a1 | 0x02a3) {
+        out.push(EffectOpt { speed: true, ..e("starlight", "Starlight", if one { 1 } else { 2 }) });
     }
     if razer_keys::matrix(m.pid).is_some() {
         out.push(EffectOpt { keys: true, ..e("custom", "Per key", 0) });
     }
     out
+}
+
+/// Boards OpenRazer lights as a single LED, through commands older than those of the matrix.
+fn classic(m: &Model) -> bool {
+    m.pid < 0x0203
+}
+
+fn single(m: &Model, v: &Value) -> Result<Vec<Command>> {
+    let Some(e) = effects(m).into_iter().find(|e| v["effect"] == e.value) else { return invalid("unknown effect") };
+    let colors = v["colors"].as_array().map_or(&[][..], |a| a);
+    if colors.len() != e.colors as usize {
+        return invalid("wrong number of colors");
+    }
+    let rgb = colors.iter().map(color).collect::<Result<Vec<_>>>()?.concat();
+    let (state, effect) = (|on| (0xff, 3, 0, vec![STORE, m.bright_led, on]), |code| (0xff, 3, 2, vec![STORE, m.bright_led, code]));
+    Ok(match (m.pid, e.value) {
+        (ORBWEAVER, "off") => vec![(0xff, 3, 0x0a, vec![0])],
+        (TARTARUS, "static") => vec![(0xff, 3, 0x0a, [&[6][..], &rgb].concat())],
+        (_, "off") => vec![state(0)],
+        (ANANSI, "static") => vec![state(1), effect(0), (0xff, 3, 1, [&[STORE, m.bright_led][..], &rgb].concat())],
+        (_, "spectrum") => vec![state(1), effect(4)],
+        (_, "breathing") => vec![effect(2)],
+        _ => vec![effect(0)],
+    })
 }
 
 /// Transaction, class, command and data.
@@ -118,7 +166,7 @@ fn encode(m: &Model, v: &Value) -> Result<Command> {
         Value::Array(a) if a.len() <= e.colors as usize => a.iter().map(color).collect::<Result<Vec<_>>>()?,
         _ => return invalid("too many colors for this effect"),
     };
-    if (matches!(e.value, "static" | "reactive") || e.value == "breathing" && WHITE.contains(&m.pid)) && colors.is_empty() {
+    if e.colors == 1 && colors.is_empty() {
         return invalid("this effect needs a color");
     }
     let dir = if e.direction { number(v.get("direction").unwrap_or(&json!(1)), 1.0, 2.0)? as u8 } else { 0 };
@@ -126,7 +174,13 @@ fn encode(m: &Model, v: &Value) -> Result<Command> {
     let n = colors.len() as u8;
     // With no color it picks them at random.
     let random = if n == 0 { 3 } else { n };
-    let head = match (e.value, m.extended) {
+    // Two boards take some effects through the older commands.
+    let (extended, tid) = match (m.pid, e.value) {
+        (ESSENTIAL, "spectrum" | "reactive" | "starlight") | (BLADE_15_2022, "off") => (false, 0xff),
+        (BLADE_15_2022, "breathing") => (true, 0x3f),
+        _ => (m.extended, m.tids[if matches!(e.value, "static" | "reactive") { 2 } else { 1 }]),
+    };
+    let head = match (e.value, extended) {
         ("off", true) => vec![STORE, LED, 0, 0, 0, 0],
         ("static", true) => vec![STORE, LED, 1, 0, 0, 1],
         ("breathing", true) => vec![STORE, LED, 2, n, 0, n],
@@ -144,8 +198,8 @@ fn encode(m: &Model, v: &Value) -> Result<Command> {
         ("starlight", false) => vec![0x19, random, speed],
         _ => return invalid("unknown effect"),
     };
-    let (class, id) = if m.extended { (0x0f, 2) } else { (3, 0x0a) };
-    Ok((m.tids[if matches!(e.value, "static" | "reactive") { 2 } else { 1 }], class, id, [head, colors.concat()].concat()))
+    let (class, id) = if extended { (0x0f, 2) } else { (3, 0x0a) };
+    Ok((tid, class, id, [head, colors.concat()].concat()))
 }
 
 /// One command per row and the one that shows them. Keys without a color are turned off.
@@ -169,9 +223,9 @@ fn paint(m: &Model, v: &Value) -> Result<Vec<Command>> {
 }
 
 /// Declared size, for the commands that do not declare the one of their data.
-fn size(m: &Model, class: u8, args: &[u8]) -> u8 {
-    match (m.extended, class, args.first()) {
-        (false, 3, Some(3)) => 8,
+fn size(class: u8, id: u8, args: &[u8]) -> u8 {
+    match (class, id, args.first()) {
+        (3, 0x0a, Some(3)) => 8,
         // OpenRazer declares 1 and sends the rest: here, what it carries.
         _ => args.len() as u8,
     }
@@ -181,6 +235,7 @@ fn brightness(m: &Model, set: Option<u8>) -> Command {
     let read = if set.is_some() { 0 } else { 0x80 };
     let mut out = match (m.bright_led, m.extended) {
         (LAPTOP, _) => (m.tids[0], 0x0e, 4 | read, vec![1]),
+        (led, _) if m.pid == HUNTSMAN_V3_HE && set.is_none() => (0xff, 3, 0x83, vec![STORE, led]),
         (led, true) => (m.tids[0], 0x0f, 4 | read, vec![STORE, led]),
         (led, false) => (m.tids[0], 3, 3 | read, vec![STORE, led]),
     };
@@ -189,17 +244,21 @@ fn brightness(m: &Model, set: Option<u8>) -> Command {
 }
 
 fn game(m: &Model, set: Option<bool>) -> Option<Command> {
-    if m.bright_led == LAPTOP || matches!(m.pid, 0x0207 | 0x0208 | 0x0244 | TARTARUS_V2_PRO) || WHITE.contains(&m.pid) {
+    if m.bright_led == LAPTOP || matches!(m.pid, NOSTROMO | ORBWEAVER | TARTARUS | 0x0207 | 0x0208 | 0x0244 | TARTARUS_V2_PRO) || WHITE.contains(&m.pid) {
         return None;
     }
     let (tid, store) = if OPTICAL.contains(&m.pid) { (0x1f, 0) } else { (0xff, STORE) };
     Some((tid, 3, if set.is_some() { 0 } else { 0x80 }, vec![store, GAME, (set == Some(true)) as u8]))
 }
 
+fn indicators(m: &Model) -> &'static [(&'static str, &'static str, u8)] {
+    if KEYPADS.contains(&m.pid) { &INDICATORS } else { &[] }
+}
+
 /// What can be changed on a model.
 #[cfg(test)]
 pub fn offers(m: &Model) -> Vec<&'static str> {
-    let extra = [(razer_keys::matrix(m.pid).is_some(), "keys"), (game(m, None).is_some(), "game"), (RATES.iter().any(|r| r.0 == m.pid), "rate"), (OPTICAL.contains(&m.pid), "switches"), (battery_tid(m).is_some(), "low_battery battery")];
+    let extra = [(razer_keys::matrix(m.pid).is_some(), "keys"), (game(m, None).is_some(), "game"), (RATES.iter().any(|r| r.0 == m.pid), "rate"), (OPTICAL.contains(&m.pid), "switches"), (battery_tid(m).is_some(), "low_battery battery"), (KEYPADS.contains(&m.pid), "led_red")];
     std::iter::once("light").chain(extra.into_iter().filter(|e| e.0).flat_map(|e| e.1.split(' '))).collect()
 }
 
@@ -214,10 +273,10 @@ fn battery_tid(m: &Model) -> Option<u8> {
 
 impl<P: Port> Lights<P> {
     fn ask(&self, (tid, class, id, mut args): Command) -> Result<Vec<u8>> {
-        if self.model.pid == TARTARUS_V2_PRO && class == 0x0f && args[0] == STORE {
+        if BY_PROFILE.contains(&self.model.pid) && class == 0x0f && args[0] == STORE {
             args[0] = razer::request(&self.hid, tid, 5, 0x84, 1, &[])?[0];
         }
-        Ok(razer::request(&self.hid, tid, class, id, size(self.model, class, &args), &args)?)
+        Ok(razer::request(&self.hid, tid, class, id, size(class, id, &args), &args)?)
     }
 }
 
@@ -236,10 +295,16 @@ impl<P: Port> Driver for Lights<P> {
         let m = self.model;
         let b = self.ask(brightness(m, None))?[if m.bright_led == LAPTOP { 1 } else { 2 }];
         let s = |id, group, label: &str, kind, value, help| Setting { id, group, label: label.into(), kind, value, help };
-        let mut out = vec![
-            s("brightness", "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, json!((b as f64 / 2.55).round()), ""),
-            s("effect", "Lighting", "Effect", Kind::Effect { options: effects(m), keys: razer_keys::matrix(m.pid).map_or_else(Vec::new, razer_keys::keys) }, Value::Null, "The keyboard does not allow reading its current effect."),
-        ];
+        let options = effects(m);
+        let mut out = vec![s("brightness", "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, json!((b as f64 / 2.55).round()), "")];
+        if !options.is_empty() {
+            out.push(s("effect", "Lighting", "Effect", Kind::Effect { options, keys: razer_keys::matrix(m.pid).map_or_else(Vec::new, razer_keys::keys) }, Value::Null, "The keyboard does not allow reading its current effect."));
+        }
+        for (id, label, led) in indicators(m) {
+            if let Ok(r) = self.ask((0xff, 3, 0x80, vec![STORE, *led, 0])) {
+                out.push(s(id, "Lighting", label, Kind::Toggle, json!(r[2] != 0), ""));
+            }
+        }
         if let Some(r) = game(m, None).and_then(|c| self.ask(c).ok()) {
             out.push(s("game", "Performance", "Game mode", Kind::Toggle, json!(r[2] != 0), ""));
         }
@@ -287,6 +352,7 @@ impl<P: Port> Driver for Lights<P> {
                     commands
                 }
             }
+            "effect" if classic(m) => single(m, v)?,
             "effect" => vec![encode(m, v)?],
             "game" => game(m, Some(on()?)).into_iter().collect(),
             "rate" => match RATES.iter().find(|r| r.0 == m.pid) {
@@ -302,7 +368,10 @@ impl<P: Port> Driver for Lights<P> {
                 vec![(0x1f, 2, 2, delay.into()), (0x1f, 2, 0x15, [&[1][..], &delay].concat())]
             }
             "low_battery" if battery_tid(m).is_some() => vec![(0xff, 7, 1, vec![(number(v, 5.0, 25.0)? * 2.55).round() as u8])],
-            _ => return invalid("unknown setting"),
+            _ => match indicators(m).iter().find(|i| i.0 == id) {
+                Some((.., led)) => vec![(0xff, 3, 0, vec![STORE, *led, on()? as u8])],
+                None => return invalid("unknown setting"),
+            },
         };
         if commands.is_empty() {
             return invalid("unknown setting");
@@ -360,9 +429,43 @@ mod tests {
         }
         for m in MODELS {
             for e in effects(m).into_iter().filter(|e| !e.keys) {
-                let colors = vec!["#010203"; e.colors as usize];
-                assert!(encode(m, &json!({"effect": e.value, "colors": colors})).is_ok(), "{} {}", m.name, e.value);
+                let v = json!({"effect": e.value, "colors": vec!["#010203"; e.colors as usize]});
+                assert!(if classic(m) { single(m, &v).is_ok() } else { encode(m, &v).is_ok() }, "{} {}", m.name, e.value);
             }
+        }
+    }
+
+    #[test]
+    fn single_led_boards() {
+        let by = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        let args = |pid, e, colors: &[&str]| single(by(pid), &json!({"effect": e, "colors": colors}));
+        assert_eq!(args(0x010d, "static", &[]), Ok(vec![(0xff, 3, 2, vec![1, 4, 0])]));
+        assert_eq!(args(0x0202, "breathing", &[]), Ok(vec![(0xff, 3, 2, vec![1, 5, 2])]));
+        assert_eq!(args(0x0113, "off", &[]), Ok(vec![(0xff, 3, 0x0a, vec![0])]));
+        assert_eq!(args(0x0201, "static", &["#010203"]), Ok(vec![(0xff, 3, 0x0a, vec![6, 1, 2, 3])]));
+        assert_eq!(args(0x010f, "static", &["#010203"]), Ok(vec![(0xff, 3, 0, vec![1, 5, 1]), (0xff, 3, 2, vec![1, 5, 0]), (0xff, 3, 1, vec![1, 5, 1, 2, 3])]));
+        assert_eq!(args(0x010f, "spectrum", &[]), Ok(vec![(0xff, 3, 0, vec![1, 5, 1]), (0xff, 3, 2, vec![1, 5, 4])]));
+        assert!(args(0x010f, "static", &[]).is_err() && args(0x010d, "static", &["#010203"]).is_err() && args(0x0111, "static", &[]).is_err());
+        assert_eq!(brightness(by(0x010d), Some(9)), (0xff, 3, 3, vec![1, 4, 9]));
+        assert_eq!((game(by(0x0113), None), game(by(0x0118), Some(true))), (None, Some((0xff, 3, 0, vec![1, 8, 1]))));
+        assert!(indicators(by(0x0111)).len() == 3 && indicators(by(0x0244)).is_empty());
+    }
+
+    #[test]
+    fn boards_with_mixed_commands() {
+        let by = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        let args = |pid, v: Value| encode(by(pid), &v).unwrap();
+        assert_eq!(args(0x0214, json!({"effect": "starlight", "speed": 1, "colors": ["#00ff00"]})), (0xff, 3, 0x0a, vec![0x19, 1, 1, 0, 0xff, 0]));
+        assert_eq!(args(0x0237, json!({"effect": "spectrum"})), (0xff, 3, 0x0a, vec![4]));
+        assert_eq!(args(0x0237, json!({"effect": "reactive", "speed": 3, "colors": ["#010203"]})), (0xff, 3, 0x0a, vec![2, 3, 1, 2, 3]));
+        assert_eq!(args(0x0237, json!({"effect": "wave"})), (0x3f, 0x0f, 2, vec![1, 5, 4, 1, 0x28, 0]));
+        assert_eq!(args(0x027a, json!({"effect": "off"})), (0xff, 3, 0x0a, vec![0]));
+        assert_eq!(args(0x027a, json!({"effect": "breathing", "colors": ["#010203"]})), (0x3f, 0x0f, 2, vec![1, 5, 2, 1, 0, 1, 1, 2, 3]));
+        assert_eq!(args(0x027a, json!({"effect": "spectrum"})), (0x1f, 0x0f, 2, vec![1, 5, 3, 0, 0, 0]));
+        assert_eq!(brightness(by(0x027a), None), (0xff, 0x0e, 0x84, vec![1, 0]));
+        assert_eq!([None, Some(9)].map(|b| brightness(by(0x02ea), b)), [(0xff, 3, 0x83, vec![1, 5, 0]), (0x1f, 0x0f, 4, vec![1, 5, 9])]);
+        for pid in [0x0214, 0x0217, 0x021f, 0x0235, 0x0237] {
+            assert!(encode(by(pid), &json!({"effect": "breathing"})).is_err(), "{pid:04x}");
         }
     }
 

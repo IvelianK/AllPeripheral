@@ -206,7 +206,29 @@ const L38: &[Light] = &[
 ];
 
 #[rustfmt::skip]
+const L39: &[Light] = &[
+    Light { led: 4, bright: None, fx: &[(Off, Led, 0x3f), (Static, Led, 0x3f), (Breath, Led, 0x3f), (Blink, Led, 0x3f)] },
+    Light { led: 1, bright: None, fx: &[(Off, Led, 0x3f), (Static, Led, 0x3f), (Breath, Led, 0x3f), (Blink, Led, 0x3f)] },
+];
+#[rustfmt::skip]
+const L40: &[Light] = &[
+    Light { led: 1, bright: None, fx: &[(Off, Led, 0x3f), (On, Led, 0x3f)] },
+];
+#[rustfmt::skip]
 pub const MODELS: &[Model] = &[
+    Model { pid: 0x0015, name: "Razer Naga", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 5600, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L4 },
+    Model { pid: 0x001f, name: "Razer Naga Epic", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 5600, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L0 },
+    Model { pid: 0x0020, name: "Razer Abyssus 1800", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 1800, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L15 },
+    Model { pid: 0x002e, name: "Razer Naga 2012", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 5600, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L4 },
+    Model { pid: 0x002f, name: "Razer Imperator 2012", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L2 },
+    Model { pid: 0x0036, name: "Razer Naga Hex Red", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 5600, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L2 },
+    Model { pid: 0x0037, name: "Razer DeathAdder 2013", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L39 },
+    Model { pid: 0x0038, name: "Razer DeathAdder 1800", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 1800, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L15 },
+    Model { pid: 0x0039, name: "Razer Orochi 2013", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L40 },
+    Model { pid: 0x0041, name: "Razer Naga Hex", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 5600, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L2 },
+    Model { pid: 0x0042, name: "Razer Abyssus 2014", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 0, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L15 },
+    Model { pid: 0x0046, name: "Razer Mamba Tournament Edition", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[], max_dpi: 16000, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L6 },
+    Model { pid: 0x004c, name: "Razer Diamondback Chroma", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[], max_dpi: 16000, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L6 },
     Model { pid: 0x0024, name: "Razer Mamba 2012 (Wired)", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L0 },
     Model { pid: 0x0025, name: "Razer Mamba 2012 (Wireless)", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L0 },
     Model { pid: 0x0032, name: "Razer Ouroboros", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L1 },
