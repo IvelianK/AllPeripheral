@@ -45,6 +45,12 @@ const KEYPADS: [u16; 6] = [NOSTROMO, ORBWEAVER, TARTARUS, 0x0207, 0x0208, 0x022b
 const INDICATORS: [(&str, &str, u8); 3] = [("led_red", "Red indicator light", 0x0c), ("led_green", "Green indicator light", 0x0d), ("led_blue", "Blue indicator light", 0x0e)];
 /// `port` of those whose interface OpenRazer does not number: it uses the only one with a mouse.
 pub const ANY: i32 = -1;
+/// Ornata V3: their wave goes the other way.
+const FLIPPED: [u16; 2] = [0x028f, 0x02a1];
+/// Tartarus Pro and V2: they breathe with another transaction.
+const TARTARUS_V2: [u16; 2] = [0x0244, 0x022b];
+/// BlackWidow V3, V3 Tenkeyless and V3 Pro by cable: they take the color of each key with another transaction.
+const ROWS: [u16; 3] = [0x024e, 0x0a24, 0x025a];
 /// Huntsman V2 and V2 Tenkeyless.
 const OPTICAL: [u16; 2] = [0x026b, 0x026c];
 
@@ -170,14 +176,16 @@ fn encode(m: &Model, v: &Value) -> Result<Command> {
         return invalid("this effect needs a color");
     }
     let dir = if e.direction { number(v.get("direction").unwrap_or(&json!(1)), 1.0, 2.0)? as u8 } else { 0 };
+    let dir = if e.value == "wave" && FLIPPED.contains(&m.pid) { 3 - dir } else { dir };
     let speed = if e.speed { number(v.get("speed").unwrap_or(&json!(2)), 1.0, 3.0)? as u8 } else { 0 };
     let n = colors.len() as u8;
     // With no color it picks them at random.
     let random = if n == 0 { 3 } else { n };
-    // Two boards take some effects through the older commands.
+    // Some take a few effects with other commands or another transaction.
     let (extended, tid) = match (m.pid, e.value) {
         (ESSENTIAL, "spectrum" | "reactive" | "starlight") | (BLADE_15_2022, "off") => (false, 0xff),
         (BLADE_15_2022, "breathing") => (true, 0x3f),
+        (pid, "breathing") if TARTARUS_V2.contains(&pid) => (m.extended, 0x3f),
         _ => (m.extended, m.tids[if matches!(e.value, "static" | "reactive") { 2 } else { 1 }]),
     };
     let head = match (e.value, extended) {
@@ -212,11 +220,12 @@ fn paint(m: &Model, v: &Value) -> Result<Vec<Command>> {
         rgb[k.id as usize] = color(c)?;
     }
     let mut out: Vec<Command> = Vec::new();
+    let tid = if ROWS.contains(&m.pid) { 0x1f } else { m.tids[1] };
     for (n, row) in (0..).zip(rows) {
         let (id, mut args) = if m.extended { (3, vec![0, 0]) } else { (0x0b, vec![0xff]) };
         args.extend([n, 0, row.len() as u8 - 1]);
         args.extend(row.iter().flat_map(|k| rgb[*k as usize]));
-        out.push((m.tids[1], if m.extended { 0x0f } else { 3 }, id, args));
+        out.push((tid, if m.extended { 0x0f } else { 3 }, id, args));
     }
     out.push(if m.extended { (m.tids[1], 0x0f, 2, [&[0, 0, 8][..], &[0; 9]].concat()) } else { (m.tids[1], 3, 0x0a, vec![5, 0]) });
     Ok(out)
@@ -466,6 +475,24 @@ mod tests {
         assert_eq!([None, Some(9)].map(|b| brightness(by(0x02ea), b)), [(0xff, 3, 0x83, vec![1, 5, 0]), (0x1f, 0x0f, 4, vec![1, 5, 9])]);
         for pid in [0x0214, 0x0217, 0x021f, 0x0235, 0x0237] {
             assert!(encode(by(pid), &json!({"effect": "breathing"})).is_err(), "{pid:04x}");
+        }
+    }
+
+    #[test]
+    fn exceptions_of_openrazer() {
+        let model = |pid| MODELS.iter().find(|m| m.pid == pid).unwrap();
+        let wave = |pid, dir| encode(model(pid), &json!({"effect": "wave", "direction": dir})).unwrap().3[3];
+        for pid in FLIPPED {
+            assert_eq!([1, 2].map(|d| wave(pid, d)), [2, 1]);
+        }
+        assert_eq!([1, 2].map(|d| wave(0x02a3, d)), [1, 2]);
+        for pid in TARTARUS_V2 {
+            let tid = |e| encode(model(pid), &json!({"effect": e, "colors": ["#010203"]})).unwrap().0;
+            assert_eq!((tid("breathing"), tid("static")), (0x3f, 0x1f));
+        }
+        for pid in ROWS {
+            let rows = paint(model(pid), &json!({"keys": {}})).unwrap();
+            assert_eq!((rows[0].0, rows[0].2, rows[rows.len() - 1].0), (0x1f, 3, 0x3f));
         }
     }
 

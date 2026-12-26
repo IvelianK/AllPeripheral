@@ -1165,6 +1165,7 @@ mod tests {
         let naga = find(0x00b4).unwrap();
         assert_eq!([0x40, 0x44, 0x4b, 0x34].map(|id| naga.button_tid(2, 0x0c, &[1, id, 0])), [7, 0, 6, 0x1f]);
         assert_eq!((naga.button_tid(2, 0x8c, &[1, 0x40, 0]), find(0x00a8).unwrap().button_tid(2, 0x0c, &[1, 0x40, 0])), (0x1f, 0x1f));
+        assert!([0x0094, 0x0095].iter().all(|p| find(*p).is_some_and(|m| (m.idle, m.low, m.stages, m.battery) == (0xff, 0xff, 0x1f, 0x1f))));
         let (s, mut d) = sim(0x00ea);
         s.set(0, 0x0e, &[1, 2]);
         s.set(7, 0, &[0, 0x6c]);
