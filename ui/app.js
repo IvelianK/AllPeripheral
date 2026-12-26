@@ -428,7 +428,7 @@ function listener(got) {
       e.preventDefault();
       if (["Control", "Shift", "Alt", "AltGraph", "Meta"].includes(e.key)) return;
       stop();
-      got(state.keys.find((k) => k.code === e.code), [e.ctrlKey, e.shiftKey, e.altKey, e.metaKey]);
+      got([...state.keys, ...state.media].find((k) => k.code === e.code), [e.ctrlKey, e.shiftKey, e.altKey, e.metaKey]);
     };
   }, { title: t("Browser shortcuts such as Ctrl+W cannot be caught: choose them from the list.") });
   return listen;
@@ -638,13 +638,19 @@ function keymap(s) {
   const box = el("div", { className: "block work" });
   let change;
   const [groups, board] = keyboard(s, (b, k) => {
-    const now = functionName(s, s.value[k.id]?.[layer]);
+    const now = functionName({ ...s, sends: k.sends }, s.value[k.id]?.[layer]);
     b.title = `${cap(k.label)}: ${now}`;
     const always = APART.test(k.label) || mouse;
     if (always) b.ariaLabel = b.title;
     if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
   }, (ids) => {
     change = undefined;
+    const [one] = ids.length === 1 ? s.keys.filter((k) => k.id === ids[0] && k.sends !== undefined) : [];
+    if (one) {
+      const [parts, open] = fixedControl(s, one);
+      change = open;
+      return panel.replaceChildren(...parts);
+    }
     if (!ids.length) return panel.replaceChildren(hint(t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
     const code = s.value[ids[0]]?.[layer] ?? "";
     change = async () => {
@@ -888,7 +894,7 @@ const side = (input, role) => t(role === "calls" ? (input ? "Input for calls" : 
 const MOD_NAMES = () => (state.system === "macos" ? ["Ctrl", "Shift", "Option", "Cmd"] : MODS.map(([n]) => t(n)));
 
 function comboName({ mods, key }) {
-  const k = state.keys.find((k) => k.key === key);
+  const k = [...state.keys, ...state.media].find((k) => k.key === key);
   return [...MOD_NAMES().filter((_, i) => mods & (1 << i)), k ? cap(k.label) : "?"].join(" + ");
 }
 
@@ -964,7 +970,7 @@ function editShortcut(at, fixed, then, end) {
   draw();
   const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
 
-  const usable = state.keys.filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
+  const usable = [...state.keys, ...state.media].filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
   let chosen = (fixed ?? old?.keys)?.key;
   const slot = el("span", {});
   const put = (k) => { chosen = k; slot.replaceChildren(longChoice(t("Key"), usable.map((k) => ({ value: k.key, label: cap(k.label), group: t(k.group) })), chosen, (v) => { put(v); check(); }, t("Choose a key"))); };
@@ -973,7 +979,7 @@ function editShortcut(at, fixed, then, end) {
   const warn = hint(t("Ctrl + Alt is the same as AltGr: check that this key does not type a character you use."));
   const check = () => {
     const now = keys();
-    const typed = !["F keys", "Editing and navigation"].includes(usable.find((k) => k.key === now.key)?.group);
+    const typed = !["F keys", "Editing and navigation", "Media"].includes(usable.find((k) => k.key === now.key)?.group);
     warn.hidden = !(state.system === "windows" && now.key && typed && (now.mods & 13) === 5);
   };
   const listen = listener((k, down) => {

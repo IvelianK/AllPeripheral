@@ -15,6 +15,13 @@ pub struct Usage {
 /// HID usage of the first modifier; the eight are consecutive.
 pub const MODIFIERS: u8 = 0xe0;
 
+pub const PLAY: u8 = 0xe8;
+pub const PREVIOUS: u8 = 0xea;
+pub const NEXT: u8 = 0xeb;
+pub const LOUDER: u8 = 0xed;
+pub const QUIETER: u8 = 0xee;
+pub const MUTE: u8 = 0xef;
+
 const SIGNS: &[(u8, &str, &str)] = &[
     (0x33, "Semicolon", ";"), (0x32, "Backslash", "\\"), (0x2d, "Minus", "-"), (0x2e, "Equal", "="), (0x2f, "BracketLeft", "["), (0x30, "BracketRight", "]"),
     (0x34, "Quote", "'"), (0x35, "Backquote", "`"), (0x36, "Comma", ","), (0x37, "Period", "."), (0x38, "Slash", "/"), (0x64, "IntlBackslash", "<"),
@@ -56,6 +63,17 @@ pub fn all() -> Vec<Usage> {
         add("Modifiers", u, c.to_string(), l);
     }
     out
+}
+
+/// The media keys, that a shortcut can also take. In that page they have no number: these are the ones that Linux gives them.
+/// macOS does not offer them to programs.
+pub fn media() -> Vec<Usage> {
+    const MEDIA: [(u8, &str, &str); 6] = [
+        (PLAY, "MediaPlayPause", "Play/pause"), (PREVIOUS, "MediaTrackPrevious", "Previous track"), (NEXT, "MediaTrackNext", "Next track"),
+        (LOUDER, "AudioVolumeUp", "Volume up"), (QUIETER, "AudioVolumeDown", "Volume down"), (MUTE, "AudioVolumeMute", "Mute"),
+    ];
+    let here = if cfg!(target_os = "macos") { &MEDIA[..0] } else { &MEDIA[..] };
+    here.iter().map(|&(key, code, label)| Usage { key, code: code.into(), label: label.into(), group: "Media" }).collect()
 }
 
 /// Set 1 scan code, with 0xe000 on extended keys. Zero if there is no simple one.

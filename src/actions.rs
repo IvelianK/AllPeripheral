@@ -27,11 +27,11 @@ pub struct Combo {
 impl Combo {
     /// Without Ctrl, Alt or the system key, a key that types or moves the cursor would stop working everywhere.
     fn check(&self) -> Result<()> {
-        let Some(k) = usages::all().into_iter().find(|u| u.key == self.key) else { return invalid("unknown key") };
+        let Some(k) = usages::all().into_iter().chain(usages::media()).find(|u| u.key == self.key) else { return invalid("unknown key") };
         if self.mods > 15 || k.group == "Modifiers" || k.code == "BackslashUS" {
             return invalid("a shortcut needs a key besides Ctrl, Shift, Alt or Win");
         }
-        let alone = k.group == "F keys" || matches!(k.code.as_str(), "Pause" | "ScrollLock" | "PrintScreen");
+        let alone = matches!(k.group, "F keys" | "Media") || matches!(k.code.as_str(), "Pause" | "ScrollLock" | "PrintScreen");
         if alone || self.mods & (CTRL | ALT | META) != 0 { Ok(()) } else { invalid("that key needs Ctrl, Alt or Win, or it would stop working in other programs") }
     }
 }
@@ -260,6 +260,7 @@ mod tests {
     fn keys_that_type_need_a_modifier() {
         let ok = |mods, key| shortcuts(&json!([{"keys": {"mods": mods, "key": key}, "action": {"do": "mute"}}])).is_ok();
         assert!(ok(0, 0x68) && ok(0, 0x3a) && ok(5, 0x42) && ok(CTRL, 4) && ok(META, 0x59) && ok(0, 0x48));
+        assert_eq!(ok(0, usages::PLAY), cfg!(not(target_os = "macos")));
         // A alone, Shift+A, Ctrl alone, no such key, no such modifier.
         assert!(!ok(0, 4) && !ok(SHIFT, 4) && !ok(CTRL, 0xe0) && !ok(CTRL, 0) && !ok(16, 0x68) && !ok(0, 0x59));
     }

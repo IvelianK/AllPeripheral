@@ -86,8 +86,12 @@ const modsOf = (s, code) => (isKey(s, code) ? parseInt(code.slice(4, 6), 16) : 0
 const plainKey = (s, code) => (isKey(s, code) ? `${s.combo}00${code.slice(6)}` : code);
 const named = (s, a) => (a.group === "Macros" ? t(a.label) : cap(a.label));
 
+/// The media key a control always sends, if this program can take it.
+const ownKey = (k) => state.media.find((m) => m.key === k.sends);
+
 /// The keys a function sends, as those of a shortcut.
 function sentBy(s, code) {
+  if (s.sends) return { mods: 0, key: s.sends };
   const label = s.actions.find((a) => a.value === plainKey(s, code))?.label;
   const key = state.keys.find((k) => k.label === label && k.group !== "Modifiers")?.key;
   const m = modsOf(s, code);
@@ -96,6 +100,7 @@ function sentBy(s, code) {
 
 /// The function that sends those keys, if the device has it.
 function sender(s, { mods, key }) {
+  if (s.sends) return !mods && key === s.sends ? "" : undefined;
   const label = state.keys.find((k) => k.key === key)?.label;
   const plain = s.actions.find((a) => a.label === label && a.group !== "Macros")?.value;
   if (plain === undefined || !mods) return plain;
@@ -105,14 +110,17 @@ function sender(s, { mods, key }) {
 const F13 = 0x68;
 const CARRIER = /^F(1[3-9]|2[0-4])$/;
 const macroOf = (keys) => (has("soft") ? state.soft?.macros.find((m) => F13 + m.id - 1 === keys?.key) : undefined);
-const shortcutOf = (keys) => keys && has("shortcuts") && state.shortcuts.find((o) => o.keys.mods === keys.mods && o.keys.key === keys.key);
+const uses = (o, keys) => o.keys.mods === keys.mods && o.keys.key === keys.key;
+const shortcutOf = (keys) => keys && has("shortcuts") && state.shortcuts.find((o) => uses(o, keys));
 
 /// What a function does, in a line.
 function functionName(s, code) {
-  if (code === undefined || code === "") return t("Default");
+  if (s.sends === undefined && !code) return t("Default");
+  if (s.sends !== undefined && !ownKey(s)) return t("Cannot be changed");
   const keys = sentBy(s, code);
   const mine = shortcutOf(keys);
   if (mine) return describe(mine.action);
+  if (s.sends !== undefined) return cap(ownKey(s).label);
   const macro = macroOf(keys);
   if (macro) return `${t("Macro")}: ${macro.name}`;
   const m = modsOf(s, code), a = s.actions.find((a) => a.value === plainKey(s, code));
@@ -122,6 +130,7 @@ function functionName(s, code) {
 /// Keys that no keyboard has, to carry something this program does. The last ones first: the macros take the others.
 /// Neither Alt nor Win: alone they open menus.
 function spare(s) {
+  if (s.sends) return { mods: 0, key: s.sends };
   const used = Object.values(s.value ?? {}).flatMap((v) => [v?.n, v?.f]);
   for (let key = F13 + (state.system === "macos" ? 7 : 11); key >= F13; key--) {
     if (state.soft?.macros.some((m) => F13 + m.id - 1 === key)) continue;
@@ -141,7 +150,7 @@ async function carrying(s, action) {
   const keys = spare(s);
   if (!keys) return full();
   const code = sender(s, keys);
-  return (await saveShortcuts([...state.shortcuts, { keys, action }])) ? code : undefined;
+  return (await saveShortcuts([...state.shortcuts.filter((o) => !uses(o, keys)), { keys, action }])) ? code : undefined;
 }
 
 /// Software macros only run once turned on, and that is asked first.
@@ -152,7 +161,7 @@ const forMacro = async (s, id) => ((await turnedOn()) ? sender(s, { mods: 0, key
 function programItems(s, code) {
   const now = sentBy(s, code), mine = shortcutOf(now), macro = !mine && macroOf(now);
   const items = [];
-  const can = s.actions.some((a) => CARRIER.test(a.label));
+  const can = s.sends || s.actions.some((a) => CARRIER.test(a.label));
   if (!can) return items;
   if (state.soft && has("soft")) {
     items.push(...state.soft.macros.map((m) => ({ label: m.name, note: t("Software macro"), icon: "macros", on: macro?.id === m.id || mine?.action.do === "macro" && mine.action.id === m.id, run: () => forMacro(s, m.id) })));
@@ -169,7 +178,8 @@ function programItems(s, code) {
       const keys = spare(s);
       if (!keys) return full();
       const code = sender(s, keys);
-      return new Promise((ok) => editShortcut(undefined, keys, () => ok(code), ok));
+      const at = state.shortcuts.indexOf(shortcutOf(keys));
+      return new Promise((ok) => editShortcut(at < 0 ? undefined : at, keys, () => ok(code), ok));
     } });
   }
   if (state.soft && has("soft")) items.push({ label: t("New macro…"), note: t("Record keys and clicks"), icon: "add", run: async () => {
@@ -199,6 +209,25 @@ async function pickFunction(s, code, heading) {
   ];
   const got = await pickOne(heading, groups, keyed ? [listen, el("div", { className: "fields holding", role: "group", ariaLabel: t("Held with the key") }, el("span", {}, t("Held with the key")), ...mods.map(([, c, n]) => el("label", {}, c, n)))] : [], (f) => (choose = f));
   return got && (got.run ? got.run() : finish(got.value));
+}
+
+/// A control that always sends the same media key, whatever the device was told (`sends`): this program takes that key as a shortcut.
+/// Gives back what goes in the panel, and what opens its window if there is something to choose.
+function fixedControl(s, k) {
+  const own = ownKey(k), name = el("h3", {}, cap(k.label));
+  if (!own || !has("shortcuts")) return [[name, hint(own ? t('The keyboard always sends "{}" with this control. To change it, turn on Shortcuts and scenes in Preferences.', cap(own.label)) : t("This control cannot be changed: the keyboard stores another function but does not use it, and no program can see it being pressed."))]];
+  const c = { ...s, sends: k.sends }, mine = shortcutOf(sentBy(c));
+  const open = async () => {
+    const factory = { label: cap(own.label), note: t("Default"), on: !mine, run: () => mine && saveShortcuts(state.shortcuts.filter((o) => !uses(o, mine.keys))) };
+    const got = await pickOne(t("Function of {}", cap(k.label)), [{ label: "", items: [factory, ...programItems(c)] }]);
+    await got?.run();
+  };
+  return [[
+    name, el("p", { className: "now" }, mine ? describe(mine.action) : cap(own.label)),
+    ...(mine?.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : []),
+    primary(t("Change function"), open),
+    hint(t('The keyboard always sends "{}" with this control. AllPeripheral takes it and does what you choose while it is running, also when it comes from another keyboard.', cap(own.label))),
+  ], open];
 }
 
 /// A button that can only take functions of its own device, or be handed over to this program.

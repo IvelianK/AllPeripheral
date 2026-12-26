@@ -54,6 +54,12 @@ mod windows {
             0x62 => VK_NUMPAD0 as u32,
             0x63 => VK_DECIMAL as u32,
             0x48 => VK_PAUSE as u32,
+            usages::PLAY => VK_MEDIA_PLAY_PAUSE as u32,
+            usages::PREVIOUS => VK_MEDIA_PREV_TRACK as u32,
+            usages::NEXT => VK_MEDIA_NEXT_TRACK as u32,
+            usages::LOUDER => VK_VOLUME_UP as u32,
+            usages::QUIETER => VK_VOLUME_DOWN as u32,
+            usages::MUTE => VK_VOLUME_MUTE as u32,
             // SAFETY: no pointers.
             _ => unsafe { MapVirtualKeyW(usages::scancode(usage) as u32, MAPVK_VSC_TO_VK_EX) },
         }
@@ -127,7 +133,7 @@ mod windows {
         #[test]
         fn every_key_has_a_code() {
             let vk = |key| super::vk(Combo { mods: 0, key });
-            for u in usages::all().iter().filter(|u| u.group != "Modifiers") {
+            for u in usages::all().iter().chain(&usages::media()).filter(|u| u.group != "Modifiers") {
                 assert_ne!(vk(u.key), 0, "{u:?}");
             }
             assert_eq!([vk(0x5f), vk(0x4a), vk(0x58)], [VK_NUMPAD7 as u32, VK_HOME as u32, VK_RETURN as u32]);
@@ -193,6 +199,12 @@ mod linux {
         Some(match usage {
             0x48 => 119,
             0x68..=0x73 => usage - 0x68 + 183,
+            usages::PLAY => 164,
+            usages::PREVIOUS => 165,
+            usages::NEXT => 163,
+            usages::LOUDER => 115,
+            usages::QUIETER => 114,
+            usages::MUTE => 113,
             _ => match usages::scancode(usage) {
                 0 => return None,
                 c @ 1..=0x58 => c as u8,
@@ -269,7 +281,7 @@ mod linux {
 
     /// As the shortcuts specification of freedesktop writes them, with the names of xkbcommon.
     fn trigger(c: Combo) -> Option<String> {
-        let u = usages::all().into_iter().find(|u| u.key == c.key)?;
+        let u = usages::all().into_iter().chain(usages::media()).find(|u| u.key == c.key)?;
         let name = match u.code.as_str() {
             s if s.starts_with("Key") => s[3..].to_lowercase(),
             s if s.starts_with("Digit") => s[5..].into(),
@@ -300,6 +312,12 @@ mod linux {
                 "PageDown" => "Page_Down".into(),
                 "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" => s[5..].into(),
                 "ContextMenu" => "Menu".into(),
+                "MediaPlayPause" => "XF86AudioPlay".into(),
+                "MediaTrackPrevious" => "XF86AudioPrev".into(),
+                "MediaTrackNext" => "XF86AudioNext".into(),
+                "AudioVolumeUp" => "XF86AudioRaiseVolume".into(),
+                "AudioVolumeDown" => "XF86AudioLowerVolume".into(),
+                "AudioVolumeMute" => "XF86AudioMute".into(),
                 // F1 to F24.
                 s => s.into(),
             },

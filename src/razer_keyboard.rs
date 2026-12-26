@@ -44,16 +44,17 @@ const fn model(pid: u16, name: &'static str, board: Board, dial: Option<usize>) 
     Model { pid, name, board, max_mm: 4.0, dial }
 }
 
-/// Controls that are not keys. Read from a real Huntsman V3 Pro TKL: each one answers with the function its manual gives it.
-const DIAL: [(u8, &str); 8] = [
-    (0xce, "Knob, left"),
-    (0xc8, "Knob, press"),
-    (0xcc, "Knob, right"),
-    (0xcd, "Media button, once"),
-    (0xca, "Media button, twice"),
-    (0xc9, "Media button, three times"),
-    (0xd6, "Button M1"),
-    (0xd7, "Button M2"),
+/// Controls that are not keys, and what they send whatever function they are given (`Key::sends`).
+/// Seen in a real Huntsman V3 Pro TKL: it stores and gives back the new function, but pressing them does the same as before.
+const DIAL: [(u8, &str, Option<u8>); 8] = [
+    (0xce, "Knob, left", None),
+    (0xc8, "Knob, press", Some(usages::MUTE)),
+    (0xcc, "Knob, right", None),
+    (0xcd, "Media button, once", Some(usages::PLAY)),
+    (0xca, "Media button, twice", Some(usages::NEXT)),
+    (0xc9, "Media button, three times", Some(usages::PREVIOUS)),
+    (0xd6, "Button M1", Some(0)),
+    (0xd7, "Button M2", Some(0)),
 ];
 
 pub const MODELS: &[Model] = &[
@@ -237,10 +238,10 @@ impl<P: Port> Keyboard<P> {
         self.arranged([].iter())
     }
 
-    fn arranged<'a>(&self, controls: impl Iterator<Item = &'a (u8, &'static str)>) -> Vec<Key> {
+    fn arranged<'a>(&self, controls: impl Iterator<Item = &'a (u8, &'static str, Option<u8>)>) -> Vec<Key> {
         let rows = razer_keys::matrix(self.model.pid);
         let mut out = rows.map_or_else(|| keys::board(self.model.board), razer_keys::keys);
-        out.extend(controls.map(|&(id, label)| Key::control(id, label, if label.starts_with("Knob") { Form::Dial } else { Form::Button })));
+        out.extend(controls.map(|&(id, label, sends)| Key { sends, ..Key::control(id, label, if label.starts_with("Knob") { Form::Dial } else { Form::Button }) }));
         let slots = rows.map_or_else(|| keys::slots(self.model.board), razer_keys::slots);
         keys::arrange(&mut out, slots, *self.plate.get_or_init(|| self.ask(0, 0x86, 2, &[]).ok().and_then(|r| plate(r[0]))));
         out

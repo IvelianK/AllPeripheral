@@ -98,11 +98,14 @@ pub struct Key {
     /// Where it is on the "ansi" and "jis" versions of a keyboard that does not say which one it is. `None`: it is not there.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub other: Vec<(&'static str, Option<Spot>)>,
+    /// It keeps the function given to it but always sends this media key, one of `usages`. Zero: nothing a program can see.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sends: Option<u8>,
 }
 
 impl Key {
     pub fn new(id: u8, label: &'static str, row: impl Into<f32>, x: f32, w: f32) -> Self {
-        Key { id, label, row: row.into(), x, w, h: 1.0, form: Form::Key, other: vec![] }
+        Key { id, label, row: row.into(), x, w, h: 1.0, form: Form::Key, other: vec![], sends: None }
     }
 
     /// A control that is not a key. `keys::arrange` gives it a place.

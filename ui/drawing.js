@@ -165,7 +165,7 @@ const MEDIA = {
 function senders(keys, names, factory) {
   const map = visible(testing.device, state.devices[testing.device] ?? { settings: [] }).find((s) => s.type === "key_map" && s.value);
   const labels = new Map(map?.actions.map((a) => [a.value, a.label]));
-  const now = (k) => { const code = map?.value[k.id]?.n; return labels.get(code) ?? (code?.startsWith(map.combo) ? labels.get(`${map.combo}00${code.slice(6)}`) : undefined); };
+  const now = (k) => { if (k.sends !== undefined) return ownKey(k)?.label; const code = map?.value[k.id]?.n; return labels.get(code) ?? (code?.startsWith(map.combo) ? labels.get(`${map.combo}00${code.slice(6)}`) : undefined); };
   const found = keys.filter((k) => names.includes(now(k)));
   if (found.length) return found;
   // A function by another name, such as that of a key that types something else, does not say that it is not this one.
