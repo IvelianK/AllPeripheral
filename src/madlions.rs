@@ -127,7 +127,7 @@ pub fn board(vid: u16, pid: u16) -> Option<(&'static str, Layout)> {
         let mut x = 0.0;
         for (col, w) in (0..).zip(widths).filter(|(_, w)| **w > 0) {
             let w = *w as f32 / 4.0;
-            keys.push(Place { row, col, x, y: row as f32, w, knob: None });
+            keys.push(Place { row, col, x, y: row as f32, w, h: 1.0, knob: None });
             x += w;
         }
     }
@@ -186,7 +186,7 @@ impl<I: Io> Via<I> {
     pub fn read_madlions(&self, l: &Layout, out: &mut Vec<Setting>) -> Result<()> {
         let codes = self.layer(l, 0)?.unwrap_or_default();
         let travel = self.mad_travel(l)?;
-        let keys: Vec<Key> = l.keys.iter().map(|p| Key { id: l.id(p), label: codes.get(l.id(p) as usize - 1).map_or("·", |c| crate::via_keymap::label(*c)), row: p.row, x: p.x, w: p.w }).collect();
+        let keys: Vec<Key> = l.keys.iter().map(|p| l.key(p, codes.get(l.id(p) as usize - 1).map_or("·", |c| crate::via_keymap::label(*c)))).collect();
         let value: Map<String, Value> = keys.iter().map(|k| (k.id.to_string(), &travel[k.id as usize - 1])).map(|(id, t)| (id, json!({"act": mm(t.act), "rt": t.rapid, "down": mm(t.down), "up": mm(t.up)}))).collect();
         let mut s = |id, group, label: &str, kind, value, help| out.push(Setting { id, group, label: label.into(), kind, value, help });
         s(TRAVEL, "Keys", "Actuation and Rapid Trigger", Kind::KeyTravel { keys, max: MAX_TRAVEL }, value.into(), "");

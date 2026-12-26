@@ -6,7 +6,7 @@
 //! "option,choice" in the fourth. The tenth marks knobs: "e0" in VIA; "e" in Vial, with "knob,direction" in the first.
 
 use serde_json::{Map, Value};
-use crate::{device::{self, Error, invalid}, store, via_keymap, via_menus::{self, Item}};
+use crate::{device::{self, Error, Form, Key, invalid}, store, via_keymap, via_menus::{self, Item}};
 use std::{collections::{BTreeMap, BTreeSet}, fs, path::Path};
 
 const MAX_FILE: u64 = 2 << 20;
@@ -18,6 +18,7 @@ pub struct Place {
     pub x: f32,
     pub y: f32,
     pub w: f32,
+    pub h: f32,
     /// Number of the knob that presses it, if the definition says so.
     pub knob: Option<u8>,
 }
@@ -36,6 +37,10 @@ impl Layout {
     /// Key number for the UI, from 1. `parse` checks that it fits.
     pub fn id(&self, p: &Place) -> u8 {
         p.row * self.cols + p.col + 1
+    }
+
+    pub fn key(&self, p: &Place, label: &'static str) -> Key {
+        Key { h: p.h, form: if p.knob.is_some() { Form::Dial } else { Form::Key }, ..Key::new(self.id(p), label, p.y, p.x, p.w) }
     }
 
     /// Its name, after what it does on the first layer.
@@ -139,13 +144,13 @@ pub fn parse(v: &Value) -> Result<Layout, String> {
                         if row >= rows || col >= cols {
                             return Err(format!("key {row},{col} does not fit in the matrix"));
                         }
-                        if !(w > 0.0 && w <= 30.0) {
-                            return Err(format!("key {row},{col} does not have a valid width"));
+                        if [w, h].iter().any(|s| !(*s > 0.0 && *s <= 30.0)) {
+                            return Err(format!("key {row},{col} does not have a valid size"));
                         }
                         // The UI does not rotate keys: place the center where it belongs.
                         let (sin, cos) = angle.to_radians().sin_cos();
                         let (dx, dy) = (x + w / 2.0 - origin.0, y + h / 2.0 - origin.1);
-                        let place = Place { row, col, x: (origin.0 + dx * cos - dy * sin - w / 2.0) as f32, y: (origin.1 + dx * sin + dy * cos - h / 2.0) as f32, w: w as f32, knob };
+                        let place = Place { row, col, x: (origin.0 + dx * cos - dy * sin - w / 2.0) as f32, y: (origin.1 + dx * sin + dy * cos - h / 2.0) as f32, w: w as f32, h: h as f32, knob };
                         // The first variant wins; from the others, only keys it lacks.
                         let main = legends.get(3).and_then(|l| pair(l)).is_none_or(|(_, choice)| choice == 0);
                         let old = found.get(&(row, col));
@@ -210,6 +215,8 @@ mod tests {
         assert_eq!(at(0, 3), None, "decal");
         assert_eq!((at(1, 0), at(1, 1)), (Some((0.0, 1.25, 1.0)), Some((2.0, 1.25, 1.0))));
         assert_eq!(at(1, 2), Some((4.0, 1.0, 1.0)), "rotated");
+        let knob = l.keys.iter().find(|k| k.knob == Some(0)).map(|k| l.key(k, "")).unwrap();
+        assert_eq!((knob.form, knob.row, knob.h), (Form::Dial, 1.25, 1.0));
         assert_eq!(l.encoders, [0]);
         assert_eq!(l.keys.iter().map(|k| l.label(k, 4)).collect::<Vec<_>>(), ["A", "A", "A", "A", "Knob 1, press", "A"]);
         let mut ids: Vec<u8> = l.keys.iter().map(|k| l.id(k)).collect();

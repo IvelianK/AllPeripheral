@@ -301,7 +301,7 @@ impl<I: Io> Via<I> {
             // `id` counts from 1.
             codes.push(l.keys.iter().map(|p| all[l.id(p) as usize - 1]).collect::<Vec<_>>());
         }
-        let keys: Vec<Key> = l.keys.iter().zip(&codes[0]).map(|(p, c)| Key { id: l.id(p), label: l.label(p, *c), row: p.y as u8, x: p.x, w: p.w }).collect();
+        let keys: Vec<Key> = l.keys.iter().zip(&codes[0]).map(|(p, c)| l.key(p, l.label(p, *c))).collect();
         page(out, Grid::Keys, "Key assignments", &keys, &codes, "Saved on the keyboard. Each key is named after what it does on layer 0.");
 
         let mut turns = vec![];
@@ -313,7 +313,7 @@ impl<I: Io> Via<I> {
             }
             turns.push(row);
         }
-        let keys: Vec<Key> = (0..).zip(&l.encoders).flat_map(|(row, n)| [(0, format!("Knob {}, left", n + 1)), (1, format!("Knob {}, right", n + 1))].map(|(d, label)| Key { id: n * 2 + d + 1, label: intern(&label), row, x: d as f32 * 3.0, w: 3.0 })).collect();
+        let keys: Vec<Key> = (0..).zip(&l.encoders).flat_map(|(row, n)| [(0, format!("Knob {}, left", n + 1)), (1, format!("Knob {}, right", n + 1))].map(|(d, label)| Key { x: row as f32 * 1.5, ..Key::control(n * 2 + d + 1, intern(&label), Form::Dial) })).collect();
         page(out, Grid::Knobs, "Knobs", &keys, &turns, "What each knob does when turned. Saved on the keyboard.");
 
         for (grid, count, label, help) in [(Grid::TapDance, taps, "Tap dance", "Several functions on one key, depending on how it is tapped. Assign the tap dance to a key to use it."), (Grid::Combos, combos, "Combos", "Pressing these keys at the same time does what the result says.")] {
@@ -323,7 +323,7 @@ impl<I: Io> Via<I> {
                     c.push(code);
                 }
             }
-            let keys: Vec<Key> = (0..count).map(|n| Key { id: n + 1, label: intern(&(n + 1).to_string()), row: n / 8, x: (n % 8) as f32 * 2.0, w: 2.0 }).collect();
+            let keys: Vec<Key> = (0..count).map(|n| Key::new(n + 1, intern(&(n + 1).to_string()), n / 8, (n % 8) as f32 * 2.0, 2.0)).collect();
             page(out, grid, label, &keys, &codes, help);
         }
         Ok(())
@@ -615,7 +615,7 @@ mod tests {
         let mut k = with_keys();
         let all = k.read().unwrap();
         let maps: Vec<_> = all.iter().filter_map(|s| if let Kind::KeyMap { keys, layers, .. } = &s.kind { Some((s.id, keys.iter().map(|k| (k.id, k.label, k.row)).collect::<Vec<_>>(), layers.clone())) } else { None }).collect();
-        let keys = vec![(1, "A", 0), (2, "Fn", 0), (20, "·", 1)];
+        let keys = vec![(1, "A", 0.0), (2, "Fn", 0.0), (20, "·", 1.0)];
         assert_eq!(maps, [("keymap", keys.clone(), vec!["Layer 0", "Layer 1"]), ("keymap_2", keys, vec!["Layer 2"])]);
         assert_eq!(value(&mut k, "keymap"), Some(json!({"1": {"n": "00000004", "f": "00010001"}, "2": {"n": "00015221", "f": "00010001"}, "20": {"n": "00000104", "f": "00017c00"}})));
         assert_eq!(value(&mut k, "keymap_2").unwrap()["20"], json!({"n": "00010001"}));

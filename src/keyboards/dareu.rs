@@ -109,6 +109,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    vec![("Dareu".into(), Dareu::new(()).keys.into_iter().map(|k| k.0).collect())]
+}
+
+#[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, String, Vec<&'static str>)> {
     [(ID.0, ID.1, NAME.into(), vec!["profile", "keymap", "travel", "rapid", "light", "keys", "rate"])].into_iter()
 }
@@ -182,7 +187,7 @@ type Light = [u8; 7];
 impl<P: Port> Dareu<P> {
     fn new(io: P) -> Self {
         let place = |k: &Key| ROWS.iter().find_map(|(first, row)| Some(first + row.iter().position(|u| usages(k.id).contains(u))?));
-        let keys = keys::board(keys::Board::Tkl).into_iter().filter_map(|k| Some((place(&k)?, k))).map(|(at, k)| (k, at)).collect();
+        let keys = keys::arranged(keys::board(keys::Board::Tkl).into_iter().filter_map(|k| Some((place(&k)?, k))).map(|(at, k)| (k, at)).collect(), None);
         Dareu { io, keys, color: None }
     }
 

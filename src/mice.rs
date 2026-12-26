@@ -411,7 +411,7 @@ const NO_COMBO: &str = "none";
 /// `now` holds one list of codes per layer. A button without a name keeps its number but is not shown.
 fn buttons(names: &[&'static str], actions: Vec<Action>, layers: &[&'static str], combo: &'static str, now: &[Vec<u32>]) -> Setting {
     let there = || names.iter().enumerate().filter(|n| !n.1.is_empty());
-    let keys = there().map(|(i, label)| Key { id: i as u8 + 1, label, row: (i / 8) as u8, x: (i % 8) as f32 * 2.0, w: 2.0 }).collect();
+    let keys = there().map(|(i, label)| Key::new(i as u8 + 1, label, (i / 8) as u8, (i % 8) as f32 * 2.0, 2.0)).collect();
     let value: serde_json::Map<_, _> = there().map(|(i, _)| ((i + 1).to_string(), ["n", "f"].iter().zip(now).map(|(l, codes)| (l.to_string(), text(codes[i]).into())).collect::<serde_json::Map<_, _>>().into())).collect();
     with(unread(BUTTONS, "Buttons", "Button assignments", Kind::KeyMap { keys, actions, layers: layers.to_vec(), combo }, "At least one button must remain left click."), value)
 }

@@ -93,6 +93,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    [true, false].map(|iso| (format!("Legion, ISO {iso}"), drawing(&LIGHTS.iter().map(|l| l.1).filter(|l| iso || *l != ISO).collect::<Vec<_>>()).0)).into()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     MODELS.into_iter().map(|m| (0x048d, m.0))
 }
@@ -245,7 +250,9 @@ impl<P: Port> Legion<P> {
 fn drawing(lights: &[u16]) -> (Vec<Key>, BTreeMap<u8, u16>) {
     let iso = lights.contains(&ISO);
     let map: BTreeMap<u8, u16> = LIGHTS.into_iter().map(|(id, l)| if iso || id != 45 { (id, l) } else { (42, l) }).filter(|(_, l)| lights.contains(l)).collect();
-    (keys::board(keys::Board::Full).into_iter().filter(|k| map.contains_key(&k.id)).collect(), map)
+    let mut keys: Vec<Key> = keys::board(keys::Board::Full).into_iter().filter(|k| map.contains_key(&k.id)).collect();
+    keys::arrange(&mut keys, [], iso.then_some(keys::Plate::Iso));
+    (keys, map)
 }
 
 fn describe(groups: &[Group], lights: &[u16], drawing: &BTreeMap<u8, u16>, drawn: bool) -> Value {

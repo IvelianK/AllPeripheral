@@ -219,6 +219,11 @@ pub struct SonixAa<P: Port> {
     names: BTreeMap<u8, (String, Vec<u8>)>,
 }
 
+#[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    MODELS.iter().filter_map(|m| Some((m.name.into(), SonixAa::new(Lights::new(m, (), 0), board(m)?).keys.into_iter().map(|k| k.0).collect()))).collect()
+}
+
 impl<P: Port> SonixAa<P> {
     pub fn answers(&self) -> bool {
         self.scales().is_ok()
@@ -228,9 +233,9 @@ impl<P: Port> SonixAa<P> {
         let place = |k: &Key| lights.proto.leds().iter().find(|(u, _)| usages(k.id).contains(u)).map(|l| l.1 as usize);
         let mut keys: Vec<_> = lights.model.keys().into_iter().filter_map(|k| Some((place(&k)?, k))).map(|(at, k)| (k, at)).collect();
         if board.pid == KNOB.0 {
-            keys.extend((0..).zip(KNOB.1).map(|(n, (id, label, slot))| (Key { id, label, row: 6, x: n as f32 * 3.0, w: 3.0 }, slot)));
+            keys.extend(KNOB.1.map(|(id, label, slot)| (Key::control(id, label, Form::Dial), slot)));
         }
-        SonixAa { lights, board, keys, resting: BTreeMap::new(), names: BTreeMap::new() }
+        SonixAa { lights, board, keys: keys::arranged(keys, None), resting: BTreeMap::new(), names: BTreeMap::new() }
     }
 
     fn transfer(&self, op: u8, size: usize, data: Option<&[u8]>) -> Result<Vec<u8>> {

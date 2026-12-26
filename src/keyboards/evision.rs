@@ -7,7 +7,7 @@
 //! Ajazz AK820, ak820-rs (MIT).
 
 use super::*;
-use crate::keys::{Board, FN, board};
+use crate::keys::FN;
 use crate::usages::{self as names, MODIFIERS};
 use drunkdeer::changes;
 use serde_json::Map;
@@ -134,6 +134,15 @@ pub fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    let keys = |i| {
+        let k = EVision { io: (), model: &MODELS[i], keys: place(&MODELS[i]), colors: KEY_SLOTS };
+        drawing(&if k.ajazz() { k.functions() } else { k.keys })
+    };
+    MODELS.iter().enumerate().map(|(i, m)| (m.name.into(), keys(i))).collect()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     MODELS.iter().map(|m| m.id).filter(|id| *id != AK820.id)
 }
@@ -160,7 +169,21 @@ pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 fn place(m: &Model) -> Vec<(Key, usize)> {
     let slots: Vec<(usize, u8)> = m.slots.concat().iter().flat_map(|(first, step, all)| (*first..).step_by(*step).zip(all.iter().copied())).collect();
     let find = |k: &Key| if k.id == FN { vec![m.fn_key] } else { slots.iter().filter(|(_, u)| usages(k.id).contains(u)).map(|s| s.0).collect() };
-    board(Board::Full).into_iter().flat_map(|k| find(&k).into_iter().map(move |s| (k.clone(), s))).collect()
+    let found = keys::all().into_iter().flat_map(|k| find(&k).into_iter().map(move |s| (k.clone(), s)));
+    if m.id != AK820.id {
+        return keys::arranged(found.collect(), None);
+    }
+    // Its numbers do not follow the last column.
+    let (mut keys, slots): (Vec<Key>, Vec<usize>) = found.unzip();
+    keys::arrange(&mut keys, [], None);
+    keys.into_iter().zip(slots).collect()
+}
+
+/// Each key once.
+fn drawing(keys: &[(Key, usize)]) -> Vec<Key> {
+    let mut out: Vec<Key> = keys.iter().map(|k| k.0.clone()).collect();
+    out.dedup_by_key(|k| k.id);
+    out
 }
 
 fn effects(ajazz: bool) -> Vec<Fx> {
@@ -392,8 +415,8 @@ impl<P: Port> EVision<P> {
 
     /// Every key but Fn, and the knob.
     fn functions(&self) -> Vec<(Key, usize)> {
-        let knob = KNOB.iter().zip(0..).map(|((id, label, slot), row)| (Key { id: *id, label, row, x: 19.0, w: 3.0 }, *slot));
-        self.keys.iter().filter(|k| k.0.id != FN).cloned().chain(knob).collect()
+        let knob = KNOB.iter().map(|(id, label, slot)| (Key::control(*id, label, Form::Dial), *slot));
+        keys::arranged(self.keys.iter().filter(|k| k.0.id != FN).cloned().chain(knob).collect(), None)
     }
 
     fn put_keys(&self, v: &Value) -> Result<()> {
@@ -442,9 +465,7 @@ impl<P: Port> Driver for EVision<P> {
             s(PROFILE, "Profile", "Profile", Kind::Choice { options }, json!(base / PROFILE_SIZE), "Everything else is saved to the selected profile.");
         }
         let options = effects(self.ajazz()).iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: false, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
-        let mut keys: Vec<Key> = self.keys.iter().map(|k| k.0.clone()).collect();
-        keys.dedup_by_key(|k| k.id);
-        s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys }, self.effect_value(&c)?, "");
+        s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys: drawing(&self.keys) }, self.effect_value(&c)?, "");
         let range = |max: u8| Kind::Range { min: 0.0, max: max as f64, step: 1.0, unit: "" };
         s(BRIGHTNESS, "Lighting", "Brightness", range(4), json!(c[at::BRIGHTNESS]), "");
         // The keyboard counts from the fastest.
@@ -469,7 +490,7 @@ impl<P: Port> Driver for EVision<P> {
             let keys = self.functions();
             let entry = |slot: usize| Some(&map[3 * slot..3 * slot + 3]).filter(|e| valid(e)).map(|e| ("n".to_string(), json!(text(e))));
             let value: Map<_, _> = keys.iter().map(|(k, slot)| (k.id.to_string(), entry(*slot).into_iter().collect::<Map<_, _>>().into())).collect();
-            s(KEYMAP, "Keys", "Key assignments", Kind::KeyMap { keys: keys.into_iter().map(|k| k.0).collect(), actions: actions(), layers: vec!["Normal"], combo: COMBO }, value.into(), "");
+            s(KEYMAP, "Keys", "Key assignments", Kind::KeyMap { keys: drawing(&keys), actions: actions(), layers: vec!["Normal"], combo: COMBO }, value.into(), "");
         }
         Ok(out)
     }
@@ -599,7 +620,7 @@ mod tests {
 
     #[test]
     fn slots() {
-        for (m, count) in MODELS.iter().zip([82, 105, 79, 82, 104]) {
+        for (m, count) in MODELS.iter().zip([82, 106, 79, 82, 104]) {
             let all = place(m);
             let slots: std::collections::BTreeSet<_> = all.iter().map(|k| k.1).collect();
             assert_eq!((slots.len(), all.len()), (count, count), "{}", m.name);

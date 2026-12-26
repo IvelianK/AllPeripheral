@@ -13,7 +13,7 @@
 //! Many keyboards share these identifiers, so only those that answer with a known model are used.
 
 use super::*;
-use crate::keys::{Board, FN, board};
+use crate::keys::FN;
 use crate::macros::{self, Event, Macro};
 use crate::usages::{self as names, MODIFIERS};
 use drunkdeer::changes;
@@ -163,6 +163,11 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 }
 
 #[cfg(test)]
+pub fn drawn() -> Vec<(String, Vec<Key>)> {
+    MODELS.iter().map(|m| (m.name.into(), place(m).into_iter().map(|k| k.0).collect())).collect()
+}
+
+#[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     [CABLE, RECEIVER].into_iter()
 }
@@ -199,7 +204,7 @@ pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 fn place(m: &Model) -> Vec<(Key, usize)> {
     let slots: Vec<(usize, u8)> = COMMON.iter().chain(m.slots).flat_map(|(first, all)| (*first as usize..).step_by(6).zip(all.iter().copied())).collect();
     let find = |k: &Key| if k.id == FN { Some(m.fn_key as usize) } else { slots.iter().find(|(_, u)| usages(k.id).contains(u)).map(|s| s.0) };
-    board(Board::Full).into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(s, k)| (k, s)).collect()
+    keys::arranged(keys::all().into_iter().filter_map(|k| Some((find(&k)?, k))).map(|(s, k)| (k, s)).collect(), None)
 }
 
 fn actions(m: &Model, macros: &[Macro]) -> Vec<Action> {
@@ -1098,7 +1103,7 @@ mod tests {
 
     #[test]
     fn models() {
-        for (m, keys) in MODELS.iter().zip([87, 87, 80, 99, 86, 82, 99]) {
+        for (m, keys) in MODELS.iter().zip([87, 87, 80, 99, 87, 82, 99]) {
             let all = place(m);
             let mut slots: Vec<usize> = all.iter().map(|k| k.1).collect();
             slots.sort_unstable();

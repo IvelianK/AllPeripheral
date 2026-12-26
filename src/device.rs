@@ -72,13 +72,43 @@ pub struct EffectOpt {
     pub exact: bool,
 }
 
+/// What a control looks like. Actions of the same control share its place, and its name before the comma.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Form {
+    #[default]
+    Key,
+    Button,
+    Dial,
+    Lever,
+}
+
+/// Row, position, width and height, in key units.
+pub type Spot = [f32; 4];
+
 #[derive(Serialize, Clone, Debug)]
 pub struct Key {
     pub id: u8,
     pub label: &'static str,
-    pub row: u8,
+    pub row: f32,
     pub x: f32,
     pub w: f32,
+    pub h: f32,
+    pub form: Form,
+    /// Where it is on the "ansi" and "jis" versions of a keyboard that does not say which one it is. `None`: it is not there.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub other: Vec<(&'static str, Option<Spot>)>,
+}
+
+impl Key {
+    pub fn new(id: u8, label: &'static str, row: impl Into<f32>, x: f32, w: f32) -> Self {
+        Key { id, label, row: row.into(), x, w, h: 1.0, form: Form::Key, other: vec![] }
+    }
+
+    /// A control that is not a key. `keys::arrange` gives it a place.
+    pub fn control(id: u8, label: &'static str, form: Form) -> Self {
+        Key { form, ..Key::new(id, label, 0u8, 0.0, 1.0) }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

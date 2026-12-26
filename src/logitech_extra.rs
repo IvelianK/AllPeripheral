@@ -8,7 +8,7 @@
 //! HID++ 2.0 features shown if the device declares them: lights, wheel, pointer, keyboard and buttons.
 //! Based on Solaar (GPL-2.0-or-later); microphone per yeti-gx-linux (MIT), 0x8080 per PeriHub (MIT) and 0x1c00 and the times of 0x8071 also per G-Lite (MIT). No diversion or host switching: they leave dead buttons or the user without a device.
 
-use crate::{device::*, headsets::{Input, check}, keys::{Board, board}, usages};
+use crate::{device::*, headsets::{Input, check}, keys::{Board, arrange, board}, usages};
 use serde_json::{Map, Value};
 use std::{collections::{BTreeMap, HashMap}, thread::sleep, time::Duration};
 
@@ -321,7 +321,7 @@ fn assignable(x: &Extra) -> Result<Vec<(Key, u16)>> {
         let name = all.iter().find(|c| c.cid == cid && cid != LEFT_BUTTON).and_then(|c| known_task(c.task));
         if let Some(label) = name {
             let at = out.len() as u8;
-            out.push((Key { id: i + 1, label, row: at / 6, x: (at % 6) as f32 * 2.5, w: 2.5 }, cid));
+            out.push((Key::new(i + 1, label, at / 6, (at % 6) as f32 * 2.5, 2.5), cid));
         }
     }
     Ok(out)
@@ -782,8 +782,12 @@ const PAINT: &[(u8, u8)] = &[
     (58, 104), (127, 107), (60, 106), (61, 41), (62, 110), (129, 98), (64, 108), (79, 77), (84, 78), (89, 76),
     (90, 80), (95, 81), (100, 82), (105, 83), (91, 92), (96, 93), (101, 94), (106, 84), (92, 89), (97, 90), (102, 91), (93, 86), (98, 87), (103, 88), (108, 85), (99, 95), (104, 96),
 ];
-/// Zones with no key in the layout: they go in a separate row and keep their number, which matches no key.
-const PAINT_EXTRA: [(u8, &str); 11] = [(180, "G1"), (181, "G2"), (182, "G3"), (183, "G4"), (184, "G5"), (153, "Brightness"), (155, "Play"), (156, "Mute"), (157, "Next"), (158, "Previous"), (210, "Logo")];
+/// Zones with no key in the layout. They keep their number, which matches no key.
+const PAINT_EXTRA: [(u8, &str); 11] = [(180, "G1"), (181, "G2"), (182, "G3"), (183, "G4"), (184, "G5"), (210, "Logo"), (153, "Brightness"), (158, "Previous"), (155, "Play"), (157, "Next"), (156, "Mute")];
+
+fn extra_key(id: u8, label: &'static str) -> Key {
+    Key::control(id, label, if label.starts_with('G') { Form::Key } else { Form::Button })
+}
 
 fn paint_keys(x: &Extra) -> Result<Vec<Key>> {
     let mut map = Vec::new();
@@ -796,7 +800,8 @@ fn paint_keys(x: &Extra) -> Result<Vec<Key>> {
     if keys.len() < 40 {
         return Ok(vec![]);
     }
-    keys.extend(PAINT_EXTRA.iter().filter(|(z, _)| lit(*z)).zip(0u8..).map(|((id, label), i)| Key { id: *id, label, row: 6, x: i as f32 * 1.5, w: 1.5 }));
+    keys.extend(PAINT_EXTRA.iter().filter(|(z, _)| lit(*z)).map(|(id, label)| extra_key(*id, label)));
+    arrange(&mut keys, [], None);
     Ok(keys)
 }
 
@@ -867,7 +872,8 @@ fn old_keys(x: &Extra) -> Result<Vec<Key>> {
     }
     let mut keys: Vec<Key> = board(Board::Full).into_iter().filter(|k| PAINT.iter().any(|p| p.0 == k.id) && lit.contains(&old_light(k.id))).collect();
     let extra = (180..).zip(G_NAMES).chain([(LOGO_KEY, "Logo")]).filter(|(id, _)| lit.contains(&old_light(*id)));
-    keys.extend(extra.zip(0u8..).map(|((id, label), i)| Key { id, label, row: 6, x: i as f32 * 1.5, w: 1.5 }));
+    keys.extend(extra.map(|(id, label)| extra_key(id, label)));
+    arrange(&mut keys, [], None);
     Ok(keys)
 }
 

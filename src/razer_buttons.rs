@@ -154,7 +154,7 @@ fn actions(now: &Now, macros: &[Macro]) -> Vec<Action> {
 pub fn read(ask: Ask, macros: &[Macro]) -> Result<Setting> {
     let slot = slot(ask)?;
     let now = now(ask, slot)?;
-    let keys = now.keys().enumerate().map(|(i, id)| Key { id: *id, label: name(i, *id), row: (i / 8) as u8, x: (i % 8) as f32 * 2.0, w: 2.0 }).collect();
+    let keys = now.keys().enumerate().map(|(i, id)| Key::new(*id, name(i, *id), (i / 8) as u8, (i % 8) as f32 * 2.0, 2.0)).collect();
     let kind = Kind::KeyMap { keys, actions: actions(&now, macros), layers: vec!["Normal", "With Hypershift"], combo: "0202" };
     Ok(Setting { id: IDS[slot as usize - 1], group: "Buttons", label: "Button assignments".into(), kind, value: keymap::to_json(&now, true), help: "At least one button must remain left click." })
 }
