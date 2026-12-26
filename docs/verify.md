@@ -24,9 +24,11 @@ You do not have to trust this project. Each claim below can be checked.
    A file changed by anyone, us included, after leaving the workflow does not pass. Neither does one made by another workflow or from another version.
 4. The installer is not signed yet, so Windows may say that it protected your PC. If the checks above pass, choose **More info** and **Run anyway**.
 
-## It does not talk to the internet
+## It does not talk to the internet unless you ask
 
-- **In the code.** Outside the tests, the only network code is the local server and the request that closes a running copy, in `src/http.rs` and `src/web.rs`. Search it: `grep -rn "TcpStream\|TcpListener\|UdpSocket" src`. A [rule](../clippy.toml) makes the checks fail if new code opens connections, and no HTTP client is among the [dependencies](../Cargo.toml).
+The only exception is "Look for new versions" in Preferences, which is off by default. When it is on, each start runs the `curl` of the system once, which connects to `api.github.com`. The code is in `src/updates.rs`. With it off:
+
+- **In the code.** Outside the tests, the only network code is the local server and the request that closes a running copy, in `src/http.rs` and `src/web.rs`. Search it: `grep -rn "TcpStream\|TcpListener\|UdpSocket" src`. A [rule](../clippy.toml) makes the checks fail if new code opens connections, and no HTTP client is among the [dependencies](../Cargo.toml). On Linux, the icon, the notifications and the shortcuts use the D-Bus and X11 connections of your own session.
 - **While it runs, on Windows.** `LocalAddress` must always be `127.0.0.1`. The row in state `Listen` shows `0.0.0.0` as the remote address: nobody is connected to it yet. In every other row the remote address must also be `127.0.0.1`.
 
    ```powershell
@@ -34,7 +36,7 @@ You do not have to trust this project. Each claim below can be checked.
    ```
 
 - **While it runs, on Linux.** The same with `ss -tupna | grep allperipheral`, where the listening row ends in `0.0.0.0:*`.
-- **Block it.** Deny it any outgoing connection in your firewall. Everything keeps working.
+- **Block it.** Deny it any outgoing connection in your firewall. Everything else keeps working.
 
 The interface is a page of the service itself. Its [content security policy](../src/web.rs) stops it from loading or sending anything elsewhere. The links in Preferences open in your browser only when you click them.
 

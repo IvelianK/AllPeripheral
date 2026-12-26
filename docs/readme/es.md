@@ -20,7 +20,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 
 **Versión alfa:** de momento hay dos aparatos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
 
-- Sin cuenta, sin nube y sin telemetría. Nunca se conecta a internet, y [puedes comprobarlo](../verify.md).
+- Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, y [puedes comprobarlo](../verify.md).
 - Un solo ejecutable de 5 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y su uso de procesador durante 30 segundos ha sido demasiado bajo para medirlo (Windows 11).
 - Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el aparato permite leerlo, para que puedas volver atrás.
 - Tus ajustes son un archivo que puedes exportar, y el código es software libre.
@@ -42,6 +42,8 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Auriculares** | Ecualizador, retorno del micrófono, micrófono, mezcla de juego y chat, cancelación de ruido, apagado automático, iluminación, batería |
 
 Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, tema claro y oscuro, y diez idiomas. En Windows, macros opcionales que ejecuta el programa para los aparatos que no tienen, desactivadas por defecto.
+
+El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada aparato y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ flowchart LR
 2. Cada cambio se comprueba, se envía y, si el aparato lo permite, se vuelve a leer para confirmarlo. Lo que no se puede leer queda marcado: muchos auriculares solo aceptan cambios.
 3. Está pensado para volver a aplicar tus ajustes cuando conectas el aparato, inicias sesión o el equipo sale del reposo. La reconexión y la vuelta del reposo aún no se han probado con aparatos reales.
 
-No instala controladores ni mira otros procesos. En Windows deja un icono junto al reloj; cierra la página cuando quieras.
+No instala controladores ni mira otros procesos. Deja un icono junto al reloj; cierra la página cuando quieras.
 
 Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
 
@@ -122,7 +124,7 @@ Hay otros más maduros en su campo, y puede que te convengan más:
 | Auriculares desde la línea de comandos o un script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Ratones y teclados desde una página web, sin instalar nada | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral es para quien quiere teclado, ratón y auriculares en un solo programa que nunca se conecta a internet.
+AllPeripheral es para quien quiere teclado, ratón y auriculares en un solo programa, sin cuenta ni nube.
 
 ## Cómo se ha usado la IA
 

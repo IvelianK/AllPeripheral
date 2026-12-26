@@ -18,8 +18,8 @@ contents:
   - src: linux/60-allperipheral.rules
     dst: /usr/lib/udev/rules.d/60-allperipheral.rules
     file_info: {mode: 0644}
-  - src: linux/allperipheral.desktop
-    dst: /usr/share/applications/allperipheral.desktop
+  - src: linux/io.github.IvelianK.AllPeripheral.desktop
+    dst: /usr/share/applications/io.github.IvelianK.AllPeripheral.desktop
     file_info: {mode: 0644}
   - src: assets/icon.svg
     dst: /usr/share/icons/hicolor/scalable/apps/allperipheral.svg

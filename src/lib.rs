@@ -1,11 +1,14 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
+mod actions;
+mod audio;
 mod autostart;
 #[cfg(test)]
 mod catalog;
 mod device;
 mod headsets;
 mod hidpp;
+mod hotkeys;
 mod hotplug;
 mod http;
 mod keyboards;
@@ -32,6 +35,7 @@ pub mod service;
 mod soft;
 pub mod store;
 pub mod tray;
+mod updates;
 mod usages;
 mod via;
 mod via_keymap;

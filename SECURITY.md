@@ -39,7 +39,7 @@ Please do not publish the details until there is a fix or we have agreed on a da
 
 ## How the project defends itself
 
-- **It never connects to the internet.** It only listens on `127.0.0.1`, and only connects to itself, to close a running copy. [Check it yourself](docs/verify.md).
+- **It stays offline by default.** It only listens on `127.0.0.1`, and only connects to itself, to close a running copy. If you turn on "Look for new versions", it runs the `curl` of the system against a fixed address of GitHub when it starts, reads the version numbers and builds the link itself. It never downloads or runs an update. [Check it yourself](docs/verify.md).
 - **The interface needs a key** of 256 random bits that changes on every start, and the service checks the `Host` of every request and the `Origin` of every change, so another web page cannot use it.
 - **No firmware.** There is no code to update or write firmware.
 - **Few dependencies, pinned.** `Cargo.lock` fixes every version and checksum, and `cargo deny` rejects unknown origins, known vulnerabilities and incompatible licenses.

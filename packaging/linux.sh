@@ -33,6 +33,6 @@ for pair in x86_64:amd64 aarch64:arm64; do
   for file in dist/*~*; do [ ! -e "$file" ] || mv "$file" "${file//\~/-}"; done
   folder="AllPeripheral-$VERSION-linux-$cpu"
   mkdir -p "$work/$folder"
-  cp "$BIN" linux/60-allperipheral.rules linux/allperipheral.desktop assets/icon.svg LICENSE THIRD_PARTY.md "$RUST_NOTICES" "$work/$folder/"
+  cp "$BIN" linux/60-allperipheral.rules linux/io.github.IvelianK.AllPeripheral.desktop assets/icon.svg LICENSE THIRD_PARTY.md "$RUST_NOTICES" "$work/$folder/"
   tar -C "$work" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" -cf - "$folder" | gzip -n > "dist/$folder.tar.gz"
 done

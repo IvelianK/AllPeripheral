@@ -4,7 +4,7 @@
 set -eu
 image=$1 file=$(basename "$2") dir=$(cd "$(dirname "$2")" && pwd)
 engine=${ENGINE:-docker}
-flag= files='/usr/lib/udev/rules.d/60-allperipheral.rules /usr/share/applications/allperipheral.desktop /usr/share/icons/hicolor/scalable/apps/allperipheral.svg /usr/share/doc/allperipheral/LICENSE /usr/share/doc/allperipheral/THIRD_PARTY.md'
+flag= files='/usr/lib/udev/rules.d/60-allperipheral.rules /usr/share/applications/io.github.IvelianK.AllPeripheral.desktop /usr/share/icons/hicolor/scalable/apps/allperipheral.svg /usr/share/doc/allperipheral/LICENSE /usr/share/doc/allperipheral/THIRD_PARTY.md'
 case $file in
   # Ubuntu and Arch images leave out /usr/share/doc; real systems do not.
   *.deb) add="rm -f /etc/dpkg/dpkg.cfg.d/excludes; apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /pkg/$file" del='apt-get purge -y -qq allperipheral' ;;

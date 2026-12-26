@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Saved settings, in a JSON file in the user's configuration folder.
 
-use crate::soft::Soft;
-use serde::{Deserialize, Serialize};
+use crate::{actions::{Scene, Shortcut}, soft::Soft};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use std::{collections::BTreeMap, env, fs, io, io::Write, path::{Path, PathBuf}};
 
@@ -16,21 +16,42 @@ pub struct Config {
     pub soft: Soft,
     #[serde(default)]
     pub ui: Ui,
+    #[serde(default, deserialize_with = "known", skip_serializing_if = "Vec::is_empty")]
+    pub shortcuts: Vec<Shortcut>,
+    #[serde(default, deserialize_with = "known", skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<Scene>,
+}
+
+/// Leaves out what this version does not understand: one from a newer version must not make the whole file unreadable.
+fn known<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D::Error> {
+    Ok(Vec::<Value>::deserialize(d)?.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect())
 }
 
 /// Interface preferences. They live here because the port, and with it the browser storage, changes on every start.
-#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Ui {
     /// Two letters. Without it, the browser decides.
     pub lang: Option<String>,
     /// `light` or `dark`. Without it, the system decides.
     pub theme: Option<String>,
+    /// Whether to ask GitHub for new versions on startup.
+    pub updates: bool,
+    /// Percentage of battery to warn at. Zero, never.
+    pub battery: u8,
+    /// Whether to show a sign on the screen after a shortcut.
+    pub sign: bool,
+}
+
+impl Default for Ui {
+    fn default() -> Self {
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true }
+    }
 }
 
 impl Ui {
     pub fn valid(&self) -> bool {
-        self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark"))
+        self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
     }
 }
 
@@ -60,6 +81,9 @@ pub struct Saved {
     /// Named sets of settings.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub profiles: BTreeMap<String, Map<String, Value>>,
+    /// Named equalizer curves.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub curves: BTreeMap<String, Vec<f64>>,
 }
 
 pub struct Store {
@@ -164,6 +188,8 @@ mod tests {
         assert!(kept, "the unreadable file is kept");
         fs::remove_dir_all(d).unwrap();
         assert!(parse(br#"{"version":2}"#).is_err());
+        let some = parse(br#"{"version":1,"shortcuts":[{"keys":{"key":104},"action":{"do":"fly"}},{"keys":{"key":104},"action":{"do":"mute"}}],"ui":{"lang":"es"}}"#).unwrap();
+        assert!(some.shortcuts.len() == 1 && some.ui.battery == 15 && some.ui.sign && !some.ui.updates);
         let newer = std::env::temp_dir().join(format!("allperipheral-newer-{}.json", std::process::id()));
         fs::write(&newer, r#"{"version":2}"#).unwrap();
         assert!(Store::open(newer.clone()).is_err() && newer.exists());

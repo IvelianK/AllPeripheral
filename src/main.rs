@@ -3,7 +3,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use allperipheral::{service::Service, store::{self, Store}, tray, web::{self, Web}};
-use std::{error::Error, fs, io, path::Path, thread::sleep, time::Duration};
+use std::{error::Error, fs, io, path::Path, thread::{self, sleep}, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let has = |flag: &str| std::env::args().any(|a| a == flag);
@@ -67,7 +67,8 @@ fn run(background: bool, quit: bool) -> Result<(), Box<dyn Error>> {
     if !background && let Err(e) = tray::open(&web.url()) {
         eprintln!("could not open the browser: {e}");
     }
-    tray::start(web.url(), service.clone());
-    web.run(service);
-    Ok(())
+    let (url, me) = (web.url(), service.clone());
+    thread::spawn(move || web.run(me));
+    // macOS only allows an icon in the main thread.
+    tray::run(url, service)
 }

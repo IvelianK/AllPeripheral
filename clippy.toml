@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 IvelianK
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The program never goes online. The only client allowed is `web::quit`, limited to this computer.
+# The only client allowed is `web::quit`, limited to this computer. `updates.rs`, off by default, runs the curl of the system.
 disallowed-methods = [
   "std::net::TcpStream::connect",
   "std::net::TcpStream::connect_timeout",

@@ -121,6 +121,14 @@ dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg)
 #macro-area { border: 1px dashed var(--edge); border-radius: 8px; padding: 1.5rem 1rem; text-align: center; color: var(--soft); user-select: none; touch-action: none; }
 #macro-area.on { border: 2px solid var(--accent); color: var(--text); }
 #macro-steps { margin: 0; padding-left: 2rem; max-height: 14rem; overflow: auto; }
+#edit-fields, #edit-fields > .part { display: grid; gap: 1rem; min-width: 0; }
+#edit-fields .row > .name { flex-basis: 9rem; }
+#edit-fields select { max-width: min(18rem, 100%); }
+.checks { display: grid; gap: .5rem; }
+.checks label { display: flex; gap: .6rem; align-items: center; overflow-wrap: anywhere; }
+.checks input { flex: none; }
+.bad-text { color: var(--bad); }
+kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--raised); white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
 
 @media (max-width: 56rem) {

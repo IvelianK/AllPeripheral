@@ -65,6 +65,18 @@ KERNEL=="hidraw*", KERNELS=="0003:FEED:6060.*", TAG+="uaccess"
 
 Then run, as root, `udevadm control --reload` and `udevadm trigger --subsystem-match=hidraw --action=change`.
 
+### Icon, shortcuts and audio
+
+| Part | Needs |
+|---|---|
+| Icon | A desktop with StatusNotifierItem, such as KDE Plasma. GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/), which Ubuntu includes |
+| Shortcuts on X11 | Nothing else |
+| Shortcuts on Wayland | A desktop whose portal offers [GlobalShortcuts](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html). It asks for permission, may assign other keys and recognizes the program by its desktop file, so with the `.tar.gz` copy it to `~/.local/share/applications` |
+| Audio | `pactl`, from `pulseaudio-utils` or `libpulse`, which also works with PipeWire |
+| New versions | `curl` |
+
+Without them, the rest of the program works. None of this has been tried on a real desktop yet, on Linux or on macOS.
+
 ### Start with the session
 
 The option in Preferences writes an [XDG autostart entry](https://specifications.freedesktop.org/autostart-spec/latest/), which desktop environments start when the session opens. There is no systemd service: systemd can already [turn those entries into user services](https://www.freedesktop.org/software/systemd/man/latest/systemd-xdg-autostart-generator.html). It has not been tried on every desktop. If yours does not read them, as is usual with bare window managers, add `allperipheral --background` to their configuration.

@@ -6,6 +6,8 @@ No program can guarantee what an anti-cheat will do. AllPeripheral does not try 
 
 - It configures the device over HID, as the software of the manufacturer does.
 - It does not read the memory of games, inject code, install drivers or look at other processes.
+- **Shortcuts** are registered with the system, the same way as those of any other program. It does not install keyboard hooks or see what you type, and a shortcut never presses a key: it only changes profiles, audio devices or the microphone.
+- The **sign on the screen** is a normal window of its own, which ignores the mouse and never takes the focus. It does not draw inside the game. You can turn it off in Preferences.
 - It only simulates input if you turn on **software macros**. They only exist on Windows and are off by default. Windows does not let them reach the windows of programs run as administrator.
 
 ## Features of the device that some games forbid
@@ -22,7 +24,7 @@ Rules change. Read those of each game before playing and turn off what they do n
 
 ## Before a match
 
-1. Turn off software macros in their page. The menu shows whether they are on.
+1. Turn off software macros in their page. A shortcut that changes profile can also turn on features of the device that the game forbids. The menu shows whether they are on.
 2. Turn off Snap Tap if the game does not allow it.
 3. If you want no doubts, quit AllPeripheral. Devices keep what they hold in their memory; some, such as the Razer Huntsman V3 Pro TKL, lose part of it when unplugged and need the program open to get it back.
 

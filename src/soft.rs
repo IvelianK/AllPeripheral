@@ -3,7 +3,7 @@
 //! Software macros: optional, off by default and Windows only. A key from F13 to F24 triggers them, assigned
 //! on the device itself. Uses global hotkeys (`RegisterHotKey`) and `SendInput`: no keyboard hooks, no other processes.
 
-use crate::{device::{Error, Result, invalid}, macros::{self, Event, Macro}, usages};
+use crate::{device::{Error, Result, invalid}, macros::{self, Event, Macro}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -18,12 +18,17 @@ pub struct Soft {
     pub macros: Vec<Macro>,
 }
 
+/// The key that launches a macro.
+pub fn trigger(id: u8) -> u8 {
+    F13 + id - 1
+}
+
 pub fn parse(v: &Value) -> Result<Soft> {
     let Some(on) = v["on"].as_bool() else { return invalid("missing on") };
     let macros = macros::parse(&v["macros"], MAX, false)?;
-    let trigger = |key: u8| macros.iter().any(|m| F13 + m.id - 1 == key);
+    let taken = |key: u8| macros.iter().any(|m| trigger(m.id) == key);
     // It would interrupt itself or another one.
-    if macros.iter().flat_map(|m| &m.events).any(|e| matches!(e, Event::Down { key } if trigger(*key))) {
+    if macros.iter().flat_map(|m| &m.events).any(|e| matches!(e, Event::Down { key } if taken(*key))) {
         return invalid("a macro cannot press the key that triggers another one");
     }
     Ok(Soft { on, macros })
@@ -34,7 +39,7 @@ pub fn view(s: &Soft, error: Option<&Error>) -> Value {
     if !cfg!(windows) {
         return Value::Null;
     }
-    json!({ "on": s.on, "macros": s.macros, "max": MAX, "keys": usages::all(), "error": error.map(|e| e.to_string()) })
+    json!({ "on": s.on, "macros": s.macros, "max": MAX, "error": error.map(|e| e.to_string()) })
 }
 
 #[cfg(not(windows))]
@@ -53,6 +58,7 @@ pub use windows::Runner;
 #[cfg(windows)]
 mod windows {
     use super::*;
+    use crate::usages;
     use std::{mem, ptr, sync::mpsc::{Receiver, RecvTimeoutError, channel}, thread::{self, JoinHandle}, time::Duration};
     use windows_sys::Win32::{System::{StationsAndDesktops::{CloseDesktop, DESKTOP_READOBJECTS, OpenInputDesktop}, Threading::GetCurrentThreadId}, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
@@ -175,7 +181,7 @@ mod windows {
     /// Whether Windows still sees as held what a release was sent for.
     fn down(e: &Event) -> bool {
         let vk = match *e {
-            Event::Up { key } => match scancode(key) {
+            Event::Up { key } => match usages::scancode(key) {
                 0 => VK_PAUSE as u32,
                 // SAFETY: no pointers.
                 code => unsafe { MapVirtualKeyW(code as u32, MAPVK_VSC_TO_VK_EX) },
@@ -214,7 +220,7 @@ mod windows {
 
     fn send(e: &Event) -> bool {
         let key = |usage: u8, up: u32| {
-            let code = scancode(usage);
+            let code = usages::scancode(usage);
             // Pause has no single-press scan code: it goes through its virtual key.
             let (vk, flags) = if code == 0 { (VK_PAUSE, 0) } else { (0, KEYEVENTF_SCANCODE | if code & 0xe000 != 0 { KEYEVENTF_EXTENDEDKEY } else { 0 }) };
             INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: code & 0xff, dwFlags: flags | up, time: 0, dwExtraInfo: 0 } } }
@@ -247,43 +253,9 @@ mod windows {
     }
 }
 
-/// Set 1 scan code, with 0xe000 on extended keys. Zero if there is no simple one.
-#[cfg_attr(not(windows), allow(dead_code))]
-fn scancode(usage: u8) -> u16 {
-    const LETTERS: [u16; 26] = [0x1e, 0x30, 0x2e, 0x20, 0x12, 0x21, 0x22, 0x23, 0x17, 0x24, 0x25, 0x26, 0x32, 0x31, 0x18, 0x19, 0x10, 0x13, 0x1f, 0x14, 0x16, 0x2f, 0x11, 0x2d, 0x15, 0x2c];
-    // From Enter (0x28) to the numeric keypad decimal point (0x63).
-    const REST: [u16; 60] = [
-        0x1c, 0x01, 0x0e, 0x0f, 0x39, 0x0c, 0x0d, 0x1a, 0x1b, 0x2b, 0x2b, 0x27, 0x28, 0x29, 0x33, 0x34, 0x35, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0x58, 0xe037, 0x46, 0, 0xe052,
-        0xe047, 0xe049, 0xe053, 0xe04f, 0xe051, 0xe04d, 0xe04b, 0xe050, 0xe048, 0x45, 0xe035, 0x37, 0x4a, 0x4e, 0xe01c, 0x4f, 0x50, 0x51, 0x4b, 0x4c, 0x4d, 0x47, 0x48, 0x49, 0x52, 0x53,
-    ];
-    const MODS: [u16; 8] = [0x1d, 0x2a, 0x38, 0xe05b, 0xe01d, 0x36, 0xe038, 0xe05c];
-    match usage {
-        4..=0x1d => LETTERS[usage as usize - 4],
-        0x1e..=0x27 => usage as u16 - 0x1c,
-        0x28..=0x63 => REST[usage as usize - 0x28],
-        0x64 => 0x56,
-        0x65 => 0xe05d,
-        F13..=0x72 => usage as u16 - 4,
-        0x73 => 0x76,
-        usages::MODIFIERS..=0xe7 => MODS[(usage - usages::MODIFIERS) as usize],
-        _ => 0,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn scan_codes() {
-        let code = |c: &str| scancode(usages::all().iter().find(|u| u.code == c).unwrap().key);
-        let want = [("KeyQ", 0x10), ("KeyM", 0x32), ("Digit1", 2), ("Digit0", 0x0b), ("Space", 0x39), ("F1", 0x3b), ("F12", 0x58), ("F13", 0x64), ("F23", 0x6e), ("F24", 0x76), ("ArrowUp", 0xe048), ("Delete", 0xe053), ("Numpad0", 0x52), ("NumpadDecimal", 0x53), ("NumpadEnter", 0xe01c), ("IntlBackslash", 0x56), ("ControlRight", 0xe01d), ("MetaLeft", 0xe05b), ("Pause", 0), ("NumLock", 0x45)];
-        want.iter().for_each(|(c, n)| assert_eq!(code(c), *n, "{c}"));
-        // The backslashes of US and other keyboards are the same key for Windows.
-        let mut all: Vec<u16> = usages::all().iter().filter(|u| u.key != 0x31).map(|u| scancode(u.key)).collect();
-        all.sort();
-        assert!(all.windows(2).all(|w| w[0] != w[1]), "two keys with the same code");
-    }
 
     #[test]
     fn validate() {

@@ -20,7 +20,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 
 **Alpha-Version:** Bisher wurden zwei Geräte auf echter Hardware getestet, beide unter Windows. Der Großteil des Codes stammt von KI-Agenten, und [so lief das ab](../how-ai-was-used.md).
 
-- Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral verbindet sich nie mit dem Internet, und [das kannst du nachprüfen](../verify.md).
+- Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus), und [das kannst du nachprüfen](../verify.md).
 - Eine einzige, 5 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und die Prozessorlast war über 30 Sekunden zu gering, um sie zu messen (Windows 11).
 - Es schreibt nie Firmware, nur Einstellungen, Profile und Makros. Vor der ersten Änderung sichert es den ursprünglichen Wert, sofern er sich aus dem Gerät auslesen lässt, damit du zurück kannst.
 - Deine Einstellungen liegen in einer Datei, die du exportieren kannst, und der Code ist freie Software.
@@ -42,6 +42,8 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Headsets** | Equalizer, Mithörton, Mikrofon, Mischung aus Spiel und Chat, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
 
 Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, helles und dunkles Design und zehn Sprachen. Unter Windows gibt es optional Makros, die das Programm selbst ausführt, für Geräte ohne eigene Makros; sie sind standardmäßig aus.
+
+Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Globale Tastenkürzel wechseln Profile, die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides) und schalten das Mikrofon stumm; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ flowchart LR
 2. Jede Änderung wird geprüft, gesendet und, wenn das Gerät es zulässt, zur Bestätigung wieder ausgelesen. Was sich nicht auslesen lässt, ist gekennzeichnet: Viele Headsets nehmen Änderungen nur entgegen.
 3. Es ist dafür gebaut, deine Einstellungen erneut anzuwenden, wenn du das Gerät verbindest, dich anmeldest oder den Computer aufweckst. Das erneute Verbinden und das Aufwachen wurden noch nicht mit echten Geräten getestet.
 
-Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Unter Windows bleibt ein Symbol neben der Uhr; die Seite kannst du jederzeit schließen.
+Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Es bleibt ein Symbol neben der Uhr; die Seite kannst du jederzeit schließen.
 
 Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, und `--quit` beendet die laufende Instanz.
 
@@ -122,7 +124,7 @@ Andere sind auf ihrem Gebiet ausgereifter und passen vielleicht besser zu dir:
 | Headsets über die Kommandozeile oder ein Skript | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mäuse und Tastaturen über eine Webseite, ganz ohne Installation | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral ist für alle, die Tastatur, Maus und Headset in einem Programm haben wollen, das nie online geht.
+AllPeripheral ist für alle, die Tastatur, Maus und Headset in einem Programm haben wollen, ohne Konto und ohne Cloud.
 
 ## Wie KI eingesetzt wurde
 

@@ -1,0 +1,269 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Windows notification area: a click opens the panel, two the page, and the right button the menu.
+
+use super::{open, panel, quit, sign, wide};
+use crate::{service::{Note, Service}, web::text};
+use std::{cell::{Cell, RefCell}, mem, ptr, sync::{Arc, OnceLock, atomic::{AtomicPtr, Ordering}}, thread, time::Duration};
+use windows_sys::Win32::{Foundation::*, Globalization::GetUserDefaultLocaleName, Graphics::Gdi::*, System::LibraryLoader::GetModuleHandleW, UI::{HiDpi::*, Shell::*, WindowsAndMessaging::*}};
+
+const EVENT: u32 = WM_APP + 1;
+/// Something to show, from another thread: a boxed `Note`.
+const NOTE: u32 = WM_APP + 2;
+/// NIN_SELECT with NINF_KEY; windows-sys does not provide it.
+const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
+const OPEN: usize = 1;
+const QUIT: usize = 2;
+/// The one from `build.rs`: winresource numbers the icon 1.
+const ICON: *const u16 = 1 as _;
+
+struct State {
+    url: String,
+    service: Arc<Service>,
+    /// Message saying Explorer has restarted and lost the icons.
+    restarted: u32,
+}
+static STATE: OnceLock<State> = OnceLock::new();
+static WINDOW: AtomicPtr<std::ffi::c_void> = AtomicPtr::new(ptr::null_mut());
+
+thread_local! {
+    /// The press under way closes the panel, or is the second of a double click: letting go does nothing.
+    static SPENT: Cell<bool> = const { Cell::new(false) };
+    /// What the last notification opens. Without an address, the page.
+    static NOTICE: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The icon with the mark of the microphone, once drawn.
+    static MUTED: Cell<HICON> = const { Cell::new(ptr::null_mut()) };
+}
+
+/// Shows the icon and stays here.
+pub fn run(url: String, service: Arc<Service>) -> ! {
+    // SAFETY: window and class owned by this thread, with strings that live through each call.
+    unsafe {
+        // Without this the icon and menu are blurry on scaled displays.
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        let restarted = RegisterWindowMessageW(wide("TaskbarCreated").as_ptr());
+        let me = service.clone();
+        let _ = STATE.set(State { url, service, restarted });
+        let name = wide("AllPeripheral");
+        let instance = GetModuleHandleW(ptr::null());
+        let class = WNDCLASSW { lpfnWndProc: Some(message), hInstance: instance, lpszClassName: name.as_ptr(), ..mem::zeroed() };
+        RegisterClassW(&class);
+        // Hidden, but not message-only: those do not get Explorer's message.
+        let window = CreateWindowExW(0, name.as_ptr(), name.as_ptr(), WS_OVERLAPPED, 0, 0, 0, 0, ptr::null_mut(), ptr::null_mut(), instance, ptr::null());
+        if !window.is_null() {
+            WINDOW.store(window, Ordering::SeqCst);
+            add(window);
+            me.listen(Box::new(|n| {
+                let n = Box::into_raw(Box::new(n));
+                if PostMessageW(WINDOW.load(Ordering::SeqCst), NOTE, 0, n as LPARAM) == 0 {
+                    drop(Box::from_raw(n));
+                }
+            }));
+            let mut m: MSG = mem::zeroed();
+            while GetMessageW(&mut m, ptr::null_mut(), 0, 0) > 0 {
+                DispatchMessageW(&m);
+            }
+        }
+    }
+    // The rest still works without an icon.
+    loop {
+        thread::sleep(Duration::from_secs(3600));
+    }
+}
+
+fn data(window: HWND) -> NOTIFYICONDATAW {
+    // SAFETY: plain data struct, valid when zeroed.
+    NOTIFYICONDATAW { cbSize: mem::size_of::<NOTIFYICONDATAW>() as u32, hWnd: window, uID: 1, ..unsafe { mem::zeroed() } }
+}
+
+/// Copies as much as fits, always terminated.
+fn copy(to: &mut [u16], s: &str) {
+    let last = to.len() - 1;
+    to[..last].iter_mut().zip(wide(s)).for_each(|(to, c)| *to = c);
+}
+
+/// Picture and text of the icon, which say whether the microphone is muted.
+fn face(d: &mut NOTIFYICONDATAW) {
+    d.uFlags |= NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    let muted = STATE.get().is_some_and(|s| s.service.muted());
+    let tip = STATE.get().filter(|_| muted).map(|s| format!("AllPeripheral: {}", text(&language(&s.service), "Microphone muted")));
+    copy(&mut d.szTip, tip.as_deref().unwrap_or("AllPeripheral"));
+    // SAFETY: the shared icon must not be freed.
+    let plain = unsafe { LoadImageW(GetModuleHandleW(ptr::null()), ICON, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED) };
+    if muted && MUTED.get().is_null() {
+        MUTED.set(mark(plain));
+    }
+    d.hIcon = if muted && !MUTED.get().is_null() { MUTED.get() } else { plain };
+}
+
+/// The same icon with a red dot in the corner.
+fn mark(icon: HICON) -> HICON {
+    // SAFETY: what is created is freed here, except the icon, and only the pixels of the bitmap are touched.
+    unsafe {
+        let n = GetSystemMetrics(SM_CXSMICON);
+        let mut info: BITMAPINFO = mem::zeroed();
+        info.bmiHeader = BITMAPINFOHEADER { biSize: mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: n, biHeight: -n, biPlanes: 1, biBitCount: 32, ..mem::zeroed() };
+        let mut bits = ptr::null_mut();
+        let dc = CreateCompatibleDC(ptr::null_mut());
+        let color = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, ptr::null_mut(), 0);
+        if color.is_null() {
+            DeleteDC(dc);
+            return ptr::null_mut();
+        }
+        let old = SelectObject(dc, color as _);
+        DrawIconEx(dc, 0, 0, icon, n, n, 0, ptr::null_mut(), DI_NORMAL);
+        GdiFlush();
+        let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (n * n) as usize);
+        let (r, c) = (n as f32 * 0.3, n as f32 * 0.7);
+        for (i, p) in pixels.iter_mut().enumerate() {
+            let (x, y) = ((i as i32 % n) as f32 + 0.5, (i as i32 / n) as f32 + 0.5);
+            // How much of the pixel the dot covers.
+            let k = (r + 0.5 - ((x - c).powi(2) + (y - c).powi(2)).sqrt()).clamp(0.0, 1.0);
+            let mix = |shift: u32, to: f32| (((*p >> shift & 0xff) as f32 * (1.0 - k) + to * k) as u32) << shift;
+            *p = mix(24, 255.0) | mix(16, 229.0) | mix(8, 57.0) | mix(0, 70.0);
+        }
+        SelectObject(dc, old);
+        DeleteDC(dc);
+        let mask = CreateBitmap(n, n, 1, 1, ptr::null());
+        let made = CreateIconIndirect(&ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: color });
+        DeleteObject(mask as _);
+        DeleteObject(color as _);
+        made
+    }
+}
+
+fn add(window: HWND) {
+    let mut d = data(window);
+    d.uFlags = NIF_MESSAGE;
+    d.uCallbackMessage = EVENT;
+    face(&mut d);
+    // SAFETY: `d` lives through the calls.
+    unsafe {
+        // If Explorer is not ready yet, it will send its message on startup and this runs again.
+        // If it is busy, it does not: a timer tries again.
+        if Shell_NotifyIconW(NIM_ADD, &d) == 0 {
+            SetTimer(window, 1, 3000, None);
+            return;
+        }
+        d.Anonymous.uVersion = NOTIFYICON_VERSION_4;
+        Shell_NotifyIconW(NIM_SETVERSION, &d);
+    }
+}
+
+pub fn remove() {
+    let window = WINDOW.load(Ordering::SeqCst);
+    if !window.is_null() {
+        // SAFETY: the struct lives through the call; if the icon is not there, it just fails.
+        unsafe { Shell_NotifyIconW(NIM_DELETE, &data(window)) };
+    }
+}
+
+/// Where the icon is or, if Windows does not say, where the mouse is.
+fn place(window: HWND) -> RECT {
+    // SAFETY: plain data structs that live through the calls.
+    unsafe {
+        let who = NOTIFYICONIDENTIFIER { cbSize: mem::size_of::<NOTIFYICONIDENTIFIER>() as u32, hWnd: window, uID: 1, guidItem: mem::zeroed() };
+        let mut r: RECT = mem::zeroed();
+        if Shell_NotifyIconGetRect(&who, &mut r) < 0 {
+            let mut p: POINT = mem::zeroed();
+            GetCursorPos(&mut p);
+            r = RECT { left: p.x, right: p.x + 1, top: p.y, bottom: p.y + 1 };
+        }
+        r
+    }
+}
+
+fn note(window: HWND, s: &State, n: Note) {
+    let mut d = data(window);
+    match n {
+        // The panel already shows it.
+        Note::Sign { bad: false, .. } if panel::just_seen() => return,
+        Note::Sign { title, text, bad } => return sign::show(s.service.ui().theme.as_deref(), title, &text, bad),
+        Note::State => face(&mut d),
+        Note::Notice { title, text, url } => {
+            NOTICE.set(url);
+            d.uFlags = NIF_INFO;
+            copy(&mut d.szInfoTitle, &title);
+            copy(&mut d.szInfo, &text);
+        }
+    }
+    // SAFETY: `d` lives through the call.
+    unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) };
+}
+
+unsafe extern "system" fn message(window: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    let Some(s) = STATE.get() else {
+        // SAFETY: hands back to the system what it gave.
+        return unsafe { DefWindowProcW(window, msg, w, l) };
+    };
+    match msg {
+        EVENT => match l as u32 & 0xffff {
+            WM_LBUTTONDOWN => SPENT.set(panel::just_seen()),
+            WM_LBUTTONDBLCLK => {
+                SPENT.set(true);
+                panel::hide();
+                drop(open(&s.url));
+            }
+            // Keyboard and mouse notify separately.
+            NIN_SELECT if SPENT.take() => panel::hide(),
+            which @ (NIN_SELECT | NIN_KEYSELECT) => panel::show(&s.service, &language(&s.service), &s.url, place(window), which == NIN_KEYSELECT),
+            NIN_BALLOONUSERCLICK => drop(open(NOTICE.take().as_deref().unwrap_or(&s.url))),
+            WM_CONTEXTMENU => {
+                panel::hide();
+                match menu(&language(&s.service), window, w as i16 as i32, (w >> 16) as i16 as i32) {
+                    OPEN => drop(open(&s.url)),
+                    QUIT => quit(&s.service),
+                    _ => {}
+                }
+            }
+            _ => {}
+        },
+        // SAFETY: only the listener sends it, with a box nobody else has.
+        NOTE => note(window, s, *unsafe { Box::from_raw(l as *mut Note) }),
+        m if m == s.restarted => add(window),
+        WM_TIMER => {
+            // SAFETY: the timer of this window.
+            unsafe { KillTimer(window, 1) };
+            add(window);
+        }
+        // Signing out or shutting down: whatever is being written to a device gets finished.
+        WM_ENDSESSION if w != 0 => quit(&s.service),
+        // SAFETY: hands back to the system what it gave.
+        _ => return unsafe { DefWindowProcW(window, msg, w, l) },
+    }
+    0
+}
+
+/// That of the interface or, if automatic, that of Windows.
+pub fn language(s: &Service) -> String {
+    s.ui().lang.unwrap_or_else(system_language)
+}
+
+fn system_language() -> String {
+    let mut b = [0; 85];
+    // SAFETY: the buffer has the maximum size of a locale name, which the call is given.
+    unsafe { GetUserDefaultLocaleName(b.as_mut_ptr(), b.len() as i32) };
+    String::from_utf16_lossy(&b[..2])
+}
+
+pub fn alert(error: &str) {
+    let (what, name) = (wide(&format!("{}\n\n{error}", text(&system_language(), "AllPeripheral could not start."))), wide("AllPeripheral"));
+    // SAFETY: null-terminated UTF-16 strings that live through the call.
+    unsafe { MessageBoxW(ptr::null_mut(), what.as_ptr(), name.as_ptr(), MB_OK | MB_ICONERROR) };
+}
+
+/// The chosen item, or 0 if closed without choosing.
+fn menu(lang: &str, window: HWND, x: i32, y: i32) -> usize {
+    // SAFETY: the menu is destroyed right here and the strings live through each call.
+    unsafe {
+        let menu = CreatePopupMenu();
+        AppendMenuW(menu, MF_STRING, OPEN, wide(&text(lang, "Open AllPeripheral")).as_ptr());
+        AppendMenuW(menu, MF_STRING, QUIT, wide(&text(lang, "Quit AllPeripheral")).as_ptr());
+        SetMenuDefaultItem(menu, OPEN as u32, 0);
+        // Unless in the foreground, the menu does not close on an outside click.
+        SetForegroundWindow(window);
+        let r = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, x, y, window, ptr::null());
+        DestroyMenu(menu);
+        r as usize
+    }
+}

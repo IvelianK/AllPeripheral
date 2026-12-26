@@ -18,7 +18,7 @@
           nativeBuildInputs = [ pkgs.makeWrapper ];
           postInstall = ''
             install -Dm644 linux/60-allperipheral.rules -t $out/lib/udev/rules.d
-            install -Dm644 linux/allperipheral.desktop -t $out/share/applications
+            install -Dm644 linux/io.github.IvelianK.AllPeripheral.desktop -t $out/share/applications
             install -Dm644 assets/icon.svg $out/share/icons/hicolor/scalable/apps/allperipheral.svg
             install -Dm644 LICENSE THIRD_PARTY.md -t $out/share/doc/allperipheral
             wrapProgram $out/bin/allperipheral --suffix PATH : ${pkgs.xdg-utils}/bin

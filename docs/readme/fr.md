@@ -20,7 +20,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 
 **Version alpha :** deux appareils testés sur du matériel réel à ce jour, tous deux sous Windows. La majeure partie du code a été écrite par des agents IA, et [voici comment](../how-ai-was-used.md).
 
-- Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte jamais à Internet, et [vous pouvez le vérifier](../verify.md).
+- Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, et [vous pouvez le vérifier](../verify.md).
 - Un seul exécutable de 5 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et son utilisation du processeur sur 30 secondes était trop faible pour être mesurée (Windows 11).
 - Il n'écrit jamais de firmware, seulement des réglages, des profils et des macros. Avant la première modification, il enregistre la valeur d'origine, si l'appareil permet de la lire, pour que vous puissiez revenir en arrière.
 - Vos réglages tiennent dans un fichier que vous pouvez exporter, et le code est un logiciel libre.
@@ -42,6 +42,8 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit, extinction automatique, éclairage, batterie |
 
 Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, un thème clair et un thème sombre, et dix langues. Sous Windows, des macros facultatives exécutées par le programme pour les appareils qui n'en ont pas, désactivées par défaut.
+
+L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Des raccourcis globaux changent de profil, changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux) et coupent le microphone, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ flowchart LR
 2. Chaque modification est contrôlée, envoyée et, si l'appareil le permet, relue pour la confirmer. Ce qui ne peut pas être lu est signalé : de nombreux casques ne font qu'accepter les modifications.
 3. Il est conçu pour appliquer de nouveau vos réglages quand vous connectez l'appareil, ouvrez votre session ou sortez l'ordinateur de veille. La reconnexion et la sortie de veille n'ont pas encore été testées sur des appareils réels.
 
-Il n'installe pas de pilotes et ne regarde pas les autres processus. Sous Windows, il laisse une icône à côté de l'horloge ; fermez la page quand vous voulez.
+Il n'installe pas de pilotes et ne regarde pas les autres processus. Il laisse une icône à côté de l'horloge ; fermez la page quand vous voulez.
 
 Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--quit` ferme l'instance en cours.
 
@@ -122,7 +124,7 @@ D'autres sont plus mûrs dans leur domaine et vous conviendront peut-être mieux
 | Les casques en ligne de commande ou depuis un script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Les souris et claviers depuis une page web, sans rien installer | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral s'adresse à ceux qui veulent clavier, souris et casque dans un seul programme qui ne va jamais en ligne.
+AllPeripheral s'adresse à ceux qui veulent clavier, souris et casque dans un seul programme, sans compte ni cloud.
 
 ## Comment l'IA a été utilisée
 

@@ -18,7 +18,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 
 **Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
 
-- No account, no cloud, no telemetry. It never connects to the internet, and [you can check it](docs/verify.md).
+- No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, and [you can check it](docs/verify.md).
 - A single 5 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and its processor use over 30 seconds was too low to measure (Windows 11).
 - It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
 - Your settings are a file you can export, and the code is free software.
@@ -40,6 +40,8 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Headsets** | Equalizer, sidetone, microphone, game and chat mix, noise canceling, auto power off, lighting, battery |
 
 Also: your own profiles for each device, export and import, start with the computer, light and dark theme, and ten languages. On Windows, optional macros run by the program for devices that have none, off by default.
+
+The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Global shortcuts change profiles, switch the default audio output or input (for sound, for calls or for both) and mute the microphone, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
 
 <table>
   <tr>
@@ -91,7 +93,7 @@ flowchart LR
 2. Each change is checked, sent and, if the device allows it, read again to confirm it. What cannot be read is marked: many headsets only accept changes.
 3. It is made to apply your settings again when you connect the device, sign in or wake the computer. Reconnecting and waking have not been tested on real devices yet.
 
-It does not install drivers or look at other processes. On Windows it leaves an icon next to the clock; close the page whenever you want.
+It does not install drivers or look at other processes. It leaves an icon next to the clock; close the page whenever you want.
 
 From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
 
@@ -120,7 +122,7 @@ Others are more mature in their field, and may suit you better:
 | Headsets from the command line or a script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mice and keyboards from a web page, with nothing to install | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral is for those who want keyboard, mouse and headset in one program that never goes online.
+AllPeripheral is for those who want keyboard, mouse and headset in one program, without an account or a cloud.
 
 ## How AI was used
 

@@ -20,7 +20,7 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 
 **Versão alfa:** por enquanto, dois dispositivos foram testados em hardware real, ambos no Windows. A maior parte do código foi escrita por agentes de IA, e [foi assim que fizemos](../how-ai-was-used.md).
 
-- Sem conta, sem nuvem, sem telemetria. Ele nunca se conecta à internet, e [você pode conferir](../verify.md).
+- Sem conta, sem nuvem, sem telemetria. Ele só se conecta à internet se você pedir que procure novas versões, o que vem desativado por padrão, e [você pode conferir](../verify.md).
 - Um único executável de 5 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e o uso do processador ao longo de 30 segundos foi baixo demais para ser medido (Windows 11).
 - Ele nunca grava firmware, apenas configurações, perfis e macros. Antes da primeira alteração, salva o valor original, quando o dispositivo permite a leitura, para que você possa voltar atrás.
 - Suas configurações ficam em um arquivo que você pode exportar, e o código é software livre.
@@ -42,6 +42,8 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 | **Headsets** | Equalizador, retorno do microfone, microfone, mistura de jogo e chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
 
 E mais: seus próprios perfis para cada dispositivo, exportação e importação, início com o computador, tema claro e escuro, e dez idiomas. No Windows, macros opcionais executadas pelo programa para dispositivos que não têm esse recurso, desativadas por padrão.
+
+O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de cada dispositivo e os dispositivos de áudio do sistema. Atalhos globais mudam de perfil, trocam a saída ou a entrada de áudio padrão (para som, para chamadas ou para ambos) e silenciam o microfone, e uma cena muda várias coisas de uma vez. No Linux e no macOS, o painel é o menu do ícone. O equalizador traz seis curvas prontas e guarda as suas.
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ flowchart LR
 2. Cada alteração é verificada, enviada e, se o dispositivo permitir, lida de novo para confirmação. O que não pode ser lido fica marcado: muitos headsets só aceitam alterações.
 3. Ele foi feito para reaplicar suas configurações quando você conecta o dispositivo, faz login ou tira o computador da suspensão. A reconexão e a volta da suspensão ainda não foram testadas em dispositivos reais.
 
-Ele não instala drivers nem examina outros processos. No Windows, deixa um ícone ao lado do relógio; feche a página quando quiser.
+Ele não instala drivers nem examina outros processos. Ele deixa um ícone ao lado do relógio; feche a página quando quiser.
 
 Em um terminal, `--background` o inicia sem abrir o navegador e `--quit` fecha a cópia em execução.
 
@@ -122,7 +124,7 @@ Outros são mais maduros em sua área e podem atender você melhor:
 | Headsets pela linha de comando ou por um script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mouses e teclados em uma página web, sem instalar nada | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-O AllPeripheral é para quem quer teclado, mouse e headset em um só programa que nunca fica online.
+O AllPeripheral é para quem quer teclado, mouse e headset em um só programa, sem conta e sem nuvem.
 
 ## Como a IA foi usada
 

@@ -20,11 +20,51 @@
     return { ...d, settings: d.settings.filter((s) => !managed || (s.id !== "profile" && !s.id.startsWith("memory_"))).map((s) => (s.type === "key_map" ? { ...s, actions: [...s.actions, ...actions] } : s)) };
   };
 
+  /// Changes what the page shows, as the service would.
+  function perform(a) {
+    if (a.do === "mute") state.audio.muted = !state.audio.muted;
+    if (a.do === "scene") {
+      const scene = state.scenes.find((s) => s.name === a.name);
+      for (const [id, to] of Object.entries(scene?.profiles ?? {})) if (state.devices[id]) change(id, to);
+      for (const s of scene?.audio ?? []) sound(s.input, s.role, s.device.id);
+    }
+    if (a.do === "profile") change(a.device.id, a.to);
+    if (a.do === "audio") {
+      const all = state.audio[a.input ? "inputs" : "outputs"].filter((d) => a.devices.some((o) => o.id === d.id));
+      const at = all.findIndex((d) => d[a.role === "calls" ? "calls" : "sound"]);
+      const next = a.step === "next" ? (at + 1) % all.length : (at < 0 ? all.length : at + all.length) - 1;
+      if (all.length) sound(a.input, a.role, all[next % all.length].id);
+    }
+  }
+  function sound(input, role, id) {
+    for (const d of state.audio[input ? "inputs" : "outputs"]) {
+      if (role !== "calls") d.sound = d.id === id;
+      if (role !== "sound") d.calls = d.id === id;
+    }
+  }
+  function change(id, to) {
+    const all = Object.keys(saved[id] ?? {});
+    const slot = state.devices[id].settings.find((s) => s.id === "profile");
+    const turn = (list, now) => list[(list.indexOf(now) + (to.step === "next" ? 1 : list.length - 1)) % list.length];
+    if (to.onboard !== undefined) slot.value = to.onboard;
+    else if (to.saved || all.length) actions.profile({ device: id, action: "load", name: to.saved ?? turn(all, all.find((n) => same(saved[id][n], values(state.devices[id])))) });
+    else if (slot) slot.value = turn(slot.options.map((o) => o.value), slot.value);
+  }
+
   const actions = {
     state: () => {},
     refresh: () => {},
     quit: () => {},
+    pause: () => {},
     ui: (b) => void (state.ui = b),
+    shortcuts: (b) => void (state.shortcuts = b.list.map((s) => ({ ...s, busy: false }))),
+    scenes: (b) => (b.list.some((s, i) => b.list.findIndex((o) => o.name === s.name) !== i) ? fail(422, "there is already a scene with that name") : void (state.scenes = b.list)),
+    curve(b) {
+      const mine = (state.devices[b.device].curves ??= {});
+      if (b.gains) mine[b.name] = b.gains;
+      else delete mine[b.name];
+    },
+    act: (a) => perform(a),
     autostart: (b) => void (state.autostart = b.on),
     soft: (b) => void Object.assign(state.soft, b),
     set(b) {

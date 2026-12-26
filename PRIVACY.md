@@ -2,11 +2,11 @@
 
 Last updated: 2026-12-26.
 
-AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and it does not connect to the internet. The author receives no data about you. [You can check it](docs/verify.md).
+AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and it only connects to the internet if you turn on "Look for new versions". The author receives no data about you. [You can check it](docs/verify.md).
 
 ## What it stores
 
-One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles and macros, and the language and theme of the interface.
+One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, and your preferences.
 
 | System | Folder |
 |---|---|
@@ -34,6 +34,10 @@ Do not record passwords, codes or other secrets. Before selling or lending the d
 
 The interface is served from `127.0.0.1`, is only reachable from your computer and needs a key that changes on every start. It uses no cookies and loads nothing from other sites. Your browser may keep the address in its history, with its key, which stops working when the program closes.
 
+## Looking for new versions
+
+It is off by default. If you turn it on in Preferences, the program asks GitHub for the list of versions of this project each time it starts, with the `curl` of your system, and tells you if there is a newer one. It sends no identifier, nothing about your devices and not even which version you have. GitHub sees your IP address, as any website does, and applies its privacy statement. Nothing is downloaded or installed: the notice opens the page of the version in your browser.
+
 ## How to delete it
 
 On Windows, uninstall AllPeripheral and tick "Also delete my settings". On other systems, turn off the start with the computer, quit the program and delete the settings folder. What was already written to a device may stay in it: restore the original values first if you want them back.
@@ -44,4 +48,6 @@ Downloads, issues and pull requests go through GitHub, which applies its [privac
 
 ## Changes
 
-If a future version needs to connect to the internet or store other kinds of data, this text will be updated before publishing it and the release notes will say so.
+- 2026-12-26: "Look for new versions", which is off by default, and the shortcuts, scenes and curves among what is stored.
+
+If a future version needs to connect to the internet for anything else or store other kinds of data, this text will be updated before publishing it and the release notes will say so.

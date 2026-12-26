@@ -4,9 +4,12 @@
 
 use crate::{device::*, hotplug, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
+pub use control::{Click, Item, Note, Section};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGuard, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, thread, time::{Duration, Instant, SystemTime}};
+
+mod control;
 
 #[derive(Serialize, Clone)]
 pub struct View {
@@ -18,6 +21,8 @@ pub struct View {
     pub slots: u8,
     /// Profiles saved on this computer, and whether they match the current state.
     pub profiles: BTreeMap<String, bool>,
+    /// Equalizer curves saved on this computer.
+    pub curves: BTreeMap<String, Vec<f64>>,
     /// Settings the device does not let us read: their value is the last one sent, or none.
     pub unread: Vec<&'static str>,
     /// The last failure, if anything failed.
@@ -66,6 +71,7 @@ pub struct Service {
     denied: Mutex<BTreeSet<String>>,
     /// Whether this user is the one in front of the computer.
     here: fn() -> bool,
+    control: control::Control,
 }
 
 /// A panic on another thread must not bring the service down: each lock protects data that stays consistent.
@@ -272,11 +278,12 @@ fn run(s: &Soft) -> Option<Result<Runner>> {
 impl Service {
     fn new(store: Store) -> Self {
         let runner = Mutex::new(run(&store.config.soft));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here }
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
         let s = Arc::new(Self::new(store));
+        s.begin();
         let me = s.clone();
         thread::spawn(move || {
             let (tx, rx) = channel();
@@ -418,7 +425,7 @@ impl Service {
 
     fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
         let mut views = lock(&self.views);
-        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
         v.offline = matches!(r, Err(Error::Offline));
         v.broken = matches!(r, Err(Error::Io(_)));
         v.link = l.key.clone();
@@ -740,6 +747,7 @@ impl Service {
                     _ => sent.unwrap_or_default(),
                 };
             }
+            v.curves = store.config.devices.get(id).map(|s| s.curves.clone()).unwrap_or_default();
             let all = store.config.devices.get(id).map(|s| &s.profiles);
             v.profiles = all.into_iter().flatten().map(|(name, p)| (name.clone(), p.iter().all(|(id, want)| value(&v.settings, id).is_some_and(|got| matches(want, &got))))).collect();
         }
@@ -779,6 +787,9 @@ impl Service {
     /// If it cannot be enabled or saved, the previous state stays.
     pub fn set_soft(&self, v: &Value) -> Result<()> {
         let new = soft::parse(v)?;
+        if new.on && lock(&self.store).config.shortcuts.iter().any(|s| new.macros.iter().any(|m| soft::trigger(m.id) == s.keys.key)) {
+            return invalid("a shortcut already uses the key of a macro");
+        }
         let mut runner = lock(&self.runner);
         let mut store = lock(&self.store);
         // Release the previous hotkeys first: they would be the same ones.
@@ -801,14 +812,19 @@ impl Service {
         lock(&self.store).config.ui.clone()
     }
 
-    pub fn set_ui(&self, ui: Ui) -> Result<()> {
+    pub fn set_ui(self: &Arc<Self>, ui: Ui) -> Result<()> {
         if !ui.valid() {
             return invalid("unknown preference");
         }
+        let (before, now) = (self.ui().updates, ui.updates);
         self.alter(|c| {
             c.ui = ui;
             Ok(())
-        })
+        })?;
+        if before != now {
+            self.updates_changed(now);
+        }
+        Ok(())
     }
 
     pub fn refresh(&self) {
@@ -818,6 +834,7 @@ impl Service {
     /// Closes the connections once each one finishes what it is doing.
     pub fn stop(&self) {
         *lock(&self.runner) = None;
+        self.disarm();
         // All at once, and in less than what `--quit` waits.
         let (reply, done) = channel();
         lock(&self.links).values().for_each(|tx| drop(tx.send(Job::Stop { reply: reply.clone() })));
@@ -834,7 +851,7 @@ impl Service {
             s.onboard.clear();
             s.memory.clear();
         });
-        c.devices.retain(|_, s| !s.settings.is_empty() || !s.others.is_empty() || !s.profiles.is_empty());
+        c.devices.retain(|_, s| !s.settings.is_empty() || !s.others.is_empty() || !s.profiles.is_empty() || !s.curves.is_empty());
         c
     }
 
@@ -844,6 +861,7 @@ impl Service {
         let soft = json!({ "on": false, "macros": c.soft.macros });
         soft::parse(&soft)?;
         self.alter(|config| {
+            control::merge(config, c.shortcuts, c.scenes)?;
             for (id, new) in c.devices {
                 let s = config.devices.entry(id).or_default();
                 s.name = new.name;
@@ -865,6 +883,10 @@ impl Service {
                 if s.profiles.len() > MAX_PROFILES {
                     return invalid("there are more than 50 profiles for one device");
                 }
+                s.curves.extend(new.curves);
+                if s.curves.len() > MAX_PROFILES {
+                    return invalid("there are more than 50 curves for one device");
+                }
             }
             Ok(())
         })?;
@@ -872,6 +894,7 @@ impl Service {
         if !c.soft.macros.is_empty() && lock(&self.store).config.soft.macros.is_empty() {
             self.set_soft(&soft)?;
         }
+        self.rearm();
         Ok(())
     }
 }

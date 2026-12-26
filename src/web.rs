@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Interface and API on 127.0.0.1. The whole API requires the token, which changes on every start.
 
-use crate::{autostart, device::Error, http::{self, Request}, report, service::{ProfileOp, Service}, store, tray, via_layout};
+use crate::{autostart, device::Error, http::{self, Request}, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
 use serde_json::{Value, json};
 use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, thread, time::Duration};
 
@@ -13,7 +13,6 @@ macro_rules! langs {
 /// English is the language of the code and needs no file.
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.
-#[cfg_attr(not(windows), allow(dead_code))]
 pub fn text(lang: &str, key: &str) -> String {
     let dict = LANGS.iter().find(|(name, _)| name.strip_suffix(".json") == Some(lang)).and_then(|(_, t)| serde_json::from_str::<Value>(t).ok());
     dict.and_then(|d| d[key].as_str().map(String::from)).unwrap_or_else(|| key.into())
@@ -147,6 +146,14 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
             s.request_profile(text("device")?, op).map_err(device)?
         }
         ("POST", "/api/soft") => s.set_soft(&body).map_err(device)?,
+        ("POST", "/api/shortcuts") => s.set_shortcuts(&body["list"]).map_err(device)?,
+        ("POST", "/api/scenes") => s.set_scenes(&body["list"]).map_err(device)?,
+        ("POST", "/api/act") => s.try_out(&body).map_err(device)?,
+        ("POST", "/api/pause") => s.pause(body["on"].as_bool().ok_or((400, "Missing on".into()))?),
+        ("POST", "/api/curve") => {
+            let gains = serde_json::from_value(body["gains"].clone()).map_err(|e| (400, e.to_string()))?;
+            s.set_curve(text("device")?, text("name")?, gains).map_err(device)?
+        }
         ("POST", "/api/definition") => {
             let folder = store::dir().map_err(|e| (500, e.to_string()))?.join("via");
             let id = text("device")?;
@@ -172,7 +179,11 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    Ok(("application/json", json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION") }).to_string()))
+    let mut state = json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "system": std::env::consts::OS });
+    if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
+        all.extend(more);
+    }
+    Ok(("application/json", state.to_string()))
 }
 
 #[cfg(test)]

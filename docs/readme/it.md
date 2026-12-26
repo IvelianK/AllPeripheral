@@ -20,7 +20,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 
 **Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
 
-- Nessun account, nessun cloud, nessuna telemetria. Non si connette mai a internet, e [puoi verificarlo](../verify.md).
+- Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, e [puoi verificarlo](../verify.md).
 - Un unico eseguibile da 5 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e l'uso del processore nell'arco di 30 secondi è stato troppo basso per essere misurato (Windows 11).
 - Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
 - Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
@@ -42,6 +42,8 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Cuffie** | Equalizzatore, sidetone, microfono, mix gioco/chat, cancellazione del rumore, spegnimento automatico, illuminazione, batteria |
 
 Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, tema chiaro e scuro, e dieci lingue. Su Windows, macro facoltative eseguite dal programma per i dispositivi che non ne hanno, disattivate per impostazione predefinita.
+
+L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Le scorciatoie globali cambiano profilo, cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi) e silenziano il microfono, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
 
 <table>
   <tr>
@@ -93,7 +95,7 @@ flowchart LR
 2. Ogni modifica viene controllata, inviata e, se il dispositivo lo permette, riletta per confermarla. Ciò che non si può leggere viene segnalato: molte cuffie accettano solo modifiche.
 3. È pensato per riapplicare le tue impostazioni quando colleghi il dispositivo, accedi o riattivi il computer. La riconnessione e la riattivazione non sono ancora state testate su dispositivi reali.
 
-Non installa driver e non guarda gli altri processi. Su Windows lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
+Non installa driver e non guarda gli altri processi. Lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
 
 Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
 
@@ -122,7 +124,7 @@ Altri sono più maturi nel loro campo e potrebbero fare di più al caso tuo:
 | Cuffie dalla riga di comando o da uno script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mouse e tastiere da una pagina web, senza installare nulla | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral è per chi vuole tastiera, mouse e cuffie in un solo programma che non va mai online.
+AllPeripheral è per chi vuole tastiera, mouse e cuffie in un solo programma, senza account e senza cloud.
 
 ## Come è stata usata l'IA
 

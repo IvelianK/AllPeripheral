@@ -9,6 +9,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/IvelianK/AllPeripheral'
 license=('GPL-3.0-or-later AND GPL-3.0-only')
 depends=(glibc hicolor-icon-theme libgcc xdg-utils)
+optdepends=('libpulse: change the default audio devices')
 makedepends=(cargo)
 # Cargo already strips the binary.
 options=(!debug)
@@ -34,7 +35,7 @@ package() {
   cd "AllPeripheral-$_tag"
   install -Dm755 target/release/allperipheral -t "$pkgdir/usr/bin"
   install -Dm644 linux/60-allperipheral.rules -t "$pkgdir/usr/lib/udev/rules.d"
-  install -Dm644 linux/allperipheral.desktop -t "$pkgdir/usr/share/applications"
+  install -Dm644 linux/io.github.IvelianK.AllPeripheral.desktop -t "$pkgdir/usr/share/applications"
   install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/allperipheral.svg"
   install -Dm644 LICENSE THIRD_PARTY.md -t "$pkgdir/usr/share/doc/allperipheral"
 }

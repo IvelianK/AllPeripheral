@@ -1,0 +1,225 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a shortcut, a scene or the panel of the icon can do. None of it simulates input.
+
+use crate::{device::{Result, invalid}, usages};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_SHORTCUTS: usize = 64;
+const MAX_SCENES: usize = 30;
+const MAX_NAME: usize = 200;
+
+pub const CTRL: u8 = 1;
+pub const SHIFT: u8 = 2;
+pub const ALT: u8 = 4;
+pub const META: u8 = 8;
+
+/// A key by its HID usage, with the modifiers held.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Combo {
+    #[serde(default)]
+    pub mods: u8,
+    pub key: u8,
+}
+
+impl Combo {
+    /// Without Ctrl, Alt or the system key, a key that types or moves the cursor would stop working everywhere.
+    fn check(&self) -> Result<()> {
+        let Some(k) = usages::all().into_iter().find(|u| u.key == self.key) else { return invalid("unknown key") };
+        if self.mods > 15 || k.group == "Modifiers" || k.code == "BackslashUS" {
+            return invalid("a shortcut needs a key besides Ctrl, Shift, Alt or Win");
+        }
+        let alone = k.group == "F keys" || matches!(k.code.as_str(), "Pause" | "ScrollLock" | "PrintScreen");
+        if alone || self.mods & (CTRL | ALT | META) != 0 { Ok(()) } else { invalid("that key needs Ctrl, Alt or Win, or it would stop working in other programs") }
+    }
+}
+
+/// Something of the computer known by an identifier, and by its name if that changes.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Named {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Sound,
+    Calls,
+    Both,
+}
+
+impl Role {
+    pub fn sound(self) -> bool {
+        self != Role::Calls
+    }
+    pub fn calls(self) -> bool {
+        self != Role::Sound
+    }
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Step {
+    Next,
+    Previous,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum To {
+    Step(Step),
+    /// A profile saved on this computer.
+    Saved(String),
+    /// One in the memory of the device, by the value of its setting.
+    Onboard(Value),
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(tag = "do", rename_all = "snake_case")]
+pub enum Action {
+    Profile { device: Named, to: To },
+    /// Goes through the devices of the list that are connected.
+    Audio { input: bool, role: Role, step: Step, devices: Vec<Named> },
+    Scene { name: String },
+    Mute,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Shortcut {
+    pub keys: Combo,
+    pub action: Action,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Sound {
+    pub input: bool,
+    pub role: Role,
+    pub device: Named,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+pub struct Scene {
+    pub name: String,
+    /// Profile of each device, by the identifier of the device.
+    #[serde(default)]
+    pub profiles: BTreeMap<String, To>,
+    #[serde(default)]
+    pub audio: Vec<Sound>,
+}
+
+fn read<T: DeserializeOwned>(v: &Value) -> Result<T> {
+    serde_json::from_value(v.clone()).or_else(|e| invalid(&e.to_string()))
+}
+
+fn named(s: &str) -> Result<()> {
+    if s.trim().is_empty() || s.chars().count() > MAX_NAME || s.chars().any(char::is_control) { invalid("the name must have between 1 and 60 characters") } else { Ok(()) }
+}
+
+pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
+    let all: Vec<Shortcut> = read(v)?;
+    if all.len() > MAX_SHORTCUTS {
+        return invalid("there is room for 64 shortcuts at most");
+    }
+    for s in &all {
+        s.keys.check()?;
+        match &s.action {
+            Action::Profile { device, to: To::Saved(name) } => named(&device.id).and(named(name))?,
+            Action::Profile { device, .. } => named(&device.id)?,
+            Action::Scene { name } => named(name)?,
+            Action::Audio { devices, .. } => {
+                if devices.is_empty() || devices.len() > 32 {
+                    return invalid("choose at least one audio device");
+                }
+                devices.iter().try_for_each(|d| named(&d.id))?;
+            }
+            Action::Mute => {}
+        }
+    }
+    Ok(all)
+}
+
+pub fn scenes(v: &Value) -> Result<Vec<Scene>> {
+    let mut all: Vec<Scene> = read(v)?;
+    if all.len() > MAX_SCENES {
+        return invalid("there is room for 30 scenes at most");
+    }
+    let mut seen = BTreeSet::new();
+    for s in &mut all {
+        s.name = s.name.trim().into();
+        named(&s.name)?;
+        if s.name.chars().count() > 60 {
+            return invalid("the name must have between 1 and 60 characters");
+        }
+        if !seen.insert(s.name.clone()) {
+            return invalid("there is already a scene with that name");
+        }
+        if s.profiles.is_empty() && s.audio.is_empty() {
+            return invalid("the scene does not change anything");
+        }
+        if s.profiles.values().any(|p| matches!(p, To::Step(_))) || s.profiles.len() > 64 || s.audio.len() > 4 {
+            return invalid("a scene needs a specific profile for each device");
+        }
+    }
+    Ok(all)
+}
+
+/// Where to go from `now` in a list of `len`, or `None` if it is empty. From outside the list it enters by the near end.
+pub fn step(now: Option<usize>, len: usize, step: Step) -> Option<usize> {
+    let last = len.checked_sub(1)?;
+    Some(match (now, step) {
+        (None, Step::Next) => 0,
+        (None, Step::Previous) => last,
+        (Some(i), Step::Next) => if i >= last { 0 } else { i + 1 },
+        (Some(i), Step::Previous) => if i == 0 { last } else { i - 1 },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn keys_that_type_need_a_modifier() {
+        let ok = |mods, key| shortcuts(&json!([{"keys": {"mods": mods, "key": key}, "action": {"do": "mute"}}])).is_ok();
+        assert!(ok(0, 0x68) && ok(0, 0x3a) && ok(5, 0x42) && ok(CTRL, 4) && ok(META, 0x59) && ok(0, 0x48));
+        // A alone, Shift+A, Ctrl alone, no such key, no such modifier.
+        assert!(!ok(0, 4) && !ok(SHIFT, 4) && !ok(CTRL, 0xe0) && !ok(CTRL, 0) && !ok(16, 0x68) && !ok(0, 0x59));
+    }
+
+    #[test]
+    fn actions_from_the_page() {
+        let mouse = json!({"id": "1", "name": "Mouse"});
+        for a in [
+            json!({"do": "profile", "device": mouse, "to": {"step": "next"}}),
+            json!({"do": "profile", "device": mouse, "to": {"saved": "Work"}}),
+            json!({"do": "profile", "device": mouse, "to": {"onboard": 2}}),
+            json!({"do": "audio", "input": false, "role": "both", "step": "previous", "devices": [mouse]}),
+            json!({"do": "scene", "name": "Night"}),
+        ] {
+            let all = shortcuts(&json!([{"keys": {"key": 0x68}, "action": a}])).unwrap();
+            assert_eq!(serde_json::to_value(&all).unwrap()[0]["action"], a);
+        }
+        for bad in [json!({"do": "audio", "input": false, "role": "both", "step": "next", "devices": []}), json!({"do": "scene", "name": " "}), json!({"do": "run", "name": "calc"}), json!(null)] {
+            assert!(shortcuts(&json!([{"keys": {"key": 0x68}, "action": bad}])).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn scenes_need_a_name_and_something_to_do() {
+        let s = |name: &str| json!({"name": name, "profiles": {"1": {"saved": "Work"}}});
+        assert_eq!(scenes(&json!([s(" Night "), s("Day")])).unwrap()[0].name, "Night");
+        for bad in [json!([s("")]), json!([s("a"), s("a")]), json!([{"name": "a"}]), json!([{"name": "a", "profiles": {"1": {"step": "next"}}}]), json!({})] {
+            assert!(scenes(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn steps_wrap_around() {
+        use Step::*;
+        assert_eq!([step(None, 0, Next), step(Some(0), 1, Next), step(Some(0), 2, Next), step(Some(1), 2, Next), step(Some(0), 3, Previous), step(None, 3, Previous), step(None, 3, Next)], [None, Some(0), Some(1), Some(0), Some(2), Some(2), Some(0)]);
+    }
+}
