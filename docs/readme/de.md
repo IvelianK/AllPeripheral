@@ -44,9 +44,11 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Controller** (Xbox, PlayStation, Nintendo und kompatible) | Test von Tasten, Sticks und Drift, Vibration, Beleuchtung, Totzonen, Kurven, Trigger, Belegung jeder Taste |
 | **Kameras** | Belichtung, Farbe, Fokus, Zoom, Sichtfeld und HDR, Profile, Vorschau mit Hilfsraster und Histogramm |
 
-Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm ausschalten.
+Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm und, unter Windows, bei Nichtbenutzung des Computers ausschalten.
 
-Eine konfigurierbare Taste kann auch ein Tastenkürzel, eine Szene oder ein Makro des Programms auslösen. Diese Makros gibt es nur unter Windows, und sie sind standardmäßig aus.
+Eine konfigurierbare Taste kann auch ein Tastenkürzel, eine Szene oder ein Makro des Programms auslösen. Diese Makros gibt es nur unter Windows, und sie sind standardmäßig aus. Beim Einrichten eines Tastenkürzels kannst du die Szene oder das Makro dafür gleich anlegen.
+
+Manche Modelle haben eine zweite Ebene von Funktionen, die gilt, solange eine Taste gehalten wird: Fn bei Tastaturen und G-Shift (Logitech), Hypershift (Razer) oder Easy-Shift (ROCCAT) bei Mäusen. Lässt sich ein verbundenes Gerät nicht konfigurieren, zeigt die Übersicht das mit dem Grund an: Das Modell ist noch nicht bekannt, ein anderes Programm verwendet es oder die Berechtigung fehlt.
 
 Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauchst, kannst du ausschalten:
 
@@ -119,6 +121,8 @@ flowchart LR
 Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Controller werden mit XInput, evdev oder HID ausgelesen, Kameras über die Regler des Systems. Es bleibt ein Symbol neben der Uhr; die Seite kannst du jederzeit schließen.
 
 Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, und `--quit` beendet die laufende Instanz.
+
+`--scene "Name"` wendet eine Szene in der laufenden Instanz an, etwa für eine Desktopverknüpfung, ein Stream Deck oder eine geplante Aufgabe. Auf der Seite der Szenen kopiert eine Schaltfläche den ganzen Befehl; in PowerShell schreibst du `&` davor. Der Befehl wartet, bis die Szene angewendet ist, und endet mit 0, wenn alles geklappt hat, 1, wenn etwas fehlgeschlagen ist, 2, wenn AllPeripheral nicht läuft, 3, wenn es keine Szene mit diesem Namen gibt, und 4, wenn es nach zweieinhalb Minuten noch daran arbeitet.
 
 ## Spiele und Anti-Cheat
 

@@ -42,9 +42,11 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Controllers** (Xbox, PlayStation, Nintendo and compatible) | Test of buttons, sticks and drift, vibration, lights, dead zones, curves, triggers, what each button does |
 | **Cameras** | Exposure, color, focus, zoom, field of view and HDR, profiles, preview with grid and histogram |
 
-Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked.
+Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked and, on Windows, when the computer is not used.
 
-A configurable button or key can also launch a shortcut, a scene or a macro of the program. Those macros only exist on Windows and are off by default.
+A configurable button or key can also launch a shortcut, a scene or a macro of the program. Those macros only exist on Windows and are off by default. While you set up a shortcut you can create the scene or the macro it needs.
+
+Some models have a second layer of functions, used while a key or button is held: Fn on keyboards, and G-Shift (Logitech), Hypershift (Razer) or Easy-Shift (ROCCAT) on mice. If a connected device cannot be set up, the overview says so and why: its model is not known yet, another program is using it or permission is missing.
 
 There are pages for the rest of the desk too, and you can turn off the ones you do not use:
 

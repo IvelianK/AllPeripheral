@@ -44,13 +44,15 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Manettes** (Xbox, PlayStation, Nintendo et compatibles) | Test des boutons, des sticks et de la dérive, vibration, éclairage, zones mortes, courbes, gâchettes, fonction de chaque bouton |
 | **Caméras** | Exposition, couleur, focus, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
 
-Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé.
+Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé et, sous Windows, quand l'ordinateur n'est pas utilisé.
 
-Un bouton ou une touche configurable peut aussi lancer un raccourci, une scène ou une macro du programme. Ces macros n'existent que sous Windows et sont désactivées par défaut.
+Un bouton ou une touche configurable peut aussi lancer un raccourci, une scène ou une macro du programme. Ces macros n'existent que sous Windows et sont désactivées par défaut. En préparant un raccourci, vous pouvez créer la scène ou la macro dont il a besoin.
+
+Certains modèles ont une deuxième couche de fonctions, active tant qu'une touche ou un bouton est maintenu : Fn sur les claviers, et G-Shift (Logitech), Hypershift (Razer) ou Easy-Shift (ROCCAT) sur les souris. Si un appareil connecté ne peut pas être configuré, la vue d'ensemble l'indique avec la raison : son modèle n'est pas encore connu, un autre programme l'utilise ou une autorisation manque.
 
 Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celles que vous n'utilisez pas :
 
-- **Son :** volume, balance et appareil par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction du bruit et des effets de voix. C'est facultatif.
+- **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction de bruit et des effets de voix. C'est facultatif.
 - **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
 - **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md).
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
@@ -119,6 +121,8 @@ flowchart LR
 Il n'installe pas de pilotes et ne regarde pas les autres processus. Les manettes sont lues avec XInput, evdev ou HID, et les caméras via les commandes du système. Il laisse une icône à côté de l'horloge ; fermez la page quand vous voulez.
 
 Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--quit` ferme l'instance en cours.
+
+`--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. Elle attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
 
 ## Jeux et anti-triche
 

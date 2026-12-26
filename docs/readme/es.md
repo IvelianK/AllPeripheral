@@ -5,8 +5,8 @@
 <p align="center">
   <a href="https://github.com/IvelianK/AllPeripheral/releases">Descargar</a> ·
   <a href="https://iveliank.github.io/AllPeripheral/">Demo en vivo</a> ·
-  <a href="../devices.md">Aparatos compatibles</a> ·
-  <a href="../../CONTRIBUTING.md#report-a-device">Informa sobre tu aparato</a> ·
+  <a href="../devices.md">Dispositivos compatibles</a> ·
+  <a href="../../CONTRIBUTING.md#report-a-device">Informa sobre tu dispositivo</a> ·
   <a href="../verify.md">Compruébalo por tu cuenta</a>
 </p>
 
@@ -18,11 +18,11 @@
 
 Tener un teclado de una marca, un ratón de otra y unos auriculares de una tercera suele suponer tres programas, cada uno con sus propios servicios en segundo plano. AllPeripheral es una alternativa gratuita y de código abierto: un único servicio pequeño en tu equipo, con una página para configurarlos todos.
 
-**Versión alfa:** de momento hay dos aparatos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
+**Versión alfa:** de momento hay dos dispositivos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
 
 - Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, o que busque firmware con fwupd en Linux, y [puedes comprobarlo](../verify.md).
 - Un solo ejecutable de 8 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
-- Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el aparato permite leerlo, para que puedas volver atrás.
+- Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el dispositivo permite leerlo, para que puedas volver atrás.
 - Tus ajustes son un archivo que puedes exportar, y el código es software libre.
 
 <picture>
@@ -44,38 +44,40 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Mandos** (Xbox, PlayStation, Nintendo y compatibles) | Prueba de botones, sticks y deriva, vibración, luces, zonas muertas, curvas, gatillos, qué hace cada botón |
 | **Cámaras** | Exposición, color, enfoque, zoom, campo de visión y HDR, perfiles, vista previa con cuadrícula e histograma |
 
-Cada aparato tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus aparatos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus aparatos o apagarla con la pantalla bloqueada.
+Cada dispositivo tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus dispositivos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus dispositivos o apagarla con la pantalla bloqueada y, en Windows, cuando no se usa el equipo.
 
-Un botón o una tecla configurable también puede lanzar un atajo, una escena o una macro del programa. Esas macros solo existen en Windows y vienen desactivadas.
+Un botón o una tecla configurable también puede lanzar un atajo, una escena o una macro del programa. Esas macros solo existen en Windows y vienen desactivadas. Mientras preparas un atajo puedes crear la escena o la macro que necesita.
+
+Algunos modelos tienen una segunda capa de funciones, que se usa al mantener pulsada una tecla o un botón: Fn en los teclados, y G-Shift (Logitech), Hypershift (Razer) o Easy-Shift (ROCCAT) en los ratones. Si un dispositivo conectado no se puede configurar, el resumen lo dice y explica el motivo: aún no se conoce su modelo, lo está usando otro programa o faltan permisos.
 
 También hay páginas para el resto del escritorio, y puedes desactivar las que no uses:
 
 - **Sonido:** volumen, balance y dispositivo predeterminado de cada salida y micrófono, una prueba de altavoces y una prueba del micrófono. Si instalas [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), también un ecualizador para todo el equipo, reducción de ruido y efectos de voz. Es opcional.
-- **Luces:** un efecto, una paleta o unas luces guardadas para todos tus aparatos.
+- **Luces:** un efecto, una paleta o unas luces guardadas para todos tus dispositivos.
 - **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md).
-- **Actualizaciones:** la versión que tiene cada aparato y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
+- **Actualizaciones:** la versión que tiene cada dispositivo y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
 
-Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
+Además: perfiles propios para cada dispositivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
 
-El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada aparato y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
+El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada dispositivo y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
 <table>
   <tr>
-    <td colspan="2"><img src="../images/overview-dark.png" alt="Página de resumen: aparatos, audio, micrófono y escenas"></td>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Página de resumen: dispositivos, audio, micrófono y escenas"></td>
   </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Página del ratón con DPI, altura de despegue y tasa de sondeo"></td>
     <td><img src="../images/headset-dark.png" alt="Página de los auriculares con el ecualizador"></td>
   </tr>
   <tr>
-    <td><img src="../images/controllers-dark.png" alt="Página de mandos con la prueba de botones y palancas"></td>
+    <td><img src="../images/controllers-dark.png" alt="Página de mandos con la prueba de botones y sticks"></td>
     <td><img src="../images/sound-dark.png" alt="Página de sonido con cada salida y micrófono"></td>
   </tr>
 </table>
 
-Estas capturas muestran aparatos de ejemplo, los mismos que la [demo en vivo](https://iveliank.github.io/AllPeripheral/), que funciona en tu navegador sin tocar tus aparatos. Los auriculares no se han probado.
+Estas capturas muestran dispositivos de ejemplo, los mismos que la [demo en vivo](https://iveliank.github.io/AllPeripheral/), que funciona en tu navegador sin tocar tus dispositivos. Los auriculares no se han probado.
 
-## Aparatos compatibles
+## Dispositivos compatibles
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
@@ -89,17 +91,17 @@ Más de 1200 modelos de más de 130 marcas:
 
 Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 
-Dos controladores funcionan sin lista, porque el propio aparato dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Los ajustes se guardan por modelo: dos aparatos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu aparato no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Dos controladores funcionan sin lista, porque el propio dispositivo dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Los ajustes se guardan por modelo: dos dispositivos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu dispositivo no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Instalación
 
 **Windows 10 y 11.** Descarga el instalador de la [última versión](https://github.com/IvelianK/AllPeripheral/releases). No pide permisos de administrador. Aún no está firmado, así que Windows puede mostrar un aviso: [comprueba el archivo](../verify.md) antes de abrirlo. Para volver a abrir la página, usa el icono que hay junto al reloj o el menú Inicio. Para quitarlo, ve a **Configuración > Aplicaciones**.
 
-**Linux.** Descarga el `.deb`, `.rpm`, `.apk` o `.pkg.tar.zst` de tu distribución, o el `.tar.gz` para cualquier otra, de la [última versión](https://github.com/IvelianK/AllPeripheral/releases). Los paquetes incluyen las reglas de udev que dan a tu usuario acceso a los aparatos; con el `.tar.gz` las copias tú. Los teclados con VIA o Vial pueden necesitar [una línea propia](../packaging.md#keyboards-with-via-or-vial). Mientras tengas la sesión abierta en el propio equipo, cualquier programa que se ejecute con tu usuario podrá comunicarse con los aparatos de esas reglas, teclados incluidos. Nadie lo ha probado todavía con un aparato real en Linux. [Qué sistemas se han comprobado, y cómo](../packaging.md).
+**Linux.** Descarga el `.deb`, `.rpm`, `.apk` o `.pkg.tar.zst` de tu distribución, o el `.tar.gz` para cualquier otra, de la [última versión](https://github.com/IvelianK/AllPeripheral/releases). Los paquetes incluyen las reglas de udev que dan a tu usuario acceso a los dispositivos; con el `.tar.gz` las copias tú. Los teclados con VIA o Vial pueden necesitar [una línea propia](../packaging.md#keyboards-with-via-or-vial). Mientras tengas la sesión abierta en el propio equipo, cualquier programa que se ejecute con tu usuario podrá comunicarse con los dispositivos de esas reglas, teclados incluidos. Nadie lo ha probado todavía con un dispositivo real en Linux. [Qué sistemas se han comprobado, y cómo](../packaging.md).
 
 **macOS.** Nadie lo ha probado en un Mac, así que no hay descarga. [Se puede compilar a partir del código](../packaging.md#macos).
 
-Cierra el software del fabricante antes de usar AllPeripheral: dos programas que hablan con el mismo aparato se estorban. Puedes desinstalar el del fabricante si no necesitas sus actualizaciones de firmware ni las funciones que aquí faltan. Lo que un aparato guarda en su propia memoria se mantiene al salir de AllPeripheral; lo demás necesita que esté en marcha.
+Cierra el software del fabricante antes de usar AllPeripheral: dos programas que hablan con el mismo dispositivo se estorban. Puedes desinstalar el del fabricante si no necesitas sus actualizaciones de firmware ni las funciones que aquí faltan. Lo que un dispositivo guarda en su propia memoria se mantiene al salir de AllPeripheral; lo demás necesita que esté en marcha.
 
 ## Cómo funciona
 
@@ -112,9 +114,9 @@ flowchart LR
   S --- F[("Tus ajustes, en un archivo")]
 ```
 
-1. Reconoce tus aparatos por su identificador USB. Algunos, como los de Logitech HID++ y VIA, dicen qué admiten; para el resto usa una tabla por modelo.
-2. Cada cambio se comprueba, se envía y, si el aparato lo permite, se vuelve a leer para confirmarlo. Lo que no se puede leer queda marcado: muchos auriculares solo aceptan cambios.
-3. Está pensado para volver a aplicar tus ajustes cuando conectas el aparato, inicias sesión o el equipo sale del reposo. La reconexión y la vuelta del reposo aún no se han probado con aparatos reales.
+1. Reconoce tus dispositivos por su identificador USB. Algunos, como los de Logitech HID++ y VIA, dicen qué admiten; para el resto usa una tabla por modelo.
+2. Cada cambio se comprueba, se envía y, si el dispositivo lo permite, se vuelve a leer para confirmarlo. Lo que no se puede leer queda marcado: muchos auriculares solo aceptan cambios.
+3. Está pensado para volver a aplicar tus ajustes cuando conectas el dispositivo, inicias sesión o el equipo sale del reposo. La reconexión y la vuelta del reposo aún no se han probado con dispositivos reales.
 
 No instala controladores ni mira otros procesos. Los mandos se leen con XInput, evdev o HID, y las cámaras mediante los controles del sistema. Deja un icono junto al reloj; cierra la página cuando quieras.
 
@@ -124,7 +126,7 @@ Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` ci
 
 ## Juegos y anti-cheat
 
-AllPeripheral no lee los juegos ni inyecta código, pero ningún programa puede garantizar lo que hará un anti-cheat. Snap Tap y las macros pueden incumplir las normas de un juego aunque las ejecute el propio aparato. [Lee esto antes de jugar](../anti-cheat.md).
+AllPeripheral no lee los juegos ni inyecta código, pero ningún programa puede garantizar lo que hará un anti-cheat. Snap Tap y las macros pueden incumplir las normas de un juego aunque las ejecute el propio dispositivo. [Lee esto antes de jugar](../anti-cheat.md).
 
 ## Seguridad y privacidad
 
@@ -132,7 +134,7 @@ AllPeripheral no lee los juegos ni inyecta código, pero ningún programa puede 
 - Qué se guarda y dónde: [PRIVACY.md](../../PRIVACY.md). Las macros se guardan sin cifrar, así que no grabes contraseñas.
 - Cómo verificar una descarga y que nada sale de tu equipo: [docs/verify.md](../verify.md).
 
-Los protocolos no son oficiales. Una orden equivocada podría dejar un aparato mal configurado o, en el peor de los casos, inservible, y las condiciones de garantía de tu aparato pueden ser relevantes. AllPeripheral se ofrece sin garantía, en la medida en que lo permita la ley, como explican las secciones 15 a 17 de la [licencia](../../LICENSE). Esto no limita los derechos que te da la ley.
+Los protocolos no son oficiales. Una orden equivocada podría dejar un dispositivo mal configurado o, en el peor de los casos, inservible, y las condiciones de garantía de tu dispositivo pueden ser relevantes. AllPeripheral se ofrece sin garantía, en la medida en que lo permita la ley, como explican las secciones 15 a 17 de la [licencia](../../LICENSE). Esto no limita los derechos que te da la ley.
 
 ## Comparado con otros proyectos
 
@@ -151,7 +153,7 @@ AllPeripheral es para quien quiere teclado, ratón y auriculares en un solo prog
 
 ## Cómo se ha usado la IA
 
-La mayor parte del código la han escrito agentes de IA, dirigidos por el responsable del proyecto: los agentes tienen orden de no escribir nunca de memoria un byte de un protocolo, lo cual es una norma y no una prueba, así que cada controlador indica su fuente para que puedas cotejarlo; todos los cambios pasan las mismas pruebas; otros agentes distintos intentan demostrar que el trabajo está mal; y solo cuenta como probado lo que se prueba en un aparato real. La compatibilidad con la mayoría de los aparatos se ha escrito en muy poco tiempo y no la ha revisado ninguna persona independiente. [El método completo, y sus límites](../how-ai-was-used.md).
+La mayor parte del código la han escrito agentes de IA, dirigidos por el responsable del proyecto: los agentes tienen orden de no escribir nunca de memoria un byte de un protocolo, lo cual es una norma y no una prueba, así que cada controlador indica su fuente para que puedas cotejarlo; todos los cambios pasan las mismas pruebas; otros agentes distintos intentan demostrar que el trabajo está mal; y solo cuenta como probado lo que se prueba en un dispositivo real. La compatibilidad con la mayoría de los dispositivos se ha escrito en muy poco tiempo y no la ha revisado ninguna persona independiente. [El método completo, y sus límites](../how-ai-was-used.md).
 
 ## Compilar y colaborar
 
@@ -160,7 +162,7 @@ cargo test
 cargo build --release --locked
 ```
 
-Necesitas Rust 1.89 o posterior, de [rustup](https://rustup.rs), y un compilador de C. Probar un aparato, traducir o corregir un fallo: todo es bienvenido. Empieza por [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Necesitas Rust 1.89 o posterior, de [rustup](https://rustup.rs), y un compilador de C. Probar un dispositivo, traducir o corregir un fallo: todo es bienvenido. Empieza por [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Créditos
 
@@ -168,7 +170,7 @@ Este proyecto existe porque otros publicaron lo que aprendieron: [OpenRazer](htt
 
 ## Marcas registradas
 
-AllPeripheral es un proyecto independiente, sin relación con ningún fabricante ni patrocinio o aprobación de ninguno. Los nombres de marcas, productos y funciones pertenecen a sus dueños y solo se usan para decir con qué aparatos es compatible. «Compatible» significa que la aplicación incluye un protocolo para el aparato, probado o no. No significa que su fabricante lo haya certificado. [Más detalles](../trademarks.md).
+AllPeripheral es un proyecto independiente, sin relación con ningún fabricante ni patrocinio o aprobación de ninguno. Los nombres de marcas, productos y funciones pertenecen a sus dueños y solo se usan para decir con qué dispositivos es compatible. «Compatible» significa que la aplicación incluye un protocolo para el dispositivo, probado o no. No significa que su fabricante lo haya certificado. [Más detalles](../trademarks.md).
 
 ## Licencia
 

@@ -44,9 +44,11 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 | **Controles** (Xbox, PlayStation, Nintendo e compatíveis) | Teste de botões, analógicos e deriva, vibração, luzes, zonas mortas, curvas, gatilhos, o que cada botão faz |
 | **Câmeras** | Exposição, cor, foco, zoom, campo de visão e HDR, perfis, prévia com grade e histograma |
 
-Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada.
+Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada e, no Windows, quando o computador não estiver em uso.
 
-Um botão ou uma tecla configurável também pode acionar um atalho, uma cena ou uma macro do programa. Essas macros só existem no Windows e vêm desativadas por padrão.
+Um botão ou uma tecla configurável também pode acionar um atalho, uma cena ou uma macro do programa. Essas macros só existem no Windows e vêm desativadas por padrão. Ao preparar um atalho, você pode criar a cena ou a macro de que ele precisa.
+
+Alguns modelos têm uma segunda camada de funções, usada enquanto uma tecla ou um botão fica pressionado: Fn nos teclados, e G-Shift (Logitech), Hypershift (Razer) ou Easy-Shift (ROCCAT) nos mouses. Se um dispositivo conectado não puder ser configurado, a visão geral avisa e diz o motivo: o modelo ainda não é conhecido, outro programa o está usando ou falta permissão.
 
 Também há páginas para o resto da mesa, e você pode desativar as que não usa:
 
@@ -119,6 +121,8 @@ flowchart LR
 Ele não instala drivers nem examina outros processos. Os controles são lidos com XInput, evdev ou HID, e as câmeras pelos controles do sistema. Ele deixa um ícone ao lado do relógio; feche a página quando quiser.
 
 Em um terminal, `--background` o inicia sem abrir o navegador e `--quit` fecha a cópia em execução.
+
+`--scene "Nome"` aplica uma cena na cópia em execução, para um atalho na área de trabalho, um Stream Deck ou uma tarefa agendada. A página das cenas tem um botão que copia o comando completo; no PowerShell, escreva `&` antes dele. Ele espera a cena ser aplicada e termina com 0 se tudo deu certo, 1 se algo falhou, 2 se o AllPeripheral não está em execução, 3 se não há nenhuma cena com esse nome e 4 se, depois de dois minutos e meio, ainda não terminou.
 
 ## Jogos e anti-cheat
 

@@ -44,9 +44,11 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Controller** (Xbox, PlayStation, Nintendo e compatibili) | Prova di pulsanti, levette e deriva, vibrazione, luci, zone morte, curve, grilletti, funzione di ogni pulsante |
 | **Videocamere** | Esposizione, colore, messa a fuoco, zoom, campo visivo e HDR, profili, anteprima con griglia e istogramma |
 
-Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato.
+Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato e, su Windows, quando il computer non è in uso.
 
-Un pulsante o un tasto configurabile può anche avviare una scorciatoia, una scena o una macro del programma. Quelle macro esistono solo su Windows e sono disattivate per impostazione predefinita.
+Un pulsante o un tasto configurabile può anche avviare una scorciatoia, una scena o una macro del programma. Quelle macro esistono solo su Windows e sono disattivate per impostazione predefinita. Mentre prepari una scorciatoia puoi creare la scena o la macro che le serve.
+
+Alcuni modelli hanno un secondo layer di funzioni, attivo finché si tiene premuto un tasto o un pulsante: Fn sulle tastiere, e G-Shift (Logitech), Hypershift (Razer) o Easy-Shift (ROCCAT) sui mouse. Se un dispositivo collegato non si può configurare, la panoramica lo segnala con il motivo: il modello non è ancora noto, lo sta usando un altro programma o manca il permesso.
 
 Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che non usi:
 
@@ -119,6 +121,8 @@ flowchart LR
 Non installa driver e non guarda gli altri processi. I controller si leggono con XInput, evdev o HID, e le videocamere tramite i controlli del sistema. Lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
 
 Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
+
+`--scene "Nome"` applica una scena nell'istanza in esecuzione, per un collegamento sul desktop, uno Stream Deck o un'attività pianificata. La pagina delle scene ha un pulsante che copia il comando completo; in PowerShell, scrivi `&` davanti. Aspetta che la scena sia applicata e termina con 0 se è andato tutto bene, 1 se qualcosa non è riuscito, 2 se AllPeripheral non è in esecuzione, 3 se non c'è nessuna scena con quel nome e 4 se dopo due minuti e mezzo non ha ancora finito.
 
 ## Giochi e anti-cheat
 
