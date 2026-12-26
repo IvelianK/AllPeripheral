@@ -139,7 +139,7 @@ SectionEnd
 Section "un.AllPeripheral"
   SectionIn RO
   !insertmacro CloseRunning
-  ; Takes its equalizer out of Equalizer APO.
+  ; Takes its equalizer out of Equalizer APO, and what it left hidden out of HidHide.
   ExecWait '"$INSTDIR\allperipheral.exe" --uninstall'
   DeleteRegValue HKCU "${RUN}" "AllPeripheral"
   DeleteRegKey HKCU "${UNINSTALL}"

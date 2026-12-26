@@ -113,7 +113,12 @@ impl Work {
             if front && tries > 0 {
                 tries -= 1;
                 if let Some(f) = scan().into_iter().find(|f| f.key == self.key) {
+                    let start = Instant::now();
                     let end = self.session(&f);
+                    // It worked: after a suspend it can come back with the same list of devices as before.
+                    if start.elapsed() > Duration::from_secs(10) {
+                        tries = 5;
+                    }
                     let mut live = lock(&self.live);
                     *live = Live::default();
                     match end {

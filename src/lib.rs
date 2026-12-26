@@ -8,7 +8,7 @@ mod catalog;
 mod cameras;
 #[cfg(windows)]
 mod com;
-mod controllers;
+pub mod controllers;
 mod device;
 mod firmware;
 mod headsets;

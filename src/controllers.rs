@@ -15,7 +15,7 @@ mod os;
 pub(crate) mod pads;
 mod shape;
 
-use crate::{actions::check_name, device::{self, Error, Result, color, invalid, number}, service::{Service, lock}, store::Config};
+use crate::{actions::check_name, device::{self, Error, Result, color, invalid, number}, service::{Service, lock}, store::{Config, Store}};
 use emulate::{Run, Runs};
 use models::Kind;
 use pads::{Hid, Input, Proto};
@@ -238,18 +238,22 @@ fn saved(s: &Service) -> Saved {
     s.look(|c| c.controllers.clone())
 }
 
-/// With the section off: what the program left hidden if it could not tidy up. HidHide only lets one program in at a time.
+/// What the program left hidden if it could not tidy up. HidHide only lets one program in at a time.
 pub fn rescue(s: &Arc<Service>) {
     let s = s.clone();
     thread::spawn(move || {
         for _ in 0..24 {
-            if saved(&s).hidden == Default::default() {
+            if hiding::recover(&s).is_ok() {
                 break;
             }
-            hiding::recover(&s);
             thread::sleep(Duration::from_secs(5));
         }
     });
+}
+
+/// The same for the uninstaller, once the program is closed.
+pub fn clean(store: Store) -> Result<()> {
+    hiding::clean(store)
 }
 
 /// On startup and when the section is turned on. It must return at once.
@@ -257,11 +261,12 @@ pub fn begin(s: &Arc<Service>) {
     *lock(&s.parts.controllers.runs) = Some(BTreeMap::new());
     let s = s.clone();
     thread::spawn(move || {
-        hiding::recover(&s);
-        let on: Vec<_> = saved(&s).profiles.into_iter().filter(|(_, p)| p.on).collect();
-        // It may have been turned off meanwhile.
+        if hiding::recover(&s).is_err() {
+            rescue(&s);
+        }
+        // It may have been turned off meanwhile, or some of them: they are read with the lock.
         if let Some(runs) = &mut *lock(&s.parts.controllers.runs) {
-            for (key, p) in on {
+            for (key, p) in saved(&s).profiles.into_iter().filter(|(_, p)| p.on) {
                 // Turned off and on quickly, it may already be there: the old one first, which holds the controller.
                 drop(runs.remove(&key));
                 let run = Run::start(&s, &key, Some(p));

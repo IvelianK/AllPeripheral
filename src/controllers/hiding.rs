@@ -43,20 +43,20 @@ mod keeper {
             r
         }
 
-        pub fn show(&self, d: &dyn Desk, paths: &[String]) {
+        /// If it fails, the mark stays and it has to be tried again.
+        pub fn show(&self, d: &dyn Desk, paths: &[String]) -> Result<()> {
             let mut now = lock(&self.0);
             for p in paths {
                 if let Some(i) = now.iter().position(|n| n == p) {
                     now.swap_remove(i);
                 }
             }
-            // If it fails, the mark stays and it is tried again next time.
-            let _ = tidy(d, &now);
+            tidy(d, &now)
         }
 
         /// If the program ended badly, HidHide still has what it added.
-        pub fn recover(&self, d: &dyn Desk) {
-            self.show(d, &[]);
+        pub fn recover(&self, d: &dyn Desk) -> Result<()> {
+            self.show(d, &[])
         }
     }
 
@@ -131,7 +131,7 @@ mod keeper {
                             k.hide(d, &path(i)).unwrap();
                             // Nobody else has taken it out, nor its mark.
                             assert!(lock(&d.lists).devices.contains(&path(i)[0]) && lock(&d.mark).devices.contains(&path(i)[0]));
-                            k.show(d, &path(i));
+                            k.show(d, &path(i)).unwrap();
                         }
                     });
                 }
@@ -148,7 +148,10 @@ mod keeper {
             assert!(k.hide(&d, &path(2)).is_err());
             assert_eq!((lock(&d.lists).clone(), d.mark(), lock(&k.0).clone()), (one.0, one.1, path(1)));
             // The program dies here, and another one starts.
-            Keeper(Mutex::default()).recover(&d);
+            let k = Keeper(Mutex::default());
+            d.breaks.store(true, SeqCst);
+            assert!(k.recover(&d).is_err() && d.mark() != Mark::default(), "somebody else had HidHide open: it is still to be done, and it says so");
+            k.recover(&d).unwrap();
             assert_eq!((lock(&d.lists).clone(), d.mark()), Default::default());
         }
     }
@@ -157,7 +160,7 @@ mod keeper {
 #[cfg(windows)]
 mod windows {
     use super::{*, keeper::{Desk, Keeper}};
-    use crate::controllers::{bus::{Lists, Mark}, os};
+    use crate::{controllers::{bus::{Lists, Mark}, lock, os}, device::Error, store::Store};
     use std::sync::Mutex;
 
     static KEEPER: Keeper = Keeper(Mutex::new(vec![]));
@@ -180,8 +183,30 @@ mod windows {
         }
     }
 
-    pub fn recover(s: &Service) {
-        KEEPER.recover(s);
+    pub fn recover(s: &Service) -> Result<()> {
+        KEEPER.recover(s)
+    }
+
+    /// The settings, with no service.
+    impl Desk for Mutex<Store> {
+        fn mark(&self) -> Mark {
+            lock(self).config.controllers.hidden.clone()
+        }
+        fn save(&self, m: &Mark) -> Result<()> {
+            let mut s = lock(self);
+            s.config.controllers.hidden = m.clone();
+            s.save().map_err(|e| Error::Io(e.to_string()))
+        }
+        fn installed(&self) -> bool {
+            os::drivers().1
+        }
+        fn edit(&self, change: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()> {
+            os::hidhide(change)
+        }
+    }
+
+    pub fn clean(store: Store) -> Result<()> {
+        KEEPER.recover(&Mutex::new(store))
     }
 
     /// Dropping it undoes it.
@@ -202,13 +227,16 @@ mod windows {
     impl Drop for Hidden {
         fn drop(&mut self) {
             if let Some(s) = self.service.upgrade() {
-                KEEPER.show(&*s, &self.paths);
+                // Somebody else has HidHide open. Without this it would stay hidden until the next start.
+                if KEEPER.show(&*s, &self.paths).is_err() {
+                    crate::controllers::rescue(&s);
+                }
             }
         }
     }
 }
 #[cfg(windows)]
-pub use windows::{Hidden, recover};
+pub use windows::{Hidden, clean, recover};
 
 #[cfg(not(windows))]
 pub struct Hidden;
@@ -219,4 +247,10 @@ impl Hidden {
     }
 }
 #[cfg(not(windows))]
-pub fn recover(_: &Service) {}
+pub fn recover(_: &Service) -> Result<()> {
+    Ok(())
+}
+#[cfg(not(windows))]
+pub fn clean(_: crate::store::Store) -> Result<()> {
+    Ok(())
+}

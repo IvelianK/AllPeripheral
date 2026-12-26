@@ -273,7 +273,8 @@ pub struct Hid {
     motors: [u8; 2],
     /// When it was last told, for those that stop by themselves.
     told: Instant,
-    light: [u8; 3],
+    /// Until one is chosen, it keeps its own.
+    light: Option<[u8; 3]>,
     leds: u8,
     /// Newer DualSense firmware wants another flag to vibrate.
     second: bool,
@@ -281,7 +282,7 @@ pub struct Hid {
 
 impl Hid {
     pub fn new(port: Box<dyn Port>, proto: Proto, pid: u16, bluetooth: bool) -> Self {
-        Hid { port, proto, pid, bluetooth, seq: 0, cal: [PLAIN; 4], ext: Extension::None, battery: None, motors: [0; 2], told: Instant::now(), light: [0, 0, 0x40], leds: 0, second: pid == 0x0df2 }
+        Hid { port, proto, pid, bluetooth, seq: 0, cal: [PLAIN; 4], ext: Extension::None, battery: None, motors: [0; 2], told: Instant::now(), light: None, leds: 0, second: pid == 0x0df2 }
     }
 
     /// Leaves it sending its full report. It stores nothing in the controller.
@@ -448,7 +449,7 @@ impl Hid {
 
     /// The light bar, where there is one, and the lights that say which player it is, from 0, none, to 5.
     pub fn light(&mut self, color: Option<[u8; 3]>, player: u8) -> Result<()> {
-        self.light = color.unwrap_or(self.light);
+        self.light = color.or(self.light).or(Some([0, 0, 0x40]));
         self.leds = player;
         match self.proto {
             Proto::DualShock4 => self.dualshock4_out(),
@@ -458,7 +459,7 @@ impl Hid {
                 self.dualsense_out(|c, h| {
                     c[1] |= 4 | 0x10;
                     c[43] = [0, 0x04, 0x0a, 0x15, 0x1b, 0x1f][h.leds.min(5) as usize];
-                    c[44..47].copy_from_slice(&h.light);
+                    c[44..47].copy_from_slice(&h.light.unwrap_or_default());
                 })
             }
             Proto::Switch => self.command(0x30, &[(1u8 << player.min(4)) - 1]).map(drop),
@@ -467,8 +468,9 @@ impl Hid {
     }
 
     fn dualshock4_out(&mut self) -> Result<()> {
-        let ([strong, weak], [r, g, b]) = (self.motors, self.light);
-        let common = [3, 0, 0, weak, strong, r, g, b];
+        let ([strong, weak], [r, g, b]) = (self.motors, self.light.unwrap_or_default());
+        // The motors, and the light if there is one to set.
+        let common = [1 | (self.light.is_some() as u8) << 1, 0, 0, weak, strong, r, g, b];
         if self.bluetooth {
             let mut out = [0; 78];
             out[..2].copy_from_slice(&[0x11, 0xc0]);
@@ -612,7 +614,9 @@ pub mod tests {
         let (port, mut h) = open(Proto::DualShock4, 0x09cc, false, &[]);
         h.start().unwrap();
         h.rumble(255, 1).unwrap();
-        assert_eq!((port.sent.borrow()[0].len(), &port.sent.borrow()[0][..9]), (32, &[5, 3, 0, 0, 1, 255, 0, 0, 0x40][..]));
+        assert_eq!((port.sent.borrow()[0].len(), &port.sent.borrow()[0][..9]), (32, &[5, 1, 0, 0, 1, 255, 0, 0, 0][..]), "the light it had stays");
+        h.light(None, 0).unwrap();
+        assert_eq!(port.sent.borrow()[1][..9], [5, 3, 0, 0, 1, 255, 0, 0, 0x40]);
         let (port, mut h) = open(Proto::DualShock4, 0x09cc, true, &[vec![5; 41]]);
         h.start().unwrap();
         h.light(Some([9, 8, 7]), 0).unwrap();
