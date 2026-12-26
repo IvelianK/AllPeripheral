@@ -31,7 +31,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 </picture>
 
 > [!IMPORTANT]
-> Auf echter Hardware unter Windows getestet: Razer Huntsman V3 Pro TKL und Logitech PRO X SUPERLIGHT 2c. Ebenfalls nicht auf echter Hardware getestet: USB-Adapter, Kameras, Vibration und Emulation von Controllern, Equalizer APO und Firmware über fwupd. Auf diesen beiden noch nicht getestet: das Abspielen von Makros, die Farbe einzelner Tasten, das erneute Verbinden, das Aufwachen aus dem Energiesparmodus und der Betrieb neben Synapse oder G HUB. Die übrigen Geräte beruhen auf der öffentlichen Arbeit anderer freier Projekte und warten auf jemanden, der sie besitzt. Die App kennzeichnet sie als ungetestet und fragt vor der ersten Änderung nach. [Sag uns, wie deines funktioniert](../../CONTRIBUTING.md#report-a-device).
+> Auf echter Hardware unter Windows getestet: Razer Huntsman V3 Pro TKL und Logitech PRO X SUPERLIGHT 2c. Ebenfalls nicht auf echter Hardware getestet: USB-Adapter, Kameras, die Vibration anderer Controller als dem der Xbox Series X, die Emulation von Controllern, Equalizer APO und Firmware über fwupd. Auf diesen beiden noch nicht getestet: das Abspielen von Makros, die Farbe einzelner Tasten, das erneute Verbinden, das Aufwachen aus dem Energiesparmodus und der Betrieb neben Synapse oder G HUB. Die übrigen Geräte beruhen auf der öffentlichen Arbeit anderer freier Projekte und warten auf jemanden, der sie besitzt. Die App kennzeichnet sie als ungetestet und fragt vor der ersten Änderung nach. [Sag uns, wie deines funktioniert](../../CONTRIBUTING.md#report-a-device).
 
 ## Was du einstellen kannst
 

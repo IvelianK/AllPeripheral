@@ -29,7 +29,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 </picture>
 
 > [!IMPORTANT]
-> Tested on real hardware, on Windows: Razer Huntsman V3 Pro TKL and Logitech PRO X SUPERLIGHT 2c. Not tested on real hardware either: USB adapters, cameras, the vibration and emulation of controllers, Equalizer APO and firmware through fwupd. Not yet tested on those two: macro playback, the color of each key, reconnecting, waking from sleep and running next to Synapse or G HUB. The others come from the public work of other free projects and are waiting for someone who owns them. The app marks them as untested and asks before the first change. [Tell us how yours works](CONTRIBUTING.md#report-a-device).
+> Tested on real hardware, on Windows: Razer Huntsman V3 Pro TKL and Logitech PRO X SUPERLIGHT 2c. Not tested on real hardware either: USB adapters, cameras, the vibration of controllers other than the Xbox Series X, controller emulation, Equalizer APO and firmware through fwupd. Not yet tested on those two: macro playback, the color of each key, reconnecting, waking from sleep and running next to Synapse or G HUB. The others come from the public work of other free projects and are waiting for someone who owns them. The app marks them as untested and asks before the first change. [Tell us how yours works](CONTRIBUTING.md#report-a-device).
 
 ## What you can change
 

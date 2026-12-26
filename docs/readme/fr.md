@@ -31,7 +31,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 </picture>
 
 > [!IMPORTANT]
-> Testés sur du matériel réel, sous Windows : Razer Huntsman V3 Pro TKL et Logitech PRO X SUPERLIGHT 2c. Pas testés non plus sur du matériel réel : les adaptateurs USB, les caméras, la vibration et l'émulation des manettes, Equalizer APO et le firmware via fwupd. Pas encore testés sur ces deux appareils : la lecture des macros, la couleur de chaque touche, la reconnexion, la sortie de veille et le fonctionnement à côté de Synapse ou de G HUB. Les autres reposent sur le travail public d'autres projets libres et attendent quelqu'un qui les possède. L'application les signale comme non testés et demande confirmation avant la première modification. [Dites-nous comment fonctionne le vôtre](../../CONTRIBUTING.md#report-a-device).
+> Testés sur du matériel réel, sous Windows : Razer Huntsman V3 Pro TKL et Logitech PRO X SUPERLIGHT 2c. Pas testés non plus sur du matériel réel : les adaptateurs USB, les caméras, la vibration des manettes autres que celle de la Xbox Series X, l'émulation de manettes, Equalizer APO et le firmware via fwupd. Pas encore testés sur ces deux appareils : la lecture des macros, la couleur de chaque touche, la reconnexion, la sortie de veille et le fonctionnement à côté de Synapse ou de G HUB. Les autres reposent sur le travail public d'autres projets libres et attendent quelqu'un qui les possède. L'application les signale comme non testés et demande confirmation avant la première modification. [Dites-nous comment fonctionne le vôtre](../../CONTRIBUTING.md#report-a-device).
 
 ## Ce que vous pouvez modifier
 

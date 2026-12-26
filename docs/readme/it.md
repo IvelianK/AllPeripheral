@@ -31,7 +31,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 </picture>
 
 > [!IMPORTANT]
-> Testati su hardware reale, su Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Non sono stati testati su hardware reale nemmeno gli adattatori USB, le videocamere, la vibrazione e l'emulazione dei controller, Equalizer APO e il firmware tramite fwupd. Non ancora testati su quei due dispositivi: la riproduzione delle macro, il colore di ogni tasto, la riconnessione, la riattivazione dalla sospensione e l'uso insieme a Synapse o G HUB. Gli altri provengono dal lavoro pubblico di altri progetti liberi e aspettano qualcuno che li possieda. L'app li segnala come non testati e chiede conferma alla prima modifica, prima di applicarla. [Raccontaci come funziona il tuo](../../CONTRIBUTING.md#report-a-device).
+> Testati su hardware reale, su Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Non sono stati testati su hardware reale nemmeno gli adattatori USB, le videocamere, la vibrazione dei controller diversi da quello di Xbox Series X, l'emulazione dei controller, Equalizer APO e il firmware tramite fwupd. Non ancora testati su quei due dispositivi: la riproduzione delle macro, il colore di ogni tasto, la riconnessione, la riattivazione dalla sospensione e l'uso insieme a Synapse o G HUB. Gli altri provengono dal lavoro pubblico di altri progetti liberi e aspettano qualcuno che li possieda. L'app li segnala come non testati e chiede conferma alla prima modifica, prima di applicarla. [Raccontaci come funziona il tuo](../../CONTRIBUTING.md#report-a-device).
 
 ## Cosa puoi modificare
 

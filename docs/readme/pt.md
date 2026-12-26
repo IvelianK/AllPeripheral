@@ -31,7 +31,7 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 </picture>
 
 > [!IMPORTANT]
-> Testados em hardware real, no Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Também não foram testados em hardware real: os adaptadores USB, as câmeras, a vibração e a emulação dos controles, o Equalizer APO e o firmware pelo fwupd. Ainda não testados nesses dois: a reprodução de macros, a cor de cada tecla, a reconexão, a volta da suspensão e o uso junto com o Synapse ou o G HUB. Os demais vêm do trabalho público de outros projetos livres e estão à espera de alguém que os tenha. O aplicativo os marca como não testados e pergunta antes da primeira alteração. [Conte como o seu funciona](../../CONTRIBUTING.md#report-a-device).
+> Testados em hardware real, no Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Também não foram testados em hardware real: os adaptadores USB, as câmeras, a vibração dos controles que não sejam o do Xbox Series X, a emulação de controles, o Equalizer APO e o firmware pelo fwupd. Ainda não testados nesses dois: a reprodução de macros, a cor de cada tecla, a reconexão, a volta da suspensão e o uso junto com o Synapse ou o G HUB. Os demais vêm do trabalho público de outros projetos livres e estão à espera de alguém que os tenha. O aplicativo os marca como não testados e pergunta antes da primeira alteração. [Conte como o seu funciona](../../CONTRIBUTING.md#report-a-device).
 
 ## O que você pode alterar
 

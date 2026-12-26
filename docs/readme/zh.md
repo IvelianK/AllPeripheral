@@ -31,7 +31,7 @@
 </picture>
 
 > [!IMPORTANT]
-> 已在 Windows 上通过实机测试的设备：Razer Huntsman V3 Pro TKL 和 Logitech PRO X SUPERLIGHT 2c。同样未在实机上测试的还有：USB 适配器、摄像头、手柄的振动和模拟、Equalizer APO，以及通过 fwupd 更新固件。上述两款设备上尚未测试的内容：宏回放、单个按键的颜色、重新连接、从睡眠中唤醒，以及与 Synapse 或 G HUB 同时运行。对其他设备的支持来自其他自由软件项目公开的成果，还有待拥有这些设备的人来测试。应用会将它们标为未测试，并在首次更改前征求确认。[告诉我们你的设备用起来如何](../../CONTRIBUTING.md#report-a-device)。
+> 已在 Windows 上通过实机测试的设备：Razer Huntsman V3 Pro TKL 和 Logitech PRO X SUPERLIGHT 2c。同样未在实机上测试的还有：USB 适配器、摄像头、除 Xbox Series X 手柄以外的手柄振动、手柄模拟、Equalizer APO，以及通过 fwupd 更新固件。上述两款设备上尚未测试的内容：宏回放、单个按键的颜色、重新连接、从睡眠中唤醒，以及与 Synapse 或 G HUB 同时运行。对其他设备的支持来自其他自由软件项目公开的成果，还有待拥有这些设备的人来测试。应用会将它们标为未测试，并在首次更改前征求确认。[告诉我们你的设备用起来如何](../../CONTRIBUTING.md#report-a-device)。
 
 ## 可以更改的内容
 

@@ -31,7 +31,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 </picture>
 
 > [!IMPORTANT]
-> Probados con hardware real, en Windows: Razer Huntsman V3 Pro TKL y Logitech PRO X SUPERLIGHT 2c. Tampoco se han probado con hardware real: los adaptadores USB, las cámaras, la vibración y la emulación de los mandos, Equalizer APO y el firmware con fwupd. Todavía sin probar en esos dos: la reproducción de macros, el color de cada tecla, la reconexión, la vuelta del reposo y el uso a la vez que Synapse o G HUB. Los demás proceden del trabajo público de otros proyectos libres y están a la espera de alguien que los tenga. La aplicación los marca como sin probar y pregunta antes del primer cambio. [Cuéntanos cómo funciona el tuyo](../../CONTRIBUTING.md#report-a-device).
+> Probados con hardware real, en Windows: Razer Huntsman V3 Pro TKL y Logitech PRO X SUPERLIGHT 2c. Tampoco se han probado con hardware real: los adaptadores USB, las cámaras, la vibración de los mandos que no sean el de Xbox Series X, la emulación de mandos, Equalizer APO y el firmware con fwupd. Todavía sin probar en esos dos: la reproducción de macros, el color de cada tecla, la reconexión, la vuelta del reposo y el uso a la vez que Synapse o G HUB. Los demás proceden del trabajo público de otros proyectos libres y están a la espera de alguien que los tenga. La aplicación los marca como sin probar y pregunta antes del primer cambio. [Cuéntanos cómo funciona el tuyo](../../CONTRIBUTING.md#report-a-device).
 
 ## Qué puedes cambiar
 

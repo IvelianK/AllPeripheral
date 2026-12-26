@@ -82,6 +82,11 @@ impl Found {
         let (kind, known) = models::find(vid, pid).unwrap_or((Kind::Other, if name.is_empty() { "Controller" } else { name }));
         Found { key: format!("{vid:04x}-{pid:04x}"), vid, pid, name: known.into(), kind, bluetooth, battery, at }
     }
+
+    /// Whether somebody has felt it vibrate: the Xbox Series X on Windows.
+    fn tested(&self) -> bool {
+        matches!((&self.at, self.vid, self.pid), (Where::XInput(_), 0x045e, 0x0b12 | 0x0b13))
+    }
 }
 
 /// A controller being read.
@@ -305,6 +310,7 @@ pub fn view(s: &Arc<Service>) -> Result<Value> {
             "battery": live.as_ref().map(|l| l["battery"].clone()).filter(|b| !b.is_null()).or_else(|| f.and_then(|f| f.battery).map(|b| json!(b))),
             // What can be done with it here.
             "reads": f.is_some_and(|f| proto.is_some() || !matches!(f.at, Where::Hid(_))),
+            "tested": f.is_some_and(Found::tested),
             "color": matches!(proto, Some(Proto::DualShock4 | Proto::DualSense)),
             "players": match proto { Some(Proto::DualSense) => 5, Some(Proto::Switch | Proto::Wii) => 4, _ => 0 },
             "profile": p, "live": live,
@@ -497,5 +503,7 @@ mod tests {
         assert_eq!(parse("054c"), None);
         let f = Found::new(0x1234, 1, "Some pad", None, None, Where::XInput(0));
         assert_eq!((f.key.as_str(), f.name.as_str(), f.kind), ("1234-0001", "Some pad", Kind::Other));
+        let xbox = |at| Found::new(0x045e, 0x0b13, "", None, None, at).tested();
+        assert!(xbox(Where::XInput(0)) && !xbox(Where::Evdev("x".into())) && !f.tested());
     }
 }

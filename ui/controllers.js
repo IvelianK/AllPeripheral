@@ -380,7 +380,7 @@ function padPage() {
   if (c.connected) {
     out.push(...padTest(c));
     const can = [...padShake(c), ...(c.profile ? padLights(c) : [])];
-    if (can.length) out.push(title(t("Vibration and lights")), el("p", { className: "notice" }, t("Not tested on real hardware yet.")), panel(...can));
+    if (can.length) out.push(title(t("Vibration and lights")), ...(c.tested ? [] : [el("p", { className: "notice" }, t("Not tested on real hardware yet."))]), panel(...can));
   }
   if (!c.profile) return out;
   out.push(

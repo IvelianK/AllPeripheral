@@ -31,7 +31,7 @@
 </picture>
 
 > [!IMPORTANT]
-> Windows에서 실제 하드웨어로 테스트한 장치는 Razer Huntsman V3 Pro TKL과 Logitech PRO X SUPERLIGHT 2c입니다. USB 어댑터, 카메라, 컨트롤러의 진동과 에뮬레이션, Equalizer APO, fwupd를 통한 펌웨어 업데이트도 실제 하드웨어에서 테스트하지 않았습니다. 위의 두 장치에서도 매크로 재생, 키별 색상, 재연결, 절전 모드 해제, Synapse 또는 G HUB와의 동시 실행은 아직 테스트하지 않았습니다. 나머지 장치 지원은 다른 자유 소프트웨어 프로젝트가 공개한 작업에서 가져온 것이며, 장치를 가진 분의 테스트를 기다리고 있습니다. 앱은 이런 장치를 미검증으로 표시하고 처음 변경하기 전에 확인을 요청합니다. [사용 중인 장치가 어떻게 작동하는지 알려 주세요](../../CONTRIBUTING.md#report-a-device).
+> Windows에서 실제 하드웨어로 테스트한 장치는 Razer Huntsman V3 Pro TKL과 Logitech PRO X SUPERLIGHT 2c입니다. USB 어댑터, 카메라, Xbox Series X 이외 컨트롤러의 진동, 컨트롤러 에뮬레이션, Equalizer APO, fwupd를 통한 펌웨어 업데이트도 실제 하드웨어에서 테스트하지 않았습니다. 위의 두 장치에서도 매크로 재생, 키별 색상, 재연결, 절전 모드 해제, Synapse 또는 G HUB와의 동시 실행은 아직 테스트하지 않았습니다. 나머지 장치 지원은 다른 자유 소프트웨어 프로젝트가 공개한 작업에서 가져온 것이며, 장치를 가진 분의 테스트를 기다리고 있습니다. 앱은 이런 장치를 미검증으로 표시하고 처음 변경하기 전에 확인을 요청합니다. [사용 중인 장치가 어떻게 작동하는지 알려 주세요](../../CONTRIBUTING.md#report-a-device).
 
 ## 변경할 수 있는 항목
 
