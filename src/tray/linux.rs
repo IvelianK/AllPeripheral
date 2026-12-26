@@ -172,7 +172,8 @@ fn notify(title: String, text: &str, url: Option<String>, replaces: u32, ms: i32
             eprintln!("notification: {e}");
         }
     });
-    rx.recv().unwrap_or(0)
+    // A desktop that does not answer must not stop whoever tells it.
+    rx.recv_timeout(Duration::from_secs(2)).unwrap_or(0)
 }
 
 /// That of the interface or, if automatic, that of the session.

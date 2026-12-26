@@ -140,6 +140,8 @@ fn add(window: HWND) {
     face(&mut d);
     // SAFETY: `d` lives through the calls.
     unsafe {
+        // Windows also says it has restarted when the scale changes, with the icon still there: adding it again would fail forever.
+        Shell_NotifyIconW(NIM_DELETE, &d);
         // If Explorer is not ready yet, it will send its message on startup and this runs again.
         // If it is busy, it does not: a timer tries again.
         if Shell_NotifyIconW(NIM_ADD, &d) == 0 {
