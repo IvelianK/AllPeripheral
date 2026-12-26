@@ -47,6 +47,64 @@ impl Audio {
     }
 }
 
+/// How a device plays or records.
+#[derive(Serialize, Clone, Copy, Default, Debug, PartialEq)]
+pub struct Format {
+    pub rate: u32,
+    pub channels: Option<u16>,
+    pub bits: Option<u16>,
+}
+
+/// One device with its own controls. What the system does not let be read is `None`.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Detail {
+    #[serde(flatten)]
+    pub at: Endpoint,
+    pub volume: Option<u8>,
+    pub muted: Option<bool>,
+    /// From -100, only left, to 100, only right. Only with two channels.
+    pub balance: Option<i8>,
+    pub format: Option<Format>,
+    /// Whether the processing of the driver and of the system is on. Only Windows says.
+    pub enhanced: Option<bool>,
+}
+
+#[derive(Serialize, Clone, Default, Debug, PartialEq)]
+pub struct Details {
+    pub outputs: Vec<Detail>,
+    pub inputs: Vec<Detail>,
+    pub calls: bool,
+}
+
+/// The balance of two channels: how much the quiet one is below the other.
+fn balance(l: f32, r: f32) -> i8 {
+    let top = l.max(r);
+    if top <= 0.0 { 0 } else { ((r - l) / top * 100.0).round().clamp(-100.0, 100.0) as i8 }
+}
+
+/// Both channels for a balance, with the loud one at `top`.
+fn split(top: f32, n: i8) -> [f32; 2] {
+    let n = n.clamp(-100, 100) as f32 / 100.0;
+    [top * (1.0 - n.max(0.0)), top * (1.0 + n.min(0.0))]
+}
+
+/// `{0.0.0.00000000}.{…}`: the last part names it in the registry and in Equalizer APO.
+#[cfg(any(windows, test))]
+pub fn guid(id: &str) -> Option<&str> {
+    let g = &id[id.rfind('{')?..];
+    let ok = g.len() == 38 && g.bytes().enumerate().all(|(i, c)| match i {
+        0 => c == b'{',
+        37 => c == b'}',
+        9 | 14 | 19 | 24 => c == b'-',
+        _ => c.is_ascii_hexdigit(),
+    });
+    ok.then_some(g)
+}
+
+fn uneven() -> Error {
+    Error::Busy("this device has no balance, or its volume is at zero".into())
+}
+
 #[cfg(not(target_os = "linux"))]
 fn none() -> Error {
     Error::Busy("that audio device is not connected".into())
@@ -57,11 +115,11 @@ fn io(e: impl std::fmt::Display) -> Error {
 }
 
 #[cfg(target_os = "linux")]
-pub use linux::{choose, mute, muted, read, set_volume, silence};
+pub use linux::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
 #[cfg(target_os = "macos")]
-pub use macos::{choose, mute, muted, read, set_volume, silence};
+pub use macos::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
 #[cfg(windows)]
-pub use windows::{choose, mute, muted, read, set_volume, silence};
+pub use windows::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
 
 #[cfg(windows)]
 mod windows {
@@ -247,6 +305,78 @@ mod windows {
         Ok(on != 0)
     }
 
+    /// The volume control of the device with that identifier.
+    fn at(all: &Com, id: &str) -> Result<Com> {
+        let id: Vec<u16> = id.encode_utf16().chain([0]).collect();
+        let mut d = ptr::null_mut();
+        call!(all, 5, id.as_ptr() => *const u16, &mut d => *mut This)?;
+        knob(&Com(d))
+    }
+
+    /// Left and right, if there are just those two.
+    fn sides(k: &Com) -> Option<[f32; 2]> {
+        let mut n = 0u32;
+        call!(k, 5, &mut n => *mut u32).ok()?;
+        let one = |c: u32| {
+            let mut v = 0f32;
+            call!(k, 13, c => u32, &mut v => *mut f32).ok().map(|_| v)
+        };
+        if n == 2 { Some([one(0)?, one(1)?]) } else { None }
+    }
+
+    /// The format as Windows keeps it: eight bytes of its own and a `WAVEFORMATEX`.
+    pub(super) fn format(b: &[u8]) -> Option<Format> {
+        let n = |at: usize| Some(u16::from_le_bytes([*b.get(at)?, *b.get(at + 1)?]));
+        let rate = n(12)? as u32 | (n(14)? as u32) << 16;
+        (rate > 0).then_some(Format { rate, channels: Some(n(10)?), bits: Some(n(22)?).filter(|b| *b > 0) })
+    }
+
+    // Value names from Equalizer APO, DeviceAPOInfo.cpp.
+    fn kept(input: bool, id: &str) -> (Option<Format>, Option<bool>) {
+        let Some(g) = guid(id) else { return (None, None) };
+        let Ok(key) = windows_registry::LOCAL_MACHINE.open(format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\{}\{g}", if input { "Capture" } else { "Render" })) else { return (None, None) };
+        let shape = key.open("Properties").and_then(|k| k.get_value("{f19f064d-082c-4e27-bc73-6882a1bb8e4c},0")).ok().and_then(|v| format(&v));
+        let enhanced = key.open("FxProperties").ok().map(|k| k.get_u32("{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5").unwrap_or(0) == 0);
+        (shape, enhanced)
+    }
+
+    pub fn details() -> Result<Details> {
+        let _com = Session::new();
+        let all = Com::new(&ENUMERATOR, &IENUMERATOR)?;
+        let side = |input| -> Result<Vec<Detail>> {
+            Ok(list(&all, input)?.into_iter().map(|e| {
+                let k = at(&all, &e.id).ok();
+                let k = k.as_ref();
+                let (format, enhanced) = kept(input, &e.id);
+                Detail { volume: k.and_then(|k| level(k).ok()), muted: k.and_then(|k| off(k).ok()), balance: k.and_then(sides).map(|[l, r]| balance(l, r)), format, enhanced, at: e }
+            }).collect())
+        };
+        Ok(Details { outputs: side(false)?, inputs: side(true)?, calls: true })
+    }
+
+    /// Windows moves every channel at once, so the balance stays.
+    pub fn set_level(_input: bool, id: &str, n: u8) -> Result<()> {
+        let _com = Session::new();
+        let k = at(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        call!(k, 7, n.min(100) as f32 / 100.0 => f32, ptr::null() => *const GUID)
+    }
+
+    pub fn turn_off(_input: bool, id: &str, on: bool) -> Result<()> {
+        let _com = Session::new();
+        let k = at(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        call!(k, 14, on as i32 => i32, ptr::null() => *const GUID)
+    }
+
+    pub fn set_balance(_input: bool, id: &str, n: i8) -> Result<()> {
+        let _com = Session::new();
+        let k = at(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        let [l, r] = sides(&k).filter(|[l, r]| l.max(*r) > 0.0).ok_or_else(uneven)?;
+        for (c, v) in split(l.max(r), n).into_iter().enumerate() {
+            call!(k, 11, c as u32 => u32, v => f32, ptr::null() => *const GUID)?;
+        }
+        Ok(())
+    }
+
     pub fn set_volume(input: bool, n: u8) -> Result<()> {
         let _com = Session::new();
         let k = main(&Com::new(&ENUMERATOR, &IENUMERATOR)?, input)?.ok_or_else(none)?;
@@ -341,6 +471,71 @@ mod linux {
         let (volume, gain) = (if outputs.iter().any(|o| o.sound) { of("get-sink-volume") } else { None }, if inputs.iter().any(|i| i.sound) { of("get-source-volume") } else { None });
         let silent = volume.and_then(|_| pactl(&["get-sink-mute", "@DEFAULT_SINK@"]).ok()).map(|s| s.ends_with("yes"));
         Ok(Audio { outputs, inputs, calls: false, muted, volume, gain, silent })
+    }
+
+    /// Each channel, from 0 up: 1 is all the way.
+    pub(super) fn sides(d: &Value) -> Vec<f32> {
+        d["volume"].as_object().map(|m| m.values().filter_map(|v| Some(v["value"].as_f64()? as f32 / 65536.0)).collect()).unwrap_or_default()
+    }
+
+    /// "s16le 2ch 48000Hz".
+    pub(super) fn format(s: &str) -> Option<Format> {
+        let mut p = s.split(' ');
+        let bits = p.next()?.trim_start_matches(|c: char| !c.is_ascii_digit()).split(|c: char| !c.is_ascii_digit()).next()?.parse().ok();
+        let channels = p.next()?.strip_suffix("ch")?.parse().ok();
+        Some(Format { rate: p.next()?.strip_suffix("Hz")?.parse().ok()?, channels, bits })
+    }
+
+    pub(super) fn detail(json: &str, default: &str) -> Result<Vec<Detail>> {
+        let all: Vec<Value> = serde_json::from_str(json).map_err(io)?;
+        Ok(parse(json, default)?.into_iter().map(|at| {
+            let d = all.iter().find(|d| d["name"] == *at.id).unwrap_or(&Value::Null);
+            let v = sides(d);
+            // The names come sorted: left before right.
+            let two = v.len() == 2 && d["volume"]["front-left"].is_object() && d["volume"]["front-right"].is_object();
+            Detail { volume: v.iter().copied().reduce(f32::max).map(|v| (v * 100.0).round().min(100.0) as u8), muted: d["mute"].as_bool(), balance: two.then(|| balance(v[0], v[1])), format: d["sample_specification"].as_str().and_then(format), enhanced: None, at }
+        }).collect())
+    }
+
+    fn side(input: bool) -> Result<Vec<Detail>> {
+        let (what, default) = if input { ("sources", "get-default-source") } else { ("sinks", "get-default-sink") };
+        detail(&pactl(&["--format=json", "list", what])?, &pactl(&[default])?)
+    }
+
+    pub fn details() -> Result<Details> {
+        Ok(Details { outputs: side(false)?, inputs: side(true)?, calls: false })
+    }
+
+    /// The orders for a volume: one number for all, or one for each side.
+    fn spread(input: bool, id: &str, top: f32, balance: Option<i8>) -> Result<()> {
+        let each: Vec<String> = match balance {
+            Some(b) => split(top, b).iter().map(|v| format!("{}%", v.round())).collect(),
+            None => vec![format!("{}%", top.round())],
+        };
+        let mut args = vec![if input { "set-source-volume" } else { "set-sink-volume" }, id];
+        args.extend(each.iter().map(|s| &**s));
+        pactl(&args).map(drop)
+    }
+
+    fn one(input: bool, id: &str) -> Result<Detail> {
+        side(input)?.into_iter().find(|d| d.at.id == id && !id.starts_with('-')).ok_or_else(|| Error::Busy("that audio device is not connected".into()))
+    }
+
+    pub fn set_level(input: bool, id: &str, n: u8) -> Result<()> {
+        spread(input, id, n.min(100) as f32, one(input, id)?.balance)
+    }
+
+    pub fn set_balance(input: bool, id: &str, n: i8) -> Result<()> {
+        let d = one(input, id)?;
+        match (d.volume, d.balance) {
+            (Some(v), Some(_)) if v > 0 => spread(input, id, v as f32, Some(n)),
+            _ => Err(uneven()),
+        }
+    }
+
+    pub fn turn_off(input: bool, id: &str, on: bool) -> Result<()> {
+        one(input, id)?;
+        pactl(&[if input { "set-source-mute" } else { "set-sink-mute" }, id, if on { "1" } else { "0" }]).map(drop)
     }
 
     /// "Volume: front-left: 32768 /  50% / -18.06 dB, …". Above 100 it is amplified.
@@ -482,19 +677,74 @@ mod macos {
         if has(&at(0)) { vec![at(0)] } else { [at(1), at(2)].into_iter().filter(has).collect() }
     }
 
+    fn at(id: &str) -> Result<u32> {
+        devices()?.into_iter().find(|d| string(*d, b"uid ").is_ok_and(|u| u == id)).ok_or_else(none)
+    }
+
+    /// Left and right, if there are just those two.
+    fn sides(d: u32, input: bool) -> Option<[f32; 2]> {
+        let one = |element| get(d, &Address { element, ..address(b"volm", if input { INPUT } else { OUTPUT }) }, 0f32).ok();
+        Some([one(1)?, one(2)?])
+    }
+
+    pub fn details() -> Result<Details> {
+        let now = read()?;
+        let side = |input: bool, all: Vec<Endpoint>| all.into_iter().map(|e| {
+            let d = at(&e.id).ok();
+            Detail {
+                volume: d.and_then(|d| level(d, input)),
+                muted: d.and_then(|d| get(d, &address(b"mute", if input { INPUT } else { OUTPUT }), 0u32).ok()).map(|m| m != 0),
+                balance: d.and_then(|d| sides(d, input)).map(|[l, r]| balance(l, r)),
+                format: d.and_then(|d| get(d, &address(b"nsrt", GLOBAL), 0f64).ok()).map(|r| Format { rate: r as u32, ..Default::default() }),
+                enhanced: None,
+                at: e,
+            }
+        }).collect();
+        Ok(Details { outputs: side(false, now.outputs), inputs: side(true, now.inputs), calls: false })
+    }
+
+    pub fn set_level(input: bool, id: &str, n: u8) -> Result<()> {
+        let d = at(id)?;
+        let top = n.min(100) as f32 / 100.0;
+        match (channels(d, input).len(), sides(d, input)) {
+            (2, Some([l, r])) => both(d, input, split(top, balance(l, r))),
+            _ => put(d, input, top),
+        }
+    }
+
+    fn both(d: u32, input: bool, v: [f32; 2]) -> Result<()> {
+        [1, 2].into_iter().zip(v).try_for_each(|(element, v)| set(d, &Address { element, ..address(b"volm", if input { INPUT } else { OUTPUT }) }, v.to_bits()))
+    }
+
+    pub fn set_balance(input: bool, id: &str, n: i8) -> Result<()> {
+        let d = at(id)?;
+        let [l, r] = sides(d, input).filter(|[l, r]| l.max(*r) > 0.0).ok_or_else(uneven)?;
+        both(d, input, split(l.max(r), n))
+    }
+
+    pub fn turn_off(input: bool, id: &str, on: bool) -> Result<()> {
+        set(at(id)?, &address(b"mute", if input { INPUT } else { OUTPUT }), on as u32)
+    }
+
     fn volume(input: bool) -> Option<u8> {
-        let d = current(input).ok()?;
+        level(current(input).ok()?, input)
+    }
+
+    fn level(d: u32, input: bool) -> Option<u8> {
         let all: Vec<f32> = channels(d, input).iter().filter_map(|a| get(d, a, 0f32).ok()).collect();
         all.into_iter().reduce(f32::max).map(|v| (v * 100.0).round() as u8)
     }
 
     pub fn set_volume(input: bool, n: u8) -> Result<()> {
-        let d = current(input)?;
+        put(current(input)?, input, n.min(100) as f32 / 100.0)
+    }
+
+    fn put(d: u32, input: bool, v: f32) -> Result<()> {
         let all = channels(d, input);
         if all.is_empty() {
             return Err(Error::Busy("the volume of that device cannot be changed from the system".into()));
         }
-        all.iter().try_for_each(|a| set(d, a, (n.min(100) as f32 / 100.0).to_bits()))
+        all.iter().try_for_each(|a| set(d, a, v.to_bits()))
     }
 
     pub fn silence(on: bool) -> Result<()> {
@@ -507,8 +757,7 @@ mod macos {
     }
 
     pub fn choose(input: bool, id: &str, _: Role) -> Result<()> {
-        let d = devices()?.into_iter().find(|d| string(*d, b"uid ").is_ok_and(|u| u == id)).ok_or_else(|| Error::Busy("that audio device is not connected".into()))?;
-        set(SYSTEM, &selector(input), d)
+        set(SYSTEM, &selector(input), at(id)?)
     }
 
     pub fn mute(on: bool) -> Result<()> {
@@ -543,6 +792,38 @@ mod tests {
         assert!(linux::parse("no", "").is_err());
         let volume = |s| linux::percent(s);
         assert_eq!([volume("Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: 65536 / 100% / 0.00 dB"), volume("Volume: mono: 98304 / 150% / 10 dB"), volume(""), volume("x%")], [Some(50), Some(100), None, None]);
+    }
+
+    #[test]
+    fn two_sides() {
+        for n in [-100, -30, 0, 45, 100] {
+            let [l, r] = split(0.6, n);
+            assert_eq!((balance(l, r), l.max(r)), (n, 0.6));
+        }
+        assert_eq!(balance(0.0, 0.0), 0);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn detail_of_pactl() {
+        let got = linux::detail(r#"[{"name":"a","description":"A","mute":true,"sample_specification":"s24le 2ch 48000Hz","volume":{"front-left":{"value":32768,"value_percent":"50%"},"front-right":{"value":65536,"value_percent":"100%"}}},{"name":"b","description":"B","mute":false,"sample_specification":"float32le 1ch 44100Hz","volume":{"mono":{"value":98304}}},{"name":"c"}]"#, "a").unwrap();
+        assert_eq!((got[0].volume, got[0].muted, got[0].balance, got[0].format), (Some(100), Some(true), Some(50), Some(Format { rate: 48000, channels: Some(2), bits: Some(24) })));
+        assert_eq!((got[1].volume, got[1].balance, got[1].format.unwrap().bits), (Some(100), None, Some(32)));
+        assert_eq!((got[2].volume, got[2].muted, got[2].format), (None, None, None));
+    }
+
+    #[test]
+    fn only_a_guid() {
+        assert_eq!(guid("{0.0.0.00000000}.{15da89ff-beec-429d-bdd1-5480b0a2c70e}"), Some("{15da89ff-beec-429d-bdd1-5480b0a2c70e}"));
+        assert_eq!([guid(""), guid("{15da89ff-beec-429d-bdd1-5480b0a2c70e}\nDevice: all"), guid("{x}")], [None; 3]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn what_windows_keeps() {
+        let b = [0x41, 0, 0, 0, 1, 0, 0, 0, 0xFE, 0xFF, 2, 0, 0x80, 0xBB, 0, 0, 0, 0xEE, 2, 0, 4, 0, 0x10, 0, 0x16, 0];
+        assert_eq!(windows::format(&b), Some(Format { rate: 48000, channels: Some(2), bits: Some(16) }));
+        assert_eq!(windows::format(&b[..20]), None);
     }
 
     /// Reads the devices of this computer and chooses the ones it already has: `cargo test -- --ignored real_audio --nocapture`.
