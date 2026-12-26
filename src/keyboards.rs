@@ -57,7 +57,7 @@ use std::{thread::sleep, time::Duration};
 
 type Rgb = [u8; 3];
 
-const MACRO_HELP: &str = "They are stored unencrypted in the keyboard memory and work without any program. Do not record passwords. Many online games ban macros.";
+const MACRO_HELP: &str = "Saved in the keyboard, unencrypted: do not record passwords. Many online games ban macros.";
 
 /// For effects that take the rainbow colors one by one.
 const RAINBOW: [Rgb; 7] = [[255, 0, 0], [255, 127, 0], [255, 255, 0], [0, 255, 0], [0, 0, 255], [75, 0, 130], [148, 0, 211]];

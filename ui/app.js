@@ -880,7 +880,7 @@ async function flipSoft(on) {
 
 /// The macros run by the program, as a setting.
 const softMacros = () => ({
-  id: "soft", soft: true, label: t("Macros"), help: t("Launch them from any button: pick it in the page of its device, under Function. Each one also has a key from F13 to F24 of its own. Launching it again stops it."),
+  id: "soft", soft: true, label: t("Macros"), help: t("To launch one, pick a button in the page of its device. Each macro also has its own key, from F13 to F24. Launching it again stops it."),
   value: state.soft.macros, max: state.soft.max, keys: state.keys, taken: state.shortcuts.map((o) => o.keys.key - F13 + 1),
 });
 
@@ -1222,7 +1222,7 @@ function control() {
       row({ label: t("Shortcuts"), help: [t("Keys that change profiles or audio from any program. Only this program receives them. The same keys can do several things."), ...(state.system === "linux" ? [t("On Wayland the desktop asks before accepting them and may assign other keys.")] : [])].join(" ") }, primary(t("New shortcut"), () => editShortcut())),
       ...(shortcuts.length ? shortcuts : [hint(t("No shortcuts yet."))])),
     panel(
-      row({ label: t("Scenes"), help: t("A scene changes several things at once: the profiles of your devices, the lights, the controllers and the sound. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
+      row({ label: t("Scenes"), help: t("A scene changes profiles, lights, controllers and sound at once. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
       ...(scenes.length ? scenes : [hint(t("No scenes yet."))]))),
   ];
 }
@@ -1259,7 +1259,7 @@ function profiles(d) {
     go({ action: "save", name: n }, t("Profile saved"));
   });
   name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) add.click(); };
-  const rows = [row({ label: t("Profiles on this computer"), help: t("They keep the settings of the device, except macros and what is in its memory, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add))];
+  const rows = [row({ label: t("Profiles on this computer"), help: t("They do not include macros or what is in the memory of the device, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add))];
   for (const [n, now] of Object.entries(d.profiles)) {
     const load = button(now ? t("In use") : t("Use"), () => go({ action: "load", name: n }, t("Profile applied")), { ariaLabel: t("Use {}", n), disabled: now });
     const del = button(t("Delete"), async () => { if (await ask(t("Delete the profile?"), t('"{}" will be deleted from this computer.', n), t("Delete"))) go({ action: "delete", name: n }, t("Profile deleted")); }, { ariaLabel: t("Delete {}", n) });
@@ -1269,7 +1269,7 @@ function profiles(d) {
     const slots = Array.from({ length: d.slots }, (_, i) => ({ value: i + 1, label: t("Onboard profile {}", i + 1) }));
     let slot = 1;
     const store = primary(t("Save to device"), async () => {
-      if (await ask(t("Save to the memory of the device?"), t("The current settings will replace onboard profile {}. The first time, a copy of that profile is saved on this computer, without what the device does not let us read or write back.", slot), t("Save"))) go({ action: "store", slot }, t("Saved to the device"));
+      if (await ask(t("Save to the memory of the device?"), t("The current settings will replace onboard profile {}. The first time, what can be read and restored of that profile is saved on this computer.", slot), t("Save"))) go({ action: "store", slot }, t("Saved to the device"));
     });
     rows.push(row({ label: t("Device memory") }, el("div", { className: "fields" }, choice(t("Target onboard profile"), slots, slot, (n) => (slot = n)), store)));
   }
@@ -1286,7 +1286,7 @@ function preferences() {
     title(t("Preferences")),
     pair(panel(...appearance(ui)), el("div", { className: "stack" }, panel(...sectionSwitches(ui)), panel(
       row({ label: t("Start with the computer"), help: t("Applies your saved settings as soon as you sign in.") }, toggle(t("Start with the computer"), state.autostart, (on) => send("autostart", { on }, on ? t("It will start with the computer") : t("It will no longer start by itself")))),
-      row({ label: t("Look for new versions"), help: t("Off by default. Each time it starts, it asks GitHub which is the latest version and tells you if there is a new one. It downloads nothing. GitHub sees your IP address, as any website does.") }, el("div", { className: "fields" }, ...(state.ui.updates && state.update ? [el("small", { title: state.update.error ?? "" }, state.update.error ? t("Could not check") : state.update.version ? t("{} is available", state.update.version) : t("Up to date"))] : []), toggle(t("Look for new versions"), state.ui.updates, (updates) => ui({ updates })))),
+      row({ label: t("Look for new versions"), help: t("Off by default. On each start it asks GitHub for the latest version and tells you if there is a new one. It downloads nothing. GitHub sees your IP address.") }, el("div", { className: "fields" }, ...(state.ui.updates && state.update ? [el("small", { title: state.update.error ?? "" }, state.update.error ? t("Could not check") : state.update.version ? t("{} is available", state.update.version) : t("Up to date"))] : []), toggle(t("Look for new versions"), state.ui.updates, (updates) => ui({ updates })))),
       row({ label: t("Low battery warning"), help: t("A notification when a device goes down to this level.") }, choice(t("Low battery warning"), [...new Set([0, 10, 15, 20, 30, state.ui.battery])].sort((a, b) => a - b).map((value) => ({ value, label: value ? `${value} %` : t("Never") })), state.ui.battery, (battery) => ui({ battery }))),
       row({ label: t("Sign on the screen"), help: t("After a shortcut, it says for a moment what has changed.") }, toggle(t("Sign on the screen"), state.ui.sign, (sign) => ui({ sign }))),
       row({ label: t("Language") }, pickLang),
@@ -1297,7 +1297,7 @@ function preferences() {
       prose(`AllPeripheral ${state.version}`, "Copyright © 2026 IvelianK and contributors.", t("Offered without warranty, to the extent permitted by law. It is free software: you can redistribute and modify it under the GPL, version 3.")),
       el("div", { className: "fields" }, outside(t("License"), "https://www.gnu.org/licenses/gpl-3.0.html"), outside(t("Source code"), REPO), outside(t("Supported devices"), `${REPO}/blob/main/docs/devices.md`), outside(t("Third-party licenses"), `${REPO}/blob/main/THIRD_PARTY.md`)),
       prose(t("Privacy"), t("Everything stays on this computer. There are no accounts and no telemetry. The program only connects to the internet if you ask it to look for new versions. Your settings are stored in your user folder.")),
-      prose(t("Games"), t("AllPeripheral configures the device and does not touch games, but it cannot guarantee what an anti-cheat will do. Some games forbid features of the device itself, such as Snap Tap or macros. Software macros simulate input: they are off by default and you should turn them off before playing.")),
+      prose(t("Games"), t("AllPeripheral does not touch games, but it cannot guarantee what an anti-cheat will do. Some games forbid Snap Tap or macros even when the device itself runs them. Software macros simulate input: turn them off before playing.")),
       prose(t("Trademarks"), t("Product names belong to their owners and are only used to state compatibility. This project is not related to them.")),
     ),
   ];

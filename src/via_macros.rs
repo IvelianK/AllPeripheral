@@ -230,7 +230,7 @@ impl<I: Io> Via<I> {
         let used = split(&raw, 0).iter().map(|m| m.len() + 1).sum::<usize>();
         let free = raw.len().saturating_sub(used + 1);
         self.macro_raw = Some(raw);
-        out.push(Setting { id: "macros", group: "Macros", label: "Keyboard macros".into(), kind: Kind::Macros { keys: usages::all(), max: count, repeat: false, taken }, value: json!(list), help: "They are stored unencrypted in the keyboard memory and work without any program. Do not record passwords. Many online games ban macros." });
+        out.push(Setting { id: "macros", group: "Macros", label: "Keyboard macros".into(), kind: Kind::Macros { keys: usages::all(), max: count, repeat: false, taken }, value: json!(list), help: "Saved in the keyboard, unencrypted: do not record passwords. Many online games ban macros." });
         out.push(Setting { id: "macro_memory", group: "Information", label: "Free macro memory".into(), kind: Kind::Info, value: json!(format!("{free} bytes")), help: "" });
         Ok(())
     }

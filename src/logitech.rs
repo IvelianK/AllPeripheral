@@ -447,7 +447,7 @@ impl Driver for Logitech {
         // On its own, the mouse takes these from its memory.
         let direct = !self.onboard;
         if self.has(MODE) {
-            add("managed", "Performance", "Managed by AllPeripheral", Kind::Toggle, json!(!self.onboard && self.managed()?), "When on, the mouse ignores what its memory has. Turn it off to keep everything in the mouse: it then works without this program and on other computers.");
+            add("managed", "Performance", "Managed by AllPeripheral", Kind::Toggle, json!(!self.onboard && self.managed()?), "When on, the mouse ignores its own memory. When off, everything is kept in the mouse and works on any computer, without this program.");
         }
         if direct && self.has(DPI) {
             let r = self.ask(DPI, 5, &[0])?;

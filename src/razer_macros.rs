@@ -128,7 +128,7 @@ pub fn read(hid: &dyn Port, known: &mut Known) -> Result<Vec<u8>> {
 
 pub fn setting(known: &Known, taken: Vec<u8>) -> Setting {
     let kind = Kind::Macros { keys: usages::all(), max: MAX, repeat: false, taken };
-    let help = "Stored unencrypted in the mouse memory; they work without any software. Then assign them to a button. Do not record passwords. Many online games ban macros.";
+    let help = "Assign them to a button. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros.";
     Setting { id: "macros", group: "Macros", label: "Mouse macros".into(), kind, value: json!(known.values().collect::<Vec<_>>()), help }
 }
 

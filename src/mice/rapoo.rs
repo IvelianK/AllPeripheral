@@ -413,7 +413,7 @@ fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         o.extend(key_actions(2));
         s.push(buttons(&SLOTS, o, ALONE, COMBO, &[keys]));
         let (list, taken) = macros_of(d, v)?;
-        let help = "Stored unencrypted in the mouse memory; they work without any software. Then assign them to a button in an onboard profile. Do not record passwords. Many online games ban macros.";
+        let help = "Assign them to a button in an onboard profile. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros.";
         s.push(with(unread("macros", "Macros", "Mouse macros", Kind::Macros { keys: usages::all(), max: MACROS, repeat: false, taken }, help), json!(list)));
     }
     if v == Vt2Rt {

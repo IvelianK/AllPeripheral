@@ -322,7 +322,7 @@ function padEmulate(c) {
       el("code", { className: "pad-code" }, 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"'));
   } else if (virtual) {
     step(t("Install ViGEmBus"), data.driver,
-      hint(t("It is the driver that makes virtual controllers. Its author retired it in 2023: version 1.22.0 is the last one and it will not get any more fixes. AllPeripheral neither includes it nor installs it: download it from its page, run the installer and come back here.")),
+      hint(t("The driver that makes virtual controllers. Its author retired it in 2023: version 1.22.0 is the last one and will get no more fixes. AllPeripheral does not install it: download it from its page, run the installer and come back here.")),
       outside(t("ViGEmBus 1.22.0, official page"), "https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0"));
   }
   if (virtual) {
@@ -385,7 +385,7 @@ function padPage() {
   if (!c.profile) return out;
   out.push(
     title(t("Profile"), button(t("Forget this profile"), async () => (await ask(t("Delete the profile?"), t('"{}" will be deleted.', c.name), t("Delete"))) && padOrder(c, { do: "forget" }, t("Profile deleted")))),
-    el("p", { className: "notice" }, t("The dead zones, curves and buttons of this profile only apply with the emulation on: the controller itself does not store them.")),
+    el("p", { className: "notice" }, t("The dead zones, curves and buttons of this profile need the emulation: the controller does not store them.")),
     panel(...keptProfiles(c.saved, (body, done) => padOrder(c, body, done), t("They keep everything below and the lights. A scene can change them. None of them turns the emulation on."))),
     ...padShape(c), el("details", { className: "panel", open: pads.map ?? false, ontoggle: (e) => (pads.map = e.target.open) }, el("summary", {}, t("What each button does")), padMap(c)),
     ...padEmulate(c));

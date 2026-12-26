@@ -263,7 +263,7 @@ impl Memory {
         let mut actions = actions();
         if self.macros.max() > 0 {
             let list: Vec<_> = self.macros.list().into_iter().map(|m| m.0).collect();
-            out.push(s(MACROS, "Macros", "Mouse macros".into(), Kind::Macros { keys: usages::all(), max: self.macros.max(), repeat: true, taken: vec![] }, json!(list), "Stored unencrypted in the mouse memory; they work without any software. Then assign them to a button in an onboard profile. Do not record passwords. Many online games ban macros."));
+            out.push(s(MACROS, "Macros", "Mouse macros".into(), Kind::Macros { keys: usages::all(), max: self.macros.max(), repeat: true, taken: vec![] }, json!(list), "Assign them to a button in an onboard profile. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros."));
         }
         actions.extend(self.macro_actions());
         for (n, p) in &self.profiles {

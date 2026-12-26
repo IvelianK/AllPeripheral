@@ -374,7 +374,7 @@ impl<P: Port> Driver for Legion<P> {
         let mut out = vec![];
         let mut s = |id, group, label: &str, kind, value, help| out.push(Setting { id, group, label: label.into(), kind, value, help });
         let options_of = (1..=PROFILES).map(|n| opt(n, format!("Profile {n}"))).collect();
-        s("profile", "Keyboard memory", "Active onboard profile", Kind::Choice { options: options_of }, if mine { json!(profile) } else { Value::Null }, "When changed, the keyboard loads what it has stored in that profile, and what you chose here for it is applied. It can also be changed with Fn.");
+        s("profile", "Keyboard memory", "Active onboard profile", Kind::Choice { options: options_of }, if mine { json!(profile) } else { Value::Null }, "The keyboard loads what it has in that profile, and then what you chose here for it. It can also be changed with Fn.");
         let bright = self.ask(op::GET_BRIGHTNESS, &[])?[4];
         if bright > 9 {
             return Err(Error::Rejected("unknown response".into()));

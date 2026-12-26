@@ -838,9 +838,9 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         }
         if matches!(c.buttons, Buttons::Macros | Buttons::WideMacros) {
             let help = if now.len() == SLOTS.len() {
-                "Macro 1 goes on Back, macro 2 on Forward and macro 3 on the DPI button: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros."
+                "Macro 1 replaces the function of Back, macro 2 that of Forward and macro 3 that of the DPI button. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros."
             } else {
-                "Macro 1 goes on Back and macro 2 on Forward: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros."
+                "Macro 1 replaces the function of Back and macro 2 that of Forward. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros."
             };
             let kind = Kind::Macros { keys: usages::all(), max: (now.len() - FIXED) as u8, repeat: true, taken: vec![] };
             s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(&m, &now, c.buttons == Buttons::WideMacros)?)));

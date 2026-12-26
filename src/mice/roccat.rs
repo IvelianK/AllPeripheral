@@ -284,7 +284,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     names[..known.len()].copy_from_slice(known);
     s.push(buttons(&names[..now[0].len()], options(v), layers, NO_COMBO, &now));
     if has_macros(v) {
-        let help = "Macro 1 goes on Forward, macro 2 on Back and so on, in the order of the buttons: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros.";
+        let help = "Macro 1 replaces the function of Forward, macro 2 that of Back and so on, in the order of the buttons. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros.";
         let kind = Kind::Macros { keys: usages::all(), max: (l.buttons - FIXED_BUTTONS) as u8, repeat: false, taken: vec![] };
         s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(d, p, &now[0])?)));
     }

@@ -357,8 +357,8 @@ impl<P: Port> Driver for Keyboard<P> {
         let mut s = |id: &'static str, group, label: &str, kind, help| Setting { id, group, label: label.into(), kind, value: v.remove(id).unwrap_or_default(), help };
         let slots = (1..=SLOTS).map(|n| opt(n, format!("Profile {n}"))).collect();
         let mut out = vec![
-            s("profile", "Keyboard memory", "Active onboard profile", Kind::Choice { options: slots }, "When changed, the keyboard loads what it has stored in that profile, and what you chose here for it is applied. It can also be changed with Fn."),
-            s("macros", "Macros", "Keyboard macros", Kind::Macros { keys: usages::all(), max: MACROS, repeat: false, taken: vec![] }, "They are stored unencrypted in the keyboard memory and work without any program. Do not record passwords. Many online games ban macros."),
+            s("profile", "Keyboard memory", "Active onboard profile", Kind::Choice { options: slots }, "The keyboard loads what it has in that profile, and then what you chose here for it. It can also be changed with Fn."),
+            s("macros", "Macros", "Keyboard macros", Kind::Macros { keys: usages::all(), max: MACROS, repeat: false, taken: vec![] }, "Saved in the keyboard, unencrypted: do not record passwords. Many online games ban macros."),
             s("brightness", "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, ""),
             s("effect", "Lighting", "Effect", Kind::Effect { options: EFFECTS.iter().map(|(_, e)| e.clone()).collect(), keys: self.keys() }, ""),
             s("keymap", "Keys", "Key assignments", Kind::KeyMap { keys: self.assignable().into_iter().filter(|k| assigned.contains_key(&k.id.to_string())).collect(), actions, layers: vec!["Normal", "With Fn"], combo: "0202" }, ""),
