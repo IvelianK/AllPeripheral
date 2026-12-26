@@ -486,7 +486,7 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         Roccat(R::Aimo) => vec!["dpi_1 light buttons"],
         Roccat(R::AimoRemastered) => vec!["profile rate dpi_1 angle_snap light buttons"],
         KoneAir => vec!["profile rate dpi_1 angle_snap lod debounce light buttons battery"],
-        Roccat(_) | Light(_) => vec!["light"],
+        Roccat(_) | Light(_) | Evga(_) => vec!["light"],
         Other(O::Etekcity) => vec!["profile dpi_1 buttons"],
         Other(O::GSkill) => vec!["profile rate dpi_1"],
         Other(O::MarsGaming) => vec!["profile rate dpi_1 light buttons"],

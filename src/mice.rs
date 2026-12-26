@@ -13,6 +13,7 @@ pub mod corsair;
 pub mod corsair_legacy;
 pub mod endgame;
 pub mod esports;
+pub mod evga;
 pub mod fusion;
 pub mod gseries;
 pub mod hyperx;
@@ -80,6 +81,8 @@ pub enum Proto {
     CorsairLegacy(corsair_legacy::Variant),
     Endgame(endgame::Variant),
     Esports(esports::Variant),
+    /// Lighting only.
+    Evga(evga::Variant),
     Fusion(fusion::Variant),
     GSeries(gseries::Variant),
     HyperX(hyperx::Variant),
@@ -526,6 +529,7 @@ impl Driver for Mouse {
             Proto::CorsairLegacy(v) => corsair_legacy::read(d, v),
             Proto::Endgame(v) => endgame::read(d, v),
             Proto::Esports(v) => esports::read(d, v),
+            Proto::Evga(v) => evga::read(d, v),
             Proto::Fusion(v) => fusion::read(d, v),
             Proto::GSeries(v) => gseries::read(d, v),
             Proto::HyperX(v) => hyperx::read(d, v),
@@ -611,6 +615,7 @@ impl Driver for Mouse {
             Proto::CorsairLegacy(v) => corsair_legacy::write(d, v, id, &i),
             Proto::Endgame(v) => endgame::write(d, v, id, &i),
             Proto::Esports(v) => esports::write(d, v, id, &i),
+            Proto::Evga(v) => evga::write(d, v, id, &i),
             Proto::Fusion(v) => fusion::write(d, v, id, &i),
             Proto::GSeries(v) => gseries::write(d, v, id, &i),
             Proto::HyperX(v) => hyperx::write(d, v, id, &i),

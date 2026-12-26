@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2022 Gustash
 // SPDX-FileCopyrightText: 2022-2023 Morgan Guimard
 // SPDX-FileCopyrightText: 2024 Mola19
+// SPDX-FileCopyrightText: 2024 Garrett Denham
 // SPDX-FileCopyrightText: 2026 Julian
 // SPDX-FileCopyrightText: 2026 Sergey Gerasimov
 // SPDX-FileCopyrightText: 2026 Miguel Valencia
@@ -28,6 +29,10 @@ pub enum Variant {
     AimoRemastered,
     /// Lights only, not readable.
     BurstProAir,
+    /// Lights only, stored in a block.
+    BurstCore,
+    BurstPro,
+    KonePro,
 }
 use Variant::*;
 
@@ -252,6 +257,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     match v {
         BurstProAir => return Ok(light_settings(WHOLE, &AIR.map(|m| m.0), true)),
         KoneXp => return xp::read(d),
+        BurstCore | BurstPro | KonePro => return flash::read(d, v),
         Aimo => return aimo::read(d, &aimo::FIRST),
         AimoRemastered => return aimo::read(d, &aimo::REMASTERED),
         Kova => {
@@ -394,6 +400,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     match v {
         BurstProAir => return air(d, id, i),
         KoneXp => return xp::write(d, id, i),
+        BurstCore | BurstPro | KonePro => return flash::write(d, v, id, i),
         Aimo => return aimo::write(d, &aimo::FIRST, id, i),
         AimoRemastered => return aimo::write(d, &aimo::REMASTERED, id, i),
         Kova => {
@@ -587,6 +594,95 @@ mod xp {
         let s = sum(&b);
         b[LEN - 2..].copy_from_slice(&s);
         d.set(&b, LEN)
+    }
+}
+
+/// Burst Core, Burst Pro and Kone Pro: a single block with the lights.
+mod flash {
+    use super::*;
+
+    const SPEEDS: [u8; 3] = [1, 6, 11];
+
+    struct Block {
+        len: usize,
+        leds: usize,
+        /// First color and spacing.
+        colors: (usize, usize),
+        help: &'static str,
+    }
+
+    fn block(v: Variant) -> Block {
+        match v {
+            BurstCore => Block { len: 63, leds: 1, colors: (38, 10), help: "" },
+            BurstPro => Block { len: 63, leds: 2, colors: (38, 10), help: "The first color is for the wheel and the second for the logo." },
+            _ => Block { len: 69, leds: 2, colors: (38, 5), help: "The first color is for the left button and the second for the right one." },
+        }
+    }
+
+    fn modes(m: &Block) -> [Mode; 5] {
+        let n = m.leds as u8;
+        [
+            (fx("static", "Static", n, false, false), 1), (fx("blink", "Blink", n, true, false), 2), (fx("breathing", "Breathing", n, true, false), 3), (fx("heartbeat", "Heartbeat", n, true, false), 4),
+            (WAVE, 0x0a),
+        ]
+    }
+
+    fn get(d: &Dev, m: &Block) -> Result<Vec<u8>> {
+        let b = d.get(6, m.len, m.len)?;
+        if b[1] as usize == m.len && b[m.len - 2..] == sum(&b) { Ok(b) } else { rejected("configuration of unknown size") }
+    }
+
+    pub fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+        let m = block(v);
+        let b = get(d, &m)?;
+        let modes = modes(&m);
+        let now = modes.iter().find(|e| e.1 == b[0x1e]).map_or(Value::Null, |(e, _)| {
+            let mut v = json!({"effect": e.value, "colors": colors(&b, m.colors, e.colors as usize).iter().map(|c| hex(c)).collect::<Vec<_>>()});
+            if e.speed {
+                v["speed"] = json!(match b[0x1f] {
+                    0..=3 => 1,
+                    4..=8 => 2,
+                    _ => 3,
+                });
+            }
+            v
+        });
+        let light = Setting { help: m.help, ..effect("light", "Effect", &modes.map(|e| e.0)) };
+        Ok(vec![known(light, now), known(brightness(255), b[0x20])])
+    }
+
+    pub fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
+        let m = block(v);
+        let mut b = get(d, &m)?;
+        b[3..6].copy_from_slice(&[6, 6, 0x1f]);
+        if id == "brightness" {
+            b[0x20] = i.n as u8;
+        } else {
+            let Some((e, mode)) = modes(&m).into_iter().find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
+            b[0x1e] = mode;
+            b[0x1f] = if e.speed { pace(i, SPEEDS) } else { 0xff };
+            for (led, color) in [i.color, i.color2].iter().enumerate().take(m.leds) {
+                let at = m.colors.0 + led * m.colors.1;
+                if v == KonePro {
+                    b[at - 2..at].copy_from_slice(&[0x14, if e.colors == 0 { 0 } else { 0xff }]);
+                } else if e.colors != 0 {
+                    b[36..38].copy_from_slice(&[0x14, 0xff]);
+                }
+                let color = if e.colors != 0 { *color } else if v == KonePro { [0; 3] } else { [0xf4, 0, 0] };
+                b[at..at + 3].copy_from_slice(&color);
+            }
+        }
+        if v == KonePro {
+            b[0x2e..0x30].copy_from_slice(&[0x14, 0xff]);
+        } else {
+            b[34] = 0xff;
+        }
+        let s = sum(&b);
+        b[m.len - 2..].copy_from_slice(&s);
+        d.set(&b, m.len)?;
+        d.port().pause(10);
+        // Leaves the control of a program, so that it shows what it has stored.
+        d.set(&[0x0e, 6, 1, 0, 0, 0xff], 6)
     }
 }
 
@@ -927,6 +1023,37 @@ mod tests {
             (&[6, 1, 0x4c, 6, 6, 1, 0, 0xff, 0x0f], 30),
             (&[6, 1, 0x4c, 6, 0x14, 1, 0xff, 1, 2, 3, 2, 0xff, 1, 2, 3, 3, 0xff, 1, 2, 3, 4, 0xff, 1, 2, 3], 30),
         ]);
+    }
+
+    #[test]
+    fn stored_lights() {
+        let own: &[u8] = &[0x0e, 6, 1, 0, 0, 0xff];
+        for (v, len, at) in [(BurstPro, 63, [36, 48]), (KonePro, 69, [36, 43])] {
+            let mut b = vec![0; len];
+            (b[0], b[1], b[2], b[0x1e], b[0x1f], b[0x20]) = (6, len as u8, 2, 3, 11, 200);
+            b[38..41].copy_from_slice(&[7, 8, 9]);
+            let b = sealed(b);
+            let t = Test::new(Proto::Roccat(v), [&b]);
+            assert_eq!((val(&t, "light"), val(&t, "brightness")), (json!({"effect": "breathing", "colors": ["#070809", "#000000"], "speed": 3}), json!(200)));
+            let mut want = b.clone();
+            want[3..6].copy_from_slice(&[6, 6, 0x1f]);
+            (want[0x1e], want[0x1f]) = (1, 0xff);
+            want[at[0]..at[0] + 5].copy_from_slice(&[0x14, 0xff, 1, 2, 3]);
+            if v == KonePro {
+                want[41..46].copy_from_slice(&[0x14, 0xff, 4, 5, 6]);
+                want[46..48].copy_from_slice(&[0x14, 0xff]);
+            } else {
+                want[34] = 0xff;
+                want[48..51].copy_from_slice(&[4, 5, 6]);
+            }
+            assert_eq!(want[at[1]..at[1] + 3], [4, 5, 6]);
+            t.replies([&b]);
+            ok(&t, "light", json!({"effect": "static", "colors": ["#010203", "#040506"]}), &[(&sealed(want), len), (own, 6)]);
+            let mut bad = b.clone();
+            bad[50] ^= 1;
+            t.replies([&bad]);
+            t.refuses("brightness", json!(1), len);
+        }
     }
 
     #[test]

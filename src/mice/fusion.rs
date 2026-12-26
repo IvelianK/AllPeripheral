@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! Pulsar X2A, X3 and Xlite v4, the ones used by the Fusion 2 app, wired or through their receiver.
+//! Pulsar X2, X2H, X2A, X3, Xlite and Xlite v4, the ones used by the Fusion 2 app, wired or through their receiver.
 
 use super::{compx::battery, *};
 
@@ -33,6 +33,9 @@ pub const X3: Body = Body { pid: 0x3409, max: 32000, step: 10, profiles: 6, tent
 pub const X3_LHD: Body = Body { pid: 0x3410, ..X3 };
 pub const XLITE_V4: Body = Body { pid: 0x3401, power: false, ..X3 };
 pub const X2A: Body = Body { pid: 0x1404, max: 26000, step: 100, profiles: 5, tenths: false, power: false, buttons: BOTH_HANDS };
+/// Also the X2H, 1403.
+pub const X2: Body = Body { pid: 0x1402, buttons: RIGHT_HANDED, ..X2A };
+pub const XLITE: Body = Body { pid: 0x1401, step: 50, ..X2 };
 
 const HZ: [u16; 7] = [125, 250, 500, 1000, 2000, 4000, 8000];
 const LEFT: u32 = 0x0001_0100;
@@ -295,12 +298,13 @@ mod tests {
 
     #[test]
     fn all_variants() {
-        for v in [Variant::Wired(&X3), Variant::Wired(&XLITE_V4), Variant::Wired(&X2A), Variant::Receiver(1000), Variant::Receiver(8000)] {
+        for v in [Variant::Wired(&X3), Variant::Wired(&XLITE_V4), Variant::Wired(&X2A), Variant::Wired(&X2), Variant::Wired(&XLITE), Variant::Receiver(1000), Variant::Receiver(8000)] {
             mouse(v).round(&[]);
         }
         let mut m = mouse(Variant::Receiver(8000));
         assert_eq!((m.val("battery"), m.val("rate"), m.val("sleep"), m.val("dpi_3")), (json!("73 %, charging"), json!(1000), json!(300), json!(1600)));
         assert!(!m.has("dpi_4") && !mouse(Variant::Wired(&X2A)).has("battery"));
+        assert!(mouse(Variant::Wired(&XLITE)).set("dpi_1", json!(1650)).is_ok() && mouse(Variant::Wired(&X2)).set("dpi_1", json!(1650)).is_err());
         let last = |s: Vec<Vec<u8>>| s.into_iter().rev().find(|b| b[3] < 0x80).unwrap();
         assert_eq!(last(m.set("rate", json!(8000)).unwrap())[1..9], [0, 1, 9, 2, 0, 0, 0, 0x40]);
         // Only the existing stages, without touching a different vertical axis.

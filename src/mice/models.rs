@@ -6,7 +6,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Mouse table: USB id, how to talk to it and which protocol it uses.
 
-use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
+use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: super::At, proto: Proto) -> Model {
     Model { vid, pid, name, at, proto }
@@ -323,6 +323,12 @@ pub const MODELS: &[Model] = &[
     m(0x1e7d, 0x2c8e, "ROCCAT Kone Pro Air", Exact(2, 0xff00, 1), Proto::KoneAir),
     m(0x1e7d, 0x2c92, "ROCCAT Kone Pro Air, wired", Exact(1, 0xff13, 1), Proto::KoneAir),
     roccat(0x2ca6, "ROCCAT Burst Pro Air", Exact(0, 1, 2), R::BurstProAir),
+    roccat(0x2de6, "ROCCAT Burst Core", Exact(3, 0xff01, 1), R::BurstCore),
+    roccat(0x2de1, "ROCCAT Burst Pro", Exact(3, 0xff01, 1), R::BurstPro),
+    roccat(0x2c88, "ROCCAT Kone Pro", Exact(3, 0xff01, 1), R::KonePro),
+    m(0x3842, 0x2422, "EVGA X12", Exact(1, 8, 0x4b), Proto::Evga(evga::Variant::X12)),
+    m(0x3842, 0x2420, "EVGA X20, wired", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(false))),
+    m(0x3842, 0x2402, "EVGA X20 Wireless", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(true))),
     light(0x145f, 0x0248, "Trust GXT 180", Exact(1, 0xffa0, 1), L::TrustGxt180),
     light(0x04d9, 0xa070, "Holtek A070 mouse", Exact(1, 0xff00, 2), L::HoltekA070),
     light(0x1044, 0x7a40, "Gigabyte AORUS M2", Exact(3, 0xff01, 1), L::AorusM2),
@@ -647,6 +653,9 @@ pub const MODELS: &[Model] = &[
     m(0x3710, 0x3410, "Pulsar X3 LHD, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::X3_LHD))),
     m(0x3710, 0x3401, "Pulsar Xlite v4, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::XLITE_V4))),
     m(0x3710, 0x1404, "Pulsar X2A Medium, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::X2A))),
+    m(0x3710, 0x1401, "Pulsar Xlite, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::XLITE))),
+    m(0x3710, 0x1402, "Pulsar X2, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::X2))),
+    m(0x3710, 0x1403, "Pulsar X2H Medium, wired", Exact(3, 0xffff, 1), Proto::Fusion(F::Wired(&fusion::X2))),
     m(0x3710, 0x5402, "Pulsar X3 or Xlite v4, receiver 1K", Exact(3, 0xffff, 1), Proto::Fusion(F::Receiver(1000))),
     m(0x3710, 0x5403, "Pulsar X3 or Xlite v4, receiver 8K", Exact(3, 0xffff, 1), Proto::Fusion(F::Receiver(8000))),
     m(0x24ae, 0x4431, "Rapoo VT3 PRO, wired", Report(0xba), Proto::Rapoo(Rapoo::Wired)),

@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1312 models of 137 brands. A row can cover several versions of the same device.
+1321 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [EPOS](#epos) |  |  | 1 |
 | [EPZ](#epz) |  |  | 1 |
 | [Etekcity](#etekcity) | 1 |  |  |
-| [EVGA](#evga) |  | 4 |  |
+| [EVGA](#evga) | 3 | 4 |  |
 | [Fantech](#fantech) | 4 |  |  |
 | [FIFINE](#fifine) |  |  | 5 |
 | [FiiO](#fiio) |  |  | 3 |
@@ -110,13 +110,13 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [NZXT](#nzxt) | 1 |  |  |
 | [Patriot](#patriot) | 1 |  |  |
 | [Poly](#poly) |  |  | 2 |
-| [Pulsar](#pulsar) | 15 |  |  |
+| [Pulsar](#pulsar) | 18 |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |
 | [Rapoo](#rapoo) | 4 |  |  |
 | [Razer](#razer) | 94 | 126 | 22 |
 | [Red Square](#red-square) | 1 | 2 |  |
 | [Redragon](#redragon) | 19 | 2 |  |
-| [ROCCAT](#roccat) | 12 | 11 | 2 |
+| [ROCCAT](#roccat) | 15 | 11 | 2 |
 | [Ronin](#ronin) |  | 1 |  |
 | [Royal](#royal) |  | 87 |  |
 | [ROYALAXE](#royalaxe) |  | 1 |  |
@@ -794,6 +794,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| EVGA X12 | Mouse | Lighting | `3842:2422` | No |
+| EVGA X20 | Mouse | Lighting | `3842:2420` | No |
+| EVGA X20 Wireless | Mouse | Lighting | `3842:2402` | No |
 | EVGA Z15 | Keyboard | Lighting | `3842:2608` | No |
 | EVGA Z15 (ISO) | Keyboard | Lighting | `3842:260e` | No |
 | EVGA Z20 | Keyboard | Lighting | `3842:260a` | No |
@@ -1322,16 +1325,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Pulsar CrazyLight, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5406` | No |
 | Pulsar Feinmann F01 Noctua | Mouse | Buttons, DPI, Debounce, Fan, Low battery threshold, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5504` `3710:7507` | No |
 | Pulsar TenZ | Mouse | Battery level, read only | `3710:3415` | No |
+| Pulsar X2 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1402` | No |
 | Pulsar X2 CrazyLight | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3414` | No |
 | Pulsar X2, X2A, X2H or Xlite V3 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f507` `3554:f508` | No |
 | Pulsar X2, X2A, X2H or Xlite V3, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f509` | No |
 | Pulsar X2A Medium | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1404` | No |
+| Pulsar X2H Medium | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1403` | No |
 | Pulsar X2N CrazyLight | Mouse | Battery level, read only | `3710:3510` | No |
 | Pulsar X3 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3409` | No |
 | Pulsar X3 LHD | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3410` | No |
 | Pulsar X3 LHD CrazyLight | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3527` | No |
 | Pulsar X3 or Xlite v4, receiver 1K | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5402` | No |
 | Pulsar X3 or Xlite v4, receiver 8K | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5403` | No |
+| Pulsar Xlite | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1401` | No |
 | Pulsar Xlite v4 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:3401` | No |
 | Pulsar, receiver 8K | Mouse | Battery level, read only | `3710:5501` | No |
 
@@ -1635,10 +1641,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| ROCCAT Burst Core | Mouse | Lighting | `1e7d:2de6` | No |
+| ROCCAT Burst Pro | Mouse | Lighting | `1e7d:2de1` | No |
 | ROCCAT Burst Pro Air | Mouse | Lighting | `1e7d:2ca6` | No |
 | ROCCAT Kone AIMO | Mouse | Buttons, DPI, Lighting | `1e7d:2e27` | No |
 | ROCCAT Kone AIMO Remastered | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Sensor | `1e7d:2e2c` | No |
 | ROCCAT Kone EMP | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e24` | No |
+| ROCCAT Kone Pro | Mouse | Lighting | `1e7d:2c88` | No |
 | ROCCAT Kone Pro Air | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `1e7d:2c8e` `1e7d:2c92` | No |
 | ROCCAT Kone Pure | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dbe` | No |
 | ROCCAT Kone Pure Military | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dcb` | No |
