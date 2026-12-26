@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2022-2024 LeadSun
+// SPDX-FileCopyrightText: 2023-2026 Nikola Jurkovic
 // SPDX-FileCopyrightText: 2023-2026 Andrew Rabert
 // SPDX-FileCopyrightText: 2025-2026 dkbednarczyk and madr contributors
 // SPDX-FileCopyrightText: 2026 okms
@@ -69,6 +70,8 @@ pub struct Conf {
 #[derive(Clone, Copy, PartialEq)]
 pub enum Buttons {
     None,
+    /// Corsair Sabre: only which click it is, or none.
+    Mouse,
     /// Where it stores keys is not known.
     Clicks,
     Keys,
@@ -82,6 +85,8 @@ pub enum Buttons {
 pub enum Dpi {
     /// In steps of 50, and of 100 above 30000.
     Steps(u16),
+    /// In steps of 50 up to this maximum.
+    Fifties(u16),
     /// Steps of 50 up to 10000 and of 100 up to this maximum.
     Halves(u16),
     /// Steps of 10 up to `fine`, of 50 up to `mid` and of 100 up to `max`.
@@ -208,6 +213,10 @@ const HYPACE_FIELDS: &[Field] = &[
     field("sleep", POWER, SLEEP, &[0xad], What::Pick(TIMES)), field("long_range", POWER, "Long-range mode", &[0], What::LongRange),
 ];
 const TIMES: &[(u8, &str)] = &[(1, "10 s"), (3, "30 s"), (6, "1 min"), (12, "2 min"), (30, "5 min"), (60, "10 min"), (90, "15 min")];
+const SABRE_FIELDS: &[Field] = &[
+    lod(&[(0, "Low"), (3, "Medium"), (4, "High")]), MOTION, ANGLE, RIPPLE,
+    field("sleep", POWER, SLEEP, &[0xad], What::Pick(&[(6, "1 min"), (18, "3 min"), (30, "5 min"), (60, "10 min"), (120, "20 min"), (180, "30 min"), (240, "40 min")])),
+];
 const SHARK_3950: &[Field] = &[LOD_LOW, debounce(15), MOTION, ANGLE, RIPPLE, sleep(&[0xad], 900), LED, BRIGHT];
 const SHARK_V8: &[Field] = &[LOD_LOW, debounce(15), MOTION, ANGLE, RIPPLE, SENSOR, sleep(&[0xad], 900), LED, BRIGHT];
 const SHARK_3955: &[Field] = &[LOD_3955, debounce(15), MOTION, ANGLE, RIPPLE, sleep(&[0xad], 900), LED, BRIGHT];
@@ -246,6 +255,8 @@ pub const A9_ULTRA: Variant = Variant {
     conf: Some(Conf { dpi: Dpi::Mixed { fine: 10000, mid: 30000, min: 50, max: 26000, step: 50 }, hz: 8000, stages: 8, fields: A9_FIELDS, buttons: Buttons::None }),
 };
 pub const ATTACK_SHARK: Variant = Variant { id: Id::AttackShark, feature: false, reply: 8, conf: None };
+/// Corsair Sabre v2 Pro.
+pub const SABRE: Variant = whole(Conf { dpi: Dpi::Fifties(33000), hz: 8000, stages: 5, fields: SABRE_FIELDS, buttons: Buttons::Mouse });
 /// Endgame Gear "we" series.
 pub const EGG_WE: Variant = Variant { feature: true, reply: 9, ..whole(Conf { dpi: Dpi::Halves(19000), hz: 1000, stages: 4, fields: EGG_FIELDS, buttons: Buttons::None }) };
 
@@ -283,7 +294,7 @@ impl Dpi {
 
     fn setting(self, i: usize) -> Setting {
         match self {
-            Dpi::Steps(max) | Dpi::Halves(max) => stage(i, 50, max, 50),
+            Dpi::Steps(max) | Dpi::Fifties(max) | Dpi::Halves(max) => stage(i, 50, max, 50),
             Dpi::Mixed { min, max, step, .. } => stage(i, min, max, step),
             Dpi::Wide { max, step } => stage(i, 50, max, step),
             Dpi::Listed => stage(i, 100, 16000, 100),
@@ -353,7 +364,7 @@ impl Dpi {
             Dpi::Unknown => return vec![],
             Dpi::Halves(_) if dpi > 10000 => (dpi / 100, 2),
             Dpi::Steps(_) if dpi > 30000 => (dpi / 100, 1),
-            Dpi::Steps(_) | Dpi::Halves(_) => (dpi / 50, 0),
+            Dpi::Steps(_) | Dpi::Fifties(_) | Dpi::Halves(_) => (dpi / 50, 0),
             Dpi::Mixed { fine, .. } if dpi <= fine => (dpi / 10, 0),
             Dpi::Mixed { mid, .. } if dpi <= mid => (dpi / 50 - 200, 2),
             Dpi::Mixed { .. } => (dpi / 100 - 200, 3),
@@ -585,7 +596,7 @@ fn button(m: &Memory, i: usize) -> Result<Option<u32>> {
 
 fn codes(m: &Memory) -> Result<Option<Vec<u32>>> {
     // Lofree has no DPI button.
-    let n = if matches!(m.v.id, Id::Connection) || matches!(m.v.conf, Some(Conf { dpi: Dpi::Listed, .. })) { 5 } else { SLOTS.len() };
+    let n = if matches!(m.v.id, Id::Connection) || matches!(m.v.conf, Some(Conf { dpi: Dpi::Listed | Dpi::Fifties(_), .. })) { 5 } else { SLOTS.len() };
     (0..n).map(|i| button(m, i)).collect()
 }
 
@@ -804,7 +815,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let Some(c) = conf(&m, v)? else { return Ok(vec![m.battery()?]) };
     let mut s = vec![];
     if let Some(code) = m.value(0)? {
-        let hz: Vec<u16> = RATES.iter().map(|r| r.0).filter(|r| *r <= c.hz).collect();
+        let hz: Vec<u16> = RATES.iter().map(|r| r.0).filter(|r| *r <= c.hz && (*r >= 1000 || !matches!(c.dpi, Dpi::Fifties(_)))).collect();
         // The stored rate may belong to a faster receiver.
         let now = RATES.iter().find(|r| r.1 == code).map_or(0, |r| r.0.min(c.hz));
         s.push(known(rate(&hz), now));
@@ -829,12 +840,12 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         s.extend(describe(f, &m)?);
     }
     if c.buttons != Buttons::None && let Some(now) = codes(&m)? {
-        let keys = c.buttons != Buttons::Clicks;
+        let keys = !matches!(c.buttons, Buttons::Clicks | Buttons::Mouse);
         let mut o = actions(&ACTIONS);
         if keys {
             o.extend(key_actions(5));
         } else {
-            o.retain(|a| CLICKS.iter().any(|c| a.value == text(*c)));
+            o.retain(|a| CLICKS.iter().any(|n| a.value == text(*n) && (c.buttons == Buttons::Clicks || matches!(n >> 16, 0 | 1))));
         }
         if matches!(c.buttons, Buttons::Macros | Buttons::WideMacros) {
             let help = if now.len() == SLOTS.len() {
@@ -1358,6 +1369,37 @@ mod tests {
         assert_eq!(m.set("long_range", json!(true)).unwrap()[0][..7], [8, 0x16, 0, 0, 0, 0x0a, 1]);
         assert!(m.set(BUTTONS, json!({"4": {"n": "00050006"}})).is_err() && m.set(BUTTONS, json!({"4": {"n": "00020100"}})).is_ok());
         m.round(&["dpi_color_1", "dpi_color_2", "dpi_color_3"]);
+    }
+
+    /// The checksums are the ones OpenLinkHub sends.
+    #[test]
+    fn sabre() {
+        let mut m = Mem::default();
+        for (at, b) in [(0, &[0x40][..]), (2, &[5]), (4, &[1]), (0x0a, &[3]), (0x0c, &[0x93, 0x93, 0x88]), (0x10, &[15, 15, 0]), (0xab, &[1]), (0xad, &[60]), (0xaf, &[0]), (0xb1, &[0])] {
+            m.put(at, b);
+        }
+        for i in 0..5 {
+            m.put(0x60 + 4 * i, &[1, 1 << i, 0]);
+        }
+        let mut m = mouse(SABRE, m);
+        for (id, v) in [("rate", json!(8000)), ("dpi_1", json!(33000)), ("dpi_2", json!(800)), ("dpi_stage", json!(2)), ("lod", json!(3)), ("motion_sync", json!(true)), ("sleep", json!(60))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        for (id, v, at, data, sum) in [
+            ("dpi_2", json!(33000), 0x10, &[0x93, 0x93, 0x88, 0xa7][..], 225 - 4),
+            ("lod", json!(4), 0x0a, &[4, 0x51], 0xe5),
+            ("ripple", json!(true), 0xb1, &[1, 0x54], 0x3e),
+            ("angle_snap", json!(true), 0xaf, &[1, 0x54], 0x40),
+            ("sleep", json!(6), 0xad, &[6, 0x4f], 0x42),
+            ("rate", json!(1000), 0, &[1, 0x54], 0xef),
+            ("dpi_stage", json!(3), 4, &[2, 0x53], 0xeb),
+            (BUTTONS, json!({"5": {"n": "00010800"}}), 0x70, &[1, 8, 0, 0x4c], 0x7d),
+        ] {
+            let mut want = padded(&[&[8, 7, 0, 0, at, data.len() as u8], data].concat(), 16);
+            want.push(sum);
+            assert_eq!(m.set(id, v).unwrap().into_iter().find(|b| b[1] == 7), Some(want), "{id}");
+        }
+        assert!(m.set(BUTTONS, json!({"5": {"n": "00020100"}})).is_err() && m.set("rate", json!(500)).is_err());
     }
 
     #[test]

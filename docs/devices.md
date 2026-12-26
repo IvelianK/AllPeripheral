@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1285 models of 137 brands. A row can cover several versions of the same device.
+1295 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -36,7 +36,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Chilkey](#chilkey) |  | 1 |  |
 | [Clevo](#clevo) |  | 2 |  |
 | [Cooler Master](#cooler-master) | 5 | 15 |  |
-| [Corsair](#corsair) | 45 | 31 | 9 |
+| [Corsair](#corsair) | 46 | 33 | 16 |
 | [Cougar](#cougar) | 3 | 1 |  |
 | [Creative](#creative) |  |  | 1 |
 | [CrinEar](#crinear) |  |  | 2 |
@@ -570,8 +570,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair Sabre RGB | Mouse | DPI, Lighting, Polling rate, Sensor | `1b1c:1b2f` `1b1c:1b32` | No |
 | Corsair Sabre RGB Pro | Mouse | DPI, Debounce, Polling rate, Sensor | `1b1c:1b79` | No |
 | Corsair Sabre RGB Pro Wireless | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1b98` | No |
-| Corsair Sabre v2 Pro MG | Mouse | Battery level, read only | `1b1c:2b34` | No |
-| Corsair Sabre v2 Pro Ultralight | Mouse | Battery level, read only | `1b1c:2b2a` | No |
+| Corsair Sabre v2 Pro CF | Mouse | Buttons, DPI, Polling rate, Profiles, Sensor, Sleep, Battery level | `1b1c:2b35` `1b1c:2b25` | No |
+| Corsair Sabre v2 Pro MG | Mouse | Buttons, DPI, Polling rate, Profiles, Sensor, Sleep, Battery level | `1b1c:2b34` `1b1c:2b29` | No |
+| Corsair Sabre v2 Pro Ultralight | Mouse | Buttons, DPI, Polling rate, Profiles, Sensor, Sleep, Battery level | `1b1c:2b2a` `1b1c:2b28` | No |
 | Corsair Sabre V3 Pro | Mouse | DPI, Debounce, Polling rate, Sensor | `1b1c:2b43` | No |
 | Corsair Scimitar Elite Wireless SE | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:2b22` | No |
 | Corsair Scimitar Pro RGB | Mouse | DPI, Lighting, Polling rate, Sensor | `1b1c:1b3e` | No |
@@ -587,6 +588,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K55 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b20` | No |
 | Corsair K55 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba4` | No |
 | Corsair K55 RGB PRO XT | Keyboard | Lighting | `1b1c:1ba1` | No |
+| Corsair K57 RGB Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1b6e` | No |
 | Corsair K60 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba0` | No |
 | Corsair K60 RGB PRO Low Profile | Keyboard | Game mode, Polling rate | `1b1c:1bad` | No |
 | Corsair K65 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b37` | No |
@@ -600,7 +602,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b02` | No |
 | Corsair K70 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b33` | No |
 | Corsair K70 MAX | Keyboard | Game mode, Polling rate | `1b1c:1bc0` | No |
-| Corsair K70 PRO MINI Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bb6` | No |
+| Corsair K70 PRO | Keyboard | Game mode, Polling rate | `1b1c:1bb3` `1b1c:1bc4` `1b1c:1bd4` | No |
+| Corsair K70 PRO MINI Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bb6` `1b1c:1bd3` | No |
 | Corsair K70 PRO TKL | Keyboard | Game mode, Polling rate | `1b1c:2b14` | No |
 | Corsair K70 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b13` | No |
 | Corsair K70 RGB MK.2 | Keyboard | Lighting | `1b1c:1b49` | No |
@@ -612,13 +615,20 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Polling rate | `1b1c:1b89` | No |
 | Corsair MAKR 75 | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b04` | No |
 | Corsair Strafe RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b20` | No |
+| Corsair HS55 Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a8f` | No |
 | Corsair HS70 Pro Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a4f` | No |
 | Corsair HS70 Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a38` | No |
-| Corsair HS80 Max Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a97` | No |
+| Corsair HS80 Max Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a97` `1b1c:2a0f` | No |
+| Corsair HS80 Max Wireless (Xbox) | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a0c` | No |
+| Corsair HS80 Max Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a1a` | No |
 | Corsair HS80 RGB Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a6b` `1b1c:0a69` | No |
 | Corsair Virtuoso Max Wireless | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a02` | No |
-| Corsair Virtuoso SE | Headset | Lighting, Sleep, Battery level | `1b1c:0a3e` `1b1c:0a3d` | No |
+| Corsair Virtuoso Max Wireless (Xbox) | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a03` | No |
+| Corsair Virtuoso SE | Headset | Lighting, Sleep, Battery level | `1b1c:0a40` `1b1c:0a3f` `1b1c:0a3e` `1b1c:0a3d` | No |
+| Corsair Virtuoso Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a42` `1b1c:0a44` `1b1c:0a41` `1b1c:0a43` | No |
 | Corsair Virtuoso XT | Headset | Lighting, Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a64` `1b1c:0a62` | No |
+| Corsair Void Max Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a12` | No |
+| Corsair Void Max Wireless V2 (Xbox) | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a05` | No |
 | Corsair Void or HS | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:1b1c` `1b1c:1b27` `1b1c:0a14` `1b1c:0a16` `1b1c:0a17` `1b1c:0a1d` `1b1c:0a1a` `1b1c:1b2a` `1b1c:1b23` `1b1c:1b29` `1b1c:0a55` `1b1c:0a51` `1b1c:0a52` `1b1c:0a2b` `1b1c:0a75` `1b1c:0a56` | No |
 | Corsair Void Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a08` | No |
 

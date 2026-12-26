@@ -21,7 +21,8 @@ const fn m(pid: u16, name: &'static str, size: usize) -> Model {
     Model { pid, name, size }
 }
 
-const MODELS: [Model; 28] = [
+const MODELS: [Model; 33] = [
+    m(0x1b6e, "Corsair K57 RGB Wireless", 64),
     m(0x1b73, "Corsair K70 RGB TKL", 1024),
     m(0x1b7c, "Corsair K100 RGB", 1024),
     m(0x1b7d, "Corsair K100 RGB", 1024),
@@ -31,12 +32,16 @@ const MODELS: [Model; 28] = [
     m(0x1bab, "Corsair K100 AIR Wireless", 1024),
     m(0x1bad, "Corsair K60 RGB PRO Low Profile", 64),
     m(0x1baf, "Corsair K65 RGB MINI", 1024),
+    m(0x1bb3, "Corsair K70 PRO", 1024),
     m(0x1bb6, "Corsair K70 PRO MINI Wireless", 1024),
     m(0x1bb9, "Corsair K70 RGB TKL Champion Series", 1024),
     m(0x1bc0, "Corsair K70 MAX", 128),
     m(0x1bc3, "Corsair K65 RGB MINI", 1024),
+    m(0x1bc4, "Corsair K70 PRO", 128),
     m(0x1bc5, "Corsair K100 RGB", 1024),
     m(0x1bcf, "Corsair K65 RGB MINI", 1024),
+    m(0x1bd3, "Corsair K70 PRO MINI Wireless", 1024),
+    m(0x1bd4, "Corsair K70 PRO", 1024),
     m(0x1bd7, "Corsair K65 PRO MINI", 128),
     m(0x1bfd, "Corsair K70 CORE RGB", 64),
     m(0x1bfe, "Corsair K55 CORE RGB", 64),
