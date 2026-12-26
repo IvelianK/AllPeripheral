@@ -193,6 +193,20 @@ impl Service {
         let (tx, rx) = channel::<Vec<Action>>();
         *lock(&self.control.queue) = Some(tx);
         self.rearm();
+        let (tx, keys) = channel();
+        crate::buttons::listen(tx);
+        let me = Arc::downgrade(self);
+        thread::spawn(move || {
+            while let Ok(key) = keys.recv() {
+                let Some(me) = me.upgrade() else { return };
+                let all = me.meant(key);
+                if !all.is_empty()
+                    && let Some(q) = &*lock(&me.control.queue)
+                {
+                    let _ = q.send(all);
+                }
+            }
+        });
         let me = self.clone();
         thread::spawn(move || {
             while let Ok(all) = rx.recv() {
@@ -214,6 +228,20 @@ impl Service {
                 turn = turn.wrapping_add(1);
             }
         });
+    }
+
+    /// What a button handed over by a device does: the shortcuts or the macro of the key it stands for.
+    fn meant(&self, key: u8) -> Vec<Action> {
+        if lock(&self.control.pause).0 {
+            return vec![];
+        }
+        let store = lock(&self.store);
+        let c = &store.config;
+        let mut all: Vec<_> = c.shortcuts.iter().filter(|s| c.ui.has("shortcuts") && s.keys == Combo { mods: 0, key }).map(|s| s.action.clone()).collect();
+        if c.soft.on && c.ui.has("soft") {
+            all.extend(c.soft.macros.iter().filter(|m| soft::trigger(m.id) == key).map(|m| Action::Macro { id: m.id }));
+        }
+        all
     }
 
     fn carry_out(&self, all: &[Action]) {

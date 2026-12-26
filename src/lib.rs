@@ -19,6 +19,7 @@ mod keychron;
 mod keymap;
 mod keys;
 mod logitech;
+mod buttons;
 mod logitech_extra;
 mod logitech_macros;
 mod logitech_memory;

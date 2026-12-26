@@ -100,6 +100,7 @@ function sender(s, { mods, key }) {
 }
 
 const F13 = 0x68;
+const CARRIER = /^F(1[3-9]|2[0-4])$/;
 const macroOf = (keys) => (has("soft") ? state.soft?.macros.find((m) => F13 + m.id - 1 === keys?.key) : undefined);
 const shortcutOf = (keys) => keys && has("shortcuts") && state.shortcuts.find((o) => o.keys.mods === keys.mods && o.keys.key === keys.key);
 
@@ -148,7 +149,7 @@ const forMacro = async (s, id) => ((await turnedOn()) ? sender(s, { mods: 0, key
 function programItems(s, code) {
   const now = sentBy(s, code), mine = shortcutOf(now), macro = !mine && macroOf(now);
   const items = [];
-  const can = s.actions.some((a) => /^F(1[3-9]|2[0-4])$/.test(a.label));
+  const can = s.actions.some((a) => CARRIER.test(a.label));
   if (!can) return items;
   if (state.soft && has("soft")) {
     items.push(...state.soft.macros.map((m) => ({ label: m.name, note: t("Software macro"), icon: "macros", on: macro?.id === m.id || mine?.action.do === "macro" && mine.action.id === m.id, run: () => forMacro(s, m.id) })));
@@ -191,8 +192,18 @@ async function pickFunction(s, code, heading) {
   });
   const groups = [
     { label: t("Macros, shortcuts and scenes"), help: t("AllPeripheral has to be running for these. The rest are done by the device itself."), items: programItems(s, code) },
-    ...[...Map.groupBy(s.actions, (a) => a.group ?? "Functions")].map(([g, list]) => ({ label: t(g), items: list.map((a) => ({ label: named(s, a), value: a.value, on: a.value === plainKey(s, code) && !shortcutOf(sentBy(s, code)) && !macroOf(sentBy(s, code)) })) })),
+    ...[...Map.groupBy(s.actions.filter((a) => !s.carriers || !CARRIER.test(a.label)), (a) => a.group ?? "Functions")].map(([g, list]) => ({ label: t(g), items: list.map((a) => ({ label: named(s, a), value: a.value, on: a.value === plainKey(s, code) && !shortcutOf(sentBy(s, code)) && !macroOf(sentBy(s, code)) })) })),
   ];
   const got = await pickOne(heading, groups, keyed ? [listen, el("div", { className: "fields holding", role: "group", ariaLabel: t("Held with the key") }, el("span", {}, t("Held with the key")), ...mods.map(([, c, n]) => el("label", {}, c, n)))] : [], (f) => (choose = f));
   return got && (got.run ? got.run() : finish(got.value));
+}
+
+/// A button that can only take functions of its own device, or be handed over to this program.
+function ownButton(s) {
+  const f = { ...s, actions: s.options, carriers: true };
+  const now = s.value === null ? t("Unknown") : functionName(f, s.value);
+  return row(s, button(now, async () => {
+    const next = await pickFunction(f, s.value, t("Function of {}", s.label));
+    if (next !== undefined && next !== s.value) set(s, next);
+  }, { className: "choose", ariaLabel: `${s.label}: ${now}`, "aria-haspopup": "dialog" }));
 }

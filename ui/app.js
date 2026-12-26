@@ -290,6 +290,7 @@ const controls = {
     return row(s, box);
   },
   choice(s) {
+    if (s.options.some((o) => CARRIER.test(o.label))) return ownButton(s);
     const [on, off] = ["On", "Off"].map((l) => s.options.find((o) => o.label === l));
     if (on && off && s.options.length === 2) return row(s, toggle(s.label, s.value === null ? null : s.value === on.value, (v) => set(s, (v ? on : off).value)));
     return row(s, choice(s.label, translated(s.options), s.value, (v) => set(s, v)));

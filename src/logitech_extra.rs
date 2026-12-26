@@ -6,15 +6,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! HID++ 2.0 features shown if the device declares them: lights, wheel, pointer, keyboard and buttons.
-//! Based on Solaar (GPL-2.0-or-later); microphone per yeti-gx-linux (MIT), 0x8080 per PeriHub (MIT) and 0x1c00 and the times of 0x8071 also per G-Lite (MIT). No diversion or host switching: they leave dead buttons or the user without a device.
+//! Based on Solaar (GPL-2.0-or-later); microphone per yeti-gx-linux (MIT), 0x8080 per PeriHub (MIT) and 0x1c00 and the times of 0x8071 also per G-Lite (MIT). No host switching: it leaves the user without a device.
 
-use crate::{device::*, headsets::{Input, check}, keys::{Board, board}, usages};
+use crate::{buttons::Buttons, device::*, headsets::{Input, check}, keys::{Board, board}, usages};
 use serde_json::{Map, Value};
 use std::{collections::{BTreeMap, HashMap}, thread::sleep, time::Duration};
 
 type Ask<'a> = &'a dyn Fn(u16, u8, &[u8]) -> Result<Vec<u8>>;
 
 struct Extra<'a> {
+    buttons: &'a Buttons,
     ask: Ask<'a>,
     features: &'a HashMap<u16, u8>,
 }
@@ -60,8 +61,8 @@ const FEATURES: &[Feature] = &[
 ];
 
 /// A failing feature does not hide the others, but if none answers the device is gone and we stop.
-pub fn read(ask: Ask, features: &HashMap<u16, u8>) -> Vec<Setting> {
-    let x = Extra { ask, features };
+pub fn read(ask: Ask, features: &HashMap<u16, u8>, buttons: &Buttons) -> Vec<Setting> {
+    let x = Extra { ask, features, buttons };
     let mut out: Vec<Setting> = Vec::new();
     let mut silent = 0;
     for f in FEATURES.iter().filter(|f| x.has(f.id)) {
@@ -82,8 +83,17 @@ pub fn read(ask: Ask, features: &HashMap<u16, u8>) -> Vec<Setting> {
     out
 }
 
-pub fn write(ask: Ask, features: &HashMap<u16, u8>, id: &str, v: &Value) -> Result<()> {
-    let x = Extra { ask, features };
+/// Gives back to the device the buttons it had handed over.
+pub fn release(ask: Ask, buttons: &Buttons) {
+    for cid in buttons.all() {
+        let [a, b] = cid.to_be_bytes();
+        buttons.free(cid);
+        let _ = ask(0x1b04, 3, &[a, b, KEEP, 0, 0]);
+    }
+}
+
+pub fn write(ask: Ask, features: &HashMap<u16, u8>, buttons: &Buttons, id: &str, v: &Value) -> Result<()> {
+    let x = Extra { ask, features, buttons };
     for f in FEATURES.iter().filter(|f| x.has(f.id) && id.starts_with(f.prefix)) {
         if let Some(s) = (f.read)(&x)?.iter().find(|s| s.id == id) {
             let input = if matches!(s.kind, Kind::KeyMap { .. }) { Input::default() } else { check(&s.kind, v)? };
@@ -216,12 +226,21 @@ const LEFT_BUTTON: u16 = 0x50;
 struct Control {
     cid: u16,
     task: u16,
+    /// The device can hand it over to this program.
+    given: bool,
     group: u8,
     mask: u8,
 }
 
+/// Bits of the state of a control: handed over, and that this bit is to be changed.
+const GIVEN: u8 = 1;
+const KEEP: u8 = 2;
+/// Values that stand for the keys from F13 to F24, above any control. The page puts a macro, a shortcut or a scene on them.
+const CARRIED: u16 = 0xff00;
+const CARRIERS: std::ops::RangeInclusive<u16> = 0x68..=0x73;
+
 fn controls(x: &Extra) -> Result<Vec<Control>> {
-    (0..x.get(0x1b04, 0, &[])?[0]).map(|i| x.get(0x1b04, 1, &[i]).map(|r| Control { cid: be(&r, 0), task: be(&r, 2), group: r[6], mask: r[7] })).collect()
+    (0..x.get(0x1b04, 0, &[])?[0]).map(|i| x.get(0x1b04, 1, &[i]).map(|r| Control { cid: be(&r, 0), task: be(&r, 2), given: r[4] & 0xa0 == 0x20, group: r[6], mask: r[7] })).collect()
 }
 
 /// A control can take the role of those in any group of its mask.
@@ -230,7 +249,9 @@ fn targets<'a>(all: &'a [Control], c: &'a Control) -> impl Iterator<Item = &'a C
 }
 
 fn remappable(all: &[Control]) -> impl Iterator<Item = (&'static str, &Control)> {
-    REMAP.into_iter().zip(all.iter().filter(|c| c.cid != LEFT_BUTTON && targets(all, c).nth(1).is_some()))
+    let own = |c: &&Control| targets(all, c).nth(1).is_some();
+    // The ones that can only be handed over go last: the others keep the ids they had before there were these.
+    REMAP.into_iter().zip(all.iter().filter(own).chain(all.iter().filter(move |c| c.given && !own(c))).filter(|c| c.cid != LEFT_BUTTON))
 }
 
 fn buttons(x: &Extra) -> Result<Vec<Setting>> {
@@ -238,19 +259,31 @@ fn buttons(x: &Extra) -> Result<Vec<Setting>> {
     let mut out = Vec::new();
     for (id, c) in remappable(&all) {
         let r = x.get(0x1b04, 2, &c.cid.to_be_bytes())?;
-        let now = if be(&r, 3) == 0 { c.cid } else { be(&r, 3) };
-        let (kind, value) = choice(targets(&all, c).map(|t| opt(t.cid, task_name(t))).collect(), now);
+        let own = x.buttons.key(c.cid).filter(|_| r[2] & GIVEN != 0).map(|k| CARRIED + k as u16);
+        let now = own.unwrap_or(if be(&r, 3) == 0 { c.cid } else { be(&r, 3) });
+        let carriers = CARRIERS.filter(|_| c.given).map(|k| opt(CARRIED + k, format!("F{}", k - 0x68 + 13)));
+        let (kind, value) = choice(targets(&all, c).map(|t| opt(t.cid, task_name(t))).chain(carriers).collect(), now);
         out.push(setting(id, "Buttons", task_name(c), kind, value, "Lost when the device powers off; AllPeripheral sets it again."));
     }
     Ok(out)
 }
 
-/// Zero flags leave diversions as they are.
+/// Zero flags leave as they are the buttons that other programs hold.
 fn remap(x: &Extra, id: &str, i: &Input, _: &Value) -> Result<()> {
     let all = controls(x)?;
     let Some((_, c)) = remappable(&all).find(|(r, _)| *r == id) else { return invalid("unknown button") };
     let ([a, b], [to_a, to_b]) = (c.cid.to_be_bytes(), i.n.to_be_bytes());
-    x.set(0x1b04, 3, &[a, b, 0, to_a, to_b])
+    if i.n >= CARRIED {
+        let index = x.features.get(&0x1b04).copied().unwrap_or(0);
+        if !x.buttons.hold(c.cid, to_b, index) {
+            return Err(Error::Busy("the buttons of the device cannot be heard".into()));
+        }
+        return x.set(0x1b04, 3, &[a, b, KEEP | GIVEN, 0, 0]).inspect_err(|_| {
+            x.buttons.free(c.cid);
+        });
+    }
+    let flags = if x.buttons.free(c.cid) { KEEP } else { 0 };
+    x.set(0x1b04, 3, &[a, b, flags, to_a, to_b])
 }
 
 fn task_name(c: &Control) -> String {
@@ -1006,11 +1039,12 @@ mod tests {
     struct Fake {
         replies: Vec<(u16, u8, Vec<u8>, Vec<u8>)>,
         calls: RefCell<Vec<Call>>,
+        buttons: Buttons,
     }
 
     impl Fake {
         fn new(replies: &[(u16, u8, &[u8], &[u8])]) -> Self {
-            Fake { replies: replies.iter().map(|(f, n, a, r)| (*f, *n, a.to_vec(), r.to_vec())).collect(), calls: Default::default() }
+            Fake { replies: replies.iter().map(|(f, n, a, r)| (*f, *n, a.to_vec(), r.to_vec())).collect(), calls: Default::default(), buttons: Buttons::default() }
         }
         fn features(&self) -> HashMap<u16, u8> {
             self.replies.iter().map(|r| (r.0, 1)).collect()
@@ -1025,13 +1059,13 @@ mod tests {
             }
         }
         fn read(&self) -> Vec<Setting> {
-            let s = read(&|f, n, a| self.ask(f, n, a), &self.features());
+            let s = read(&|f, n, a| self.ask(f, n, a), &self.features(), &self.buttons);
             self.calls.borrow_mut().clear();
             s
         }
         fn write(&self, id: &str, v: Value) -> Result<Vec<Call>> {
             self.calls.borrow_mut().clear();
-            write(&|f, n, a| self.ask(f, n, a), &self.features(), id, &v)?;
+            write(&|f, n, a| self.ask(f, n, a), &self.features(), &self.buttons, id, &v)?;
             Ok(self.calls.take())
         }
         fn value(&self, id: &str) -> Value {
@@ -1283,6 +1317,17 @@ mod tests {
         assert_eq!(s.iter().map(|s| (s.id, s.label.as_str(), s.value.clone())).collect::<Vec<_>>(), [("remap_0", "Wheel button", json!(0x52)), ("remap_1", "Back", json!(0x52))]);
         assert_eq!(f.write("remap_0", json!(0x53)), Ok(vec![(0x1b04, 3, vec![0, 0x52, 0, 0, 0x53])]));
         assert!(f.write("remap_0", json!(0xd7)).is_err() && f.write("remap_2", json!(0x52)).is_err());
+        // Handed over to the program, and back.
+        assert_eq!(f.write("remap_1", json!(0xff68)), Ok(vec![(0x1b04, 3, vec![0, 0x53, 3, 0, 0])]));
+        assert_eq!(f.buttons.key(0x53), Some(0x68));
+        let held = Fake { buttons: f.buttons, ..Fake::new(&[(0x1b04, 0, &[], &[2]), (0x1b04, 1, &[0], &[0, 0x53, 0, 0x3c, 0x31, 0, 2, 3]), (0x1b04, 1, &[1], &[0, 0xc3, 0, 0xa9, 0x21, 0, 3, 0]), (0x1b04, 2, &[0, 0x53], &[0, 0x53, 1, 0, 0]), (0x1b04, 2, &[0, 0xc3], &[0, 0xc3, 0, 0, 0])]) };
+        // The second one can only be handed over.
+        assert_eq!((held.value("remap_0"), held.value("remap_1")), (json!(0xff68), json!(0xc3)));
+        assert_eq!(held.write("remap_0", json!(0x53)), Ok(vec![(0x1b04, 3, vec![0, 0x53, 2, 0, 0x53])]));
+        assert!(held.buttons.all().is_empty());
+        held.buttons.hold(0xc3, 0x69, 1);
+        release(&|f, n, a| held.ask(f, n, a), &held.buttons);
+        assert_eq!((held.calls.take(), held.buttons.all()), (vec![(0x1b04, 3, vec![0, 0xc3, 2, 0, 0])], vec![]));
     }
 
     #[test]
@@ -1329,13 +1374,13 @@ mod tests {
         let features = FEATURES.iter().map(|f| f.id).chain([1, 0x1815]).zip(1..).collect();
         for bad in FEATURES {
             for e in [Error::Rejected("Device(5)".into()), Error::Offline] {
-                let s = read(&|f, _, _| if f == bad.id { Err(e.clone()) } else { Ok(vec![0x3f; 16]) }, &features);
+                let s = read(&|f, _, _| if f == bad.id { Err(e.clone()) } else { Ok(vec![0x3f; 16]) }, &features, &Buttons::default());
                 assert!(s.len() > 20, "{:04x}: {}", bad.id, s.len());
             }
         }
         // With no answers at all, it gives up on the second.
         let calls = RefCell::new(0);
-        assert!(read(&|_, _, _| { *calls.borrow_mut() += 1; Err(Error::Offline) }, &features).is_empty());
+        assert!(read(&|_, _, _| { *calls.borrow_mut() += 1; Err(Error::Offline) }, &features, &Buttons::default()).is_empty());
         assert_eq!(calls.take(), 2);
     }
 
@@ -1346,11 +1391,11 @@ mod tests {
         for len in 0..=20 {
             for fill in [0, 1, 3, 0x20, 0xff] {
                 let ask = |_: u16, _: u8, _: &[u8]| Ok(vec![fill; len]);
-                let s = read(&ask, &features);
+                let s = read(&ask, &features, &Buttons::default());
                 for (i, a) in s.iter().enumerate() {
                     assert!(s[..i].iter().all(|b| b.id != a.id), "{} duplicated", a.id);
                     for v in [json!(null), json!(70000), json!(-1), json!("x"), json!({})] {
-                        assert!(write(&ask, &features, a.id, &v).is_err(), "{} {v}", a.id);
+                        assert!(write(&ask, &features, &Buttons::default(), a.id, &v).is_err(), "{} {v}", a.id);
                     }
                 }
             }

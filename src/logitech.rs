@@ -7,6 +7,7 @@
 //! Features based on Solaar (GPL-2.0-or-later) and HeadsetControl (GPL-3.0-only).
 
 use crate::device::*;
+use crate::buttons::Buttons;
 use crate::hidpp;
 use crate::logitech_memory::Memory;
 use hidapi::{DeviceInfo, HidApi, HidDevice};
@@ -89,7 +90,10 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let mut out: Devices = Vec::new();
     for &addr in long(d).unwrap_or(&[]) {
         match Logitech::new(port.clone(), addr, d.product_id()) {
-            Ok(l) => out.push(Box::new(l)),
+            Ok(mut l) => {
+                l.buttons = Buttons::new(d.path().into(), addr);
+                out.push(Box::new(l));
+            }
             Err(Error::Io(e)) => return Err(Error::Io(e)),
             Err(_) => {
                 if let Some(p) = Paired::find(&port, addr, d.product_id()) {
@@ -159,6 +163,7 @@ pub struct Logitech {
     memory: Option<Memory>,
     /// It works from its own memory, and that memory can be read.
     onboard: bool,
+    buttons: Buttons,
 }
 
 impl From<hidpp::Error> for Error {
@@ -227,7 +232,7 @@ fn old_battery(r: &[u8]) -> Option<String> {
 
 impl Logitech {
     fn new(port: Rc<dyn Wire>, addr: u8, pid: u16) -> Result<Self> {
-        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None, onboard: false };
+        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None, onboard: false, buttons: Buttons::default() };
         let set = l.raw(0, 0, &[0, 1], true)?[0];
         if set == 0 {
             return Err(Error::Offline);
@@ -396,6 +401,13 @@ impl Logitech {
     }
 }
 
+/// Without the program, a button handed over to it would do nothing.
+impl Drop for Logitech {
+    fn drop(&mut self) {
+        crate::logitech_extra::release(&|f, n, a| self.ask(f, n, a), &self.buttons);
+    }
+}
+
 impl Driver for Logitech {
     fn id(&self) -> String {
         format!("046d-{:04x}-{:02x}-{}", self.pid, self.addr, self.name.to_lowercase().replace(|c: char| !c.is_ascii_alphanumeric(), "-"))
@@ -479,7 +491,7 @@ impl Driver for Logitech {
             let r = self.ask(f, 0, &[])?;
             add("battery", "Information", "Battery", Kind::Info, json!(format!("{} % approx.{}", volts_to_percent(u16::from_be_bytes([r[0], r[1]])), if r[2] & charging != 0 { ", charging" } else { "" })), "");
         }
-        out.extend(crate::logitech_extra::read(&|f, n, a| self.ask(f, n, a), &self.features));
+        out.extend(crate::logitech_extra::read(&|f, n, a| self.ask(f, n, a), &self.features, &self.buttons));
         if let Some(m) = &self.memory {
             let active = self.ask(MODE, 4, &[])?;
             let max = self.sensor()?.last().map_or(0, |r| r.2) as f64;
@@ -605,7 +617,7 @@ impl Driver for Logitech {
             "sidetone" => {
                 self.ask(SIDETONE, 1, &[number(v, 0.0, 100.0)?.round() as u8])?;
             }
-            _ => return crate::logitech_extra::write(&|f, n, a| self.ask(f, n, a), &self.features, id, v),
+            _ => return crate::logitech_extra::write(&|f, n, a| self.ask(f, n, a), &self.features, &self.buttons, id, v),
         }
         Ok(())
     }
@@ -695,7 +707,7 @@ mod tests {
         sectors[1] = real();
         let fake = Rc::new(RefCell::new(Fake { mode: 2, active: [0, 1], dpi: 1200, rate: 5, sectors, writing: Default::default(), fails: None }));
         let features = (0..).zip(FEATURES).filter(|(_, f)| [MODE, RATE, dpi].contains(f)).map(|(i, f)| (f, i)).collect();
-        (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false })
+        (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false, buttons: Buttons::default() })
     }
 
     fn stage(m: &RefCell<Fake>) -> u16 {
