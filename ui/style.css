@@ -301,3 +301,9 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 .strip[hidden] { display: none; }
 .strip button { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; min-height: 2.5rem; padding: .35rem .75rem; text-align: left; }
 .strip i { font-style: normal; font-weight: 600; }
+
+/* Lights. */
+.chips { display: flex; gap: .25rem; }
+.chips i { width: 1.1rem; height: 1.1rem; border: 1px solid var(--edge); border-radius: 50%; }
+.sheet .row > .tile { flex: 1 1 9rem; }
+@media (forced-colors: active) { .chips i { forced-color-adjust: none; } }

@@ -18,6 +18,7 @@ mod keyboards;
 mod keychron;
 mod keymap;
 mod keys;
+mod lamps;
 mod logitech;
 mod logitech_extra;
 mod logitech_macros;

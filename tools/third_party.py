@@ -73,6 +73,7 @@ ADAPTED = [
     ("mchose-linux", "aipno/mchose-linux", "6711102e7ef0ffa5784e4d563a247228f98af591", "MIT", "2026 aipno", "MCHOSE K99 V2"),
     ("sharkfin", "dniminenn/sharkfin", "5402ec28bce88e0654df9b8ce8e58d5f98764149", "GPL-3.0-or-later", "2026 JR Lanteigne", "Hall-effect ROYUAN keyboards: protocol, identifiers and key order"),
     ("Hubless", "Ynnad242/hubless", "b716f073312592d45dd7512eaeb1b9fa78bfac45", "MIT", "2026 The Hubless contributors", "Wooting keyboard protocol and WLmouse Ying"),
+    ("ArduinoHidForWindows", "microsoft/ArduinoHidForWindows", "deb7e5e20d96bab5571ee2629d634375002f5513", "MIT", "Microsoft Corporation", "Lights of the devices that follow the HID LampArray standard"),
     ("pulsar-mouse-linux", "packerlschupfer/pulsar-mouse-linux", "7c7198d4b419eddbb7fef17ce00a9910d9a4998a", "MIT", "2026 Packerlschupfer", "Pulsar mice"),
     ("python-pulsar-mouse-tool", "andrewrabert/python-pulsar-mouse-tool", "587f3a996a32aaea0f40e671756808f2f37e7fe2", "MIT", "2026 Andrew Rabert", "Pulsar mice"),
     ("lamzu-cfg", "LeadSun/lamzu-cfg", "51c087919f731d55ef593b8006030b8aecc97676", "MIT OR Apache-2.0", "2024 Contributors of Project lamzu-cfg", "Lamzu mice"),

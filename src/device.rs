@@ -235,6 +235,11 @@ pub fn hid() -> hidapi::HidResult<HidApi> {
 }
 
 pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
+    let lamps = crate::lamps::links(all, |d| !own_links(d).is_empty());
+    own_links(all).into_iter().chain(lamps).collect()
+}
+
+fn own_links(all: &[DeviceInfo]) -> Vec<Link> {
     all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).collect()
 }
 

@@ -300,7 +300,7 @@ impl Proto {
 }
 
 /// HID usages of a key in the shared layout, which uses Razer's numbers. `Fn` has none.
-fn usages(id: u8) -> &'static [u8] {
+pub fn usages(id: u8) -> &'static [u8] {
     #[rustfmt::skip]
     const TABLE: [u8; 130] = [
         0, 0x35, 0x1e, 0x1f, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2d, 0x2e, 0, 0x2a,
