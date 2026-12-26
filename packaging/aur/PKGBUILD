@@ -1,8 +1,8 @@
 # Maintainer: IvelianK <195200644+IvelianK@users.noreply.github.com>
 pkgname=allperipheral
-pkgver=0.1.0alpha.6
+pkgver=0.1.0alpha.7
 # pacman does not allow a hyphen in the version.
-_tag=0.1.0-alpha.6
+_tag=0.1.0-alpha.7
 pkgrel=1
 pkgdesc='Configures keyboards, mice and headsets of many brands from a local web interface'
 arch=(x86_64 aarch64)
