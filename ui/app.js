@@ -425,69 +425,86 @@ function listener(got) {
 function keyboard(s, face, edit, still = false) {
   // On a mouse the buttons go around its picture and one is picked at a time.
   const mouse = state.devices[current]?.category === "mouse" && s.keys.length < 40;
-  if (mouse) s = { ...s, keys: laid(s.keys) };
-  const special = mouse ? [] : s.keys.filter((k) => APART.test(k.label));
-  special.forEach((k, i) => Object.assign(k, { row: -1, x: i * 2 }));
-  const grid = s.keys.filter((k) => !special.includes(k));
+  const version = mouse ? [] : versionPick(s.keys);
+  s = { ...s, keys: mouse ? laid(s.keys, state.devices[current].name) : versioned(s.keys) };
   const selected = picked(s.id);
   boards.add(s.id);
   const board = el("div", { className: "device-board", role: "group", ariaLabel: t("{}: keys", s.label) });
   const plate = el("div", { className: "keys" });
   const unit = (n) => `calc(var(--u) * ${n})`;
   const buttons = new Map();
+  const inside = new Set(mouse ? [] : severals(s.keys).flat());
+  const place = (e, { row, x, w, h = 1 }) => Object.assign(e.style, { left: unit(x), top: unit(row), width: `calc(var(--u) * ${w} - 4px)`, height: `calc(var(--u) * ${h} - 4px)` });
   for (const k of s.keys) {
-    const b = el("button", { type: "button" }, el("span", {}, cap(k.label)));
-    if (grid.includes(k) && !mouse) Object.assign(b.style, { left: unit(k.x), top: unit(k.row * 1.08), width: `calc(var(--u) * ${k.w} - 4px)`, height: "calc(var(--u) - 4px)" });
+    const single = !mouse && isControl(k) && !inside.has(k);
+    const b = el("button", { type: "button" }, el("span", {}, (single && markOf(k)) || cap(k.label)));
+    if (single) { b.classList.add("control", k.form); b.ariaLabel = cap(k.label); }
+    if (!mouse && !inside.has(k)) place(b, k);
+    // The Enter of two rows is wider in the first.
+    if (k.id === 43 && k.h === 2) b.classList.add("iso");
     b.dataset.key = k.id;
     face(b, k);
     if (still) b.disabled = true;
     buttons.set(k.id, b);
   }
+  const pieces = mouse ? [] : severals(s.keys).map((list) => ({ ...several(list, buttons), at: list[0] }));
+  // What the arrows go through: keys and pieces.
+  const cells = [...s.keys.filter((k) => !inside.has(k)).map((k) => ({ at: k, ids: [k.id], piece: buttons.get(k.id) })), ...pieces].sort((a, b) => a.at.row - b.at.row || a.at.x - b.at.x);
   if (mouse) {
     const names = (n) => el("div", { className: "names" }, ...s.keys.flatMap((k, i) => { if (k.x !== n) return []; buttons.get(k.id).prepend(el("i", { "aria-hidden": "true" }, String(i + 1))); return [buttons.get(k.id)]; }));
     board.classList.add("around");
     board.append(names(0), mousePicture(s.keys), names(1));
   } else {
-    if (special.length) board.append(apart(special, buttons));
-    if (grid.length) {
-      plate.append(...grid.map((k) => buttons.get(k.id)));
-      plate.style.height = unit((Math.max(...grid.map((k) => k.row)) + 1) * 1.08);
-      plate.style.setProperty("--cols", Math.max(...grid.map((k) => k.x + k.w)));
-      board.append(plate);
-    }
+    pieces.forEach((p) => { place(p.piece, p.at); p.piece.disabled = still; });
+    plate.append(...cells.map((c) => c.piece), ...missingFn(s.keys).map((k) => { const e = el("span", { className: "fixed", "aria-hidden": "true" }, "Fn"); place(e, k); return e; }));
+    plate.style.height = unit(Math.max(...s.keys.map((k) => k.row + (k.h ?? 1))));
+    plate.style.setProperty("--cols", Math.max(...s.keys.map((k) => k.x + k.w)));
+    board.append(plate, ...(still ? [] : pieces.map((p) => p.strip)));
   }
   if (still) return [null, el("div", { className: "board" }, board)];
   // One stop for the Tab key; the arrows move between keys.
-  let stop = s.keys.find((k) => selected.has(k.id)) ?? s.keys[0];
-  const aim = (k) => {
-    buttons.get(stop.id).tabIndex = -1;
-    stop = k;
-    buttons.get(k.id).tabIndex = 0;
+  let stop = cells.find((c) => c.ids.some((id) => selected.has(id))) ?? cells[0];
+  const aim = (c) => {
+    stop.piece.tabIndex = -1;
+    stop = c;
+    c.piece.tabIndex = 0;
   };
-  buttons.forEach((b) => (b.tabIndex = -1));
+  cells.forEach((c) => (c.piece.tabIndex = -1));
   aim(stop);
   // There is no `onfocusin` property.
-  board.addEventListener("focusin", (e) => { const k = s.keys.find((k) => k.id === +e.target.dataset.key); if (k) aim(k); });
+  board.addEventListener("focusin", (e) => { const c = cells.find((c) => c.piece === e.target); if (c) aim(c); });
   board.onkeydown = (e) => {
     const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [];
-    if (dx === undefined) return;
+    if (dx === undefined || !cells.some((c) => c.piece === e.target)) return;
     e.preventDefault();
-    const x = (k) => k.x + k.w / 2;
-    const far = (k) => (dx ? (k.row === stop.row ? (x(k) - x(stop)) * dx : -1) : (k.row - stop.row) * dy * 100 + Math.abs(x(k) - x(stop)));
-    const next = s.keys.filter((k) => k !== stop && (dx ? far(k) > 0 : (k.row - stop.row) * dy > 0)).sort((a, b) => far(a) - far(b))[0];
-    if (next) buttons.get(next.id).focus();
+    const mid = ({ at }) => [at.x + at.w / 2, at.row + (at.h ?? 1) / 2];
+    const [x, y] = mid(stop);
+    const far = (c) => {
+      const [across, down] = [mid(c)[0] - x, mid(c)[1] - y];
+      // In the same row if they overlap by more than a quarter of a key.
+      const beside = Math.abs(down) < ((c.at.h ?? 1) + (stop.at.h ?? 1)) / 2 - 0.25;
+      return dx ? (beside && across * dx > 0 ? across * dx : Infinity) : !beside && down * dy > 0 ? Math.round(down * dy * 2) * 50 + Math.abs(across) : Infinity;
+    };
+    cells.filter((c) => c !== stop && far(c) < Infinity).sort((a, b) => far(a) - far(b))[0]?.piece.focus();
   };
   const paint = () => {
     buttons.forEach((b, id) => (b.ariaPressed = selected.has(id)));
-    for (const e of board.querySelectorAll(".spot")) e.classList.toggle("on", selected.has(+e.dataset.key));
+    for (const p of pieces) {
+      p.strip.hidden = !p.ids.some((id) => selected.has(id)) || selected.size === s.keys.length;
+      p.piece.ariaExpanded = !p.strip.hidden;
+    }
+    for (const e of board.querySelectorAll(".spot, .zone")) e.classList.toggle("on", selected.has(+e.dataset.key));
     const ids = [...selected].filter((id) => buttons.has(id));
     if (!ids.length) delete drafts[s.id];
     edit(ids);
+    if (board.isConnected) pack();
   };
   const begin = (id) => {
     if (applied.delete(s.id) || (mouse && !selected.has(id))) { selected.clear(); delete drafts[s.id]; }
   };
   const flip = (id, on) => {
+    // Of a control, one action at a time.
+    if (on) pieces.find((p) => p.ids.includes(id))?.ids.forEach((i) => selected.delete(i));
     on ? selected.add(id) : selected.delete(id);
     paint();
   };
@@ -508,8 +525,11 @@ function keyboard(s, face, edit, still = false) {
   board.onpointerup = board.onpointerleave = board.onpointercancel = () => (drag = null);
   // A click made with the keyboard has detail 0.
   board.onclick = (e) => {
-    const id = +e.target.closest("[data-key]")?.dataset.key;
-    if (!id || (e.detail && e.pointerType !== "touch")) return;
+    if (e.detail && e.pointerType !== "touch") return;
+    // With the keyboard, a control opens on its first action and closes.
+    const p = pieces.find((p) => p.piece === e.target);
+    const id = p ? p.ids.find((id) => selected.has(id)) ?? p.ids[0] : +e.target.closest("[data-key]")?.dataset.key;
+    if (!id) return;
     begin(id);
     flip(id, !selected.has(id));
     // On a phone the panel is below what is seen.
@@ -519,7 +539,7 @@ function keyboard(s, face, edit, still = false) {
   const wasd = ["W", "A", "S", "D"].flatMap((l) => s.keys.find((k) => k.label === l)?.id ?? []);
   paint();
   return [
-    el("div", { className: "fields groups" }, ...(mouse ? [] : [group(t("All"), s.keys.map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
+    el("div", { className: "fields groups" }, ...(mouse ? [] : [...version, group(t("All"), s.keys.map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
     el("div", { className: "board" }, board, ...(!layout && wasd.length ? [hint(t("Keys are named as on a US keyboard."))] : [])),
   ];
 }

@@ -111,7 +111,7 @@ Adapted to Rust and modified in 2026.
 | [roccat-mouse](https://github.com/sgrsm/roccat-mouse/tree/cc9446bd0ee80649379249251c16c57db8c39183) | 2026 Sergey Gerasimov | MIT | ROCCAT Kone AIMO mouse |
 | [Kone-AIMO-Config](https://github.com/Valencia33/Kone-AIMO-Config/tree/f98e579757498e7fd1068c4ac90c956e45a6de32) | 2026 Miguel Valencia | MIT | ROCCAT Kone AIMO Remastered mouse |
 | [kone-xp-configurator-macos](https://github.com/Nimmxv/kone-xp-configurator-macos/tree/6d6e79818a182fd51c963d35e594e9ba2bd1384e) | 2026 Kone XP Configurator contributors | MIT | Buttons of the ROCCAT Kone XP |
-| [Piper](https://github.com/libratbag/piper/tree/dfc32be18ffa392b269ab42d472562c7e3606f2f) | 2017-2026 the Piper contributors | GPL-2.0-or-later | Place of the buttons of Glorious, ROCCAT, Logitech G300 and G600, Mars Gaming and T-Dagger mice |
+| [Piper](https://github.com/libratbag/piper/tree/dfc32be18ffa392b269ab42d472562c7e3606f2f) | 2017-2026 the Piper contributors | GPL-2.0-or-later | Place of the buttons of Glorious, ROCCAT, Logitech, SteelSeries, Mars Gaming and T-Dagger mice |
 | [dartctl](https://github.com/meitetu/dartctl/tree/7f4d0d7966e30e2f2288c381c9eef2a28e713359) | 2026 meitetu | MIT | HyperX Pulsefire Dart mouse |
 | [PlasmaNGenuity](https://github.com/radoslavchobanov/PlasmaNGenuity/tree/706bb1a09b240b3b882171f8c20a15e2426dbd25) | 2025 Radoslav Chobanov | MIT | Button functions of the HyperX Pulsefire Dart |
 | [pulsefire-saga-pro-control](https://github.com/Alexandru-Botez/pulsefire-saga-pro-control/tree/0bc22c24d61effee9bc7a405806c8e9fc15e5fab) | 2026 alex | MIT | HyperX Pulsefire Saga Pro mouse |
@@ -140,7 +140,7 @@ Adapted to Rust and modified in 2026.
 | [RazerMac](https://github.com/karan-128/RazerMac/tree/2d1da1b13e1625c6df3861c34e5f98529cd79fc1) | 2026 RazerMac contributors | MIT | Lift-off distance of the Razer Basilisk V3 |
 | [NagaLite](https://github.com/LanccBy2016/NagaLite/tree/9e131534ef79a96bb8d2618a52038d778383d745) | 2026 Lancc | MIT | Macros in the memory of the Razer Naga Pro |
 | [PeriHub](https://github.com/hex-dump/perihub/tree/6ab83b9373cc77006a49d0db01d4638457c9b8fa) | 2026 lamasniper7654 | MIT | Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi |
-| [rivalcfg](https://github.com/flozz/rivalcfg/tree/189ff05f4022d58b9bac5cf388ad4a4b4892fc7f) | Fabien LOISON and contributors | WTFPL | SteelSeries mice: DPI, rate, lights, sleep and buttons |
+| [rivalcfg](https://github.com/flozz/rivalcfg/tree/189ff05f4022d58b9bac5cf388ad4a4b4892fc7f) | Fabien LOISON and contributors | WTFPL | SteelSeries mice: DPI, rate, lights, sleep, buttons and where they are |
 | [ssmouse](https://github.com/ViktorPetrov0605/ssmouse/tree/c515a307ac26e309672bd1be02a3a7ad397653f8) | 2026 Viktor Petrov | MIT | SteelSeries Rival 3 Wireless |
 | [fieldmouse](https://github.com/dsk1ra/fieldmouse/tree/afeff0b236c118af4303bacc65b2d63776efaf0e) | 2026 dsk1ra | MIT | SteelSeries Rival 3 Wireless: buttons, wheel and power options |
 | [ratcommander-linux](https://github.com/galdorork/ratcommander-linux/tree/2879347435dcfd16ffa63a37002afc7d0a9fc9b3) | 2026 galdorork | GPL-3.0-or-later | Buttons, DPI and rate of the SteelSeries Aerox 9 Wireless |

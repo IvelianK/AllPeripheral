@@ -10,17 +10,36 @@ function shape(tag, props, ...children) {
   return e;
 }
 
-/// Where each button of a mouse is: its name, its place in the drawing and the side its name goes on.
+/// Where each button of a mouse is, by its name.
 const PLACES = [
-  [/^Left( click)?$/, "left", 0], [/^Right( click)?$/, "right", 1],
-  [/^(Middle( click)?|Wheel|Wheel click)$/, "wheel", 1],
-  [/^Scroll up$/, "up", 1], [/^Scroll down$/, "down", 1],
-  [/^(Scroll left|Leftward)$/, "tiltleft", 0], [/^(Scroll right|Rightward)$/, "tiltright", 1],
-  [/^(Forward|Left front|Left, top)$/, "lf", 0], [/^(Back|Left rear|Left, bottom)$/, "lr", 0], [/^(Left, middle|Side)$/, "lm", 0],
-  [/^(Forward, right side|Right front|Right, top)$/, "rf", 1], [/^(Back, right side|Right rear|Right, bottom)$/, "rr", 1], [/^Right, middle$/, "rm", 1],
-  [/^(Sniper button|DPI shift)$/, "thumb", 0], [/^Fire button$/, "fire", 0],
-  [/^(DPI|DPI button|DPI up)$/, "top1", 1], [/^(DPI down|Wheel mode)$/, "top2", 1], [/^Profile( button)?$/, "top3", 1],
+  [/^Left( click)?$/, "left"], [/^Right( click)?$/, "right"], [/^(Middle( click)?|Wheel|Wheel click|Wheel button)$/, "wheel"],
+  [/^Scroll up$/, "up"], [/^Scroll down$/, "down"], [/^(Scroll left|Leftward)$/, "tiltleft"], [/^(Scroll right|Rightward)$/, "tiltright"],
+  [/^(Forward|Left front|Left, top)$/, "lf"], [/^(Back|Left rear|Left, bottom)$/, "lr"], [/^(Left, middle|Side)$/, "lm"],
+  [/^(Forward, right side|Right front|Right, top)$/, "rf"], [/^(Back, right side|Right rear|Right, bottom)$/, "rr"], [/^Right, middle$/, "rm"],
+  [/^(Sniper button|DPI shift|Hypershift|Easy-Shift button)$/, "thumb"], [/^G-Shift button$/, "ring"], [/^Fire button$/, "fire"],
+  [/^(DPI|DPI button|DPI up)$/, "top1"], [/^(DPI down|Wheel mode)$/, "top2"], [/^Profile( button)?$/, "top3"], [/^Bottom$/, "bottom"],
 ];
+const FIRST = ["left", "right", "wheel", "lr", "lf"];
+/// Those only known by a number, by model: from Piper for Logitech and from rivalcfg for SteelSeries (THIRD_PARTY.md).
+/// A list starts at button 1. `p` and a number is a place of the thumb pad.
+const NUMBERED = [
+  [/G502 X/, ["left", "right", "wheel", "lr", "f3", "lf", "tiltleft", "tiltright", "top1", "f1", "f2"]],
+  [/G(502|402)/, [...FIRST, "f3", "f2", "f1", "top1", "tiltright", "tiltleft"]],
+  [/G60[24]/, ["left", "right", "wheel", "p7", "p4", "p1", "p8", "p5", "p2", "f2", "f1", "tiltleft", "tiltright"]],
+  [/G90[03]/, [...FIRST, "rr", "rf", "top1", "top2", "tiltleft", "tiltright"]],
+  [/G300/, { 8: "top1", 9: "top2" }], [/G600/, { 7: "top1", 8: "top2" }],
+  [/MX518/, [...FIRST, "top1", "top0", "top2"]],
+  [/G303 Shroud/i, ["left", "right", "wheel", "lf", "lr", "top1"]],
+  [/Rival 500/, { 6: "p1", 7: "p4", 8: "p7", 9: "thumb", 11: "f1", 12: "f2", 13: "rf" }],
+  [/Rival 6[05]0/, { 6: "f3" }], [/Rival 5\b/, { 6: "p1", 7: "p2", 8: "f2" }], [/Aerox 5/, { 7: "p2", 8: "p1", 9: "f2" }],
+];
+/// The place of button `n` of the `count` that a mouse has.
+function numbered(model, n, count) {
+  const list = NUMBERED.find(([re]) => re.test(model))?.[1];
+  if (list) return Array.isArray(list) ? list[n - 1] : list[n];
+  if (!/^(Logitech|G\d|PRO|MX)/.test(model)) return undefined;
+  return [...FIRST, ...(count === 8 && /PRO/i.test(model) ? ["bottom", "rr", "rf"] : count === 6 ? ["top1"] : [])][n - 1];
+}
 const BODY = "M100 8C150 8 171 42 173 100C175 150 180 182 178 232C175 292 145 322 100 322C55 322 25 292 22 232C20 182 25 150 27 100C29 42 50 8 100 8Z";
 const edge = (x, y, height) => ["rect", { x, y, width: 13, height, rx: 5 }];
 const dome = (y) => ["rect", { x: 89, y, width: 22, height: 15, rx: 5 }];
@@ -34,25 +53,28 @@ const SPOTS = {
   tiltleft: [arrow("M66 81L82 69V93Z"), 76, 81], tiltright: [arrow("M134 81L118 69V93Z"), 124, 81],
   lf: [edge(15, 112, 40), 21.5, 132], lm: [edge(15, 156, 20), 21.5, 166], lr: [edge(13, 180, 40), 19.5, 200],
   rf: [edge(172, 112, 40), 178.5, 132], rm: [edge(172, 156, 20), 178.5, 166], rr: [edge(174, 180, 40), 180.5, 200],
-  thumb: [edge(14, 224, 24), 20.5, 236], fire: [edge(19, 80, 26), 25.5, 93],
-  top1: [dome(150), 100, 157.5], top2: [dome(170), 100, 177.5], top3: [dome(190), 100, 197.5],
+  f1: [edge(27, 42, 24), 33.5, 54], f2: [edge(19, 70, 24), 25.5, 82], f3: [edge(16, 97, 13), 22.5, 103.5],
+  thumb: [edge(14, 224, 24), 20.5, 236], fire: [edge(19, 80, 26), 25.5, 93], ring: [edge(168, 72, 36), 174.5, 90],
+  top0: [dome(34), 100, 41.5], bottom: [dome(302), 100, 309.5], top1: [dome(150), 100, 157.5], top2: [dome(170), 100, 177.5], top3: [dome(190), 100, 197.5],
 };
 // The thumb pad of the mice with twelve buttons.
 const PAD = Array.from({ length: 12 }, (_, i) => [["rect", { x: 34 + (i % 3) * 18, y: 148 + Math.floor(i / 3) * 19, width: 16, height: 17, rx: 3 }], 42 + (i % 3) * 18, 156.5 + Math.floor(i / 3) * 19]);
 
 /// The buttons of a mouse with their places. Those nobody knows where they are go down the middle.
-function laid(keys) {
+function laid(keys, model = "") {
   let extra = 0;
   const rows = [0, 0];
   const used = new Set();
+  const number = (k) => +(k.label.match(/^Button (\d+)$/)?.[1] ?? 0);
+  const count = keys.filter(number).length;
   return keys.map((k) => {
     const pad = k.label.match(/^(?:Side(?: button)?|Six-button plate) (\d+|[A-F])$/)?.[1];
     const n = pad && (/\d/.test(pad) ? +pad : pad.charCodeAt(0) - 64);
-    let [, at, side] = PLACES.find(([re]) => re.test(k.label)) ?? [];
+    let at = n && n <= 12 ? `p${n}` : PLACES.find(([re]) => re.test(k.label))?.[1] ?? numbered(model, number(k), count);
     if (used.has(at)) at = undefined;
     used.add(at);
-    const spot = n && n <= 12 ? PAD[n - 1] : SPOTS[at] ?? [dome(212 + (extra % 5) * 20), 100, 219.5 + (extra++ % 5) * 20];
-    side = n ? 0 : side ?? (rows[0] <= rows[1] ? 0 : 1);
+    const spot = PAD[at?.match(/^p(\d+)$/)?.[1] - 1] ?? SPOTS[at] ?? [dome(212 + (extra % 5) * 20), 100, 219.5 + (extra++ % 5) * 20];
+    const side = !at ? +(rows[0] > rows[1]) : +/^(right|wheel|up|down|tiltright|top|bottom|r)/.test(at);
     return { ...k, spot, x: side, w: 1, row: rows[side]++ };
   });
 }
@@ -75,24 +97,81 @@ const headsetPicture = () => shape("svg", { class: "headset", viewBox: "0 0 240 
 
 const picture = (d) => (d.category === "mouse" ? mousePicture() : d.category === "headset" ? headsetPicture() : icon("keyboard"));
 
-/// Knobs, wheels and buttons outside the grid of a keyboard. They are drawn apart, by control.
+/// Knobs, wheels and buttons that are not keys.
 const APART = /^(Knob|Lever|Dial|Wheel|Roller|Encoder|Media button|Macro button)\b/;
 const GLYPHS = { left: "↺", right: "↻", press: "•", up: "↑", down: "↓", once: "1×", twice: "2×", "three times": "3×" };
-function apart(keys, buttons) {
-  const all = Map.groupBy(keys, (k) => k.label.split(",")[0]);
-  return el("div", { className: "extras" }, ...[...all].map(([name, list]) => {
-    for (const k of list) {
-      const how = k.label.slice(name.length + 2);
-      buttons.get(k.id).firstChild.textContent = GLYPHS[how] ?? (how ? t(how) : list.length > 1 ? GLYPHS.once : "•");
-    }
-    return el("div", { className: /^(Knob|Lever|Dial|Wheel|Roller|Encoder)/.test(name) ? "control knob" : "control" }, el("small", {}, t(name)), el("div", {}, ...list.map((k) => buttons.get(k.id))));
-  }));
+const MARKS = [[/^Media button/, "▶"], [/^Macro button/, "M"], [/^Previous/, "◀◀"], [/^Play/, "▶"], [/^Next/, "▶▶"], [/^(Knob|Dial|Lever|Wheel|Roller|Encoder)/, "•"]];
+const isControl = (k) => (k.form ?? "key") !== "key";
+const nameOf = (k) => k.label.split(",")[0];
+const actionOf = (k) => k.label.slice(nameOf(k).length + 2);
+const markOf = (k) => GLYPHS[actionOf(k)] ?? MARKS.find(([re]) => re.test(k.label))?.[1];
+/// The controls that do several things, each with its list.
+const severals = (keys) => [...Map.groupBy(keys.filter(isControl), (k) => [k.row, k.x, nameOf(k)].join()).values()].filter((l) => l.length > 1);
+
+/// The hole of the Fn key, which most keyboards do not let change: the one there is after the space bar.
+function missingFn(keys) {
+  const space = keys.find((k) => k.id === 61);
+  if (!space || keys.some((k) => k.id === 59)) return [];
+  const right = keys.filter((k) => k.row === space.row && k.x >= space.x).sort((a, b) => a.x - b.x);
+  const at = right.findIndex((k, i) => { const hole = right[i + 1]?.x - k.x - k.w; return hole > 0.9 && hole < 1.6 && right[i + 1].id !== 79; });
+  return at < 0 ? [] : [{ ...space, x: right[at].x + right[at].w, w: right[at + 1].x - right[at].x - right[at].w }];
 }
 
-// What the browser calls the keys of a wheel or of a media button.
-const MEDIA = { AudioVolumeDown: /^Knob( \d+)?, left/, AudioVolumeUp: /^Knob( \d+)?, right/, AudioVolumeMute: /^Knob( \d+)?, press/, MediaPlayPause: /^Media button$/, MediaTrackNext: /^Media button, twice/, MediaTrackPrevious: /^Media button, three/ };
-const CLICKS = [/^Left( click)?$/, /^(Middle( click)?|Wheel)$/, /^Right( click)?$/, /^(Back|Left rear)$/, /^(Forward|Left front)$/];
-const CLICK_NAMES = ["Left", "Middle", "Right", "Back", "Forward"];
+/// A control with several actions: one piece, with a zone for each. What each one does opens below it.
+function several(list, buttons) {
+  const name = t(nameOf(list[0]));
+  const piece = el("button", { type: "button", className: `control ${list[0].form}`, ariaLabel: name }, ...list.map((k) => {
+    const zone = el("span", { className: `zone at-${{ left: "left", right: "right", up: "up", down: "down", press: "press", "": "main" }[actionOf(k)] ?? "more"}`, "aria-hidden": "true" }, markOf(k) ?? "•");
+    zone.dataset.key = k.id;
+    return zone;
+  }));
+  piece.title = list.map((k) => buttons.get(k.id).title || cap(k.label)).join("\n");
+  for (const k of list) buttons.get(k.id).prepend(el("i", { "aria-hidden": "true" }, markOf(k) ?? "•"));
+  const strip = el("div", { className: "strip", id: `strip-${list[0].id}-${++segs}`, role: "group", ariaLabel: name, hidden: true }, el("strong", {}, name), ...list.map((k) => buttons.get(k.id)));
+  piece.setAttribute("aria-controls", strip.id);
+  return { piece, strip, ids: list.map((k) => k.id) };
+}
+
+/// Which version the keyboard is, if it does not say it: the one chosen or, until then, what the layout of this computer suggests.
+const VERSIONS = ["iso", "ansi", "jis"];
+const versionPage = () => `keys ${current}`;
+function version() {
+  const chosen = state.layout?.[versionPage()]?.[0]?.id;
+  if (VERSIONS.includes(chosen)) return chosen;
+  if (layout) return layout.get("BracketLeft") === "@" ? "jis" : [undefined, layout.get("Backslash")].includes(layout.get("IntlBackslash")) ? "ansi" : "iso";
+  return navigator.language.startsWith("ja") ? "jis" : /^(en-US|zh|ko)/.test(navigator.language) ? "ansi" : "iso";
+}
+/// The keys as that version has them.
+function versioned(keys) {
+  const now = version();
+  return keys.flatMap((k) => {
+    const other = k.other?.find(([name]) => name === now);
+    if (!other) return [k];
+    if (!other[1]) return [];
+    const [row, x, w, h] = other[1];
+    return [{ ...k, row, x, w, h }];
+  });
+}
+const versionPick = (keys) => (keys.some((k) => k.other) ? [choice(t("Keyboard version"), VERSIONS.map((v) => ({ value: v, label: v.toUpperCase() })), version(), (id) => send("layout", { page: versionPage(), cards: [{ id, width: 1 }] }))] : []);
+
+// What the browser calls the keys of a wheel or of a media button, what this program calls them and where they come from the factory.
+const MEDIA = {
+  AudioVolumeDown: ["Volume down", /^Knob( \d+)?, left/], AudioVolumeUp: ["Volume up", /^Knob( \d+)?, right/], AudioVolumeMute: ["Mute", /^Knob( \d+)?, press/],
+  MediaPlayPause: ["Play/pause", /^Media button$/], MediaTrackNext: ["Next track", /^Media button, twice/], MediaTrackPrevious: ["Previous track", /^Media button, three/], MediaStop: ["Stop", /^$/],
+};
+/// Which keys send something, by its name: those that have it assigned now or, of those whose function is not known, the ones that `factory` says.
+/// Two with the same function cannot be told apart, so it is both.
+function senders(keys, names, factory) {
+  const map = visible(testing.device, state.devices[testing.device] ?? { settings: [] }).find((s) => s.type === "key_map" && s.value);
+  const labels = new Map(map?.actions.map((a) => [a.value, a.label]));
+  const now = (k) => { const code = map?.value[k.id]?.n; return labels.get(code) ?? (code?.startsWith(map.combo) ? labels.get(`${map.combo}00${code.slice(6)}`) : undefined); };
+  const found = keys.filter((k) => names.includes(now(k)));
+  if (found.length) return found;
+  // A function by another name, such as that of a key that types something else, does not say that it is not this one.
+  const others = new Set([...Object.values(MEDIA).map(([name]) => name), ...state.keys.map((k) => k.label)]);
+  return keys.filter((k) => factory(k) && !others.has(now(k)));
+}
+const CLICKS = [["Left", /^Left( click)?$/], ["Middle", /^(Middle( click)?|Wheel)$/], ["Right", /^Right( click)?$/], ["Back", /^(Back|Left rear)$/], ["Forward", /^(Forward|Left front)$/]];
 /// Faster than this between letting go and pressing again is not a finger, but a worn switch.
 const BOUNCE = 40;
 
@@ -103,11 +182,11 @@ function startTest(device, keys, isMouse) {
   stopTest();
   const off = new AbortController();
   const hits = new Map();
-  const find = (re) => keys.find((k) => re.test(k.label));
   const it = (testing = { device, hits, off, last: "", rate: 0, top: 0, bounced: new Map(), show: () => {} });
-  const press = (k, name, down) => {
-    const id = k?.id ?? name;
-    const h = hits.get(id) ?? { n: 0, up: -Infinity, down: false };
+  const press = (found, other, down) => {
+    const name = found.map((k) => cap(k.label)).join(", ") || other;
+    const ids = found.length ? found.map((k) => k.id) : [name];
+    const h = hits.get(ids[0]) ?? { n: 0, up: -Infinity, down: false };
     const now = performance.now();
     if (down && !h.down) {
       h.n++;
@@ -116,11 +195,11 @@ function startTest(device, keys, isMouse) {
     }
     if (!down) h.up = now;
     h.down = down;
-    hits.set(id, h);
+    ids.forEach((id) => hits.set(id, h));
     it.show();
   };
   // A turn has no release.
-  const turn = (k, name) => { press(k, name, true); setTimeout(() => testing === it && press(k, name, false), 120); };
+  const turn = (found, name) => { press(found, name, true); setTimeout(() => testing === it && press(found, name, false), 120); };
   const on = (type, f, more) => addEventListener(type, f, { signal: off.signal, capture: true, passive: false, ...more });
   const inside = (e) => e.target.closest?.(".test-area");
   if (isMouse) {
@@ -129,8 +208,8 @@ function startTest(device, keys, isMouse) {
       if (e.button > 2) e.preventDefault();
       if (!inside(e) && e.button < 3) return;
       e.preventDefault();
-      const k = find(CLICKS[e.button] ?? /^$/);
-      press(k, k ? cap(k.label) : t(CLICK_NAMES[e.button] ?? "Other"), down);
+      const [name, factory] = CLICKS[e.button] ?? ["Other", /^$/];
+      press(senders(keys, [name, `${name} click`], (k) => factory.test(k.label)), t(name), down);
     };
     on("mousedown", click(true));
     on("mouseup", click(false));
@@ -139,7 +218,7 @@ function startTest(device, keys, isMouse) {
       if (!inside(e)) return;
       e.preventDefault();
       const label = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? (e.deltaX < 0 ? "Scroll left" : "Scroll right") : e.deltaY < 0 ? "Scroll up" : "Scroll down";
-      turn(find(new RegExp(`^${label}$`)), t(label));
+      turn(senders(keys, [label], (k) => k.label === label), t(label));
     });
     // The page only sees all the reports of the mouse in browsers with this event.
     let seen = [];
@@ -160,8 +239,8 @@ function startTest(device, keys, isMouse) {
       if (e.repeat) return;
       if (e.code === "Escape") { clearTimeout(hold); if (down) hold = setTimeout(endTest, 1000); }
       const label = state.keys.find((k) => k.code === e.code)?.label;
-      const k = MEDIA[e.code] ? find(MEDIA[e.code]) : keys.find((k) => k.label === label);
-      press(k, k ? cap(k.label) : label ? cap(label) : e.code || e.key, down);
+      const [name, factory] = MEDIA[e.code] ?? [label];
+      press(senders(keys, [name], (k) => (factory ? factory.test(k.label) : k.label === label)), name ? cap(name) : e.code || e.key, down);
     };
     on("keydown", key(true));
     on("keyup", key(false));
@@ -191,7 +270,7 @@ function tester(d, keys) {
       if (e.tagName === "BUTTON") e.dataset.n = h?.n || "";
     }
     const fact = (name, value, bad) => el("div", bad ? { className: "bad-text" } : {}, el("small", {}, name), el("strong", {}, value));
-    const total = [...testing.hits.values()].reduce((n, h) => n + h.n, 0);
+    const total = [...new Set(testing.hits.values())].reduce((n, h) => n + h.n, 0);
     facts.replaceChildren(
       fact(t("Last"), testing.last || "…"), fact(t("Presses"), num(total)),
       ...(isMouse ? [fact(t("Polling rate"), testing.rate ? t("{} Hz approx.", num(testing.rate)) : t("Move the mouse")), fact(t("Highest"), t("{} Hz approx.", num(testing.top)))] : []),
