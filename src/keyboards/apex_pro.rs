@@ -48,6 +48,9 @@ const GEN3_KEYS: [u8; 91] = [
 /// Left Win accepts Rapid Trigger, but not another actuation point.
 const LEFT_WIN: u8 = 0xe3;
 const PAIRS: usize = 10;
+/// Keys per packet: what the source asks about, and the most that the firmware takes when changing them.
+const ASKED: usize = 12;
+const CHANGED: usize = 30;
 /// Calibration of a key that is not fitted.
 const EMPTY: [u8; 4] = [0x54, 0x0b, 0xa0, 0x03];
 /// Tenths of a millimeter, press and release points.
@@ -188,7 +191,7 @@ fn send(io: &impl Port, order: &[u8]) -> Result<()> {
 /// `size` bytes about each key, which come after its number.
 fn per_key(io: &impl Port, head: &[u8], size: usize, usages: &[u8]) -> Result<Vec<Vec<u8>>> {
     let mut out = vec![];
-    for part in usages.chunks((62 - head.len() + 1) / (size + 1)) {
+    for part in usages.chunks(((62 - head.len() + 1) / (size + 1)).min(ASKED)) {
         let mut req = [head, &[part.len() as u8]].concat();
         for u in part {
             req.push(*u);
@@ -203,7 +206,7 @@ fn per_key(io: &impl Port, head: &[u8], size: usize, usages: &[u8]) -> Result<Ve
 /// What changes for each key, in as few packets as fit.
 fn put(io: &impl Port, head: &[u8], items: &[Vec<u8>]) -> Result<()> {
     let Some(size) = items.first().map(Vec::len) else { return Ok(()) };
-    items.chunks((62 - head.len() + 1) / size).try_for_each(|part| send(io, &[head, &[part.len() as u8], &part.concat()].concat()))
+    items.chunks(((62 - head.len() + 1) / size).min(CHANGED)).try_for_each(|part| send(io, &[head, &[part.len() as u8], &part.concat()].concat()))
 }
 
 /// Keys with a sensor and the usage under which this keyboard has them.
@@ -482,6 +485,7 @@ mod tests {
             let s = &mut *self.0.borrow_mut();
             let b = &data[1..];
             let n = b[1] as usize;
+            assert!(n <= match b[0] { 0xda | 0xb1 | 0xb2 | 0xb4 => 12, 0x31 => 20, 0x32 | 0x34 => 30, _ => 255 }, "{b:02x?}");
             let mut r = vec![];
             match b[0] {
                 0xda => b[2..].chunks(5).take(n).for_each(|c| r.extend([&[c[0]][..], if c[0] == 0x31 { &EMPTY } else { &[0, 9, 0, 5] }].concat())),
@@ -546,6 +550,9 @@ mod tests {
             assert!(matches!(write(&f, Family::Full, &keys, TRAVEL, &v), Some(Err(Error::Invalid(_)))), "{v}");
         }
         assert_eq!(f.0.borrow().sent.len(), 3);
+        let all: Map<_, _> = value(&f, &keys, TRAVEL).as_object().unwrap().keys().map(|k| (k.clone(), json!({"rt": true, "down": 1.0, "up": 1.0}))).collect();
+        write(&f, Family::Full, &keys, TRAVEL, &all.into()).unwrap().unwrap();
+        assert!(value(&f, &keys, TRAVEL).as_object().unwrap().values().all(|k| k["rt"] == true && k["down"] == 1.0));
         for l in LEVELS {
             assert_eq!((depth(l[1]), level(l[0] as f64 / 10.0)), (l[0] as f64 / 10.0, l));
         }
