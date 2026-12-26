@@ -223,7 +223,9 @@ impl Service {
             [(title, text, _)] => (title.clone(), text.clone()),
             _ => ("AllPeripheral".into(), done.iter().map(|(title, text, _)| format!("{title}: {text}")).collect::<Vec<_>>().join("\n")),
         };
-        if self.ui().sign || bad {
+        // A macro shows by itself.
+        let quiet = all.iter().all(|a| matches!(a, Action::Macro { .. }));
+        if self.ui().sign && !quiet || bad {
             self.tell(Note::Sign { title, text, bad });
         }
         self.see_microphone();
@@ -238,6 +240,7 @@ impl Service {
             }
             Action::Audio { input, role, step, devices } => (self.side(*input, *role), self.change_audio(*input, *role, *step, devices)),
             Action::Scene { name } => (self.t("Scene"), self.change_scene(name).map(|()| name.clone())),
+            Action::Macro { id } => (self.t("Macro"), self.launch(*id)),
             Action::Mute => (self.t("Microphone"), self.change_mute().map(|on| self.t(if on { "Muted" } else { "Active" }))),
         };
         match r {
@@ -505,6 +508,7 @@ impl Service {
             Action::Audio { input, role, .. } => self.side(*input, *role),
             Action::Scene { name } => format!("{}: {name}", self.t("Scene")),
             Action::Mute => self.t("Mute or unmute the microphone"),
+            Action::Macro { id } => format!("{}: {}", self.t("Macro"), lock(&self.store).config.soft.macros.iter().find(|m| m.id == *id).map_or("?", |m| m.name.as_str())),
         }
     }
 
@@ -632,11 +636,12 @@ impl Service {
             let kind = ["Mouse", "Keyboard", "Headset"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
             out.push(Section { short: kind.map_or(name, |k| self.t(k)), ..self.device(id, v) });
         }
-        if let Some(a) = audio {
+        let ui = self.ui();
+        if let Some(a) = audio.filter(|_| ui.has("sound")) {
             out.extend(self.sound(a));
         }
         let scenes = lock(&self.store).config.scenes.clone();
-        if !scenes.is_empty() {
+        if ui.has("shortcuts") && !scenes.is_empty() {
             let items = scenes.into_iter().map(|s| Item { label: s.name.clone(), short: String::new(), group: String::new(), on: in_place(&s, &views, audio), click: Click::Act(Action::Scene { name: s.name }) }).collect();
             let mut s = Section { line: Line::Scenes, id: "scenes".into(), title: self.t("Scenes"), short: self.t("Scene"), items, ..Default::default() };
             s.settle();

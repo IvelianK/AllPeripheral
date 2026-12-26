@@ -206,9 +206,9 @@ function home() {
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
       el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error))] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: t("Open {}", d.name) }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
-  if (state.audio) cards.push(soundCard(state.audio));
-  cards.push(sceneCard());
-  if (all.some(([, d]) => d.settings.some((s) => s.type === "effect"))) cards.push(lightCard());
+  if (state.audio && has("sound")) cards.push(soundCard(state.audio));
+  if (has("shortcuts")) cards.push(sceneCard());
+  if (has("lights") && all.some(([, d]) => d.settings.some((s) => s.type === "effect"))) cards.push(lightCard());
   return [
     title(t("Overview"), el("div", { className: "fields" }, ...arrange(HOME))),
     ...(all.length ? [] : [el("p", { className: "notice" }, `${t("No compatible devices")}. `, t("Connect a compatible keyboard, mouse or headset. It will show up here without reloading the page. On Linux, check that the udev rules are installed.")), panel(reporting())]),
@@ -342,10 +342,10 @@ async function go(id, at) {
 
 /// Everything that can be looked for: pages, settings of each device and scenes.
 function index() {
-  const pages = [[HOME, "Overview"], ["shortcuts", "Shortcuts and scenes"], ...(state.soft ? [["soft", "Software macros"]] : []), ["preferences", "Preferences"]].map(([id, label]) => ({ label: t(label), extra: label, where: "", open: () => go(id) }));
-  const prefs = ["Start with the computer", "Look for new versions", "Low battery warning", "Sign on the screen", "Language", "Theme", "Settings file", "Device report"].map((label) => ({ label: t(label), extra: label, where: t("Preferences"), open: () => go("preferences") }));
-  const cards = [...(state.audio ? [["audio", "Audio and microphone"]] : []), ["lights", "All the lights"]].map(([id, label]) => ({ label: t(label), extra: label, where: t("Overview"), open: () => go(HOME, id) }));
-  const scenes = state.scenes.map((s) => ({ label: s.name, extra: "scene", where: t("Scenes"), open: () => act({ do: "scene", name: s.name }) }));
+  const pages = [[HOME, "Overview"], ...(has("shortcuts") ? [["shortcuts", "Shortcuts and scenes"]] : []), ...(state.soft && has("soft") ? [["soft", "Software macros"]] : []), ...Object.keys(PARTS).filter(has).map((id) => [id, PARTS[id].label]), ["preferences", "Preferences"]].map(([id, label]) => ({ label: t(label), extra: label, where: "", open: () => go(id) }));
+  const prefs = ["Start with the computer", "Look for new versions", "Low battery warning", "Sign on the screen", "Language", "Appearance", "Light or dark", "Color", "Transparency", "Size", "Animations", "Sections", "Settings file", "Device report"].map((label) => ({ label: t(label), extra: label, where: t("Preferences"), open: () => go("preferences") }));
+  const cards = [...(state.audio && has("sound") ? [["audio", "Audio and microphone"]] : []), ...(has("lights") ? [["lights", "All the lights"]] : [])].map(([id, label]) => ({ label: t(label), extra: label, where: t("Overview"), open: () => go(HOME, id) }));
+  const scenes = (has("shortcuts") ? state.scenes : []).map((s) => ({ label: s.name, extra: "scene", where: t("Scenes"), open: () => act({ do: "scene", name: s.name }) }));
   const devices = Object.entries(state.devices).flatMap(([id, d]) => {
     const list = visible(id, d);
     const at = (s) => (["key_map", "key_travel"].includes(s.type) ? "drawing" : s.type === "info" && s.id !== "definition" ? "Information" : STAGE.test(s.label) || s.id.endsWith("_level") ? "DPI stages" : slotOf(s) ? (s.type === "effect" ? "Lighting" : "Performance") : s.group);

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What a shortcut, a scene or the panel of the icon can do. None of it simulates input.
+//! What a shortcut, a scene or the panel of the icon can do. Only a software macro simulates input.
 
-use crate::{device::{Result, invalid}, usages};
+use crate::{device::{Result, invalid}, soft, usages};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,6 +85,8 @@ pub enum Action {
     Audio { input: bool, role: Role, step: Step, devices: Vec<Named> },
     Scene { name: String },
     Mute,
+    /// One of the software macros, which do simulate input. They have to be turned on.
+    Macro { id: u8 },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -136,6 +138,11 @@ pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
                 devices.iter().try_for_each(|d| named(&d.id))?;
             }
             Action::Mute => {}
+            Action::Macro { id } => {
+                if !(1..=soft::MAX).contains(id) {
+                    return invalid("that macro does not exist");
+                }
+            }
         }
     }
     Ok(all)

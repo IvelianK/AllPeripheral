@@ -3,6 +3,7 @@
 //! Colors, letters and sizes of the page, for the two small windows of Windows.
 
 use super::wide;
+use crate::store::{Ui, brightness};
 use std::{mem, ptr};
 use windows_sys::Win32::{Foundation::*, Graphics::{Dwm::*, Gdi::*}, UI::{Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW}, HiDpi::*, WindowsAndMessaging::*}};
 
@@ -17,6 +18,10 @@ pub struct Look {
     pub bad: COLORREF,
     /// Colors chosen in Windows, where a fill does not stand out by itself.
     pub contrast: bool,
+    /// Of the whole window, from 0 to 255.
+    pub alpha: u8,
+    pub motion: bool,
+    corners: u8,
     dpi: u32,
     fonts: [HFONT; 4],
 }
@@ -46,12 +51,37 @@ fn mix(below: COLORREF, above: COLORREF, much: f32) -> COLORREF {
     [0, 8, 16].iter().map(|s| (((below >> s & 0xff) as f32 * (1.0 - much) + (above >> s & 0xff) as f32 * much).round() as u32) << s).sum()
 }
 
+fn light(c: COLORREF) -> f32 {
+    brightness(&format!("#{:06x}", rgb(c))).unwrap_or(0.0)
+}
+
+/// The color, as close as it can be while it can be read on that one.
+fn legible(color: COLORREF, on: COLORREF) -> COLORREF {
+    let ratio = |c| {
+        let (a, b) = (light(c), light(on));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    };
+    let end = if light(on) < 0.18 { 0xffffff } else { 0 };
+    (0..=20).map(|i| mix(color, end, i as f32 / 20.0)).find(|c| ratio(*c) >= 4.5).unwrap_or(end)
+}
+
+fn chosen(c: &Option<String>) -> Option<COLORREF> {
+    u32::from_str_radix(c.as_ref()?.strip_prefix('#')?, 16).ok().map(rgb)
+}
+
 /// The theme of the page or, if automatic, that of Windows.
 fn dark(theme: Option<&str>) -> bool {
     match theme {
         Some(t) => t == "dark",
         None => windows_registry::CURRENT_USER.open(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize").and_then(|k| k.get_u32("AppsUseLightTheme")).is_ok_and(|light| light == 0),
     }
+}
+
+/// Whether Windows is asked to animate.
+fn moves() -> bool {
+    let mut on = 1i32;
+    // SAFETY: the number lives through the call.
+    unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &mut on as *mut _ as _, 0) == 0 || on != 0 }
 }
 
 fn high_contrast() -> bool {
@@ -64,14 +94,15 @@ fn high_contrast() -> bool {
 }
 
 impl Look {
-    pub fn new(theme: Option<&str>, monitor: HMONITOR) -> Self {
+    pub fn new(ui: &Ui, monitor: HMONITOR) -> Self {
         let (mut dpi, mut same) = (96, 96);
         // SAFETY: both numbers live through the call; on failure they keep theirs.
         unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut same) };
-        Self::sized(theme, dpi)
+        Self::sized(ui, dpi)
     }
 
-    pub(super) fn sized(theme: Option<&str>, dpi: u32) -> Self {
+    pub(super) fn sized(ui: &Ui, dpi: u32) -> Self {
+        let dpi = dpi * ui.look.size as u32 / 100;
         let font = |px: i32, name: &str, quality: u8| {
             // SAFETY: plain data struct; the name fits and stays terminated.
             unsafe {
@@ -83,15 +114,30 @@ impl Look {
         };
         let fonts = [font(13, "Bahnschrift", CLEARTYPE_QUALITY), font(15, "Bahnschrift", CLEARTYPE_QUALITY), font(18, "Bahnschrift", CLEARTYPE_QUALITY), font(10, "Segoe MDL2 Assets", ANTIALIASED_QUALITY)];
         let contrast = high_contrast();
-        let [panel, raised, line, text, soft, accent, tint, bad] = if contrast {
+        let night = dark(ui.scheme());
+        let [mut panel, mut raised, mut line, text, mut soft, mut accent, mut tint, mut bad] = if contrast {
             // SAFETY: no pointers.
             [COLOR_WINDOW, COLOR_WINDOW, COLOR_WINDOWTEXT, COLOR_WINDOWTEXT, COLOR_WINDOWTEXT, COLOR_HOTLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT].map(|c| unsafe { GetSysColor(c) })
-        } else if dark(theme) {
+        } else if night {
             [0x1f2124, 0x2a2c30, 0x34373c, 0xedebe5, 0xa5a49d, 0xff7a33, 0x38261d, 0xff8fa6].map(rgb)
         } else {
             [0xf8f7f3, 0xeceae4, 0xd3cfc4, 0x1b1c1e, 0x5c5a53, 0xb83c00, 0xf3ddd1, 0xa3123a].map(rgb)
         };
-        Look { panel, raised, line, text, soft, accent, tint, bad, contrast, dpi, fonts }
+        if !contrast {
+            if let Some(back) = chosen(&ui.look.back) {
+                // One in the middle would leave no text that can be read on it.
+                let end = if night { 0 } else { 0xffffff };
+                let back = (0..=40).map(|i| mix(back, end, i as f32 / 40.0)).find(|c| if night { light(*c) <= 0.05 } else { light(*c) >= 0.5 }).unwrap_or(end);
+                [panel, raised, line] = if night { [0.05, 0.1, 0.16].map(|n| mix(back, 0xffffff, n)) } else { [mix(back, 0xffffff, 0.6), back, mix(back, 0, 0.12)] };
+            }
+            if let Some(c) = chosen(&ui.look.accent) {
+                accent = legible(c, raised);
+                tint = mix(panel, accent, 0.16);
+            }
+            [soft, bad] = [soft, bad].map(|c| legible(c, raised));
+        }
+        let alpha = if contrast { 255 } else { 255 - (ui.look.clear as u16 * 7 / 10) as u8 };
+        Look { panel, raised, line, text, soft, accent, tint, bad, contrast, alpha, motion: ui.look.motion && moves(), corners: ui.look.round, dpi, fonts }
     }
 
     /// From the pixels of the design to those of the screen.
@@ -188,9 +234,10 @@ impl Look {
 
     /// Rounded corners and the color of the edge, where Windows has them.
     pub fn dress(&self, window: HWND) {
+        let corners = if self.corners == 0 { DWMWCP_DONOTROUND } else if self.corners < 8 { DWMWCP_ROUNDSMALL } else { DWMWCP_ROUND };
         // SAFETY: numbers of 32 bits, with their size.
         unsafe {
-            DwmSetWindowAttribute(window, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &DWMWCP_ROUND as *const _ as _, 4);
+            DwmSetWindowAttribute(window, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &corners as *const _ as _, 4);
             DwmSetWindowAttribute(window, DWMWA_BORDER_COLOR as u32, &self.line as *const _ as _, 4);
         }
     }
@@ -231,6 +278,16 @@ pub fn popup(class: &str, style: WINDOW_EX_STYLE, message: WNDPROC) -> HWND {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chosen_color_can_be_read() {
+        let ratio = |a, b| (light(a) + 0.05) / (light(b) + 0.05);
+        for (color, on) in [(0x000000, 0x242120), (0x7a7a7a, 0x242120)] {
+            assert!(ratio(legible(color, on), on) >= 4.5);
+        }
+        assert!(ratio(0xf3f7f8, legible(0xffffff, 0xf3f7f8)) >= 4.5);
+        assert_eq!(legible(rgb(0xff7a33), rgb(0x1f2124)), rgb(0xff7a33));
+    }
 
     #[test]
     fn mix_of_two_colors() {

@@ -107,10 +107,20 @@ impl Default for Ui {
     }
 }
 
+/// Relative luminance of a `#rrggbb`.
+pub fn brightness(color: &str) -> Option<f32> {
+    let n = u32::from_str_radix(color.strip_prefix('#')?, 16).ok()?;
+    let part = |s: u32| {
+        let v = (n >> s & 0xff) as f32 / 255.0;
+        if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    Some(0.2126 * part(16) + 0.7152 * part(8) + 0.0722 * part(0))
+}
+
 impl Ui {
-    /// `light`, `dark` or whatever the system has.
+    /// `light`, `dark` or whatever the system has. A chosen background decides.
     pub fn scheme(&self) -> Option<&str> {
-        self.look.dark.map(|d| if d { "dark" } else { "light" }).or(self.theme.as_deref())
+        self.look.back.as_deref().and_then(brightness).map(|l| l < 0.18).or(self.look.dark).map(|d| if d { "dark" } else { "light" }).or(self.theme.as_deref())
     }
 
     pub fn has(&self, section: &str) -> bool {

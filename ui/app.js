@@ -113,7 +113,8 @@ let timer;
 function say(text, bad = false) {
   // With a dialog open, whatever is outside it is neither visible nor announced.
   (document.querySelector("dialog[open]") ?? document.body).append($("status"));
-  $("status").textContent = text;
+  $("status").textContent = "";
+  if (text) $("status").append(el("span", {}, text));
   $("status").classList.toggle("bad", bad);
   clearTimeout(timer);
   timer = setTimeout(() => ($("status").textContent = ""), bad ? 9000 : 2500);
@@ -215,13 +216,14 @@ const button = (label, onclick, props = {}) => {
 };
 const primary = (label, onclick) => button(label, onclick, { className: "primary" });
 
-function slider(label, { min, max, step, unit }, value, commit) {
+/// `live` hears every movement and `commit` only the last one.
+function slider(label, { min, max, step, unit }, value, commit, live) {
   const show = (v) => (unit ? `${num(v)} ${t(unit)}` : num(v));
   const out = el("output", {}, value === null ? t("Unknown") : show(value));
   const r = el("input", { type: "range", min, max, step, ariaLabel: label });
   if (value !== null) r.value = value;
   r.ariaValueText = out.textContent;
-  r.oninput = () => (r.ariaValueText = out.textContent = show(r.valueAsNumber));
+  r.oninput = () => { r.ariaValueText = out.textContent = show(r.valueAsNumber); live?.(r.valueAsNumber); };
   r.onchange = () => commit(r.valueAsNumber);
   return el("div", { className: "fields" }, r, out);
 }
@@ -244,6 +246,7 @@ function choice(label, options, value, commit, other = t("Unknown")) {
       return el("label", {}, r, o.label);
     }));
   }
+  if (options.length > 12) return longChoice(label, options, value, commit, other);
   const s = el("select", { ariaLabel: label }, ...(known ? [] : [el("option", { value: "", disabled: true, selected: true }, other)]), ...options.map((o, i) => el("option", { value: i, selected: o.value === value, ...(o.lang && { lang: o.lang }) }, o.label)));
   s.onchange = () => commit(options[s.value].value);
   return s;
@@ -598,104 +601,77 @@ const MODS = [["Ctrl", 1], ["Shift", 2], ["Alt", 4], ["Win", 8]];
 function keymap(s) {
   if (!s.value) return row(s);
   const layer = s.layers.length < 2 ? "n" : layers[s.id] ?? "n";
-  // A key carries its modifiers in the third byte. With the key at zero it is a lone modifier.
-  const isKey = (code) => code.startsWith(s.combo) && !code.endsWith("00");
-  const modsOf = (code) => (isKey(code) ? parseInt(code.slice(4, 6), 16) : 0);
-  const plain = (code) => (isKey(code) ? `${s.combo}00${code.slice(6)}` : code);
-  let chosen;
-  const panel = editor(s, () => chosen());
-  const known = new Map(s.actions.map((a) => [a.value, a.group === "Macros" ? t(a.label) : cap(a.label)]));
-  // A key from F13 to F24 that no keyboard has can carry something this program does.
-  const carried = (code) => (isKey(code) && !modsOf(code) ? s.actions.find((a) => a.value === code)?.label : undefined);
-  const shortcut = (name) => { const key = /^F(1[3-9]|2[0-4])$/.test(name) && state.keys.find((k) => k.label === name)?.key; return key && state.shortcuts.find((o) => !o.keys.mods && o.keys.key === key); };
-  const spare = () => s.actions.find((a) => /^F(1[3-9]|2[0-4])$/.test(a.label) && isKey(a.value) && !shortcut(a.label) && !(state.soft?.macros ?? []).some((m) => `F${12 + m.id}` === a.label) && !Object.values(s.value).some((v) => v.n === a.value || v.f === a.value));
-  const label = (code) => {
-    if (!code) return t("Default");
-    const mine = shortcut(carried(code) ?? "");
-    if (mine) return describe(mine.action);
-    const m = modsOf(code);
-    return [...MODS.filter(([, bit]) => (m | m >> 4) & bit).map(([n]) => t(n)), known.get(plain(code)) ?? t("Other")].join(" + ");
-  };
+  const mouse = state.devices[current]?.category === "mouse";
+  const panel = el("div", { className: "edit" });
   const box = el("div", { className: "block work" });
-  const draw = () => {
-    const [groups, board] = keyboard(s, (b, k) => {
-      const now = label(s.value[k.id]?.[layer]);
-      b.title = `${cap(k.label)}: ${now}`;
-      const always = APART.test(k.label) || state.devices[current]?.category === "mouse";
-      if (always) b.ariaLabel = b.title;
-      if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
-    }, (ids) => {
-      if (!ids.length) return panel.replaceChildren(hint(t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
-      const code = drafts[s.id] ?? s.value[ids[0]]?.[layer] ?? "";
-      const pick = el("select", { ariaLabel: t("Function") }, ...(known.has(plain(code)) ? [] : [el("option", { value: code }, t("Other, factory"))]),
-        ...[...Map.groupBy(s.actions, (a) => a.group)].map(([g, list]) => el("optgroup", { label: t(g) }, ...list.map((a) => el("option", { value: a.value }, known.get(a.value), ...(shortcut(a.label) ? [`: ${describe(shortcut(a.label).action)}`] : []))))));
-      pick.value = plain(code);
-      const mods = MODS.map(([n, bit]) => [bit, el("input", { type: "checkbox", checked: !!((modsOf(code) | modsOf(code) >> 4) & bit) }), t(n)]);
-      const combo = el("div", { className: "fields" }, ...mods.map(([, c, n]) => el("label", {}, c, n)));
-      (pick.onchange = () => (combo.hidden = !isKey(pick.value)))();
-      chosen = () => {
-        const m = mods.reduce((a, [bit, c]) => a | (c.checked ? (modsOf(code) & bit << 4 || bit) : 0), 0);
-        return combo.hidden ? pick.value : `${s.combo}${m.toString(16).padStart(2, "0")}${pick.value.slice(6)}`;
-      };
-      const send = () => {
-        const next = chosen();
-        if (!next) return say(t("Choose a function."), true);
-        apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: next }])));
-      };
-      const listen = listener((key, down) => {
-        const found = s.actions.find((a) => isKey(a.value) && a.label === key?.label);
-        if (!found) return say(t("That key cannot be recorded."), true);
-        pick.value = found.value;
-        mods.forEach(([, c], i) => (c.checked = down[i]));
-        combo.hidden = false;
-        panel.onchange();
-      });
-      const keys = s.actions.some((a) => isKey(a.value));
-      const program = button(t("Action of AllPeripheral"), () => {
-        const free = spare();
-        if (!free) return say(t("There are no free keys from F13 to F24. Delete a shortcut that uses one."), true);
-        editShortcut(undefined, state.keys.find((k) => k.label === free.label).key, () => apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: free.value }]))));
-      }, { title: t("Changes the audio, the microphone, a scene or a profile. It needs this program running.") });
-      panel.replaceChildren(el("p", {}, names(s, ids)), el("div", { className: "row" }, el("div", { className: "fields" }, pick, ...(keys ? [listen] : []), ...(spare() ? [program] : []), combo), primary(t("Apply function"), send)));
-    });
-    if (s.layers.length > 1) groups.prepend(choice(t("Layer"), s.layers.map((label, i) => ({ value: "nf"[i], label: t(label) })), layer, async (l) => { if (await leave()) layers[s.id] = l; render(true); }));
-    box.replaceChildren(groups, board, panel);
-  };
-  draw();
+  let change;
+  const [groups, board] = keyboard(s, (b, k) => {
+    const now = functionName(s, s.value[k.id]?.[layer]);
+    b.title = `${cap(k.label)}: ${now}`;
+    const always = APART.test(k.label) || mouse;
+    if (always) b.ariaLabel = b.title;
+    if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
+  }, (ids) => {
+    change = undefined;
+    if (!ids.length) return panel.replaceChildren(hint(t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
+    const code = s.value[ids[0]]?.[layer] ?? "";
+    change = async () => {
+      const next = await pickFunction(s, code, t("Function of {}", names(s, ids)));
+      if (next !== undefined && next !== code || next !== undefined && ids.length > 1) apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: next }])));
+    };
+    panel.replaceChildren(el("h3", {}, names(s, ids)), el("p", { className: "now" }, functionName(s, code)), primary(t("Change function"), change));
+  });
+  // The buttons of a mouse go one at a time: a click is enough.
+  if (mouse) box.addEventListener("click", (e) => e.target.closest("[data-key]") && change?.());
+  if (s.layers.length > 1) groups.prepend(choice(t("Layer"), s.layers.map((label, i) => ({ value: "nf"[i], label: t(label) })), layer, (l) => { layers[s.id] = l; render(true); }));
+  box.append(groups, board, panel);
   return box;
 }
 
 const BUTTONS = ["Left click", "Right click", "Middle click", "Back", "Forward"];
 
-function macros(s) {
-  const list = s.value ?? [];
-  const legends = new Map(s.keys.map((k) => [k.key, cap(k.label)]));
-  const text = (e) => ({
-    down: () => t("Press {}", legends.get(e.key)),
-    up: () => t("Release {}", legends.get(e.key)),
+/// What a step of a macro does.
+function stepName(s, e) {
+  const legend = (key) => cap(s.keys.find((k) => k.key === key)?.label ?? "?");
+  return {
+    down: () => t("Press {}", legend(e.key)),
+    up: () => t("Release {}", legend(e.key)),
     press: () => t("Press {}", t(BUTTONS[e.button - 1])),
     release: () => t("Release {}", t(BUTTONS[e.button - 1])),
     wheel: () => t(e.up ? "Scroll up" : "Scroll down"),
     wait: () => t("Wait {} ms", num(e.ms)),
-  })[e.t]();
-  const save = async (next) => {
-    const before = s.value;
-    const ok = await set(s, s.value = next);
-    if (!ok) s.value = before;
-    return ok;
-  };
-  // If the device refuses it, the recorder opens again with everything recorded.
-  const edit = async (m) => {
-    if (!s.soft && !(await trusted(s.device))) return;
-    const saved = m;
-    while ((m = await record(s, m, text, saved)) && !(await save([...(s.value ?? []).filter((o) => o.id !== m.id), m].sort((a, b) => a.id - b.id)))) await closed("macro");
-  };
-  const add = primary(t("New macro"), async () => {
-    const used = new Set([...(s.value ?? []).map((m) => m.id), ...(s.taken ?? [])]);
-    const id = Array.from({ length: s.max }, (_, i) => i + 1).find((i) => !used.has(i));
-    if (!id) return say(t("There is room for {} macros at most.", s.max), true);
-    edit({ id, name: t("Macro {}", id), events: [] });
-  });
+  }[e.t]();
+}
+
+async function saveMacros(s, next) {
+  const before = s.value;
+  const ok = await set(s, s.value = next);
+  if (!ok) s.value = before;
+  return ok;
+}
+
+/// If the device refuses it, the recorder opens again with everything recorded. Gives back the number of the macro once saved.
+async function editMacro(s, m) {
+  if (!s.soft && !(await trusted(s.device))) return;
+  const saved = m, text = (e) => stepName(s, e);
+  while ((m = await record(s, m, text, saved))) {
+    if (await saveMacros(s, [...(s.value ?? []).filter((o) => o.id !== m.id), m].sort((a, b) => a.id - b.id))) return m.id;
+    await closed("macro");
+  }
+}
+
+function newMacro(s) {
+  const used = new Set([...(s.value ?? []).map((m) => m.id), ...(s.taken ?? [])]);
+  const id = Array.from({ length: s.max }, (_, i) => i + 1).find((i) => !used.has(i));
+  if (!id) return void say(t("There is room for {} macros at most.", s.max), true);
+  return editMacro(s, { id, name: t("Macro {}", id), events: [] });
+}
+
+function macros(s) {
+  const list = s.value ?? [];
+  const save = (next) => saveMacros(s, next);
+  const edit = (m) => editMacro(s, m);
+  const add = primary(t("New macro"), () => newMacro(s));
   const box = el("div", { className: "block" }, row(s, add));
   for (const m of list) {
     const change = button(t("Edit"), () => edit(m), { ariaLabel: t("Edit {}", m.name) });
@@ -829,24 +805,32 @@ const panel = (...rows) => el("div", { className: "panel" }, ...rows);
 const pair = (...panels) => el("div", { className: "pair" }, ...panels);
 const title = (text, ...rest) => el("div", { className: "head" }, el("h2", {}, text), ...rest);
 
+/// Turns the software macros on, asking first, or off.
+async function flipSoft(on) {
+  if (on && !(await ask(t("Turn on software macros?"), t("AllPeripheral will simulate input when you use one of their keys. Many games and tournaments forbid it and their anti-cheat may detect it. Turn them off before playing."), t("Turn on")))) return void render(true);
+  return send("soft", { on, macros: state.soft.macros }, on ? t("Macros on") : t("Macros off"));
+}
+
+/// The macros run by the program, as a setting.
+const softMacros = () => ({
+  id: "soft", soft: true, label: t("Macros"), help: t("Launch them from any button: pick it in the page of its device, under Function. Each one also has a key from F13 to F24 of its own. Launching it again stops it."),
+  value: state.soft.macros, max: state.soft.max, keys: state.keys, taken: state.shortcuts.map((o) => o.keys.key - F13 + 1),
+});
+
 /// Macros run by the program, not by the device.
 function software() {
   const s = state.soft;
-  const flip = async (on) => {
-    if (on && !(await ask(t("Turn on software macros?"), t("AllPeripheral will simulate input when you use one of their keys. Many games and tournaments forbid it and their anti-cheat may detect it. Turn them off before playing."), t("Turn on")))) return render(true);
-    send("soft", { on: s.on = on, macros: s.macros }, on ? t("Macros on") : t("Macros off"));
-  };
   return [
     title(t("Software macros")),
     ...(s.error ? [el("p", { className: "notice bad" }, t(s.error))] : []),
     panel(
-      row({ label: t("Enabled"), help: t("Off by default. If your device stores macros in its own memory, use those: they need no program.") }, toggle(t("Turn on software macros"), s.on, flip)),
-      macros({ id: "soft", soft: true, label: t("Macros"), help: t("Each macro is launched with a key from F13 to F24, which hardly any keyboard has. Assign that key to a mouse button or to a key in the page of the device. Pressing it again stops the macro."), value: s.macros, max: s.max, keys: state.keys })),
+      row({ label: t("Enabled"), help: t("Off by default. If your device stores macros in its own memory, use those: they need no program.") }, toggle(t("Turn on software macros"), s.on, flipSoft)),
+      macros(softMacros())),
   ];
 }
 
 /// Opens the editor of a shortcut or a scene. It closes once `save` says it went well.
-async function editing(heading, fields, save) {
+async function editing(heading, fields, save, then) {
   await closed("edit");
   const dialog = $("edit");
   $("edit-title").textContent = heading;
@@ -854,6 +838,7 @@ async function editing(heading, fields, save) {
   $("edit-cancel").onclick = () => dialog.close();
   dialog.querySelector("form").onsubmit = async (e) => { e.preventDefault(); if (await save()) dialog.close(); };
   dialog.showModal();
+  if (then) dialog.addEventListener("close", () => then(), { once: true });
 }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -876,6 +861,7 @@ function comboName({ mods, key }) {
 /// What a shortcut does, in a line.
 function describe(a) {
   if (a.do === "mute") return t("Mute or unmute the microphone");
+  if (a.do === "macro") return `${t("Macro")}: ${state.soft?.macros.find((m) => m.id === a.id)?.name ?? "?"}`;
   if (a.do === "scene") return `${t("Scene")}: ${a.name}`;
   if (a.do === "profile") return `${state.devices[a.device.id]?.name ?? a.device.name}: ${a.to.step ? t(a.to.step === "next" ? "Next profile" : "Previous profile") : target(state.devices[a.device.id], a.to)}`;
   const names = a.devices.map((d) => d.name);
@@ -885,8 +871,8 @@ function describe(a) {
 
 const saveShortcuts = (list, done) => send("shortcuts", { list: list.map(({ keys, action }) => ({ keys, action })) }, done);
 
-/// `fixed` is the key when a button of a device is going to send it, and `then` what follows.
-function editShortcut(at, fixed, then) {
+/// `fixed` are the keys when a button of a device is going to send them, `then` what follows once saved, and `end` when it closes.
+function editShortcut(at, fixed, then, end) {
   const old = state.shortcuts[at];
   const able = Object.entries(state.devices).filter(([, d]) => targets(d).length);
   const audio = state.audio;
@@ -897,6 +883,7 @@ function editShortcut(at, fixed, then) {
     input: { do: "audio", input: true, role: "both", step: "next", devices: [] },
     scene: { do: "scene", name: state.scenes[0]?.name },
     mute: { do: "mute" },
+    macro: { do: "macro", id: state.soft?.macros[0]?.id },
   };
   const kindOf = (a) => (a.do === "audio" ? (a.input ? "input" : "output") : a.do);
   let kind = old ? kindOf(old.action) : able.length ? "profile" : "output";
@@ -936,18 +923,19 @@ function editShortcut(at, fixed, then) {
       ];
     },
     scene: (a) => (a.name ? [line(t("Scene"), choice(t("Scene"), [...new Set([...state.scenes.map((s) => s.name), a.name])].map((n) => ({ value: n, label: n })), a.name, (v) => (a.name = v)))] : [hint(t("There are no scenes yet. Create one first."))]),
+    macro: (a) => (a.id ? [line(t("Macro"), choice(t("Macro"), state.soft.macros.map((m) => ({ value: m.id, label: m.name })), a.id, (v) => (a.id = v))), ...(state.soft.on ? [] : [hint(t("Software macros are turned off: turn them on in their page."))])] : [hint(t("No macros yet. Create one first in Software macros."))]),
     mute: () => [hint(t("It mutes the default microphone in the system, for every program. The icon shows it."))],
   };
   const draw = () => part.replaceChildren(...redraw[drafts[kind].do](drafts[kind]));
   draw();
-  const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"]].map(([value, label]) => ({ value, label: t(label) }));
+  const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
 
   const usable = state.keys.filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
-  const key = el("select", { ariaLabel: t("Key") }, el("option", { value: "", disabled: true, selected: true }, t("Choose a key")),
-    ...[...Map.groupBy(usable, (k) => k.group)].map(([g, list]) => el("optgroup", { label: t(g) }, ...list.map((k) => el("option", { value: k.key }, cap(k.label))))));
-  const mods = MOD_NAMES().map((n, i) => [el("input", { type: "checkbox", checked: !!(old?.keys.mods & (1 << i)) }), n]);
-  if (old || fixed) key.value = fixed ?? old.keys.key;
-  const keys = () => ({ mods: mods.reduce((a, [c], i) => a | (c.checked ? 1 << i : 0), 0), key: +key.value });
+  let chosen = (fixed ?? old?.keys)?.key;
+  const slot = el("span", {});
+  const put = (k) => { chosen = k; slot.replaceChildren(longChoice(t("Key"), usable.map((k) => ({ value: k.key, label: cap(k.label), group: t(k.group) })), chosen, (v) => { put(v); check(); }, t("Choose a key"))); };
+  const mods = MOD_NAMES().map((n, i) => [el("input", { type: "checkbox", checked: !!((fixed ?? old?.keys)?.mods & (1 << i)) }), n]);
+  const keys = () => ({ mods: mods.reduce((a, [c], i) => a | (c.checked ? 1 << i : 0), 0), key: chosen });
   const warn = hint(t("Ctrl + Alt is the same as AltGr: check that this key does not type a character you use."));
   const check = () => {
     const now = keys();
@@ -956,26 +944,28 @@ function editShortcut(at, fixed, then) {
   };
   const listen = listener((k, down) => {
     if (!usable.includes(k)) return say(t("That key cannot be recorded."), true);
-    key.value = k.key;
+    put(k.key);
     mods.forEach(([c], i) => (c.checked = down[i]));
     check();
   });
-  const combo = el("div", { className: "part" }, line(t("Keys"), listen), el("div", { className: "fields" }, ...mods.map(([c, n]) => el("label", {}, c, n)), key), warn);
+  const combo = el("div", { className: "part" }, line(t("Keys"), listen), el("div", { className: "fields" }, ...mods.map(([c, n]) => el("label", {}, c, n)), slot), warn);
   combo.addEventListener("change", check);
+  put(chosen);
   check();
   editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; draw(); })), part, ...(fixed ? [] : [combo])], async () => {
     const action = drafts[kind];
     if (action.do === "profile" && !action.device) return say(t("No connected device has profiles. Save one first in the page of the device, under Profiles."), true);
     if (action.do === "scene" && !action.name) return say(t("There are no scenes yet. Create one first."), true);
     if (action.do === "audio" && !action.devices.length) return say(t("Choose at least one audio device."), true);
-    if (!key.value) return say(t("Choose a key"), true);
+    if (action.do === "macro" && !action.id) return say(t("No macros yet. Create one first in Software macros."), true);
+    if (!chosen) return say(t("Choose a key"), true);
     if (action.do === "profile" && !(await trusted(action.device.id))) return;
     const list = [...state.shortcuts];
     list.splice(at ?? list.length, 1, { keys: keys(), action });
     const ok = await saveShortcuts(list, t("Shortcut saved"));
     if (ok) then?.();
     return ok;
-  });
+  }, end);
 }
 
 function editScene(at) {
@@ -1081,30 +1071,28 @@ function profiles(d) {
 function preferences() {
   const ui = (change) => { say(""); send("ui", Object.assign(state.ui, change)); };
   const pickLang = choice(t("Language"), [{ value: null, label: t("Automatic") }, ...Object.entries(LANGS).map(([value, label]) => ({ value, label, lang: value }))], state.ui.lang, (lang) => ui({ lang }));
-  const pickTheme = choice(t("Theme"), [{ value: null, label: t("System") }, { value: "light", label: t("Light theme") }, { value: "dark", label: t("Dark theme") }], state.ui.theme, (theme) => ui({ theme }));
   const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   file.onchange = importSettings;
   const link = (label, href) => el("a", { href, target: "_blank", rel: "noreferrer" }, label);
   const prose = (heading, ...text) => el("div", { className: "prose" }, el("h3", {}, heading), ...text.map((x) => el("p", {}, x)));
   return [
     title(t("Preferences")),
-    pair(panel(
+    pair(panel(...appearance(ui)), el("div", { className: "stack" }, panel(...sectionSwitches(ui)), panel(
       row({ label: t("Start with the computer"), help: t("Applies your saved settings as soon as you sign in.") }, toggle(t("Start with the computer"), state.autostart, (on) => send("autostart", { on }, on ? t("It will start with the computer") : t("It will no longer start by itself")))),
       row({ label: t("Look for new versions"), help: t("Off by default. Each time it starts, it asks GitHub which is the latest version and tells you if there is a new one. It downloads nothing. GitHub sees your IP address, as any website does.") }, el("div", { className: "fields" }, ...(state.ui.updates && state.update ? [el("small", { title: state.update.error ?? "" }, state.update.error ? t("Could not check") : state.update.version ? t("{} is available", state.update.version) : t("Up to date"))] : []), toggle(t("Look for new versions"), state.ui.updates, (updates) => ui({ updates })))),
       row({ label: t("Low battery warning"), help: t("A notification when a device goes down to this level.") }, choice(t("Low battery warning"), [...new Set([0, 10, 15, 20, 30, state.ui.battery])].sort((a, b) => a - b).map((value) => ({ value, label: value ? `${value} %` : t("Never") })), state.ui.battery, (battery) => ui({ battery }))),
       row({ label: t("Sign on the screen"), help: t("After a shortcut, it says for a moment what has changed.") }, toggle(t("Sign on the screen"), state.ui.sign, (sign) => ui({ sign }))),
       row({ label: t("Language") }, pickLang),
-      row({ label: t("Theme") }, pickTheme),
       row({ label: t("Settings file"), help: t("A copy of what you have changed and of your profiles, to keep or to take to another computer.") }, el("div", { className: "fields" }, button(t("Export"), exportSettings), button(t("Import"), () => file.click()), file)),
       reporting(),
-      row({ label: t("Quit AllPeripheral"), help: t("Your devices keep their current settings, but nothing is applied again until you open it.") }, button(t("Quit"), quit, { ariaLabel: t("Quit AllPeripheral") }))),
+      row({ label: t("Quit AllPeripheral"), help: t("Your devices keep their current settings, but nothing is applied again until you open it.") }, button(t("Quit"), quit, { ariaLabel: t("Quit AllPeripheral") }))))),
     panel(
       prose(`AllPeripheral ${state.version}`, "Copyright © 2026 IvelianK and contributors.", t("Offered without warranty, to the extent permitted by law. It is free software: you can redistribute and modify it under the GPL, version 3.")),
       el("div", { className: "fields" }, link(t("License"), "https://www.gnu.org/licenses/gpl-3.0.html"), link(t("Source code"), REPO), link(t("Supported devices"), `${REPO}/blob/main/docs/devices.md`), link(t("Third-party licenses"), `${REPO}/blob/main/THIRD_PARTY.md`)),
       prose(t("Privacy"), t("Everything stays on this computer. There are no accounts and no telemetry. The program only connects to the internet if you ask it to look for new versions. Your settings are stored in your user folder.")),
       prose(t("Games"), t("AllPeripheral configures the device and does not touch games, but it cannot guarantee what an anti-cheat will do. Some games forbid features of the device itself, such as Snap Tap or macros. Software macros simulate input: they are off by default and you should turn them off before playing.")),
       prose(t("Trademarks"), t("Product names belong to their owners and are only used to state compatibility. This project is not related to them.")),
-    )),
+    ),
   ];
 }
 
@@ -1186,7 +1174,7 @@ function render(force = false) {
   if (!state || (!force && json === shown)) return;
   shown = json;
   boards.clear();
-  document.documentElement.style.colorScheme = state.ui.theme ?? "";
+  wear(state.ui.look);
   const all = Object.entries(state.devices);
   const mine = Object.keys(PARTS).filter(has);
   const extra = [HOME, ...(has("shortcuts") ? ["shortcuts"] : []), ...(state.soft && has("soft") ? ["soft"] : []), ...mine, "preferences"];
@@ -1202,6 +1190,7 @@ function render(force = false) {
   const before = problem();
   const page = (id, picture, name, ...detail) => {
     const b = button(icon(picture), () => go(id), id === current ? { "aria-current": "page" } : {});
+    if (!state.devices[id]) b.classList.add("short");
     b.append(el("span", { title: name }, name, ...detail));
     return b;
   };
@@ -1231,6 +1220,10 @@ function render(force = false) {
   }
   if (problem() && problem() !== before) say(problem(), true);
   if (opened !== current) {
+    // Only when arriving, not each time something changes.
+    $("main").classList.remove("enter");
+    void $("main").offsetWidth;
+    $("main").classList.add("enter");
     PARTS[opened]?.stop?.();
     openPart(opened = current);
   }

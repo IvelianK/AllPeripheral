@@ -50,6 +50,7 @@ impl Runner {
     pub fn start(_: &[Macro]) -> Result<Self> {
         invalid("software macros only work on Windows")
     }
+    pub fn launch(&self, _: u8) {}
 }
 
 #[cfg(windows)]
@@ -95,6 +96,14 @@ mod windows {
                 Ok(Err(id)) => Err(Error::Busy(format!("another program already uses the F{} key", id + 12))),
                 Err(_) => Err(Error::Busy("system failure".into())),
             }
+        }
+    }
+
+    impl Runner {
+        /// As if its key had been pressed: again, it stops.
+        pub fn launch(&self, id: u8) {
+            // SAFETY: only numbers go; the thread has a message queue.
+            unsafe { PostThreadMessageW(self.thread, WM_HOTKEY, hotkey(id, 0) as usize, 0) };
         }
     }
 

@@ -13,6 +13,9 @@ const WM_MOUSELEAVE: u32 = 0x02a3;
 /// Another thread finished: with 1, what a click asked for; with 0, a look at the audio.
 const DONE: u32 = WM_APP + 1;
 
+/// The timer that makes it appear little by little.
+const FADE: usize = 2;
+
 const WIDTH: i32 = 360;
 const PAD: i32 = 14;
 const EDGE: i32 = 6;
@@ -91,6 +94,8 @@ struct Panel {
     /// Clicks not finished yet: until then, what is drawn is what they asked for.
     pending: usize,
     looking: bool,
+    /// How opaque it is so far.
+    shown: u8,
     /// Of the icon.
     icon: RECT,
     area: RECT,
@@ -153,20 +158,22 @@ pub fn show(service: &Arc<Service>, lang: &str, url: &str, icon: RECT, keyboard:
     let sections = lines(&service);
     // What it says may be from a while ago.
     service.refresh();
-    let theme = service.ui().scheme().map(String::from);
+    let ui = service.ui();
     let t = |key: &str| text(lang, key);
     let words = Words { open: t("Open AllPeripheral"), settings: t("Settings"), empty: t("No compatible devices"), active: t("Active"), muted: t("Muted"), previous: t("Previous"), next: t("Next") };
     // SAFETY: the window belongs to this thread, and is not in use by `PANEL` yet when it gets its messages.
     unsafe {
         let monitor = MonitorFromRect(&icon, MONITOR_DEFAULTTONEAREST);
-        let look = Look::new(theme.as_deref(), monitor);
-        let window = look::popup("AllPeripheralPanel", 0, Some(message));
+        let look = Look::new(&ui, monitor);
+        let window = look::popup("AllPeripheralPanel", WS_EX_LAYERED, Some(message));
         if window.is_null() {
             return;
         }
         look.dress(window);
+        let shown = if look.motion { 0 } else { look.alpha };
+        SetLayeredWindowAttributes(window, 0, shown, LWA_ALPHA);
         let work = [worker(service.clone(), window, false), worker(service.clone(), window, true)];
-        let mut p = Panel { window, look, service, url: url.into(), words, sections, parts: vec![], tall: 0, open: None, at: None, keys: keyboard, scroll: 0, work, pending: 0, looking: false, icon, area: look::work_area(monitor) };
+        let mut p = Panel { window, look, service, url: url.into(), words, sections, parts: vec![], tall: 0, open: None, at: None, keys: keyboard, scroll: 0, work, pending: 0, looking: false, shown, icon, area: look::work_area(monitor) };
         p.arrange();
         if keyboard {
             p.at = p.near(1);
@@ -178,6 +185,7 @@ pub fn show(service: &Arc<Service>, lang: &str, url: &str, icon: RECT, keyboard:
         // Without it, a click outside would not close it.
         SetForegroundWindow(window);
         SetTimer(window, 1, 700, None);
+        SetTimer(window, FADE, 15, None);
     }
     speak();
 }
@@ -244,6 +252,7 @@ unsafe extern "system" fn message(window: HWND, msg: u32, w: WPARAM, l: LPARAM) 
         WM_PAINT if PANEL.with_borrow(|p| p.as_ref().map(Panel::paint)).is_some() => {}
         WM_ERASEBKGND => return 1,
         WM_ACTIVATE if w as u32 & 0xffff == WA_INACTIVE => hide(),
+        WM_TIMER if w == FADE => PANEL.with_borrow_mut(|p| p.as_mut().map(Panel::fade)).unwrap_or(()),
         WM_TIMER => {
             PANEL.with_borrow_mut(|p| p.as_mut().map(Panel::ask));
         }
@@ -442,6 +451,17 @@ fn vertical(all: &[(Part, RECT)], from: &RECT, down: bool) -> Option<Part> {
 }
 
 impl Panel {
+    fn fade(&mut self) {
+        self.shown = self.shown.saturating_add(self.look.alpha / 7 + 1).min(self.look.alpha);
+        // SAFETY: the window and its timer belong to this thread.
+        unsafe {
+            SetLayeredWindowAttributes(self.window, 0, self.shown, LWA_ALPHA);
+            if self.shown == self.look.alpha {
+                KillTimer(self.window, FADE);
+            }
+        }
+    }
+
     fn width(&self) -> i32 {
         self.look.px(WIDTH).min(self.area.right - self.area.left - 2 * self.look.px(8))
     }

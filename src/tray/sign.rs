@@ -3,6 +3,7 @@
 //! A brief sign near the bottom of the screen that says what a shortcut did. It never takes the focus nor the clicks.
 
 use super::look::{self, Font, Look};
+use crate::store::Ui;
 use std::cell::RefCell;
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::*};
 
@@ -18,15 +19,13 @@ thread_local! {
     static SIGN: RefCell<Option<Sign>> = const { RefCell::new(None) };
 }
 
-pub fn show(theme: Option<&str>, title: String, text: &str, bad: bool) {
+pub fn show(ui: &Ui, title: String, text: &str, bad: bool) {
     // SAFETY: no pointers beyond what each call uses; the windows belong to this thread.
     unsafe {
         let monitor = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
-        let look = Look::new(theme, monitor);
+        let look = Look::new(ui, monitor);
         let window = SIGN.with_borrow(|s| s.as_ref().map(|s| s.window)).unwrap_or_else(|| {
-            let w = look::popup("AllPeripheralSign", WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, Some(message));
-            SetLayeredWindowAttributes(w, 0, 245, LWA_ALPHA);
-            w
+            look::popup("AllPeripheralSign", WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, Some(message))
         });
         if window.is_null() {
             return;
@@ -40,6 +39,8 @@ pub fn show(theme: Option<&str>, title: String, text: &str, bad: bool) {
         let h = look.px(42 + 26 * lines.len() as i32);
         let at = ((area.left + area.right - w) / 2, area.bottom - h - look.px(72));
         look.dress(window);
+        // Alone over anything, it needs a bit more body than the panel.
+        SetLayeredWindowAttributes(window, 0, look.alpha.max(225), LWA_ALPHA);
         SIGN.set(Some(Sign { window, look, title, lines, bad }));
         SetWindowPos(window, HWND_TOPMOST, at.0, at.1, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
         InvalidateRect(window, std::ptr::null(), 0);

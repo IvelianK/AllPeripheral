@@ -23,6 +23,7 @@
 
   /// Changes what the page shows, as the service would.
   function perform(a) {
+    if (a.do === "macro") return;
     if (a.do === "mute") state.audio.muted = !state.audio.muted;
     if (a.do === "scene") {
       const scene = state.scenes.find((s) => s.name === a.name);
@@ -51,6 +52,9 @@
     else if (to.saved || all.length) actions.profile({ device: id, action: "load", name: to.saved ?? turn(all, all.find((n) => same(saved[id][n], values(state.devices[id])))) });
     else if (slot) slot.value = turn(slot.options.map((o) => o.value), slot.value);
   }
+
+  /// Sections with an address of their own: what they last had, with the changes on top.
+  const part = (id, body) => Object.assign(state.parts[id], body);
 
   const actions = {
     state: () => {},
@@ -132,13 +136,14 @@
   });
 
   window.fetch = async (url, options = {}) => {
-    const name = String(url).match(/^\/api\/(\w+)$/)?.[1];
+    const name = String(url).match(/^\/api\/(\w+(?:\/\w+)?)$/)?.[1];
     if (!name) return real(url, options);
     first ??= await loaded;
     state ??= structuredClone(first);
     const body = options.body ? JSON.parse(options.body) : {};
     let out = { status: 200 };
     if (name === "report") out.body = { text: t("Not available in the demo") };
+    else if (name.startsWith("part/")) out.body = part(name.slice(5), body);
     else if (name === "export") out.body = { version: 1, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, { name: d.name, settings: values(d) }])) };
     else {
       out = actions[name]?.(body) ?? out;

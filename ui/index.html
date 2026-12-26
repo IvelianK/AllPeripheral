@@ -37,6 +37,8 @@
   <symbol id="i-cameras" viewBox="0 0 24 24"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 16.5 6.5 21h11l-2-4.5"/></symbol>
   <symbol id="i-lights" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6.5 6.5 0 1 1 7 0c-.6.5-.8 1.2-.8 3H9.3c0-1.8-.2-2.5-.8-3z"/></symbol>
   <symbol id="i-firmware" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M12 9v6M9.500 12.5 12 15l2.5-2.5M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></symbol>
 </svg>
 <header>
@@ -50,6 +52,12 @@
   <input type="text" id="find-text" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
   <ul id="find-list" role="listbox" aria-labelledby="find-text"></ul>
   <p id="find-none" class="help" hidden data-t>Nothing found.</p>
+</dialog>
+<dialog id="pick" aria-labelledby="pick-title" closedby="any">
+  <div class="top"><h2 id="pick-title"></h2><button type="button" id="pick-close" class="plain"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <input type="search" id="pick-text" autocomplete="off" spellcheck="false">
+  <div id="pick-extra" class="fields"></div>
+  <div class="columns"><nav id="pick-groups"></nav><div><p id="pick-none" class="help" hidden data-t>Nothing found.</p><div id="pick-list"></div></div></div>
 </dialog>
 <dialog id="ask" aria-labelledby="ask-title">
   <form method="dialog">

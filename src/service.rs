@@ -903,6 +903,18 @@ impl Service {
         r
     }
 
+    /// Starts a software macro, or stops the one under way, and says its name.
+    fn launch(&self, id: u8) -> Result<String> {
+        let name = lock(&self.store).config.soft.macros.iter().find(|m| m.id == id).map(|m| m.name.clone());
+        let Some(name) = name else { return invalid("that macro does not exist") };
+        match &*lock(&self.runner) {
+            Some(Ok(r)) => r.launch(id),
+            Some(Err(e)) => return Err(e.clone()),
+            None => return invalid("software macros are turned off"),
+        }
+        Ok(name)
+    }
+
     fn restart_soft(&self) {
         let mut runner = lock(&self.runner);
         *runner = None;

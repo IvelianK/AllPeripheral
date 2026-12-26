@@ -1,3 +1,198 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The window where a function is chosen, and how a button of a device launches what this program does.
 "use strict";
+
+/// Opens the window and gives back the item chosen, or nothing. `groups` are `{ label, items: [{ label, note, icon, on, ... }] }`.
+/// `extra` goes under the search box; `later` receives a function that chooses from there.
+function pickOne(heading, groups, extra = [], later) {
+  const dialog = $("pick"), list = $("pick-list"), box = $("pick-text");
+  groups = groups.filter((g) => g.items.length);
+  let at = groups.find((g) => g.items.some((i) => i.on)) ?? groups[0];
+  let got;
+  const choose = (item) => { got = item; dialog.close(); };
+  later?.(choose);
+  const card = (i) => {
+    const b = button("", () => choose(i), { className: "option", ariaPressed: !!i.on });
+    b.append(...(i.icon ? [icon(i.icon)] : []), el("span", { ...(i.lang && { lang: i.lang }) }, i.label), ...(i.note ? [el("small", {}, i.note)] : []));
+    return b;
+  };
+  const words = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const draw = () => {
+    const asked = words(box.value).split(/\s+/).filter(Boolean);
+    const found = asked.length ? groups.map((g) => ({ ...g, items: g.items.filter((i) => { const w = words(`${i.label} ${i.note ?? ""} ${g.label}`); return asked.every((a) => w.includes(a)); }) })).filter((g) => g.items.length) : [at].filter(Boolean);
+    // The closest to what was typed goes first: Enter takes it.
+    if (asked.length) for (const g of found) g.items.sort((a, b) => (words(b.label) === words(box.value)) - (words(a.label) === words(box.value)));
+    list.replaceChildren(...found.map((g) => el("section", { ariaLabel: g.label }, ...(asked.length || groups.length === 1 && g.label ? [el("h3", {}, g.label)] : []), ...(g.help ? [hint(g.help)] : []), el("div", { className: "options" }, ...g.items.map(card)))));
+    list.scrollTop = 0;
+    $("pick-none").hidden = !!found.length;
+    $("pick-groups").hidden = groups.length < 2;
+    $("pick-groups").replaceChildren(...groups.map((g) => {
+      const b = button(g.label, () => { at = g; box.value = ""; draw(); }, !asked.length && g === at ? { "aria-current": "true" } : {});
+      b.append(el("small", {}, String(g.items.length)));
+      return b;
+    }));
+  };
+  $("pick-title").textContent = heading;
+  $("pick-extra").replaceChildren(...extra);
+  $("pick-extra").hidden = !extra.length;
+  box.value = "";
+  box.placeholder = box.ariaLabel = t("Search");
+  $("pick-close").ariaLabel = $("pick-close").title = t("Close");
+  $("pick-close").onclick = () => dialog.close();
+  box.oninput = draw;
+  dialog.onkeydown = (e) => {
+    if (capturing) return;
+    const all = [...list.querySelectorAll(".option")];
+    const now = all.indexOf(document.activeElement);
+    if (document.activeElement === box) {
+      if (e.key === "Enter" && !e.isComposing && box.value.trim()) { e.preventDefault(); all[0]?.click(); }
+      if (e.key === "ArrowDown") { e.preventDefault(); all[0]?.focus(); }
+      return;
+    }
+    if (now < 0 || !e.key.startsWith("Arrow")) return;
+    e.preventDefault();
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (side) return all[now + side]?.focus();
+    const down = e.key === "ArrowDown" ? 1 : -1;
+    const here = all[now].getBoundingClientRect();
+    const near = all.map((b) => [b, b.getBoundingClientRect()]).filter(([, r]) => (r.top - here.top) * down > 4).sort(([, a], [, b]) => Math.abs(a.top - here.top) - Math.abs(b.top - here.top) || Math.abs(a.left - here.left) - Math.abs(b.left - here.left))[0];
+    near ? near[0].focus() : down < 0 && box.focus();
+  };
+  draw();
+  dialog.showModal();
+  // On a phone the keyboard on the screen would cover the list.
+  (matchMedia("(pointer: coarse)").matches ? $("pick-close") : box).focus();
+  list.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" });
+  return new Promise((ok) => dialog.addEventListener("close", () => ok(got), { once: true }));
+}
+
+/// A long list, as a button that opens the window.
+function longChoice(label, options, value, commit, other) {
+  const now = options.find((o) => o.value === value);
+  return button(now?.label ?? other, async () => {
+    const got = await pickOne(label, [...Map.groupBy(options, (o) => o.group ?? "")].map(([group, items]) => ({ label: group, items: items.map((o) => ({ ...o, on: o.value === value })) })));
+    if (got && got.value !== value) commit(got.value);
+  }, { className: "choose", ariaLabel: `${label}: ${now?.label ?? other}`, "aria-haspopup": "dialog" });
+}
+
+/// The functions of the buttons of a setting: `actions` are what the device can do, and `combo` how it writes a key with modifiers.
+const isKey = (s, code) => !!s.combo && s.combo !== "none" && String(code).startsWith(s.combo) && !String(code).endsWith("00");
+/// A key carries its modifiers in the third byte, the ones of the right side in its high half.
+const modsOf = (s, code) => (isKey(s, code) ? parseInt(code.slice(4, 6), 16) : 0);
+const plainKey = (s, code) => (isKey(s, code) ? `${s.combo}00${code.slice(6)}` : code);
+const named = (s, a) => (a.group === "Macros" ? t(a.label) : cap(a.label));
+
+/// The keys a function sends, as those of a shortcut.
+function sentBy(s, code) {
+  const label = s.actions.find((a) => a.value === plainKey(s, code))?.label;
+  const key = state.keys.find((k) => k.label === label && k.group !== "Modifiers")?.key;
+  const m = modsOf(s, code);
+  return key && { mods: (m | m >> 4) & 15, key };
+}
+
+/// The function that sends those keys, if the device has it.
+function sender(s, { mods, key }) {
+  const label = state.keys.find((k) => k.key === key)?.label;
+  const plain = s.actions.find((a) => a.label === label && a.group !== "Macros")?.value;
+  if (plain === undefined || !mods) return plain;
+  return isKey(s, plain) ? `${s.combo}${mods.toString(16).padStart(2, "0")}${plain.slice(6)}` : undefined;
+}
+
+const F13 = 0x68;
+const macroOf = (keys) => (has("soft") ? state.soft?.macros.find((m) => F13 + m.id - 1 === keys?.key) : undefined);
+const shortcutOf = (keys) => keys && has("shortcuts") && state.shortcuts.find((o) => o.keys.mods === keys.mods && o.keys.key === keys.key);
+
+/// What a function does, in a line.
+function functionName(s, code) {
+  if (code === undefined || code === "") return t("Default");
+  const keys = sentBy(s, code);
+  const mine = shortcutOf(keys);
+  if (mine) return describe(mine.action);
+  const macro = macroOf(keys);
+  if (macro) return `${t("Macro")}: ${macro.name}`;
+  const m = modsOf(s, code), a = s.actions.find((a) => a.value === plainKey(s, code));
+  return [...MODS.filter(([, bit]) => (m | m >> 4) & bit).map(([n]) => t(n)), a ? named(s, a) : t("Other")].join(" + ");
+}
+
+/// Keys that no keyboard has, to carry something this program does. The last ones first: the macros take the others.
+/// Neither Alt nor Win: alone they open menus.
+function spare(s) {
+  const used = Object.values(s.value ?? {}).flatMap((v) => [v?.n, v?.f]);
+  for (let key = F13 + (state.system === "macos" ? 7 : 11); key >= F13; key--) {
+    if (state.soft?.macros.some((m) => F13 + m.id - 1 === key)) continue;
+    for (const mods of [0, 1, 2, 3]) {
+      const code = sender(s, { mods, key });
+      if (code !== undefined && !used.includes(code) && !state.shortcuts.some((o) => o.keys.key === key && o.keys.mods === mods)) return { mods, key };
+    }
+  }
+}
+
+const full = () => void say(t("There are no free keys from F13 to F24. Delete a shortcut that uses one."), true);
+
+/// The function that does that, with a shortcut made for it if there was none the device can send.
+async function carrying(s, action) {
+  const old = state.shortcuts.find((o) => same(o.action, action) && sender(s, o.keys) !== undefined);
+  if (old) return sender(s, old.keys);
+  const keys = spare(s);
+  if (!keys) return full();
+  const code = sender(s, keys);
+  return (await saveShortcuts([...state.shortcuts, { keys, action }])) ? code : undefined;
+}
+
+/// Software macros only run once turned on, and that is asked first.
+const turnedOn = async () => state.soft.on || (await flipSoft(true));
+const forMacro = async (s, id) => ((await turnedOn()) ? sender(s, { mods: 0, key: F13 + id - 1 }) ?? carrying(s, { do: "macro", id }) : undefined);
+
+/// What this program does, as functions of a button. `run` gives the function to assign.
+function programItems(s, code) {
+  const now = sentBy(s, code), mine = shortcutOf(now), macro = !mine && macroOf(now);
+  const items = [];
+  const can = s.actions.some((a) => /^F(1[3-9]|2[0-4])$/.test(a.label));
+  if (!can) return items;
+  if (state.soft && has("soft")) {
+    items.push(...state.soft.macros.map((m) => ({ label: m.name, note: t("Software macro"), icon: "macros", on: macro?.id === m.id || mine?.action.do === "macro" && mine.action.id === m.id, run: () => forMacro(s, m.id) })));
+  }
+  if (has("shortcuts")) {
+    const does = (a) => mine && same(mine.action, a);
+    const scenes = state.scenes.map((o) => ({ do: "scene", name: o.name }));
+    const mute = { do: "mute" };
+    items.push(...scenes.map((a) => ({ label: a.name, note: t("Scene"), icon: "home", on: does(a), run: () => carrying(s, a) })));
+    const others = state.shortcuts.filter((o, i, all) => !["scene", "mute", "macro"].includes(o.action.do) && all.findIndex((x) => same(x.action, o.action)) === i);
+    items.push(...others.map((o) => ({ label: describe(o.action), note: `${t("Shortcut")}: ${comboName(o.keys)}`, icon: "shortcuts", on: does(o.action), run: () => carrying(s, o.action) })));
+    if (state.audio?.inputs?.length) items.push({ label: t("Mute or unmute the microphone"), icon: "mic", on: does(mute), run: () => carrying(s, mute) });
+    items.push({ label: t("New action…"), note: t("Audio, profiles or scenes"), icon: "add", run: () => {
+      const keys = spare(s);
+      if (!keys) return full();
+      const code = sender(s, keys);
+      return new Promise((ok) => editShortcut(undefined, keys, () => ok(code), ok));
+    } });
+  }
+  if (state.soft && has("soft")) items.push({ label: t("New macro…"), note: t("Record keys and clicks"), icon: "add", run: async () => {
+    if (!(await turnedOn())) return;
+    const id = await newMacro(softMacros());
+    return id && forMacro(s, id);
+  } });
+  return items;
+}
+
+/// Asks for the function of a button. Gives back its code, or nothing.
+async function pickFunction(s, code, heading) {
+  const mods = MODS.map(([n, bit]) => [bit, el("input", { type: "checkbox", checked: !!((modsOf(s, code) | modsOf(s, code) >> 4) & bit) }), t(n)]);
+  const held = () => mods.reduce((a, [bit, c]) => a | (c.checked ? modsOf(s, code) & bit << 4 || bit : 0), 0);
+  const finish = (value) => (isKey(s, value) ? `${s.combo}${held().toString(16).padStart(2, "0")}${value.slice(6)}` : value);
+  let choose;
+  const keyed = s.actions.some((a) => isKey(s, a.value));
+  const listen = listener((key, down) => {
+    const found = s.actions.find((a) => isKey(s, a.value) && a.label === key?.label);
+    if (!found) return say(t("That key cannot be recorded."), true);
+    mods.forEach(([, c], i) => (c.checked = down[i]));
+    choose({ value: found.value });
+  });
+  const groups = [
+    { label: t("Macros, shortcuts and scenes"), help: t("AllPeripheral has to be running for these. The rest are done by the device itself."), items: programItems(s, code) },
+    ...[...Map.groupBy(s.actions, (a) => a.group ?? "Functions")].map(([g, list]) => ({ label: t(g), items: list.map((a) => ({ label: named(s, a), value: a.value, on: a.value === plainKey(s, code) && !shortcutOf(sentBy(s, code)) && !macroOf(sentBy(s, code)) })) })),
+  ];
+  const got = await pickOne(heading, groups, keyed ? [listen, el("div", { className: "fields holding", role: "group", ariaLabel: t("Held with the key") }, el("span", {}, t("Held with the key")), ...mods.map(([, c, n]) => el("label", {}, c, n)))] : [], (f) => (choose = f));
+  return got && (got.run ? got.run() : finish(got.value));
+}
