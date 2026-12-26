@@ -120,9 +120,16 @@ function icon(name) {
 }
 
 let timer;
-function say(text, bad = false) {
-  // With a dialog open, whatever is outside it is neither visible nor announced.
+/// With a dialog open, whatever is outside it is neither visible nor announced.
+function float() {
   (document.querySelector("dialog[open]") ?? document.body).append($("status"));
+  $("status").showPopover?.();
+}
+// What a dialog says as it closes is still read outside it.
+for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => d.contains($("status")) && float());
+
+function say(text, bad = false) {
+  float();
   $("status").textContent = "";
   if (text) $("status").append(el("span", {}, text));
   $("status").classList.toggle("bad", bad);
@@ -651,7 +658,7 @@ function keymap(s) {
       change = open;
       return panel.replaceChildren(...parts);
     }
-    if (!ids.length) return panel.replaceChildren(hint(t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
+    if (!ids.length) return panel.replaceChildren(hint(mouse ? t("Pick a button to change what it does. The mouse does it by itself, without simulating input.") : t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
     const code = s.value[ids[0]]?.[layer] ?? "";
     change = async () => {
       const next = await pickFunction(s, code, t("Function of {}", names(s, ids)));
@@ -870,13 +877,23 @@ function software() {
 }
 
 /// Opens the editor of a shortcut or a scene. It closes once `save` says it went well.
-async function editing(heading, fields, save, then) {
-  await closed("edit");
-  const dialog = $("edit");
+/// Asked for from inside another one, it takes its place and gives it back as it was.
+function editing(heading, fields, save, then) {
+  const dialog = $("edit"), form = dialog.querySelector("form"), body = $("edit-fields");
+  const under = dialog.open && { heading: $("edit-title").textContent, fields: [...body.childNodes], top: dialog.scrollTop, cancel: $("edit-cancel").onclick, submit: form.onsubmit, esc: dialog.oncancel, focus: document.activeElement };
+  const leave = () => {
+    if (!under) return dialog.close();
+    $("edit-title").textContent = under.heading;
+    body.replaceChildren(...under.fields);
+    [$("edit-cancel").onclick, form.onsubmit, dialog.oncancel, dialog.scrollTop] = [under.cancel, under.submit, under.esc, under.top];
+    under.focus.focus();
+  };
   $("edit-title").textContent = heading;
-  $("edit-fields").replaceChildren(...fields);
-  $("edit-cancel").onclick = () => dialog.close();
-  dialog.querySelector("form").onsubmit = async (e) => { e.preventDefault(); if (await save()) dialog.close(); };
+  body.replaceChildren(...fields);
+  $("edit-cancel").onclick = leave;
+  dialog.oncancel = under ? (e) => { e.preventDefault(); leave(); } : null;
+  form.onsubmit = async (e) => { e.preventDefault(); if (await save()) leave(); };
+  if (under) return void body.querySelector("input, select, button")?.focus();
   dialog.showModal();
   if (then) dialog.addEventListener("close", () => then(), { once: true });
 }
@@ -915,10 +932,11 @@ const saveShortcuts = (list, done) => send("shortcuts", { list: list.map(({ keys
 function editShortcut(at, fixed, then, end) {
   const old = state.shortcuts[at];
   const able = Object.entries(state.devices).filter(([, d]) => targets(d).length);
+  const all = Object.entries(state.devices).filter(([, d]) => targets(d).length || canKeep(d));
   const audio = state.audio;
   // One draft for each kind, to come back to it.
   const drafts = {
-    profile: { do: "profile", device: able[0] && { id: able[0][0], name: able[0][1].name }, to: { step: "next" } },
+    profile: { do: "profile", device: (able[0] ?? all[0]) && { id: (able[0] ?? all[0])[0], name: (able[0] ?? all[0])[1].name }, to: { step: "next" } },
     output: { do: "audio", input: false, role: "both", step: "next", devices: [] },
     input: { do: "audio", input: true, role: "both", step: "next", devices: [] },
     scene: { do: "scene", name: state.scenes[0]?.name },
@@ -929,15 +947,22 @@ function editShortcut(at, fixed, then, end) {
   let kind = old ? kindOf(old.action) : able.length ? "profile" : "output";
   if (old) drafts[kind] = structuredClone(old.action);
   const part = el("div", { className: "part" });
+  /// A profile being made here, if any: it is also saved with the shortcut.
+  let making;
+  const fresh = (what, make) => button(t("New…"), make, { ariaLabel: `${t("New…")} ${what}` });
   const redraw = {
     profile(a) {
-      if (!a.device) return [hint(t("No connected device has profiles. Save one first in the page of the device, under Profiles."))];
-      const here = able.map(([id, d]) => ({ value: id, label: d.name }));
+      if (!a.device) return [hint(t("No devices connected."))];
+      const here = all.map(([id, d]) => ({ value: id, label: d.name }));
       if (!here.some((o) => o.value === a.device.id)) here.push({ value: a.device.id, label: `${a.device.name} (${t("not connected")})` });
       const steps = [{ to: { step: "next" }, label: t("Next profile") }, { to: { step: "previous" }, label: t("Previous profile") }];
+      const d = state.devices[a.device.id], some = targets(d);
+      const make = canKeep(d) && (making || !some.length) && maker(keepNow(a.device.id), t("Profile"), some.map((o) => o.label), (to) => { a.to = to; making = null; draw(); }, some.length ? () => { making = null; draw(); } : null);
+      making = make || null;
       return [
-        line(t("Device"), here.length === 1 ? el("span", {}, here[0].label) : choice(t("Device"), here, a.device.id, (id) => { a.device = { id, name: state.devices[id]?.name ?? a.device.name }; a.to = { step: "next" }; draw(); })),
-        line(t("Change to"), choice(t("Change to"), asChoice([...steps, ...targets(state.devices[a.device.id])], a.to), JSON.stringify(a.to), (v) => (a.to = JSON.parse(v)))),
+        line(t("Device"), here.length === 1 ? el("span", {}, here[0].label) : choice(t("Device"), here, a.device.id, (id) => { a.device = { id, name: state.devices[id]?.name ?? a.device.name }; a.to = { step: "next" }; making = null; draw(); })),
+        ...(d && !some.length ? [] : [line(t("Change to"), el("div", { className: "fields" }, choice(t("Change to"), asChoice([...steps, ...targets(state.devices[a.device.id])], a.to), JSON.stringify(a.to), (v) => (a.to = JSON.parse(v))), ...(canKeep(d) && !make ? [fresh(t("Profile"), () => { making = true; draw(); making.called.focus(); })] : [])))]),
+        ...(make ? [make.view] : []),
       ];
     },
     audio(a) {
@@ -962,8 +987,14 @@ function editShortcut(at, fixed, then, end) {
         order,
       ];
     },
-    scene: (a) => (a.name ? [line(t("Scene"), choice(t("Scene"), [...new Set([...state.scenes.map((s) => s.name), a.name])].map((n) => ({ value: n, label: n })), a.name, (v) => (a.name = v)))] : [hint(t("There are no scenes yet. Create one first."))]),
-    macro: (a) => (a.id ? [line(t("Macro"), choice(t("Macro"), state.soft.macros.map((m) => ({ value: m.id, label: m.name })), a.id, (v) => (a.id = v))), ...(state.soft.on ? [] : [hint(t("Software macros are turned off: turn them on in their page."))])] : [hint(t("No macros yet. Create one first in Software macros."))]),
+    scene(a) {
+      const add = (b) => { b.onclick = () => editScene(undefined, (name) => { a.name = name; draw(); }); return b; };
+      return a.name ? [line(t("Scene"), el("div", { className: "fields" }, choice(t("Scene"), [...new Set([...state.scenes.map((s) => s.name), a.name])].map((n) => ({ value: n, label: n })), a.name, (v) => (a.name = v)), add(fresh(t("Scene")))))] : [line(t("No scenes yet."), add(button(t("New scene"))))];
+    },
+    macro(a) {
+      const add = (b) => { b.onclick = async () => { const id = await newMacro(softMacros()); if (id) { a.id = id; draw(); } }; return b; };
+      return a.id ? [line(t("Macro"), el("div", { className: "fields" }, choice(t("Macro"), state.soft.macros.map((m) => ({ value: m.id, label: m.name })), a.id, (v) => (a.id = v)), add(fresh(t("Macro"))))), ...(state.soft.on ? [] : [line(t("Software macros are turned off."), button(t("Turn on"), async () => { if (await flipSoft(true)) draw(); }, { ariaLabel: t("Turn on software macros") }))])] : [line(t("No macros yet."), add(button(t("New macro"))))];
+    },
     mute: () => [hint(t("It mutes the default microphone in the system, for every program. The icon shows it."))],
   };
   const draw = () => part.replaceChildren(...redraw[drafts[kind].do](drafts[kind]));
@@ -992,12 +1023,14 @@ function editShortcut(at, fixed, then, end) {
   combo.addEventListener("change", check);
   put(chosen);
   check();
-  editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; draw(); })), part, ...(fixed ? [] : [combo])], async () => {
+  editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; making = null; draw(); })), part, ...(fixed ? [] : [combo])], async () => {
     const action = drafts[kind];
-    if (action.do === "profile" && !action.device) return say(t("No connected device has profiles. Save one first in the page of the device, under Profiles."), true);
+    if (action.do === "profile" && !action.device) return say(t("No devices connected."), true);
+    // What was being created is not lost.
+    if (action.do === "profile" && making && (making.called.value.trim() || !targets(state.devices[action.device.id]).length) && !(await making.save())) return;
     if (action.do === "scene" && !action.name) return say(t("There are no scenes yet. Create one first."), true);
     if (action.do === "audio" && !action.devices.length) return say(t("Choose at least one audio device."), true);
-    if (action.do === "macro" && !action.id) return say(t("No macros yet. Create one first in Software macros."), true);
+    if (action.do === "macro" && !action.id) return say(t("No macros yet."), true);
     if (!chosen) return say(t("Choose a key"), true);
     if (action.do === "profile" && !(await trusted(action.device.id))) return;
     const list = [...state.shortcuts];
@@ -1008,8 +1041,31 @@ function editShortcut(at, fixed, then, end) {
   }, end);
 }
 
+/// A device whose settings can be kept in a profile.
+const canKeep = (d) => !!d && !d.offline && d.settings.some((s) => s.type !== "info");
+const keepNow = (id) => ({
+  help: state.devices[id].category === "headset" ? t("It keeps the settings the headset has now, with its equalizer.") : t("It keeps the settings the device has now."),
+  save: async (n) => ((await send("profile", { device: id, action: "save", name: n }, t("Profile saved"))) ? { saved: n } : undefined),
+});
+
+/// Fields to save something new without leaving a dialog. `make`: `{ help, fields?, save(name) }`, where `save` gives the value to choose, which goes to `done`.
+function maker(make, what, taken, done, cancel) {
+  const called = el("input", { type: "text", maxLength: 40, placeholder: t("Name"), ariaLabel: `${t("Name")}: ${what}` });
+  const save = async () => {
+    const n = called.value.trim();
+    if (!n) return say(t("Type a name."), true), called.focus(), false;
+    if (taken.includes(n) && !(await ask(t("Replace the profile?"), t('There is already a profile called "{}".', n), t("Replace")))) return false;
+    const made = await make.save(n);
+    if (made === undefined) return false;
+    done(made);
+    return true;
+  };
+  called.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (!e.isComposing) save(); } };
+  const view = el("div", { className: "making" }, hint(make.help), ...(make.fields?.() ?? []), el("div", { className: "fields" }, called, button(t("Save and choose"), save, { ariaLabel: `${t("Save and choose")}: ${what}` }), ...(cancel ? [button(t("Cancel"), cancel, { ariaLabel: `${t("Cancel")}: ${what}` })] : [])));
+  return { called, save, view };
+}
+
 /// What a scene does with something: one of `options`, or nothing. With `make`, a new one can be saved without leaving.
-/// `make`: `{ help, fields?, save(name) }`, where `save` gives the value to choose.
 function scenePick(label, options, now, set, make, waiting) {
   const box = el("div", { className: "part" });
   const draw = (making) => {
@@ -1022,20 +1078,9 @@ function scenePick(label, options, now, set, make, waiting) {
     box.replaceChildren(line(typeof label === "string" ? label : el("span", {}, label[0], el("small", {}, ` ${label[1]}`)), el("div", { className: "fields" }, pick, ...(make ? [open] : []))));
     waiting.delete(box);
     if (!making) return;
-    const called = el("input", { type: "text", maxLength: 40, placeholder: t("Name"), ariaLabel: `${t("Name")}: ${name}` });
-    const save = async () => {
-      const n = called.value.trim();
-      if (!n) return say(t("Type a name."), true), false;
-      if (all.some((o) => o.label === n) && !(await ask(t("Replace the profile?"), t('There is already a profile called "{}".', n), t("Replace")))) return false;
-      const made = await make.save(n);
-      if (made === undefined) return false;
-      set((now = made));
-      draw();
-      return true;
-    };
-    called.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (!e.isComposing) save(); } };
+    const { called, save, view } = maker(make, name, all.map((o) => o.label), (made) => { set((now = made)); draw(); }, () => draw());
     waiting.set(box, () => (called.value.trim() ? save() : true));
-    box.append(el("div", { className: "making" }, hint(make.help), ...(make.fields?.() ?? []), el("div", { className: "fields" }, called, button(t("Save and choose"), save, { ariaLabel: `${t("Save and choose")}: ${name}` }), button(t("Cancel"), () => draw(), { ariaLabel: `${t("Cancel")}: ${name}` }))));
+    box.append(view);
     called.focus();
   };
   draw();
@@ -1060,7 +1105,8 @@ function sceneLight() {
   };
 }
 
-async function editScene(at) {
+/// `then` receives the name of the scene once saved.
+async function editScene(at, then) {
   // They are only asked for in their pages.
   await Promise.all(["controllers", "sound"].filter(has).map((id) => loadPart(id).catch(() => {})));
   const old = state.scenes[at];
@@ -1074,10 +1120,7 @@ async function editScene(at) {
   const devices = [...new Set([...Object.keys(state.devices), ...Object.keys(scene.profiles)])].map((id) => {
     const d = state.devices[id];
     const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset" }[d.category] ?? "Device");
-    return scenePick(d ? [d.name, kind] : away(state.names[id] ?? id), () => targets(state.devices[id]).map((o) => ({ value: o.to, label: o.label })), scene.profiles[id], put(scene.profiles, id), d && !d.offline && {
-      help: d.category === "headset" ? t("It keeps the settings the headset has now, with its equalizer.") : t("It keeps the settings the device has now."),
-      save: async (n) => ((await send("profile", { device: id, action: "save", name: n }, t("Profile saved"))) ? { saved: n } : undefined),
-    }, waiting);
+    return scenePick(d ? [d.name, kind] : away(state.names[id] ?? id), () => targets(state.devices[id]).map((o) => ({ value: o.to, label: o.label })), scene.profiles[id], put(scene.profiles, id), d && !d.offline && keepNow(id), waiting);
   });
   const plain = (name, effect, colors, level = null) => ({ name, effect, colors, level });
   const lights = lit().length || scene.lights ? [scenePick(t("All the lights"), () => [
@@ -1121,7 +1164,9 @@ async function editScene(at) {
     if (scene.lights) for (const [id] of lit()) if (!(await trusted(id))) return;
     const list = [...state.scenes];
     list.splice(at ?? list.length, 1, scene);
-    return send("scenes", { list }, t("Scene saved"));
+    const ok = await send("scenes", { list }, t("Scene saved"));
+    if (ok) then?.(scene.name);
+    return ok;
   });
 }
 
@@ -1329,6 +1374,11 @@ function render(force = false) {
     return b;
   }), ...(has("shortcuts") ? [page("shortcuts", "shortcuts", t("Shortcuts and scenes"))] : []), ...(state.soft && has("soft") ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), ...mine.map((id) => page(id, PARTS[id].icon, t(PARTS[id].label))), page("preferences", "settings", t("Preferences")));
   $("devices").lastChild.classList.add("last");
+  // On a narrow screen the list folds into a button with the name of the page.
+  const [drawn, name] = $("devices").querySelector("[aria-current]")?.children ?? [];
+  const where = name?.title ?? seen?.name ?? "";
+  $("menu").replaceChildren(...(drawn ? [drawn.cloneNode(true)] : []), el("span", {}, where));
+  $("menu").ariaLabel = `${t("Menu")}: ${where}`;
   // Before the new cards ask to be watched.
   watcher.disconnect();
   const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
@@ -1342,6 +1392,8 @@ function render(force = false) {
   // The ones that do not remember it themselves.
   const folds = () => [...$("main").querySelectorAll("details")].filter((e) => !e.ontoggle);
   const unfolded = opened === current ? folds().filter((e) => e.open).map((e) => e.firstChild.textContent) : [];
+  // Only when arriving, not each time something changes.
+  $("main").classList.toggle("enter", opened !== current);
   $("main").replaceChildren(...parts);
   for (const e of folds()) if (unfolded.includes(e.firstChild.textContent)) e.open = true;
   PARTS[current]?.drawn?.();
@@ -1354,30 +1406,35 @@ function render(force = false) {
   }
   if (problem() && problem() !== before) say(problem(), true);
   if (opened !== current) {
-    // Only when arriving, not each time something changes.
-    $("main").classList.remove("enter");
-    void $("main").offsetWidth;
-    $("main").classList.add("enter");
     PARTS[opened]?.stop?.();
     openPart(opened = current);
   }
 }
 
+/// The service did not answer the last time.
+let lost = false;
 async function poll() {
   if (stopped || document.hidden || dirty() || testing || !quiet() || document.querySelector("dialog[open]")) return;
   const at = sent;
   try {
     const s = await api("state");
+    if (lost) say("");
+    lost = false;
     if (dirty() || !quiet() || at !== sent) return;
     state = s;
     await setLang(state.ui.lang);
     render();
   } catch (error) {
-    say(error.message, true);
+    // Said once, and it stays until there is an answer.
+    if ($("status").textContent !== error.message) say(error.message, true);
+    clearTimeout(timer);
+    lost = true;
+    if (!state && !$("main").firstChild) $("main").append(title("AllPeripheral"), el("p", { className: "notice bad" }, error.message));
   }
 }
 
 $("search").onclick = search;
+$("menu").onclick = () => ($("menu").ariaExpanded = String($("menu").ariaExpanded !== "true"));
 // Coming back to the tab reads the device again; meanwhile only the service is asked.
 document.addEventListener("visibilitychange", () => !document.hidden && !stopped && api("refresh", {}).then(poll, () => {}));
 addEventListener("pointerdown", () => (held = true), true);

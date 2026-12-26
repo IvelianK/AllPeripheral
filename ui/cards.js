@@ -346,7 +346,7 @@ function home() {
   const all = Object.entries(state.devices);
   const cards = all.map(([id, d]) => card(id, d.name, 1,
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
-      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error))] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: t("Open {}", d.name) }))),
+      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error))] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
   if (has("shortcuts")) cards.push(sceneCard());
@@ -449,7 +449,8 @@ function sections(d) {
   const about = card("Information", t("Information"), 1, el("div", { className: `summary ${d.category}` }, ...(bench ? [] : [picture(d)]), el("div", { className: "block" }, ...battery(d), el("dl", {}, ...facts.flatMap((s) => [el("dt", {}, t(s.label)), el("dd", {}, t(s.value ?? "Unknown"))])))));
   const own = d.settings.some((s) => s.type !== "info") ? [card("Profiles", t("Profiles"), 1, ...profiles(d))] : [];
   const past = changes(d);
-  return [...(bench ? [bench] : [about]), ...cards, ...own, card("changes", t("Recent changes"), 1, ...(past.length ? past : [hint(t("What you change shows up here, to undo it."))])), ...(bench && facts.length ? [about] : [])];
+  // The one that grows goes last, so that the rest stay where they were.
+  return [...(bench ? [bench] : [about]), ...cards, ...own, ...(bench && facts.length ? [about] : []), card("changes", t("Recent changes"), 1, ...(past.length ? past : [hint(t("What you change shows up here, to undo it."))]))];
 }
 
 function device(d) {
@@ -470,11 +471,15 @@ function device(d) {
 async function go(id, at) {
   if (!(await leave())) return;
   if (id !== current) { stopTest(); arranging = null; }
+  const menu = $("menu").ariaExpanded === "true";
+  $("menu").ariaExpanded = "false";
   say("");
   current = sessionStorage.device = id;
   clearPicks();
   if (at) revealed.add(`${id} ${at}`);
   render(true);
+  // What was pressed is no longer on view.
+  if (menu) $("main").focus({ preventScroll: true });
   const e = at && [...document.querySelectorAll(".card")].find((c) => c.dataset.card === at);
   if (!e) return scrollTo(0, 0);
   e.scrollIntoView({ block: "center" });

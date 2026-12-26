@@ -44,10 +44,11 @@
 <header>
   <h1><img src="icon.svg" alt="" width="28" height="28"><span>AllPeripheral</span></h1>
   <button type="button" id="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span data-t>Search</span><kbd>Ctrl K</kbd></button>
+  <button type="button" id="menu" class="choose" aria-expanded="false" aria-controls="devices"></button>
   <nav id="devices"></nav>
 </header>
 <main id="main" tabindex="-1"></main>
-<p id="status" role="status"></p>
+<p id="status" role="status" popover="manual"></p>
 <dialog id="find" aria-labelledby="find-text" closedby="any">
   <input type="text" id="find-text" role="combobox" aria-expanded="true" aria-controls="find-list" aria-autocomplete="list" autocomplete="off" spellcheck="false">
   <ul id="find-list" role="listbox" aria-labelledby="find-text"></ul>

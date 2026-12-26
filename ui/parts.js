@@ -7,6 +7,8 @@
 const PARTS = {};
 /// What each one last answered.
 const partData = {};
+/// Why each one could not be asked the last time.
+const partError = {};
 let partTimer;
 /// Which visit to a page is asking, so that an earlier one does not go on.
 let partVisit = 0;
@@ -23,6 +25,7 @@ async function loadPart(id, body) {
   const ask = () => api(`part/${id}`, body);
   const answer = await (body ? (lastOrder = lastOrder.then(ask, ask)) : ask());
   if (at !== orders) return;
+  delete partError[id];
   partData[id] = answer;
   if (current === id && (body || JSON.stringify(partData[id]) !== seen)) quiet() ? render(true) : (shown = "");
 }
@@ -52,13 +55,19 @@ function openPart(id) {
   if (!p || p.own) return;
   const turn = async () => {
     if (mine !== partVisit || stopped) return;
-    if (!document.hidden && quiet() && !document.querySelector("dialog[open]")) await loadPart(id).catch((e) => say(e.message, true));
+    if (!document.hidden && quiet() && !document.querySelector("dialog[open]")) await loadPart(id).catch((e) => {
+      // It is asked again and again: said once.
+      if (partError[id] === e.message) return;
+      partError[id] = e.message;
+      if (partData[id]) say(e.message, true);
+      else if (current === id) render(true);
+    });
     if (p.every && mine === partVisit) partTimer = setTimeout(turn, p.every);
   };
   turn();
 }
 
-const showPart = (id) => (PARTS[id].own || partData[id] ? PARTS[id].view(partData[id]) : [title(t(PARTS[id].label)), hint(t("Loading…"))]);
+const showPart = (id) => (PARTS[id].own || partData[id] ? PARTS[id].view(partData[id]) : [title(t(PARTS[id].label)), partError[id] ? el("p", { className: "notice bad" }, partError[id]) : hint(t("Loading…"))]);
 
 /// Profiles with a name of a section. `list` says which ones there are and which is in use, and `order` sends one to the program.
 function keptProfiles(list, order, help) {

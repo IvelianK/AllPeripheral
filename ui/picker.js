@@ -35,6 +35,9 @@ function pickOne(heading, groups, extra = [], later) {
       b.append(el("small", {}, String(g.items.length)));
       return b;
     }));
+    // In a row, on a narrow screen, the one chosen may be out of view.
+    const here = $("pick-groups").querySelector("[aria-current]");
+    if (here) $("pick-groups").scrollLeft = here.offsetLeft - $("pick-groups").offsetLeft - 16;
   };
   $("pick-title").textContent = heading;
   $("pick-extra").replaceChildren(...extra);
@@ -62,8 +65,8 @@ function pickOne(heading, groups, extra = [], later) {
     const near = all.map((b) => [b, b.getBoundingClientRect()]).filter(([, r]) => (r.top - here.top) * down > 4).sort(([, a], [, b]) => Math.abs(a.top - here.top) - Math.abs(b.top - here.top) || Math.abs(a.left - here.left) - Math.abs(b.left - here.left))[0];
     near ? near[0].focus() : down < 0 && box.focus();
   };
-  draw();
   dialog.showModal();
+  draw();
   // On a phone the keyboard on the screen would cover the list.
   (matchMedia("(pointer: coarse)").matches ? $("pick-close") : box).focus();
   list.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" });
@@ -203,10 +206,23 @@ async function pickFunction(s, code, heading) {
     mods.forEach(([, c], i) => (c.checked = down[i]));
     choose({ value: found.value });
   });
+  // A macro for the memory of the device is made here too. If it brings several functions, one is chosen.
+  const memory = state.devices[s.device]?.settings.find((o) => o.type === "macros");
+  const make = async () => {
+    const actions = () => { const now = state.devices[s.device]?.settings.find((o) => o.id === s.id); return now && local({ ...now, actions: now.actions ?? now.options }, s.device); };
+    const before = new Set(actions()?.actions.map((a) => a.value));
+    if (!(await newMacro(local(memory, s.device)))) return;
+    const now = actions(), added = now?.actions.filter((a) => !before.has(a.value)) ?? [];
+    return added.length === 1 ? added[0].value : now && pickFunction({ ...s, actions: now.actions }, code, heading);
+  };
   const groups = [
     { label: t("Macros, shortcuts and scenes"), help: t("AllPeripheral has to be running for these. The rest are done by the device itself."), items: programItems(s, code) },
     ...[...Map.groupBy(s.actions.filter((a) => !s.carriers || !CARRIER.test(a.label)), (a) => a.group ?? "Functions")].map(([g, list]) => ({ label: t(g), items: list.map((a) => ({ label: named(s, a), value: a.value, on: a.value === plainKey(s, code) && !shortcutOf(sentBy(s, code)) && !macroOf(sentBy(s, code)) })) })),
   ];
+  if (s.type === "key_map" && memory?.value) {
+    const add = { label: t("New macro…"), note: t("Device memory"), icon: "add", run: make }, mine = groups.find((g) => g.label === t("Macros"));
+    mine ? mine.items.push(add) : groups.push({ label: t("Macros"), items: [add] });
+  }
   const got = await pickOne(heading, groups, keyed ? [listen, el("div", { className: "fields holding", role: "group", ariaLabel: t("Held with the key") }, el("span", {}, t("Held with the key")), ...mods.map(([, c, n]) => el("label", {}, c, n)))] : [], (f) => (choose = f));
   return got && (got.run ? got.run() : finish(got.value));
 }

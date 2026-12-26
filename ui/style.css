@@ -44,6 +44,7 @@ h2 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem); font-weight: 300; line-he
 h3 { font-size: 1rem; font-weight: 600; }
 small { color: var(--soft); font-size: .85rem; }
 a { color: var(--accent); }
+:is(.row, .fields) > a, summary { padding-block: .15rem; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg.icon { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -64,6 +65,7 @@ header h1 { padding-inline: .75rem; display: flex; align-items: center; gap: .65
 main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem) 5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; outline: 0; }
 .head { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
 .head > :last-child:not(h2) { margin-left: auto; }
+.head > .fields { justify-content: end; }
 .notice { border-left: 3px solid var(--accent); padding: .6rem 1rem; background: var(--panel); border-radius: 0 var(--rm) var(--rm) 0; overflow-wrap: anywhere; }
 .notice.bad { border-color: var(--bad); }
 .empty { color: var(--soft); max-width: 55ch; }
@@ -72,6 +74,8 @@ main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem
 .panel > * { padding-block: 1rem; }
 .panel > * + * { border-top: 1px solid var(--line); }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 2rem; min-width: 0; }
+/* A switch stays beside its text, however long it is. */
+.row:has(> input[role=switch]) { flex-wrap: nowrap; }
 .row > .name { display: grid; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .head h2, .row > span { overflow-wrap: anywhere; min-width: 0; }
 .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
@@ -80,6 +84,7 @@ main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem
 .fields label { display: flex; align-items: center; gap: .5rem; }
 .field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .edit { background: var(--bg); border-radius: var(--rm); padding: 1rem; display: grid; gap: .75rem; }
+.panel > :is(.help, .steps) { max-width: none; padding-inline-end: max(0px, 100% - 65ch); }
 .prose { display: grid; gap: .5rem; }
 .prose p { max-width: 70ch; }
 output { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: right; }
@@ -138,7 +143,9 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .sheet .bands { grid-auto-columns: minmax(2.4rem, 1fr); }
 .sheet input[type=range] { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
 .sheet .bands input { width: 1.75rem; min-width: 0; }
-.sheet .row > .fields:has(> input[type=range]) { flex: 1 1 13rem; flex-wrap: nowrap; }
+.sheet .row > .fields:has(input[type=range]) { flex: 1 1 13rem; }
+.sheet .row > .fields > .fields:has(> input[type=range]) { flex: 1 1 12rem; }
+.sheet .fields:has(> input[type=range]) { flex-wrap: nowrap; }
 .sheet output { min-width: 3.5rem; }
 @media (max-width: 24rem) { .sheet .row > .fields:has(> input[type=range]) { flex-wrap: wrap; } .sheet output { min-width: 0; } .sheet input[type=range] { min-width: 0; } }
 .found > .sheet { animation: found 1.8s ease-out; }
@@ -177,7 +184,7 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .mouse .crease, .headset .crease { fill: none; stroke: var(--line); stroke-width: 2; }
 .headset .band { fill: none; stroke: var(--edge); stroke-width: 9; stroke-linecap: round; }
 .volume { display: flex; align-items: center; gap: .75rem; }
-.volume > button { padding: .35rem .5rem; }
+.volume > button { padding: .35rem .5rem; display: grid; place-items: center; }
 .volume > button[aria-pressed=true] { background: var(--bad); border-color: var(--bad); color: var(--bg); }
 .volume .fields { flex: 1; flex-wrap: nowrap; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); gap: .5rem; }
@@ -247,6 +254,7 @@ dl { margin: 0; display: grid; grid-template-columns: minmax(8rem, max-content) 
 dt { color: var(--soft); }
 dd { margin: 0; overflow-wrap: anywhere; }
 
+#menu { display: none; }
 #search { display: flex; align-items: center; gap: .6rem; margin-inline: .25rem; color: var(--soft); text-align: left; }
 #search span { flex: 1; }
 #search kbd { font-size: .75rem; }
@@ -258,8 +266,10 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #find-list li[aria-selected=true] { background: var(--tint); }
 #find-list small { text-align: right; flex: 0 1 auto; }
 #find-none { padding: .75rem; }
-#status { z-index: 1; position: fixed; right: 1.25rem; bottom: 1.25rem; max-width: min(32rem, 90vw); padding: .7rem 1.1rem; border-radius: var(--rm); background: var(--text); color: var(--bg); }
+#status { z-index: 1; position: fixed; inset: auto 1.25rem 1.25rem auto; margin: 0; border: 0; overflow: visible; max-width: min(32rem, 90vw); padding: .7rem 1.1rem; border-radius: var(--rm); background: var(--text); color: var(--bg); }
 #status:empty { padding: 0; }
+/* Away from the buttons of the dialog, which are below. */
+dialog > #status { inset: 1rem 0 auto; margin-inline: auto; width: fit-content; }
 #status { box-shadow: var(--lift-more); }
 #status:not(:empty) { animation: rise .28s var(--ease); }
 #status > span { display: flex; align-items: center; gap: .6rem; }
@@ -311,10 +321,16 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .what > svg { color: var(--accent); }
 dialog form { display: grid; gap: 1rem; }
 dialog h2 { font-size: 1.4rem; }
+/* However long the form is, its buttons stay in view. */
+dialog form > .actions { position: sticky; z-index: 1; bottom: -1.5rem; margin: 0 -1.5rem -1.5rem; padding: .85rem 1.5rem 1.25rem; background: var(--panel); border-top: 1px solid var(--line); }
+[data-style=glass] dialog form > .actions { background: color-mix(in srgb, var(--panel) max(var(--solid), 82%), color-mix(in srgb, var(--bg) 50%, #000)); }
+#macro-area, dialog form :is(input, select, button) { scroll-margin-bottom: 5rem; }
 dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg); padding: .75rem; font-size: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #macro-area { border: 1px dashed var(--edge); border-radius: var(--rm); padding: 1.5rem 1rem; text-align: center; color: var(--soft); user-select: none; touch-action: none; }
 #macro-area.on { border: 2px solid var(--accent); color: var(--text); }
-#macro-steps { margin: 0; padding-left: 2rem; max-height: 14rem; overflow: auto; }
+#macro-steps { margin: 0; padding: 2px 2px 2px 2rem; max-height: 14rem; overflow: auto; }
+#macro-steps li + li { margin-top: .4rem; }
+#macro-count { text-align: left; }
 #edit { width: min(44rem, 92vw); }
 #edit-fields, #edit-fields .part { display: grid; gap: 1rem; min-width: 0; }
 #edit-fields .row > .name { flex-basis: 9rem; }
@@ -335,12 +351,20 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   header h1 { padding: 0; }
   #devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); }
   #devices button { min-height: 2.75rem; padding: .25rem .5rem; gap: .5rem; font-size: .95rem; }
-  #devices button span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #devices button small { display: none; }
   #devices .last { margin: 0; }
   main { padding-top: 1.25rem; }
   #search { margin: 0; }
   #search kbd { display: none; }
+}
+/* On a phone, or with the page enlarged, the list would fill the screen before the page itself. */
+@media (max-width: 44rem) {
+  #menu { display: flex; gap: .6rem; min-height: 2.75rem; }
+  #menu span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #menu svg { color: var(--accent); }
+  #menu[aria-expanded=true]::after { rotate: 225deg; translate: 0 .12rem; }
+  #menu[aria-expanded=false] + #devices { display: none; }
+  .around { align-items: start; }
 }
 @media (max-width: 110rem) { .cards { --in-a-row: 3; } }
 @media (max-width: 78rem) { .cards { --in-a-row: 2; } }
@@ -375,6 +399,7 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   :root[data-style=glass] { --surface: var(--panel); }
   [data-style=glass] body::before { display: none; }
   [data-style=glass] dialog { background: var(--panel); backdrop-filter: none; }
+  [data-style=glass] dialog form > .actions { background: var(--panel); }
 }
 @media (max-width: 44rem) {
   #pick { height: 94dvh; padding: .9rem; }

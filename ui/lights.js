@@ -145,7 +145,7 @@ function ofDevice([id, d]) {
     if (painted) e.lastChild.append(button(t("Paint keys"), () => { sessionStorage[`mode ${id}`] = s.id; go(id, "drawing"); }, { ariaPressed: String(!!s.options.find((o) => o.value === now)?.keys) }));
     return e;
   });
-  return card(id, d.name, 1, ...rows, el("div", { className: "actions" }, button(t("All its settings"), () => go(id), { ariaLabel: t("Open {}", d.name) })));
+  return card(id, d.name, 1, ...rows, el("div", { className: "actions" }, button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` })));
 }
 
 PARTS.lights = {

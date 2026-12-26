@@ -159,6 +159,8 @@
       if (["dpi", "lod", "rate"].includes(s.id) && all.some((s) => s.id === "managed" && !s.value)) return fail(422, 'turn on "Managed by AllPeripheral" first');
       if (s.type === "macros" && b.value.some((m) => !m.name.trim() || !m.events.length)) return fail(422, "a macro must have 1 to 2000 steps");
       (past[b.device] ??= []).push({ id: s.id, what: s.label, at: Math.floor(Date.now() / 1000), before: structuredClone(s.value) });
+      const down = all.find((o) => o.id !== s.id && o.id.replace("_y", "") === s.id);
+      if (down && down.value === s.value) down.value = b.value;
       s.value = ["key_map", "key_travel"].includes(s.type) ? merge(s.value, b.value) : b.value;
     },
     reset(b) {
