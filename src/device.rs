@@ -180,10 +180,25 @@ pub struct Link {
     pub open: fn(&HidApi, &[DeviceInfo], &str) -> Result<Devices>,
 }
 
-/// One at a time: on macOS every caller shares one IOKit manager, and two threads listing devices at once can crash the program.
+/// On macOS every caller shares one IOKit manager, tied to the first thread that lists devices: once that thread ends, listing
+/// them again crashes the program. So the first one never ends, and they go one at a time.
 pub fn hid() -> hidapi::HidResult<HidApi> {
     static ONE: Mutex<()> = Mutex::new(());
     let _guard = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    #[cfg(target_os = "macos")]
+    {
+        static FIRST: std::sync::Once = std::sync::Once::new();
+        FIRST.call_once(|| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(HidApi::new().is_ok());
+                loop {
+                    std::thread::park();
+                }
+            });
+            let _ = rx.recv();
+        });
+    }
     HidApi::new()
 }
 
