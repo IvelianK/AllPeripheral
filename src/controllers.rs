@@ -93,6 +93,11 @@ impl Found {
     }
 }
 
+/// Whether the table has it.
+pub fn known((vid, pid): (u16, u16)) -> bool {
+    models::find(vid, pid).is_some()
+}
+
 /// A controller being read.
 trait Source {
     /// Waits for something new, up to `ms`. Nothing if there is none.

@@ -4,7 +4,7 @@
 
 #[cfg(target_os = "linux")]
 mod fwupd;
-mod links;
+pub mod links;
 
 use crate::{cameras, device::{self, Error, Result, invalid}, service::{Service, lock}};
 use serde_json::{Value, json};

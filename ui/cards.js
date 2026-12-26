@@ -342,12 +342,29 @@ function lightCard() {
     line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))));
 }
 
+const WHY = {
+  unsupported: () => t("AllPeripheral does not know this model yet."),
+  busy: () => t("Another program is using it. Close the one of its maker and try again."),
+  permission: () => t("You have no permission to open it. On Linux, check that the udev rules are installed."),
+  failed: () => t("It could not be opened. Close the program of its maker if it is open, and try again."),
+};
+/// What is plugged in and cannot be set up, until its owner has seen it.
+function unusableCard() {
+  const all = state.unusable.filter((u) => !told(`device ${u.id}`));
+  return all.length ? [card("unusable", t("Connected, but cannot be set up"), 1, ...all.map((u) => el("div", { className: "block" },
+    row({ label: u.name, help: WHY[u.why]() }),
+    el("div", { className: "fields" },
+      ...(u.why === "unsupported" ? [outside(t("Ask for support"), deviceForm("Support request", u.name, u.id), t("Ask for support for {}", u.name))] : [button(t("Try again"), () => retry(), { ariaLabel: t("Try again with {}", u.name) })]),
+      button(t("Do not show again"), () => remember(`device ${u.id}`), { ariaLabel: t("Do not show {} again", u.name) })))))] : [];
+}
+
 function home() {
   const all = Object.entries(state.devices);
   const cards = all.map(([id, d]) => card(id, d.name, 1,
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
       el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error))] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
+  cards.push(...unusableCard());
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
   if (has("shortcuts")) cards.push(sceneCard());
   if (has("lights") && all.some(([, d]) => hasEffect(d))) cards.push(lightCard());

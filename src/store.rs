@@ -69,6 +69,8 @@ pub struct Ui {
     pub looks: BTreeMap<String, Look>,
     /// Sections that are turned off.
     pub off: BTreeSet<String>,
+    /// What its owner has already been told: the untested models accepted, for example.
+    pub seen: BTreeSet<String>,
 }
 
 /// How the page and the panel of the icon look.
@@ -106,7 +108,7 @@ impl Look {
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new() }
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
     }
 }
 
@@ -133,6 +135,7 @@ impl Ui {
     pub fn valid(&self) -> bool {
         let name = |n: &String| !n.trim().is_empty() && n.chars().count() <= 60 && !n.chars().any(char::is_control);
         self.look.valid() && self.looks.len() <= 50 && self.looks.iter().all(|(n, l)| name(n) && l.valid()) && self.off.iter().all(|o| parts::ALL.contains(&o.as_str()))
+            && self.seen.len() <= 1000 && self.seen.iter().all(|s| !s.is_empty() && s.chars().count() <= 200 && !s.chars().any(char::is_control))
             && self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
     }
 }

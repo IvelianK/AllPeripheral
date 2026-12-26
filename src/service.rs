@@ -11,6 +11,7 @@ use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGu
 
 mod control;
 mod extras;
+mod unusable;
 
 #[derive(Serialize, Clone)]
 pub struct View {
@@ -51,8 +52,13 @@ enum Job {
     /// Reads again and applies the saved settings, after an import.
     Apply,
     Gone,
+    /// Opens them again, whatever went wrong.
+    Retry,
     Stop { reply: Sender<()> },
 }
+
+/// The USB numbers of a connection and why it did not open, if so.
+type Plug = ((u16, u16), Option<unusable::Why>);
 
 pub enum ProfileOp {
     /// Saves the current state under that name.
@@ -73,8 +79,10 @@ pub struct Service {
     links: Mutex<HashMap<String, Sender<Job>>>,
     /// The running software macros, if enabled, or why they are not.
     runner: Mutex<Option<Result<Runner>>>,
-    /// Devices this user has no permission to open.
-    denied: Mutex<BTreeSet<String>>,
+    /// What is plugged in, and the connections of the drivers with the ones that did not open.
+    plugged: Mutex<(Vec<unusable::Seen>, BTreeMap<String, Plug>)>,
+    /// Asks for another look at what is plugged in.
+    again: Mutex<Option<Sender<()>>>,
     /// Whether this user is the one in front of the computer.
     here: fn() -> bool,
     control: control::Control,
@@ -317,7 +325,7 @@ fn run(s: &Soft, ui: &Ui) -> Option<Result<Runner>> {
 impl Service {
     fn new(store: Store) -> Self {
         let runner = Mutex::new(run(&store.config.soft, &store.config.ui));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default(), turn: Default::default() }
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, plugged: Default::default(), again: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default(), turn: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
@@ -332,6 +340,7 @@ impl Service {
         thread::spawn(move || {
             let (tx, rx) = channel();
             let _ = tx.send(());
+            *lock(&me.again) = Some(tx.clone());
             hotplug::watch(tx);
             while rx.recv().is_ok() {
                 // One device shows up as several interfaces in a row.
@@ -347,7 +356,16 @@ impl Service {
         let Ok(api) = crate::device::hid() else { return };
         let all: Vec<DeviceInfo> = api.device_list().cloned().collect();
         let found = links(&all);
-        *lock(&self.denied) = found.iter().filter(|l| denied(&l.key)).filter_map(|l| all.iter().find(|d| d.path().to_string_lossy() == l.key)).map(|d| format!("{:04x}:{:04x} {}", d.vendor_id(), d.product_id(), d.product_string().unwrap_or("")).trim().to_string()).collect();
+        {
+            let mut plugged = lock(&self.plugged);
+            let before = std::mem::take(&mut plugged.1);
+            plugged.0 = all.iter().map(unusable::Seen::new).collect();
+            plugged.1 = found.iter().filter_map(|l| {
+                let d = all.iter().find(|d| d.path().to_string_lossy() == l.key)?;
+                let why = if denied(&l.key) { Some(unusable::Why::Permission) } else { before.get(&l.key).and_then(|p| p.1).filter(|w| *w != unusable::Why::Permission) };
+                Some((l.key.clone(), ((d.vendor_id(), d.product_id()), why)))
+            }).collect();
+        }
         let mut links = lock(&self.links);
         links.retain(|key, tx| {
             let here = found.iter().any(|l| l.key == *key);
@@ -391,8 +409,17 @@ impl Service {
             if open && !away {
                 devices.clear();
                 match crate::device::hid().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(&api, all, &l.key)) {
-                    Ok(d) => (devices, retries) = (d, 5),
-                    Err(_) => retries -= 1,
+                    Ok(d) => {
+                        (devices, retries) = (d, 5);
+                        self.opened(l, None);
+                    }
+                    Err(e) => {
+                        retries -= 1;
+                        // Just plugged in, the first attempts can fail.
+                        if retries <= 0 {
+                            self.opened(l, unusable::why(&e));
+                        }
+                    }
                 }
                 lock(&self.views).retain(|id, v| v.link != l.key || devices.iter().any(|d| d.id() == *id));
                 dark.clear();
@@ -447,6 +474,7 @@ impl Service {
                         self.wake(d.as_mut(), l, &mut dark);
                     }
                 }
+                Ok(Job::Retry) => (open, retries) = (true, 5),
                 Ok(Job::Dark(false)) => self.relight(&mut devices, &mut dark, l),
                 Ok(Job::Dark(true)) => devices.iter_mut().for_each(|d| self.dusk(d.as_mut(), &mut dark)),
                 Ok(Job::Undo { device, reply }) => {
@@ -856,9 +884,30 @@ impl Service {
         f(&lock(&self.store).config)
     }
 
-    /// Devices this user has no permission to open.
-    pub fn denied(&self) -> BTreeSet<String> {
-        lock(&self.denied).clone()
+    fn opened(&self, l: &Link, why: Option<unusable::Why>) {
+        if let Some(p) = lock(&self.plugged).1.get_mut(&l.key) {
+            p.1 = why;
+        }
+    }
+
+    /// What is plugged in and cannot be set up.
+    pub fn unusable(&self) -> Vec<unusable::Unusable> {
+        let shown: Vec<String> = lock(&self.views).values().map(|v| v.name.clone()).collect();
+        let plugged = lock(&self.plugged);
+        unusable::list(&plugged.0, &plugged.1.values().copied().collect::<Vec<_>>(), &shown)
+    }
+
+    /// Opens again a device or, without saying which, everything that went wrong. It does not wait.
+    pub fn retry(&self, device: Option<&str>) {
+        let good: BTreeSet<String> = {
+            let views = lock(&self.views);
+            let bad: BTreeSet<&String> = views.iter().filter(|(id, v)| device.map_or(v.error.is_some(), |d| d == id.as_str())).map(|(_, v)| &v.link).collect();
+            views.values().map(|v| &v.link).filter(|l| !bad.contains(l)).cloned().collect()
+        };
+        lock(&self.links).iter().filter(|(key, _)| !good.contains(*key)).for_each(|(_, t)| drop(t.send(Job::Retry)));
+        if let Some(tx) = &*lock(&self.again) {
+            let _ = tx.send(());
+        }
     }
 
     /// The settings file that could not be read when starting.
@@ -1576,6 +1625,25 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         (Service::new(Store::open(dir.join("config.json")).unwrap()), dir)
+    }
+
+    #[test]
+    fn retrying_leaves_alone_what_works() {
+        let (s, dir) = service("retry");
+        let l = |key: &str| Link { key: key.into(), ..link() };
+        s.publish(&Blind::default(), &l("good"), Ok(vec![]));
+        let jobs: BTreeMap<_, _> = ["good", "unopened"].map(|key| {
+            let (tx, rx) = channel();
+            lock(&s.links).insert(key.into(), tx);
+            (key, rx)
+        }).into();
+        let asked = || jobs.iter().filter(|(_, rx)| matches!(rx.try_recv(), Ok(Job::Retry))).map(|(key, _)| *key).collect::<Vec<_>>();
+        s.retry(None);
+        assert_eq!(asked(), ["unopened"]);
+        s.publish(&Blind::default(), &l("good"), Err(Error::Offline));
+        s.retry(None);
+        assert_eq!(asked(), ["good", "unopened"]);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     fn link() -> Link {

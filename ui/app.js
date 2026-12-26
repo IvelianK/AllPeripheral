@@ -185,6 +185,17 @@ async function send(path, body, done) {
   }
 }
 
+/// What its owner has already been told: it is not said again.
+const told = (what) => state.ui.seen.includes(what);
+const remember = (what) => send("ui", { ...state.ui, seen: [...state.ui.seen, what] });
+const retry = (device) => send("retry", { device }, t("Trying again…"));
+
+/// The form for a device in GitHub with what is known already written. Whoever opens it decides whether to send it.
+function deviceForm(title, name, id) {
+  const model = `${[...name].slice(0, 80).join("")} (${id})`.trim();
+  return `${REPO}/issues/new?${new URLSearchParams({ template: "device.yml", title: `${title}: ${model}`, model, report: `AllPeripheral ${state.version}, ${state.system}` })}`;
+}
+
 /// Asks once per session before changing a model nobody has tested.
 async function trusted(id = current) {
   await closed("ask");
@@ -1384,7 +1395,6 @@ function render(force = false) {
   const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
     : [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
-  if (state.denied?.length) notice(t("No permission to open {}. On Linux, check that the udev rules are installed.", state.denied.join(", ")));
   if (state.update?.version) parts.unshift(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
   if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));
   for (const k in drafts) if (!boards.has(k)) delete drafts[k];

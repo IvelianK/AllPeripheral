@@ -118,6 +118,7 @@
   const actions = {
     state: () => {},
     refresh: () => {},
+    retry: () => {},
     layout: (b) => void (b.cards ? (state.layout[b.page] = b.cards) : delete state.layout[b.page]),
     audio(b) {
       if (b.id) sound(b.input, b.role, b.id);

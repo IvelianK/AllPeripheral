@@ -190,6 +190,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/reset") => s.request_reset(text("device")?).map_err(device)?,
         ("POST", "/api/ui") => s.set_ui(serde_json::from_value(body).map_err(|e| (400, e.to_string()))?).map_err(device)?,
         ("POST", "/api/refresh") => s.refresh(),
+        ("POST", "/api/retry") => s.retry(body["device"].as_str()),
         // Once answered, in `handle`.
         ("POST", "/api/quit") => {}
         ("POST", "/api/import") => {
@@ -201,7 +202,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    let mut state = json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS });
+    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS });
     if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
         all.extend(more);
     }
