@@ -1,5 +1,7 @@
 <p align="center"><img src="../images/banner.png" alt="AllPeripheral：用一个本地应用管理不同品牌的键盘、鼠标和耳机" width="100%"></p>
 
+<p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
+
 <p align="center">
   <a href="https://github.com/IvelianK/AllPeripheral/releases">下载</a> ·
   <a href="https://iveliank.github.io/AllPeripheral/">在线演示</a> ·

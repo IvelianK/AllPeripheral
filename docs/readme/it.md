@@ -1,5 +1,7 @@
 <p align="center"><img src="../images/banner.png" alt="AllPeripheral: un'unica app locale per tastiere, mouse e cuffie di marche diverse" width="100%"></p>
 
+<p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
+
 <p align="center">
   <a href="https://github.com/IvelianK/AllPeripheral/releases">Scarica</a> ·
   <a href="https://iveliank.github.io/AllPeripheral/">Demo online</a> ·

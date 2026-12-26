@@ -1,5 +1,7 @@
 <p align="center"><img src="../images/banner.png" alt="AllPeripheral: eine lokale App für Tastaturen, Mäuse und Headsets verschiedener Marken" width="100%"></p>
 
+<p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
+
 <p align="center">
   <a href="https://github.com/IvelianK/AllPeripheral/releases">Download</a> ·
   <a href="https://iveliank.github.io/AllPeripheral/">Live-Demo</a> ·

@@ -1,5 +1,7 @@
 <p align="center"><img src="../images/banner.png" alt="AllPeripheral: 여러 브랜드의 키보드, 마우스, 헤드셋을 위한 하나의 로컬 앱" width="100%"></p>
 
+<p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
+
 <p align="center">
   <a href="https://github.com/IvelianK/AllPeripheral/releases">다운로드</a> ·
   <a href="https://iveliank.github.io/AllPeripheral/">라이브 데모</a> ·
