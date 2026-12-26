@@ -467,3 +467,20 @@ svg.plot .dot { fill: var(--accent); stroke: var(--panel); }
 @media (max-width: 62rem) { .pad-front { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 30rem) { .pad-stick { grid-template-columns: minmax(0, 1fr); } svg.plot { max-width: 10rem; } .pad-map label { grid-template-columns: minmax(0, 1fr); gap: .25rem; } .pad-steps { padding-left: 1.75rem; } }
 @media (forced-colors: active) { svg.pad .down > :is(circle, rect), svg.plot .dot { fill: Highlight; } }
+
+/* Cameras */
+.preview { display: grid; gap: .6rem; }
+.preview .shot { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--raised); }
+.preview video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.preview.mirror video { transform: scaleX(-1); }
+.preview .guides { position: absolute; inset: 0; pointer-events: none; }
+.preview .guides::before, .preview .guides::after { content: ""; position: absolute; border: 1px solid var(--text); outline: 1px solid var(--bg); opacity: .6; }
+.preview .guides::before { inset: 33.33% -2px; }
+.preview .guides::after { inset: -2px 33.33%; }
+.preview canvas { width: 100%; height: 3.5rem; border-radius: 6px; background: var(--raised); color: var(--accent); }
+.preview :is(.guides, canvas)[hidden] { display: none; }
+
+/* Updates */
+.updating { display: grid; gap: .4rem; }
+.updating progress { width: 100%; accent-color: var(--accent); }
+.steps { margin: 0; padding-inline-start: 1.3rem; display: grid; gap: .4rem; }

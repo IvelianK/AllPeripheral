@@ -14,6 +14,7 @@ use hidapi::{DeviceInfo, HidApi, HidDevice};
 use serde_json::{Value, json};
 use std::{collections::HashMap, rc::Rc};
 
+const INFORMATION: u16 = 0x0003;
 const MODE: u16 = 0x8100;
 const DPI: u16 = 0x2202;
 const RATE: u16 = 0x8061;
@@ -164,6 +165,7 @@ pub struct Logitech {
     /// It works from its own memory, and that memory can be read.
     onboard: bool,
     buttons: Buttons,
+    firmware: Option<String>,
 }
 
 impl From<hidpp::Error> for Error {
@@ -232,7 +234,7 @@ fn old_battery(r: &[u8]) -> Option<String> {
 
 impl Logitech {
     fn new(port: Rc<dyn Wire>, addr: u8, pid: u16) -> Result<Self> {
-        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None, onboard: false, buttons: Buttons::default() };
+        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None, onboard: false, buttons: Buttons::default(), firmware: None };
         let set = l.raw(0, 0, &[0, 1], true)?[0];
         if set == 0 {
             return Err(Error::Offline);
@@ -247,6 +249,7 @@ impl Logitech {
             let part = l.ask(5, 1, &[name.len() as u8])?;
             name.extend(part.iter().take(len - name.len()));
         }
+        l.firmware = l.version();
         l.name = String::from_utf8_lossy(&name).trim_end_matches('\0').into();
         l.kind = match l.ask(5, 2, &[]).map(|r| r[0]) {
             Ok(0) => "keyboard",
@@ -278,6 +281,16 @@ impl Logitech {
     pub fn once(&self, feature: u16, func: u8, args: &[u8]) -> Result<Vec<u8>> {
         let i = *self.features.get(&feature).ok_or_else(|| Error::Rejected("the device does not have this feature".into()))?;
         self.raw(i, func, args, false)
+    }
+
+    /// The version of the main firmware. It does not change while the device is open.
+    fn version(&self) -> Option<String> {
+        let parts = self.ask(INFORMATION, 0, &[]).ok()?[0];
+        // The low half says what it is of: 0 is the main one, and the others are the boot loader, the hardware and the like.
+        (0..parts).filter_map(|i| self.ask(INFORMATION, 1, &[i]).ok()).find(|r| r[0] & 0xf == 0).map(|r| {
+            let build = u16::from_be_bytes([r[6], r[7]]);
+            format!("{:02X}.{:02X}{}", r[4], r[5], if build == 0 { String::new() } else { format!(".B{build:04X}") })
+        })
     }
 
     /// Supported polling rates, with the value that identifies each.
@@ -490,6 +503,9 @@ impl Driver for Logitech {
         } else if let Some((f, charging)) = [(OLD_VOLTAGE, 0x80), (VOLTAGE, 2)].into_iter().find(|(f, _)| self.has(*f)) {
             let r = self.ask(f, 0, &[])?;
             add("battery", "Information", "Battery", Kind::Info, json!(format!("{} % approx.{}", volts_to_percent(u16::from_be_bytes([r[0], r[1]])), if r[2] & charging != 0 { ", charging" } else { "" })), "");
+        }
+        if let Some(v) = &self.firmware {
+            out.push(Setting { id: "firmware", group: "Information", label: "Firmware".into(), kind: Kind::Info, value: json!(v), help: "" });
         }
         out.extend(crate::logitech_extra::read(&|f, n, a| self.ask(f, n, a), &self.features, &self.buttons));
         if let Some(m) = &self.memory {
@@ -707,7 +723,7 @@ mod tests {
         sectors[1] = real();
         let fake = Rc::new(RefCell::new(Fake { mode: 2, active: [0, 1], dpi: 1200, rate: 5, sectors, writing: Default::default(), fails: None }));
         let features = (0..).zip(FEATURES).filter(|(_, f)| [MODE, RATE, dpi].contains(f)).map(|(i, f)| (f, i)).collect();
-        (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false, buttons: Buttons::default() })
+        (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false, buttons: Buttons::default(), firmware: None })
     }
 
     fn stage(m: &RefCell<Fake>) -> u16 {
@@ -727,6 +743,28 @@ mod tests {
             assert!(matches!(b.set(&mut l, id, v), Err(Error::Invalid(_))), "{id}");
             assert_eq!((m.borrow().mode, m.borrow().dpi, m.borrow().sectors == was), (2, 2000, true), "{id}");
         }
+    }
+
+    #[test]
+    fn version_of_the_main_firmware() {
+        struct Parts;
+        impl Wire for Parts {
+            fn request(&self, _: u8, _: u8, func: u8, a: &[u8], _: bool) -> std::result::Result<Vec<u8>, hidpp::Error> {
+                Ok(match (func, a) {
+                    (0, _) => vec![3],
+                    (1, [0]) => vec![1, b'B', b'O', b'T', 0x22, 0, 0, 1],
+                    (1, [1]) => return Err(hidpp::Error::NoReply),
+                    _ => vec![0, b'M', b'P', b'M', 0x25, 0x01, 0, 0x18],
+                })
+            }
+            fn reconnected(&self) -> bool {
+                false
+            }
+        }
+        let (_, mut l) = mouse(DPI);
+        assert_eq!(l.version(), None);
+        (l.port, l.features) = (Rc::new(Parts), [(INFORMATION, 3)].into());
+        assert_eq!(l.version().as_deref(), Some("25.01.B0018"));
     }
 
     #[test]

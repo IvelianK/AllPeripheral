@@ -6,6 +6,8 @@ mod autostart;
 #[cfg(test)]
 mod catalog;
 mod cameras;
+#[cfg(windows)]
+mod com;
 mod controllers;
 mod device;
 mod firmware;

@@ -110,6 +110,7 @@ fn none() -> Error {
     Error::Busy("that audio device is not connected".into())
 }
 
+#[cfg(not(windows))]
 fn io(e: impl std::fmt::Display) -> Error {
     Error::Io(e.to_string())
 }
@@ -124,8 +125,9 @@ pub use windows::{choose, details, mute, muted, read, set_balance, set_level, se
 #[cfg(windows)]
 mod windows {
     use super::*;
+    use crate::com::{Com, Session, This, call, check};
     use std::{ffi::c_void, mem, ptr};
-    use windows_sys::{Win32::{Foundation::PROPERTYKEY, System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, StructuredStorage::{PROPVARIANT, PropVariantClear}}}, core::{GUID, HRESULT}};
+    use windows_sys::{Win32::{Foundation::PROPERTYKEY, System::Com::{CLSCTX_ALL, CoTaskMemFree, StructuredStorage::{PROPVARIANT, PropVariantClear}}}, core::{GUID, HRESULT}};
 
     const ENUMERATOR: GUID = GUID::from_u128(0xbcde0395_e52f_467c_8e3d_c4579291692e);
     const IENUMERATOR: GUID = GUID::from_u128(0xa95664d2_9614_4f35_a746_de8db63617e6);
@@ -139,62 +141,6 @@ mod windows {
     const CONSOLE: i32 = 0;
     const MEDIA: i32 = 1;
     const CALLS: i32 = 2;
-
-    type This = *mut c_void;
-
-    /// A COM object, released when dropped.
-    struct Com(This);
-
-    impl Drop for Com {
-        fn drop(&mut self) {
-            // SAFETY: every object has `Release` third, and this one is still alive.
-            unsafe { mem::transmute::<*const c_void, unsafe extern "system" fn(This) -> u32>(self.method(2))(self.0) };
-        }
-    }
-
-    impl Com {
-        fn new(class: &GUID, interface: &GUID) -> Result<Self> {
-            let mut p = ptr::null_mut();
-            // SAFETY: the identifiers and the pointer live through the call.
-            check(unsafe { CoCreateInstance(class, ptr::null_mut(), CLSCTX_ALL, interface, &mut p) })?;
-            Ok(Com(p))
-        }
-
-        /// The method in that place of its table.
-        unsafe fn method(&self, slot: usize) -> *const c_void {
-            // SAFETY: an object starts with the pointer to its table; the caller knows how many methods it has.
-            unsafe { *(*(self.0 as *const *const *const c_void)).add(slot) }
-        }
-    }
-
-    /// Calls the method in that place, with its declared types. All return an `HRESULT`.
-    macro_rules! call {
-        ($o:expr, $slot:literal, $($a:expr => $t:ty),*) => {
-            // SAFETY: place and types are those of the header of the interface, and what is pointed to lives through the call.
-            check(unsafe { mem::transmute::<*const c_void, unsafe extern "system" fn(This $(, $t)*) -> HRESULT>($o.method($slot))($o.0 $(, $a)*) })
-        };
-    }
-
-    fn check(r: HRESULT) -> Result<()> {
-        if r >= 0 { Ok(()) } else { Err(io(format!("audio, {r:#010x}"))) }
-    }
-
-    /// COM is set up in each thread that uses it.
-    struct Session(bool);
-    impl Session {
-        fn new() -> Self {
-            // SAFETY: undone when dropped, unless the thread already had it another way.
-            Session(unsafe { CoInitializeEx(ptr::null(), COINIT_MULTITHREADED as u32) } >= 0)
-        }
-    }
-    impl Drop for Session {
-        fn drop(&mut self) {
-            if self.0 {
-                // SAFETY: pairs with the successful call in `new`.
-                unsafe { CoUninitialize() }
-            }
-        }
-    }
 
     /// Takes a string of the system and frees it.
     fn take(p: *mut u16) -> String {

@@ -105,6 +105,11 @@ function el(tag, props = {}, ...children) {
   return e;
 }
 
+/// A link to another site. `label`, if its text alone does not say enough.
+function outside(text, href, label = text) {
+  return el("a", { href, target: "_blank", rel: "noreferrer", ariaLabel: label }, text);
+}
+
 function icon(name) {
   return shape("svg", { class: "icon", "aria-hidden": "true" }, shape("use", { href: `#i-${name}` }));
 }

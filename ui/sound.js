@@ -12,7 +12,6 @@ const OCTAVES = ["31 Hz", "63 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz
 const soundOpen = new Set();
 const pasted = {};
 
-const outside = (label, href) => el("a", { href, target: "_blank", rel: "noreferrer" }, label);
 
 // Test tones
 
