@@ -967,6 +967,10 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         _ => i.n,
     };
+    // The sensor ignores its time without this switch, which other brands use for something else.
+    if f.at.len() == 2 && c.fields.iter().all(|f| f.at != [0xb5]) && m.value(0xb5)? == Some(0) {
+        m.change(0xb5, &[1])?;
+    }
     f.at.iter().try_for_each(|at| m.change(*at, &[raw as u8]))
 }
 
@@ -1059,6 +1063,10 @@ mod tests {
         assert_eq!(frame(&[8, 8, 0, 0, 0xb5, 6])[16], 0x8a);
         let mut m = mouse(crazylight(1000), crazy());
         stores(&mut m, "sleep", json!(1800), &[&[0, 0xad, 2, 180, 0xa1], &[0, 0xb7, 2, 180, 0xa1]]);
+        let mut atk = mouse(MAD_R, crazy());
+        for on in [&[&[0, 0xb5, 2, 1, 0x54][..]][..], &[]] {
+            stores(&mut atk, "sleep", json!(18), &[on, &[&[0, 0xad, 2, 18, 0x43], &[0, 0xb7, 2, 18, 0x43]]].concat());
+        }
         stores(&mut m, "dpi_2", json!(12800), &[&[0, 0x10, 4, 0x37, 0x37, 0x22, 0xc5]]);
         // The vertical axis set apart stays.
         m.sim.edit(|m| m.put(0x10, &[0x4f, 0x27, 0x80]));
