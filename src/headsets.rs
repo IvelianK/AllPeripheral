@@ -8,6 +8,7 @@ pub mod asus;
 pub mod audeze;
 pub mod blackshark;
 pub mod corsair;
+pub mod dac;
 pub mod hyperx;
 pub mod jbl;
 pub mod logitech;
@@ -53,6 +54,7 @@ pub enum Proto {
     SteelSeries(steelseries::Variant),
     HyperX(hyperx::Variant),
     Corsair(corsair::Variant),
+    Dac(dac::Variant),
     Sony(sony::Variant),
     Audeze { first: bool },
     BlackShark(blackshark::Variant),
@@ -310,7 +312,7 @@ impl Headset {
 
     /// Each preset in its memory has its own equalizer.
     fn presets(&self) -> bool {
-        matches!(self.model.proto, Proto::Logitech(logitech::Variant::A50Gen4 | logitech::Variant::MixAmp))
+        matches!(self.model.proto, Proto::Logitech(logitech::Variant::A50Gen4 | logitech::Variant::MixAmp) | Proto::Dac(dac::Variant::Fiio(_)))
     }
 }
 
@@ -331,6 +333,7 @@ impl Driver for Headset {
             Proto::SteelSeries(v) => steelseries::read(io, v),
             Proto::HyperX(v) => hyperx::read(io, v),
             Proto::Corsair(v) => corsair::read(io, v),
+            Proto::Dac(v) => dac::read(io, v),
             Proto::Sony(v) => sony::read(io, v),
             Proto::Asus(v) => asus::read(io, v),
             Proto::Audeze { first } => audeze::read(io, first),
@@ -353,7 +356,12 @@ impl Driver for Headset {
     }
 
     fn per_profile(&self, id: &str) -> bool {
-        id == "eq" || !self.presets()
+        id.starts_with("eq") || !self.presets()
+    }
+
+    /// Each change of an adapter wears its memory, so only the user makes them.
+    fn stored(&self, _: &str) -> bool {
+        matches!(self.model.proto, Proto::Dac(_))
     }
 
     /// The receiver stays connected while the headset is off. If it was off and something arrives, it is worth retrying.
@@ -376,6 +384,7 @@ impl Driver for Headset {
             Proto::SteelSeries(v) => steelseries::write(io, v, id, &i),
             Proto::HyperX(v) => hyperx::write(io, v, id, &i),
             Proto::Corsair(v) => corsair::write(io, v, id, &i),
+            Proto::Dac(v) => dac::write(io, v, id, &i),
             Proto::Sony(v) => sony::write(io, v, id, &i),
             Proto::Asus(v) => asus::write(io, v, id, &i),
             Proto::Audeze { .. } => audeze::write(io, id, &i),

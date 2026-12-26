@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2012 Jonas Thedering
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Equalizer APO, if the user installed it: one file of ours in its folder and one line in its `config.txt`.

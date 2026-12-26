@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1229 models of 125 brands. A row can cover several versions of the same device.
+1247 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [ATK](#atk) | 44 |  | 1 |
 | [Attack Shark](#attack-shark) | 24 | 2 |  |
 | [Audeze](#audeze) |  |  | 6 |
+| [Audiocular](#audiocular) |  |  | 1 |
 | [AULA](#aula) |  | 9 |  |
 | [Bloody](#bloody) | 4 |  |  |
 | [BYGG](#bygg) |  | 1 |  |
@@ -38,6 +39,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Corsair](#corsair) | 45 | 31 | 9 |
 | [Cougar](#cougar) | 3 | 1 |  |
 | [Creative](#creative) |  |  | 1 |
+| [CrinEar](#crinear) |  |  | 2 |
 | [Dareu](#dareu) |  | 1 |  |
 | [Dark Project](#dark-project) | 1 | 1 |  |
 | [Darmoshark](#darmoshark) | 1 |  |  |
@@ -51,10 +53,12 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [ENDORFY](#endorfy) | 2 | 1 |  |
 | [Epomaker](#epomaker) |  | 2 |  |
 | [EPOS](#epos) |  |  | 1 |
+| [EPZ](#epz) |  |  | 1 |
 | [Etekcity](#etekcity) | 1 |  |  |
 | [EVGA](#evga) |  | 4 |  |
 | [Fantech](#fantech) | 4 |  |  |
 | [FIFINE](#fifine) |  |  | 5 |
+| [FiiO](#fiio) |  |  | 3 |
 | [Finalmouse](#finalmouse) | 2 |  |  |
 | [FL ESPORTS](#fl-esports) |  | 2 |  |
 | [Fnatic](#fnatic) |  | 3 |  |
@@ -76,10 +80,12 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [KeebMonkey](#keebmonkey) |  | 1 |  |
 | [Keychron](#keychron) | 14 |  |  |
 | [Keydous](#keydous) |  | 2 |  |
+| [Kinera](#kinera) |  |  | 1 |
 | [Kreo](#kreo) | 1 |  |  |
 | [Kysona](#kysona) | 1 |  |  |
 | [Lamzu](#lamzu) | 9 |  |  |
 | [Lenovo](#lenovo) | 1 | 18 | 1 |
+| [LETSHUOER](#letshuoer) |  |  | 1 |
 | [Lexip](#lexip) | 1 |  |  |
 | [Lofree](#lofree) | 1 |  |  |
 | [Logitech](#logitech) | 3 |  | 12 |
@@ -92,10 +98,11 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [MCHOSE](#mchose) | 24 | 3 | 7 |
 | [Monka](#monka) | 1 |  |  |
 | [MonsGeek](#monsgeek) |  | 2 |  |
-| [Moondrop](#moondrop) |  |  | 1 |
+| [Moondrop](#moondrop) |  |  | 3 |
 | [Mountain](#mountain) |  | 1 |  |
 | [MpandaMouse](#mpandamouse) | 1 |  |  |
 | [MSI](#msi) | 1 | 6 |  |
+| [NiceHCK](#nicehck) |  |  | 1 |
 | [Ninjutso](#ninjutso) | 3 |  |  |
 | [Nubwo](#nubwo) | 1 |  |  |
 | [NuPhy](#nuphy) |  | 4 |  |
@@ -116,16 +123,21 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Scyrox](#scyrox) | 1 |  |  |
 | [Shure](#shure) |  |  | 1 |
 | [Skyloong](#skyloong) |  | 2 |  |
+| [SnowSky](#snowsky) |  |  | 1 |
 | [Sony](#sony) |  |  | 4 |
 | [SteelSeries](#steelseries) | 63 | 16 | 47 |
 | [Strayfe](#strayfe) |  | 1 |  |
 | [Syntech](#syntech) |  | 1 |  |
 | [T-Dagger](#t-dagger) | 2 |  |  |
+| [Tanchjim](#tanchjim) |  |  | 2 |
 | [Tecknet](#tecknet) | 1 |  |  |
 | [Teevolution](#teevolution) | 1 |  |  |
 | [Thermaltake](#thermaltake) |  | 1 |  |
 | [TITANHUB](#titanhub) |  | 2 |  |
+| [TRN](#trn) |  |  | 1 |
 | [Trust](#trust) | 1 |  |  |
+| [Truthear](#truthear) |  |  | 1 |
+| [TTGK](#ttgk) |  |  | 1 |
 | [Turtle Beach](#turtle-beach) |  | 2 | 3 |
 | [VAXEE](#vaxee) | 4 |  |  |
 | [VGN](#vgn) | 19 |  |  |
@@ -422,6 +434,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Audeze Maxwell 2 (Xbox) | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level, Chat mix level, Microphone state | `3329:4b28` | No |
 | Audeze Maxwell 2 ANC | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level, Chat mix level, Microphone state | `3329:4ba9` | No |
 
+## Audiocular
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Audiocular Aura PRO | Headset | Equalizer | `3302:4317` | No |
+
 ## AULA
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -619,6 +637,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Creative Sound BlasterX G6 | Sound card | Lighting | `041e:3256` | No |
 
+## CrinEar
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| CrinEar Protocol Max | Headset | Equalizer | `3302:43cc` | No |
+| CrinEar Protocol Micro | Headset | Equalizer | `3302:c20f` | No |
+
 ## Dareu
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -727,6 +752,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | EPOS H3PRO Hybrid | Headset | Microphone, Sidetone, Battery level | `1395:0303` `1395:0101` | No |
 
+## EPZ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| EPZ TP35 Pro | Headset | Equalizer | `3302:43e6` | No |
+
 ## Etekcity
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -760,6 +791,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | FIFINE AM8 Pro | Microphone | Lighting, Microphone, Volume | `3142:01a8` | No |
 | FIFINE AM9 | Microphone | Lighting, Microphone | `3142:a009` | No |
 | FIFINE HT6 | Headset | Lighting, Sleep, Battery level | `3142:00c3` | No |
+
+## FiiO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| FiiO K13 R2R | Headset | Equalizer | `2972:0120` | No |
+| FiiO KA15 | Headset | Equalizer | `2972:0104` | No |
+| FiiO KA15 (UAC 1.0) | Headset | Equalizer | `2972:0103` | No |
 
 ## Finalmouse
 
@@ -959,6 +998,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Keydous NJ81-CP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Keydous NJ98-CP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
 
+## Kinera
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Kinera Celest Ruyi Pro | Headset | Equalizer | `3302:126b` | No |
+
 ## Kreo
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1009,6 +1054,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Lenovo LOQ (2023) | Keyboard | Lighting | `048d:c983` | No |
 | Lenovo LOQ (2024) | Keyboard | Lighting | `048d:c993` | No |
 | Lenovo Wireless VoIP | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Volume limit, Battery level | `17ef:a07d` | No |
+
+## LETSHUOER
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| LETSHUOER LC01 | Headset | Equalizer | `3302:43ef` | No |
 
 ## Lexip
 
@@ -1156,6 +1207,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Moondrop Dawn Pro 2 | Headset | Equalizer | `35d8:011d` | No |
+| Moondrop Echo-A | Headset | Equalizer | `3302:12c5` | No |
 | Moondrop GM01 Pro | Headset | Lighting, Voice prompts, Battery level | `35d8:0133` | No |
 
 ## Mountain
@@ -1181,6 +1234,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | MSI laptop keyboard, one zone (MS-1563) | Keyboard | Lighting | `1462:1563` | No |
 | MSI laptop keyboard, one zone (MS-1564) | Keyboard | Lighting | `1462:1564` | No |
 | MSI Vigor GK30 | Keyboard | Lighting | `0db0:0b30` | No |
+
+## NiceHCK
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| NiceHCK Octave | Headset | Equalizer | `3302:39c3` | No |
 
 ## Ninjutso
 
@@ -1667,6 +1726,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Skyloong GK68HE Pro | Keyboard | Lighting | `3151:5029` | No |
 | Skyloong GK75 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 
+## SnowSky
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SnowSky Retro Nano | Headset | Equalizer | `0a12:4007` | No |
+
 ## Sony
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1826,6 +1891,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | T-Dagger Imperial T-TGM310 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0051` | No |
 | T-Dagger Lieutenant T-TGM301 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate | `258a:1007` | No |
 
+## Tanchjim
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Tanchjim Space II | Headset | Equalizer | `3302:4381` | No |
+| Tanchjim Space Pro | Headset | Equalizer | `3302:4367` | No |
+
 ## Tecknet
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1851,11 +1923,29 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | TITANHUB TITAN60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | TITANHUB TITAN68HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
+## TRN
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| TRN Black Pearl | Headset | Equalizer | `3302:43e8` | No |
+
 ## Trust
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Trust GXT 180 | Mouse | Lighting | `145f:0248` | No |
+
+## Truthear
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Truthear KEYX | Headset | Equalizer | `3302:4362` | No |
+
+## TTGK
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| TTGK Hi-MAX | Headset | Equalizer | `3302:12ca` | No |
 
 ## Turtle Beach
 
