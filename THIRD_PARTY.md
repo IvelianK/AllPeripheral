@@ -184,6 +184,15 @@ Adapted to Rust and modified in 2026.
 | [astro-cc](https://github.com/SyberHexen/astro-cc/tree/8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f) | 2026 Andrew Hexen | GPL-3.0-or-later | Settings of the ASTRO A50 Gen 4 |
 | [FIFINE Lite](https://github.com/Holorigg/fifine-lite/tree/e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76) | 2026 Holorigg | GPL-3.0-only | FIFINE microphones |
 | [HeadsetLink](https://github.com/JOCKER3201/headsetlink/tree/360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8) | 2026 HeadsetLink contributors | MIT | Voice, equalizer and light times of the Logitech G522 |
+| [cameractrls](https://github.com/soyersoyer/cameractrls/tree/6f388257ac21a0e91b143ad11cb2457036fa2c27) | 2021-2026 Gergo Koteles and contributors | LGPL-3.0-or-later | Functions of the Razer Kiyo Pro, Logitech, Dell UltraSharp and AnkerWork C310 cameras |
+| [insta360-link-control](https://github.com/satishlokkoju/insta360_link_control/tree/c3d0d1218c25d5997b08e6bf4001180512e4730d) | 2026 Satish Lokkoju | MIT | Insta360 Link: HDR, mirror, noise reduction and what must never be written |
+| [link2ctl](https://github.com/janszafranski/link2ctl/tree/715b8ed94dad39c6ba8ad7006bcea1dab3519e4f) | 2026 Jan Szafranski | MIT | Framing modes of the Insta360 Link |
+| [obsbot-control](https://github.com/Domatix/obsbot-control/tree/ee8266990e626c9de6da8c92079ca9792d8f4798) | 2026 The obsbot-control contributors, Constantine Evans, Bono Fox | GPL-3.0-or-later | OBSBOT Tiny 2 |
+| [obsbot-meetse](https://github.com/aadegtyarev/obsbot-meetse/tree/d391c80dd2454fab4f4d602e2a9d01d48f91e327) | 2026 Alexander Degtyarev | MIT | OBSBOT Meet SE |
+| [obsbot-tiny3-protocol](https://github.com/brendanwelsh/obsbot-tiny3-protocol/tree/50076d3a6933b8ffd12d6971ebf5ed5e0fd39697) | 2026 Brendan Welsh | MIT | How to reach the extension units of a camera on Windows |
+| [Facecam Control](https://github.com/animatek/Facecam-Control/tree/abcdde413be24918daff7c06349c04e477843739) | 2026 animatek | GPL-3.0-only | Shutter time of the Elgato Facecam |
+| [OpenCamKit C200](https://github.com/philippschein/opencamkit-c200/tree/217bf8887c64b1fc826382d04801cbd98ef67853) | 2026 Philipp Schein | Apache-2.0 | Anker PowerConf C200 |
+| [logitech-c922-led-windows](https://github.com/solareonk/logitech-c922-led-windows/tree/537bb67a6fddef9519b89f51b0ca820251bd2a87) | 2026 solareonk | MIT | Activity light of the Logitech C922 |
 
 NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
 
@@ -299,7 +308,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink
+## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, insta360-link-control, link2ctl, obsbot-meetse, obsbot-tiny3-protocol, logitech-c922-led-windows
 
 ~~~text
 MIT License
@@ -416,6 +425,11 @@ Copyright (c) 2026 Gabriel
 Copyright (c) 2026 teerryn
 Copyright (c) 2026 MV7+ Control contributors
 Copyright (c) 2026 HeadsetLink contributors
+Copyright (c) 2026 Satish Lokkoju
+Copyright (c) 2026 Jan Szafranski
+Copyright (c) 2026 Alexander Degtyarev
+Copyright (c) 2026 Brendan Welsh
+Copyright (c) 2026 solareonk
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -436,7 +450,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
-## madr, libyolk, OpenSnek, x11rb 0.14.0, x11rb-protocol 0.14.0
+## madr, libyolk, OpenSnek, OpenCamKit C200, x11rb 0.14.0, x11rb-protocol 0.14.0
 
 ~~~text
 Apache License

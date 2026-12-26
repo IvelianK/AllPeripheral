@@ -286,3 +286,15 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   .device-board button[aria-pressed=true]:focus-visible { outline: 5px double Highlight; }
   #devices button[aria-current]:focus-visible, .seg label:has(:focus-visible) { outline: 6px double CanvasText; outline-offset: -2px; }
 }
+
+/* Cameras */
+.preview { display: grid; gap: .6rem; }
+.preview .shot { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--raised); }
+.preview video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.preview.mirror video { transform: scaleX(-1); }
+.preview .guides { position: absolute; inset: 0; pointer-events: none; }
+.preview .guides::before, .preview .guides::after { content: ""; position: absolute; border: 1px solid var(--text); outline: 1px solid var(--bg); opacity: .6; }
+.preview .guides::before { inset: 33.33% -2px; }
+.preview .guides::after { inset: -2px 33.33%; }
+.preview canvas { width: 100%; height: 3.5rem; border-radius: 6px; background: var(--raised); color: var(--accent); }
+.preview :is(.guides, canvas)[hidden] { display: none; }

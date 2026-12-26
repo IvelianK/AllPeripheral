@@ -201,6 +201,15 @@ ADAPTED = [
     ("astro-cc", "SyberHexen/astro-cc", "8e4f450cc5dbd90671bc9ab75bef385cbb8b1f3f", "GPL-3.0-or-later", "2026 Andrew Hexen", "Settings of the ASTRO A50 Gen 4"),
     ("FIFINE Lite", "Holorigg/fifine-lite", "e8ed1ed19d8e0a5b6e1d30465cf6efbc5634df76", "GPL-3.0-only", "2026 Holorigg", "FIFINE microphones"),
     ("HeadsetLink", "JOCKER3201/headsetlink", "360fbb80e5fd84eb9da0ae6acc36dfcd96ee7cc8", "MIT", "2026 HeadsetLink contributors", "Voice, equalizer and light times of the Logitech G522"),
+    ("cameractrls", "soyersoyer/cameractrls", "6f388257ac21a0e91b143ad11cb2457036fa2c27", "LGPL-3.0-or-later", "2021-2026 Gergo Koteles and contributors", "Functions of the Razer Kiyo Pro, Logitech, Dell UltraSharp and AnkerWork C310 cameras"),
+    ("insta360-link-control", "satishlokkoju/insta360_link_control", "c3d0d1218c25d5997b08e6bf4001180512e4730d", "MIT", "2026 Satish Lokkoju", "Insta360 Link: HDR, mirror, noise reduction and what must never be written"),
+    ("link2ctl", "janszafranski/link2ctl", "715b8ed94dad39c6ba8ad7006bcea1dab3519e4f", "MIT", "2026 Jan Szafranski", "Framing modes of the Insta360 Link"),
+    ("obsbot-control", "Domatix/obsbot-control", "ee8266990e626c9de6da8c92079ca9792d8f4798", "GPL-3.0-or-later", "2026 The obsbot-control contributors, Constantine Evans, Bono Fox", "OBSBOT Tiny 2"),
+    ("obsbot-meetse", "aadegtyarev/obsbot-meetse", "d391c80dd2454fab4f4d602e2a9d01d48f91e327", "MIT", "2026 Alexander Degtyarev", "OBSBOT Meet SE"),
+    ("obsbot-tiny3-protocol", "brendanwelsh/obsbot-tiny3-protocol", "50076d3a6933b8ffd12d6971ebf5ed5e0fd39697", "MIT", "2026 Brendan Welsh", "How to reach the extension units of a camera on Windows"),
+    ("Facecam Control", "animatek/Facecam-Control", "abcdde413be24918daff7c06349c04e477843739", "GPL-3.0-only", "2026 animatek", "Shutter time of the Elgato Facecam"),
+    ("OpenCamKit C200", "philippschein/opencamkit-c200", "217bf8887c64b1fc826382d04801cbd98ef67853", "Apache-2.0", "2026 Philipp Schein", "Anker PowerConf C200"),
+    ("logitech-c922-led-windows", "solareonk/logitech-c922-led-windows", "537bb67a6fddef9519b89f51b0ca820251bd2a87", "MIT", "2026 solareonk", "Activity light of the Logitech C922"),
 ]
 
 # The MIT license of adapted code requires including its text.
