@@ -19,7 +19,7 @@ async function fwupdInstall(d) {
     t("Do not unplug it or turn off the computer until it finishes. If it is cut off, the device may stop working."),
     d.battery !== null ? t("Its battery is at {}%.", d.battery) : t("If it has a battery, charge it to at least half and connect it with its cable."),
     ...(d.ac ? [t("The computer has to be plugged in.")] : []),
-    ...(d.new.minutes ? [t("It takes about {} minutes.", d.new.minutes)] : []),
+    ...(d.new.minutes ? [t("It takes about {} min.", d.new.minutes)] : []),
     t("fwupd downloads it from the LVFS, which will see your IP address, and the system may ask for your password."),
   ];
   if (await ask(t("Update {}?", d.name), notes.join(" "), t("Update"), `${d.version} → ${d.new.version}${d.new.message ? `\n${d.new.message}` : ""}`)) sendPart("firmware", { do: "install", id: d.id, name: d.name, from: d.version, version: d.new.version });
