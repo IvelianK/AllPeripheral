@@ -8,6 +8,8 @@
 
 use super::*;
 
+pub const UNREAD: &str = "The mouse does not say what its buttons do: the ones not changed here get their factory function. At least one button must remain left click.";
+
 #[derive(PartialEq)]
 pub struct Table {
     pub cmd: &'static [u8],
@@ -136,7 +138,7 @@ impl Table {
         let names: Vec<_> = self.slots.iter().map(|s| s.0).collect();
         let codes = now.clone().unwrap_or_else(|| self.factory());
         let s = buttons(&names, o, ALONE, if self.size == 5 { "5100" } else { NO_COMBO }, &[codes]);
-        if now.is_some() { s } else { Setting { value: Value::Null, help: "The mouse does not say what its buttons do: the ones not changed here get their factory function. At least one button must remain left click.", ..s } }
+        if now.is_some() { s } else { Setting { value: Value::Null, help: UNREAD, ..s } }
     }
 
     fn factory(&self) -> Vec<u32> {

@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1321 models of 137 brands. A row can cover several versions of the same device.
+1325 models of 138 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -74,6 +74,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [HECATE](#hecate) | 1 |  |  |
 | [Hitscan](#hitscan) | 2 |  |  |
 | [HyperX](#hyperx) | 4 | 2 | 15 |
+| [Incott](#incott) | 2 |  |  |
 | [IO](#io) | 2 | 1 |  |
 | [Jabra](#jabra) |  |  | 4 |
 | [JBL](#jbl) |  |  | 4 |
@@ -118,7 +119,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Redragon](#redragon) | 19 | 2 |  |
 | [ROCCAT](#roccat) | 15 | 11 | 2 |
 | [Ronin](#ronin) |  | 1 |  |
-| [Royal](#royal) |  | 87 |  |
+| [Royal](#royal) | 2 | 87 |  |
 | [ROYALAXE](#royalaxe) |  | 1 |  |
 | [Scyrox](#scyrox) | 1 |  |  |
 | [Shure](#shure) |  |  | 1 |
@@ -969,6 +970,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | HyperX QuadCast 2 S | Microphone | Lighting | `03f0:02b5` | No |
 | HyperX QuadCast S | Microphone | Lighting | `0951:171f` `03f0:0f8b` `03f0:068c` `03f0:0294` `03f0:028c` `03f0:048c` `03f0:0d8b` | No |
 
+## Incott
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Incott Ghero, G23, G24, G29 or FM23, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep | `093a:522c` | No |
+| Incott Ghero, G23, G24, G29 or FM23, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `093a:622c` | No |
+
 ## IO
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1680,6 +1688,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Royal Kludge M30 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep | `258a:0136` `258a:0138` | No |
+| Royal Kludge MG5 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `372e:1073` `372e:103f` | No |
 | Royal Kludge G68 | Keyboard | Lighting, Per-key lighting, Sleep | `258a:0049` | No |
 | Royal Kludge G68 N RGB | Keyboard | Lighting, Per-key lighting, Sleep | `258a:013a` `258a:00e7` | No |
 | Royal Kludge G68 RGB ISO | Keyboard | Lighting, Per-key lighting, Sleep | `258a:005c` `258a:0075` | No |

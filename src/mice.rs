@@ -17,7 +17,9 @@ pub mod evga;
 pub mod fusion;
 pub mod gseries;
 pub mod hyperx;
+mod incott;
 pub mod keychron;
+pub mod kludge;
 mod kone_air;
 pub mod lights;
 pub mod mchose;
@@ -86,7 +88,10 @@ pub enum Proto {
     Fusion(fusion::Variant),
     GSeries(gseries::Variant),
     HyperX(hyperx::Variant),
+    /// Whether it goes through the receiver.
+    Incott(bool),
     Keychron(keychron::Variant),
+    Kludge(kludge::Variant),
     Mchose(mchose::Variant),
     Rapoo(rapoo::Variant),
     Redragon(redragon::Variant),
@@ -128,6 +133,10 @@ fn fits(at: At, page: u16, usage: u16, interface: i32) -> bool {
 fn candidates<'a>(all: &'a [DeviceInfo], m: &Model) -> Vec<&'a DeviceInfo> {
     let mut c: Vec<_> = all.iter().filter(|d| (d.vendor_id(), d.product_id()) == (m.vid, m.pid) && fits(m.at, d.usage_page(), d.usage(), d.interface_number())).collect();
     c.sort_by_key(|d| d.usage_page() < 0xff00);
+    // Wired, it has two alike and only the last one takes commands.
+    if let Proto::Incott(_) = m.proto {
+        c.reverse();
+    }
     c
 }
 
@@ -385,6 +394,15 @@ fn profile(n: u8, active: u8) -> Setting {
     Setting { help: OF_PROFILE, ..known(nth("profile", PROFILE, "Active profile", n), active) }
 }
 
+fn doze(seconds: &[u16]) -> Setting {
+    let name = |s: u16| match s {
+        0 => "Never".into(),
+        1..60 => format!("{s} s"),
+        _ => format!("{} min", s / 60),
+    };
+    unread("sleep", "Power", "Sleep when idle after", Kind::Choice { options: seconds.iter().map(|s| opt(*s, name(*s))).collect() }, "")
+}
+
 fn rate(hz: &[u16]) -> Setting {
     unread("rate", PERFORMANCE, "Polling rate", Kind::Choice { options: hz.iter().map(|r| opt(*r, format!("{r} Hz"))).collect() }, "")
 }
@@ -533,6 +551,8 @@ impl Driver for Mouse {
             Proto::Fusion(v) => fusion::read(d, v),
             Proto::GSeries(v) => gseries::read(d, v),
             Proto::HyperX(v) => hyperx::read(d, v),
+            Proto::Incott(v) => incott::read(d, v),
+            Proto::Kludge(v) => kludge::read(d, v),
             Proto::Keychron(v) => keychron::read(d, v, self.model.pid),
             Proto::Mchose(v) => mchose::read(d, v),
             Proto::Rapoo(v) => rapoo::read(d, v),
@@ -619,6 +639,8 @@ impl Driver for Mouse {
             Proto::Fusion(v) => fusion::write(d, v, id, &i),
             Proto::GSeries(v) => gseries::write(d, v, id, &i),
             Proto::HyperX(v) => hyperx::write(d, v, id, &i),
+            Proto::Incott(_) => incott::write(d, id, &i),
+            Proto::Kludge(v) => kludge::write(d, v, id, &i),
             Proto::Keychron(v) => keychron::write(d, v, self.model.pid, id, &i),
             Proto::Mchose(v) => mchose::write(d, v, id, &i),
             Proto::Rapoo(v) => rapoo::write(d, v, id, &i),

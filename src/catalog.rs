@@ -457,7 +457,7 @@ fn words(ids: Vec<&'static str>) -> BTreeSet<&'static str> {
 
 /// What a mouse offers, read from each driver. For a receiver, what any of its mice does.
 fn mouse(m: &mice::Model) -> Vec<&'static str> {
-    use mice::{Proto::*, aerox::Variant as A, asus, aurora, compx::{self, Buttons, Id}, endgame::{Gen, Variant as G}, esports::Variant as E, fusion::Variant as F, gseries, hyperx, keychron::Variant as K, mchose, others::Variant as O, rapoo, roccat::Variant as R, shark, steelseries::{Dpi, Old, Variant as S}};
+    use mice::{Proto::*, aerox::Variant as A, asus, aurora, compx::{self, Buttons, Id}, endgame::{Gen, Variant as G}, esports::Variant as E, fusion::Variant as F, gseries, hyperx, keychron::Variant as K, kludge, mchose, others::Variant as O, rapoo, roccat::Variant as R, shark, steelseries::{Dpi, Old, Variant as S}};
     let optional = |on: bool, id| if on { id } else { "" };
     let ids = match m.proto {
         Aerox(v) => match v {
@@ -521,6 +521,9 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         HyperX(hyperx::Variant::SagaPro(_)) => vec!["rate dpi_1 light battery"],
         HyperX(hyperx::Variant::Dart) => vec!["rate dpi_1 light buttons battery"],
         HyperX(v) => vec!["rate dpi_1 lod light buttons battery", optional(v == hyperx::Variant::Haste, "low_battery")],
+        Incott(air) => vec!["rate dpi_1 stages lod sensor debounce sleep buttons", if air { "led" } else { "battery" }],
+        Kludge(kludge::Variant::Mg5(_)) => vec!["rate dpi_1 stages lod sensor debounce sleep buttons light battery"],
+        Kludge(kludge::Variant::M30) => vec!["rate dpi_1 stages lod debounce sleep buttons light"],
         Keychron(v) => vec!["rate dpi_1 lod wheel_invert debounce battery", match v { K::M1 => "buttons light", K::Basic => "", K::EightK => "profile sleep buttons" }],
         Rapoo(rapoo::Variant::Gen2) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
         Rapoo(rapoo::Variant::Vt3s) => vec!["rate mode lod sleep battery"],

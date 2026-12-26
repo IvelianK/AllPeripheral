@@ -85,6 +85,7 @@ pub const MAKERS: &[Maker] = &[
     page(&["Hitscan"], &[], "https://hitscan.com/pages/download"),
     page(&["HyperX"], &[0x0951], "https://hyperx.com/pages/ngenuity"),
     page(&["Insta360"], &[0x2e1a], "https://www.insta360.com/download/insta360-link2"),
+    page(&["Incott"], &[], "https://incott.net/mouse/"),
     page(&["Jabra"], &[0x0b0e], "https://www.jabra.com/software-and-services/jabra-direct"),
     page(&["JBL"], &[], "https://www.jbl.com/quantum-engine.html"),
     front(&["KeebMonkey"], "https://www.keebmonkey.com/"),

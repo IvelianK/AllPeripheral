@@ -6,7 +6,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Mouse table: USB id, how to talk to it and which protocol it uses.
 
-use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
+use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, kludge, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: super::At, proto: Proto) -> Model {
     Model { vid, pid, name, at, proto }
@@ -326,6 +326,12 @@ pub const MODELS: &[Model] = &[
     roccat(0x2de6, "ROCCAT Burst Core", Exact(3, 0xff01, 1), R::BurstCore),
     roccat(0x2de1, "ROCCAT Burst Pro", Exact(3, 0xff01, 1), R::BurstPro),
     roccat(0x2c88, "ROCCAT Kone Pro", Exact(3, 0xff01, 1), R::KonePro),
+    m(0x093a, 0x622c, "Incott Ghero, G23, G24, G29 or FM23, wired", Usage(0xff05, 1), Proto::Incott(false)),
+    m(0x093a, 0x522c, "Incott Ghero, G23, G24, G29 or FM23, receiver", Usage(0xff05, 1), Proto::Incott(true)),
+    m(0x372e, 0x1073, "Royal Kludge MG5, wired", Usage(0xff00, 1), Proto::Kludge(kludge::Variant::Mg5(false))),
+    m(0x372e, 0x103f, "Royal Kludge MG5, receiver", Usage(0xff00, 1), Proto::Kludge(kludge::Variant::Mg5(true))),
+    m(0x258a, 0x0136, "Royal Kludge M30, wired", Report(9), Proto::Kludge(kludge::Variant::M30)),
+    m(0x258a, 0x0138, "Royal Kludge M30, receiver", Report(9), Proto::Kludge(kludge::Variant::M30)),
     m(0x3842, 0x2422, "EVGA X12", Exact(1, 8, 0x4b), Proto::Evga(evga::Variant::X12)),
     m(0x3842, 0x2420, "EVGA X20, wired", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(false))),
     m(0x3842, 0x2402, "EVGA X20 Wireless", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(true))),
