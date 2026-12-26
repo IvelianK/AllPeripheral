@@ -247,11 +247,13 @@ fn state(d: &Dev, v: &Variant, c: &Conf) -> Result<State> {
             if together.is_empty() {
                 together = ask(&[0x12, 3, 0])?;
             }
-            (together.clone(), 4 + 5 * *z as usize)
+            (together.clone(), 4 + if v.lights.two { 9 } else { 5 } * *z as usize)
         } else {
             (ask(&[0x12, 3, i as u8])?, 4)
         };
-        leds.push([r[at], r[at + 1], r[at + 2], r[at + 3], r[at + 4]]);
+        // Whether the second color is in use goes before the first.
+        let rgb = at + 2 + v.lights.two as usize;
+        leds.push([r[at], r[at + 1], r[rgb], r[rgb + 1], r[rgb + 2]]);
     }
     let active = match (c.battery, c.pick) {
         (Battery::Carry, _) => p[10],
@@ -628,6 +630,17 @@ mod tests {
         assert_eq!(sent("light_wheel", json!({"effect": "breathing", "colors": ["#090807"]}))[..9], [0x51, 0x28, 1, 0, 1, 4, 9, 8, 7]);
         assert_eq!(sent("light", json!({"effect": "comet", "colors": ["#090807"], "speed": 3, "direction": 2})), [0x51, 0x28, 3, 0, 5, 4, 9, 8, 7, 1, 0, 1]);
         mouse(Link::Usb, Conf { dpis: 2, max: 12000, ..CONF }, NO_LIGHTS).round(&["buttons"]);
+    }
+
+    /// Nine bytes per zone, with the first empty.
+    #[test]
+    fn with_two_colors_per_zone() {
+        let mut m = mouse(Link::Usb, Conf { dpis: 2, unit: 100, max: 12000, ..CONF }, Lights { zones: &[1, 2], two: true, ..LIGHTS });
+        m.sim.edit(|f| f.page([0x12, 3, 0])[4..31].copy_from_slice(&[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 1, 2, 3, 0, 0, 0, 1, 4, 0, 9, 8, 7, 0, 0, 0]));
+        assert_eq!((m.val("light_wheel"), m.val("light_base")), (json!({"effect": "static", "colors": ["#010203"]}), json!({"effect": "breathing", "colors": ["#090807"]})));
+        let sent = m.set("brightness", json!(2)).unwrap();
+        let sent: Vec<_> = sent.iter().filter(|b| b[1..3] == [0x51, 0x28]).map(|b| b[3..14].to_vec()).collect();
+        assert_eq!(sent, [[1, 0, 0, 2, 0, 1, 2, 3, 0, 0, 0], [2, 0, 1, 2, 0, 9, 8, 7, 0, 0, 0]]);
     }
 
     #[test]
