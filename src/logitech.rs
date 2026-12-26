@@ -17,7 +17,7 @@ use std::{collections::HashMap, rc::Rc};
 const INFORMATION: u16 = 0x0003;
 const MODE: u16 = 0x8100;
 const DPI: u16 = 0x2202;
-const RATE: u16 = 0x8061;
+pub const RATE: u16 = 0x8061;
 const OLD_DPI: u16 = 0x2201;
 const OLD_RATE: u16 = 0x8060;
 const BATTERY: u16 = 0x1004;
@@ -189,6 +189,14 @@ fn words(bytes: &[u8]) -> Vec<u16> {
     bytes.as_chunks().0.iter().map(|c| u16::from_be_bytes(*c)).collect()
 }
 
+/// The DPI at `i`, or the default after it if none has been chosen.
+fn dpi_at(r: &[u8], i: usize) -> u16 {
+    match u16::from_be_bytes([r[i], r[i + 1]]) {
+        0 => u16::from_be_bytes([r[i + 2], r[i + 3]]),
+        n => n,
+    }
+}
+
 /// DPI list: single values or ranges `start, 0xE000 + step, end`. Returns the ranges.
 fn dpi_ranges(words: &[u16]) -> Vec<(u16, u16, u16)> {
     let mut out = Vec::new();
@@ -318,7 +326,7 @@ impl Logitech {
         if self.has(DPI) { self.dpi_ranges() } else { self.old_dpi_ranges() }
     }
 
-    fn has(&self, f: u16) -> bool {
+    pub fn has(&self, f: u16) -> bool {
         self.features.contains_key(&f)
     }
 
@@ -460,13 +468,13 @@ impl Driver for Logitech {
             let r = self.ask(DPI, 5, &[0])?;
             let ranges = self.dpi_ranges()?;
             if let (Some(a), Some(b)) = (ranges.first(), ranges.last()) {
-                add("dpi", "Performance", "DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: 50.0, unit: "" }, json!(u16::from_be_bytes([r[1], r[2]])), "");
+                add("dpi", "Performance", "DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: 50.0, unit: "" }, json!(dpi_at(&r, 1)), "");
             }
             let can = self.ask(DPI, 1, &[0])?[2];
             if can & 1 != 0
                 && let (Some(a), Some(b)) = (ranges.first(), ranges.last())
             {
-                add("dpi_y", "Performance", "Vertical DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: 50.0, unit: "" }, json!(u16::from_be_bytes([r[5], r[6]])), "While it matches the DPI, it changes with it.");
+                add("dpi_y", "Performance", "Vertical DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: 50.0, unit: "" }, json!(dpi_at(&r, 5)), "While it matches the DPI, it changes with it.");
             }
             if can & 2 != 0 {
                 add("lod", "Performance", "Lift-off distance", Kind::Choice { options: vec![opt(0, "Low"), opt(1, "Medium"), opt(2, "High")] }, json!(r[9]), "");
@@ -480,7 +488,7 @@ impl Driver for Logitech {
             let r = self.ask(OLD_DPI, 2, &[0])?;
             let ranges = self.old_dpi_ranges()?;
             if let (Some(a), Some(b)) = (ranges.first(), ranges.last()) {
-                add("dpi", "Performance", "DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: a.1.max(50) as f64, unit: "" }, json!(u16::from_be_bytes([r[1], r[2]])), "");
+                add("dpi", "Performance", "DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: a.1.max(50) as f64, unit: "" }, json!(dpi_at(&r, 1)), "");
             }
         }
         if direct && !self.has(RATE) && self.has(OLD_RATE) {
@@ -598,7 +606,7 @@ impl Driver for Logitech {
             "dpi" | "dpi_y" | "lod" => {
                 let r = self.ask(DPI, 5, &[0])?;
                 let can = self.ask(DPI, 1, &[0])?[2];
-                let (mut x, mut y, mut lod) = (u16::from_be_bytes([r[1], r[2]]), u16::from_be_bytes([r[5], r[6]]), r[9]);
+                let (mut x, mut y, mut lod) = (dpi_at(&r, 1), dpi_at(&r, 5), r[9]);
                 if id != "lod" {
                     let n = number(v, 1.0, 65535.0)?;
                     if n.fract() != 0.0 || !dpi_valid(&self.dpi_ranges()?, n as u16) {
@@ -822,6 +830,13 @@ pub(crate) mod tests {
             l.write("managed", &json!(false)).unwrap();
             assert_eq!((stage(&m), m.borrow().sectors[1][0], m.borrow().active, m.borrow().mode), (want, 5, [0, 1], 1));
         }
+    }
+
+    #[test]
+    fn without_a_dpi_chosen_the_default_is_shown() {
+        // Sensor, DPI in use and default, as in Solaar.
+        assert_eq!([dpi_at(&[0, 0, 0, 6, 0x40], 1), dpi_at(&[0, 3, 0x20, 6, 0x40], 1)], [1600, 800]);
+        assert_eq!(dpi_at(&[0, 3, 0x20, 6, 0x40, 0, 0, 4, 0xb0, 1], 5), 1200);
     }
 
     #[test]

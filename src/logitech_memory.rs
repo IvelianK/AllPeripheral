@@ -9,7 +9,7 @@
 //! Format 7, used by the PRO X SUPERLIGHT 2c, was read from a real device.
 
 use crate::device::*;
-use crate::{logitech::Logitech, logitech_macros::{Area, pointer}, macros, usages};
+use crate::{logitech::{Logitech, RATE}, logitech_macros::{Area, pointer}, macros, usages};
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
@@ -71,6 +71,8 @@ pub struct Memory {
     size: usize,
     buttons: usize,
     shift: bool,
+    /// The polling feature goes by index, not by milliseconds.
+    indexed: bool,
     /// Enabled profiles, from 1 up, with their contents.
     profiles: Vec<(u8, Vec<u8>)>,
     /// Sectors that belong to no profile.
@@ -153,7 +155,7 @@ impl Memory {
         let d = l.ask(MEMORY, 0, &[])?;
         let size = u16::from_be_bytes([d[7], d[8]]) as usize;
         let Some(layout) = layout(d[1]).filter(|_| d[0] == 1 && (255..=1024).contains(&size)) else { return Ok(None) };
-        let mut m = Memory { layout, size, buttons: d[5].min(if layout.step == 5 { 12 } else { 16 }) as usize, shift: d[9] & 3 == 2, profiles: vec![], macros: Area { sectors: vec![] } };
+        let mut m = Memory { layout, size, buttons: d[5].min(if layout.step == 5 { 12 } else { 16 }) as usize, shift: d[9] & 3 == 2, indexed: l.has(RATE), profiles: vec![], macros: Area { sectors: vec![] } };
         let dir = m.sector(l, 0)?;
         if sealed(&dir) {
             for n in enabled(&dir) {
@@ -292,7 +294,9 @@ impl Memory {
             let used = (0..LEVELS).filter(|i| self.dpi(p, *i) > 0).map(|i| opt(i, format!("Stage {}", i + 1))).collect();
             out.push(s(ids.level, ids.group, "DPI stage at power-on".into(), Kind::Choice { options: used }, json!(p[self.layout.level]), ""));
             if !rates.is_empty() {
-                out.push(s(ids.rate, ids.group, "Polling rate".into(), Kind::Choice { options: rates.to_vec() }, json!(p[self.rate(link)]), ""));
+                let options = rates.iter().filter(|r| r.value.as_u64().is_some_and(|r| self.stored(r as u8).is_some())).cloned().collect();
+                let now = (0..=255).find(|r| self.stored(*r) == Some(p[self.rate(link)]));
+                out.push(s(ids.rate, ids.group, "Polling rate".into(), Kind::Choice { options }, json!(now), ""));
             }
         }
         out
@@ -301,6 +305,15 @@ impl Memory {
     fn rate(&self, link: u8) -> usize {
         // Verified on a PRO X SUPERLIGHT 2c: the first byte is the receiver's.
         if self.layout.step == 5 { 1 - link.min(1) as usize } else { 0 }
+    }
+
+    /// A rate as the profile keeps it: an index in format 7, milliseconds before. `None` if it does not fit there.
+    fn stored(&self, r: u8) -> Option<u8> {
+        match (self.indexed, self.layout.step == 5) {
+            (true, false) => (r <= 3).then(|| 8 >> r),
+            (false, true) => (0..=3).find(|i| 8 >> i == r),
+            _ => Some(r),
+        }
     }
 
     /// `false` if the setting does not belong to memory.
@@ -355,7 +368,7 @@ impl Memory {
             new[at + 2..at + 4].copy_from_slice(&y.to_le_bytes());
             new[at + 4] = lod;
         }
-        if let Some(r) = rate {
+        if let Some(r) = rate.and_then(|r| self.stored(r)) {
             new[self.rate(link)] = r;
         }
         self.replace(l, n, &p, new)
@@ -481,8 +494,8 @@ impl Memory {
         } else if id != ids.rate {
             return invalid("unknown setting");
         } else {
-            match rates.iter().find(|r| r.value == *v).and_then(|r| r.value.as_u64()) {
-                Some(r) => p[self.rate(link)] = r as u8,
+            match rates.iter().find(|r| r.value == *v).and_then(|r| self.stored(r.value.as_u64()? as u8)) {
+                Some(r) => p[self.rate(link)] = r,
                 None => return invalid("unsupported rate"),
             }
         }
@@ -518,7 +531,7 @@ pub(crate) mod tests {
     }
 
     fn memory() -> Memory {
-        Memory { layout: layout(7).unwrap(), size: 255, buttons: 5, shift: true, profiles: vec![(1, real())], macros: Area { sectors: vec![(6, vec![0xff; 255])] } }
+        Memory { layout: layout(7).unwrap(), size: 255, buttons: 5, shift: true, indexed: true, profiles: vec![(1, real())], macros: Area { sectors: vec![(6, vec![0xff; 255])] } }
     }
 
     #[test]
@@ -557,6 +570,23 @@ pub(crate) mod tests {
             (ids.buttons, json!({"5": {"n": null}})), (ids.buttons, json!(null)), (ids.levels[0], json!(0)), (ids.levels[1], json!(801)), (ids.levels[1], json!(70000)), (ids.level, json!(1)), (ids.level, json!(9)), (ids.rate, json!(4)), (ids.rate, json!(null)),
         ] {
             assert!(edit(id, v.clone()).is_err(), "{id} {v}");
+        }
+    }
+
+    #[test]
+    fn rates_in_the_unit_of_the_profile() {
+        let ids = &IDS[0];
+        // libratbag and Solaar: milliseconds up to format 5.
+        for (format, indexed, rates, want) in [(5, true, [opt(0, ""), opt(3, ""), opt(5, "")], [Some(8), Some(1), None]), (5, false, [opt(1, ""), opt(2, ""), opt(8, "")], [Some(1), Some(2), Some(8)]), (7, false, [opt(1, ""), opt(8, ""), opt(3, "")], [Some(3), Some(0), None])] {
+            let mut m = Memory { layout: layout(format).unwrap(), indexed, ..memory() };
+            for (r, byte) in rates.iter().zip(want) {
+                let p = m.edit(real(), ids, 1, &rates, ids.rate, &r.value, |_| true);
+                assert_eq!(p.as_ref().ok().map(|p| p[0]), byte, "{format} {indexed} {}", r.value);
+                let Ok(p) = p else { continue };
+                m.profiles[0].1 = p;
+                let s = m.settings(1, 1, &rates, 32000.0).into_iter().find(|s| s.id == ids.rate).unwrap();
+                assert!(s.value == r.value && matches!(s.kind, Kind::Choice { options } if options.len() == want.iter().flatten().count()));
+            }
         }
     }
 
