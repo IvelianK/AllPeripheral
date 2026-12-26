@@ -405,6 +405,11 @@ pub fn end(s: &Service) {
     *lock(&s.parts.cameras.known) = Known::default();
 }
 
+/// The ones there are, by name and USB id. It does not open them.
+pub fn connected() -> Vec<(String, Option<(u16, u16)>)> {
+    system::list().unwrap_or_default().into_iter().map(|f| (f.name, f.id)).collect()
+}
+
 /// What the page shows. Only asked for while the page is open.
 pub fn view(s: &Arc<Service>) -> Result<Value> {
     let mut known = lock(&s.parts.cameras.known);
