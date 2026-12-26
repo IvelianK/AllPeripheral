@@ -31,8 +31,8 @@ thread_local! {
     static SPENT: Cell<bool> = const { Cell::new(false) };
     /// What the last notification opens. Without an address, the page.
     static NOTICE: RefCell<Option<String>> = const { RefCell::new(None) };
-    /// The icon with the mark of the microphone, once drawn.
-    static MUTED: Cell<HICON> = const { Cell::new(ptr::null_mut()) };
+    /// The size of the icon in the taskbar, the icon and the same one with the mark of the microphone.
+    static ICONS: Cell<(i32, HICON, HICON)> = const { Cell::new((0, ptr::null_mut(), ptr::null_mut())) };
 }
 
 /// Shows the icon and stays here.
@@ -89,19 +89,37 @@ fn face(d: &mut NOTIFYICONDATAW) {
     let muted = STATE.get().is_some_and(|s| s.service.muted());
     let tip = STATE.get().filter(|_| muted).map(|s| format!("AllPeripheral: {}", text(&language(&s.service), "Microphone muted")));
     copy(&mut d.szTip, tip.as_deref().unwrap_or("AllPeripheral"));
-    // SAFETY: the shared icon must not be freed.
-    let plain = unsafe { LoadImageW(GetModuleHandleW(ptr::null()), ICON, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED) };
-    if muted && MUTED.get().is_null() {
-        MUTED.set(mark(plain));
+    let (plain, marked) = icons();
+    d.hIcon = if muted && !marked.is_null() { marked } else { plain };
+}
+
+/// Drawn again when the scale of the taskbar changes: what `GetSystemMetrics` says stays as it was on startup.
+fn icons() -> (HICON, HICON) {
+    // SAFETY: a null-terminated name; the old icons are only here, and the taskbar has copies of its own.
+    unsafe {
+        let bar = GetDpiForWindow(FindWindowW(wide("Shell_TrayWnd").as_ptr(), ptr::null()));
+        let n = GetSystemMetricsForDpi(SM_CXSMICON, if bar == 0 { GetDpiForSystem() } else { bar });
+        let (size, plain, marked) = ICONS.get();
+        if size == n && !plain.is_null() {
+            return (plain, marked);
+        }
+        let new = LoadImageW(GetModuleHandleW(ptr::null()), ICON, IMAGE_ICON, n, n, 0);
+        if new.is_null() {
+            return (plain, marked);
+        }
+        for old in [plain, marked].into_iter().filter(|i| !i.is_null()) {
+            DestroyIcon(old);
+        }
+        let marked = mark(new, n);
+        ICONS.set((n, new, marked));
+        (new, marked)
     }
-    d.hIcon = if muted && !MUTED.get().is_null() { MUTED.get() } else { plain };
 }
 
 /// The same icon with a red dot in the corner.
-fn mark(icon: HICON) -> HICON {
+fn mark(icon: HICON, n: i32) -> HICON {
     // SAFETY: what is created is freed here, except the icon, and only the pixels of the bitmap are touched.
     unsafe {
-        let n = GetSystemMetrics(SM_CXSMICON);
         let mut info: BITMAPINFO = mem::zeroed();
         info.bmiHeader = BITMAPINFOHEADER { biSize: mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: n, biHeight: -n, biPlanes: 1, biBitCount: 32, ..mem::zeroed() };
         let mut bits = ptr::null_mut();

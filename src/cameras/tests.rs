@@ -197,3 +197,15 @@ fn what_is_saved_survives_the_disk() {
     assert_eq!(serde_json::from_str::<Saved>(&serde_json::to_string(&s).unwrap()).unwrap(), s);
     assert_eq!(serde_json::from_str::<Saved>("{}").unwrap(), Saved::default());
 }
+
+#[test]
+fn an_import_starts_over() {
+    let (tx, rx) = channel();
+    let mut done = BTreeMap::from([("046d:085e".to_string(), TRIES)]);
+    let short = Duration::from_millis(1);
+    assert!(wait(&rx, short, &mut done) && done.len() == 1, "nothing new");
+    tx.send(()).unwrap();
+    assert!(wait(&rx, short, &mut done) && done.is_empty());
+    drop(tx);
+    assert!(!wait(&rx, short, &mut done));
+}

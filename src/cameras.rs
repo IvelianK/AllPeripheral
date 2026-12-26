@@ -14,7 +14,7 @@ use crate::{device::{Error, Result, invalid}, service::{Service, lock}, store::C
 use models::{Extra, Shape};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, sync::{Arc, Mutex, mpsc::{RecvTimeoutError, Sender, channel}}, time::{Duration, Instant, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, sync::{Arc, Mutex, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, time::{Duration, Instant, SystemTime}};
 
 /// Values by control. `null` is automatic.
 type Values = BTreeMap<String, Option<i64>>;
@@ -359,14 +359,18 @@ fn keep(s: &Service, c: &Camera, f: impl FnOnce(&mut Kept) -> Result<()>) -> Res
     })
 }
 
-/// On startup and when the section is turned on. It must return at once.
+/// On startup, when the section is turned on and after an import. It must return at once.
 pub fn begin(s: &Arc<Service>) {
     if !saved(s).values().any(|k| k.apply && !k.now.is_empty()) {
         return;
     }
     let mut watch = lock(&s.parts.cameras.watch);
     // Looked at with the lock: the section may have been turned off while an order finished.
-    if watch.is_some() || !s.ui().has("cameras") {
+    if !s.ui().has("cameras") {
+        return;
+    }
+    // Already looking after them: it starts over with what is saved now.
+    if watch.as_ref().is_some_and(|w| w.send(()).is_ok()) {
         return;
     }
     let (tx, rx) = channel::<()>();
@@ -381,7 +385,7 @@ pub fn begin(s: &Arc<Service>) {
             let Some(s) = s.upgrade() else { return };
             round(&s, &mut done);
             drop(s);
-            if rx.recv_timeout(EVERY) != Err(RecvTimeoutError::Timeout) {
+            if !wait(&rx, EVERY, &mut done) {
                 return;
             }
             // The clock jumps when the computer wakes up, and many cameras have forgotten by then.
@@ -391,6 +395,16 @@ pub fn begin(s: &Arc<Service>) {
             clock = SystemTime::now();
         }
     });
+}
+
+/// Until the next round. Asked to start over, nothing is done yet. `false` is that it is over.
+fn wait(rx: &Receiver<()>, time: Duration, done: &mut BTreeMap<String, u8>) -> bool {
+    match rx.recv_timeout(time) {
+        Ok(()) => done.clear(),
+        Err(RecvTimeoutError::Timeout) => {}
+        Err(RecvTimeoutError::Disconnected) => return false,
+    }
+    true
 }
 
 const MAX_PROFILES: usize = 50;
@@ -538,10 +552,10 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         _ => return invalid("unknown order"),
     }
     drop(known);
-    if saved(s).values().any(|k| k.apply) {
-        begin(s);
-    } else {
+    if !saved(s).values().any(|k| k.apply) {
         *lock(&s.parts.cameras.watch) = None;
+    } else if lock(&s.parts.cameras.watch).is_none() {
+        begin(s);
     }
     Ok(())
 }
