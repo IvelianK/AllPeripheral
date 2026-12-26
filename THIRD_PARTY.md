@@ -148,7 +148,7 @@ NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
 | [cfg-if](https://github.com/rust-lang/cfg-if) | 1.0.5 | MIT OR Apache-2.0 |
 | [crc](https://github.com/mrhooray/crc-rs.git) | 3.4.0 | MIT OR Apache-2.0 |
 | [crc-catalog](https://github.com/akhilles/crc-catalog.git) | 2.5.0 | MIT OR Apache-2.0 |
-| [getrandom](https://github.com/rust-random/getrandom) | 0.3.4 | MIT OR Apache-2.0 |
+| [getrandom](https://github.com/rust-random/getrandom) | 0.4.4 | MIT OR Apache-2.0 |
 | [hidapi](https://github.com/ruabmbua/hidapi-rs) | 2.6.7 | MIT |
 | [itoa](https://github.com/dtolnay/itoa) | 1.0.19 | MIT OR Apache-2.0 |
 | [libc](https://github.com/rust-lang/libc) | 0.2.192 | MIT OR Apache-2.0 |
@@ -163,10 +163,12 @@ NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
 | [serde_json](https://github.com/serde-rs/json) | 1.0.157 | MIT OR Apache-2.0 |
 | [syn](https://github.com/dtolnay/syn) | 3.0.10 | MIT OR Apache-2.0 |
 | [unicode-ident](https://github.com/dtolnay/unicode-ident) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| [windows-link](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
 | [windows-link](https://github.com/microsoft/windows-rs) | 0.2.1 | MIT OR Apache-2.0 |
-| [windows-registry](https://github.com/microsoft/windows-rs) | 0.6.1 | MIT OR Apache-2.0 |
-| [windows-result](https://github.com/microsoft/windows-rs) | 0.4.1 | MIT OR Apache-2.0 |
-| [windows-strings](https://github.com/microsoft/windows-rs) | 0.5.1 | MIT OR Apache-2.0 |
+| [windows-registry](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
+| [windows-result](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
+| [windows-strings](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
+| [windows-sys](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
 | [windows-sys](https://github.com/microsoft/windows-rs) | 0.61.2 | MIT OR Apache-2.0 |
 | [zmij](https://github.com/dtolnay/zmij) | 1.0.23 | MIT |
 
@@ -1047,7 +1049,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
-## getrandom 0.3.4
+## getrandom 0.4.4
 
 ~~~text
 Apache License
@@ -1253,10 +1255,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~
 
-## getrandom 0.3.4
+## getrandom 0.4.4
 
 ~~~text
-Copyright (c) 2018-2025 The rust-random Project Developers
+Copyright (c) 2018-2026 The rust-random Project Developers
 Copyright (c) 2014 The Rust Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -1640,7 +1642,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ~~~
 
-## windows-link 0.2.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2
+## windows-link 0.101.0, windows-link 0.2.1, windows-registry 0.101.0, windows-result 0.101.0, windows-strings 0.101.0, windows-sys 0.101.0, windows-sys 0.61.2
 
 ~~~text
 Apache License
@@ -1846,7 +1848,7 @@ Apache License
    limitations under the License.
 ~~~
 
-## windows-link 0.2.1, windows-registry 0.6.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2
+## windows-link 0.101.0, windows-link 0.2.1, windows-registry 0.101.0, windows-result 0.101.0, windows-strings 0.101.0, windows-sys 0.101.0, windows-sys 0.61.2
 
 ~~~text
 MIT License
