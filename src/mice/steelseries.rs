@@ -205,7 +205,8 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         let slot = at as u8 + 1;
         let n = match dpi(v) {
             Dpi::Core => aerox::CORE[(i.n / 100).clamp(2, 72) as usize - 2],
-            Dpi::Steps(step, _) => (i.n / step).saturating_sub(1) as u8,
+            // The first generation counts from 1.
+            Dpi::Steps(step, _) => (i.n / step - !matches!(v, V1(..)) as u16) as u8,
             // From highest to lowest, starting at 1.
             Dpi::List(l) => match l.iter().position(|n| *n == i.n) {
                 Some(p) => (l.len() - p) as u8,
@@ -221,12 +222,12 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
     } else if id == "rate" {
         let n = RATES.iter().position(|r| *r == i.n).unwrap_or(0) as u8 + 1;
-        let cmd = match v {
-            V2(_) => 0x54,
-            V4 => 0x17,
-            _ => 4,
-        };
-        send(d, &[0, cmd, 0, n], if matches!(v, V1(..) | V4) { SHORT } else { LONG })?;
+        match v {
+            V1(..) => send(d, &[0, 4, 0, n], SHORT)?,
+            V2(_) => send(d, &[0, 0x54, 0, n], LONG)?,
+            V3(_) | V3Extra(_) => send(d, &[0, 4, 0, n], LONG)?,
+            V4 => send(d, &[0, 0x17, n], SHORT)?,
+        }
     } else if id == "brightness" {
         send(d, &[0, 5, 1, i.n as u8], SHORT)?;
     } else if let (BUTTONS, Some(t)) = (id, functions(v)) {
@@ -270,10 +271,12 @@ mod tests {
         ok(&t, "rate", json!(125), &[(&[0, 4, 0, 4], 32), (&[0, 9], 32)]);
         ok(&t, "light", json!({"effect": "breathing", "colors": ["#010203"], "speed": 3}), &[(&[0, 7, 0, 4], 32), (&[0, 5, 0, 1, 2, 3], 32), (&[0, 9], 32)]);
         let t = Test::new(Proto::SteelSeries(V1(Dpi::Steps(50, 6500), Old::Rival300)), []);
-        ok(&t, "dpi_1", json!(6500), &[(&[0, 3, 1, 129], 32), (&[0, 9], 32)]);
+        // rivalcfg: 0x01 is 50 DPI, 0x82 is 6500.
+        ok(&t, "dpi_1", json!(50), &[(&[0, 3, 1, 1], 32), (&[0, 9], 32)]);
+        ok(&t, "dpi_1", json!(6500), &[(&[0, 3, 1, 130], 32), (&[0, 9], 32)]);
         ok(&t, "light_wheel", json!({"effect": "static", "colors": ["#010203"]}), &[(&[0, 7, 2, 1], 32), (&[0, 8, 2, 1, 2, 3], 32), (&[0, 9], 32)]);
         let t = Test::new(Proto::SteelSeries(V1(Dpi::Steps(90, 5670), Old::SenseiRaw)), []);
-        ok(&t, "dpi_1", json!(5670), &[(&[0, 3, 1, 62], 32), (&[0, 9], 32)]);
+        ok(&t, "dpi_1", json!(5670), &[(&[0, 3, 1, 63], 32), (&[0, 9], 32)]);
         ok(&t, "brightness", json!(4), &[(&[0, 5, 1, 4], 32), (&[0, 9], 32)]);
     }
 
@@ -314,6 +317,6 @@ mod tests {
 
         let t = Test::new(Proto::SteelSeries(V4), []);
         ok(&t, "dpi_2", json!(1600), &[(&[0, 0x15, 2, 15], 64), (&[0, 9], 64)]);
-        ok(&t, "rate", json!(500), &[(&[0, 0x17, 0, 2], 32), (&[0, 9], 64)]);
+        ok(&t, "rate", json!(500), &[(&[0, 0x17, 2], 32), (&[0, 9], 64)]);
     }
 }
