@@ -40,8 +40,13 @@ mod windows {
 
     /// The key in that place of the keyboard, with the layout in use.
     // ponytail: a change of layout is only seen the next time the shortcuts are registered.
-    fn vk(usage: u8) -> u32 {
+    fn vk(c: Combo) -> u32 {
+        let usage = c.key;
         match usage {
+            // With Shift, Windows turns them into the arrows: they would never arrive.
+            0x59..=0x63 if c.mods & SHIFT != 0 => 0,
+            // With Ctrl, both are Break.
+            0x47 | 0x48 if c.mods & CTRL != 0 => VK_CANCEL as u32,
             0x3a..=0x45 => VK_F1 as u32 + usage as u32 - 0x3a,
             0x68..=0x73 => VK_F13 as u32 + usage as u32 - 0x68,
             // By scan code these are the arrows, not the numbers.
@@ -61,7 +66,7 @@ mod windows {
                 let mut busy = BTreeSet::new();
                 for (i, (c, _)) in keys.iter().enumerate() {
                     let mods = [(CTRL, MOD_CONTROL), (SHIFT, MOD_SHIFT), (ALT, MOD_ALT), (META, MOD_WIN)].iter().filter(|(m, _)| c.mods & m != 0).fold(MOD_NOREPEAT, |a, (_, m)| a | m);
-                    let key = vk(c.key);
+                    let key = vk(*c);
                     // SAFETY: no pointers; the hotkeys are bound to this thread and go away with it.
                     if key == 0 || unsafe { RegisterHotKey(ptr::null_mut(), i as i32, mods, key) } == 0 {
                         busy.insert(*c);
@@ -121,10 +126,12 @@ mod windows {
 
         #[test]
         fn every_key_has_a_code() {
+            let vk = |key| super::vk(Combo { mods: 0, key });
             for u in usages::all().iter().filter(|u| u.group != "Modifiers") {
                 assert_ne!(vk(u.key), 0, "{u:?}");
             }
             assert_eq!([vk(0x5f), vk(0x4a), vk(0x58)], [VK_NUMPAD7 as u32, VK_HOME as u32, VK_RETURN as u32]);
+            assert_eq!([super::vk(Combo { mods: CTRL | SHIFT, key: 0x59 }), super::vk(Combo { mods: CTRL, key: 0x48 })], [0, VK_CANCEL as u32]);
         }
     }
 }
@@ -133,9 +140,9 @@ mod windows {
 mod linux {
     use super::*;
     use crate::{actions::*, tray::next, usages};
-    use std::{collections::HashMap, env, error::Error, sync::Arc, thread};
+    use std::{collections::HashMap, env, error::Error, future::poll_fn, pin::Pin, sync::Arc, task::Poll, thread};
     use x11rb::{connection::Connection as _, protocol::{Event, xproto::{ConnectionExt as _, CreateWindowAux, EventMask, GrabMode, ModMask, Window, WindowClass}}, rust_connection::RustConnection};
-    use zbus::{Connection, OwnedObjectPath, OwnedVariant, Proxy, Variant, block_on};
+    use zbus::{Connection, OwnedObjectPath, OwnedVariant, Proxy, Variant, block_on, export::futures_core::Stream};
 
     const PORTAL: &str = "org.freedesktop.portal.Desktop";
     const PATH: &str = "/org/freedesktop/portal/desktop";
@@ -144,7 +151,7 @@ mod linux {
 
     /// While it lives, the shortcuts stay registered.
     pub enum Runner {
-        X11(Arc<RustConnection>, Window),
+        X11(Arc<RustConnection>, Window, Window),
         /// Closing the connection also closes its session in the portal.
         Portal(Connection),
         None,
@@ -169,7 +176,9 @@ mod linux {
     impl Drop for Runner {
         fn drop(&mut self) {
             match self {
-                Runner::X11(c, window) => {
+                Runner::X11(c, window, root) => {
+                    // Waits for it: the next ones may be the same keys. Zero is any key.
+                    let _ = c.ungrab_key(0u8, *root, ModMask::ANY).map(|r| r.check());
                     let _ = c.destroy_window(*window);
                     let _ = c.flush();
                 }
@@ -217,8 +226,15 @@ mod linux {
             let mods = [(CTRL, ModMask::CONTROL), (SHIFT, ModMask::SHIFT), (ALT, ModMask::M1), (META, ModMask::M4)].iter().filter(|(m, _)| combo.mods & m != 0).fold(ModMask::default(), |a, (_, m)| a | *m);
             let grab = |code: u8| -> Any<()> {
                 // Caps Lock and Num Lock count as modifiers.
-                for locks in [ModMask::default(), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2] {
-                    c.grab_key(false, root, mods | locks, code, GrabMode::ASYNC, GrabMode::ASYNC)?.check()?;
+                let all = [ModMask::default(), ModMask::LOCK, ModMask::M2, ModMask::LOCK | ModMask::M2].map(|locks| mods | locks);
+                for m in all {
+                    if let Err(e) = c.grab_key(false, root, m, code, GrabMode::ASYNC, GrabMode::ASYNC)?.check() {
+                        // Half taken, it would do nothing in any program.
+                        for m in all {
+                            c.ungrab_key(code, root, m)?.check()?;
+                        }
+                        return Err(e.into());
+                    }
                 }
                 Ok(())
             };
@@ -248,7 +264,7 @@ mod linux {
                 }
             }
         });
-        Ok(Runner::X11(c, window))
+        Ok(Runner::X11(c, window, root))
     }
 
     /// As the shortcuts specification of freedesktop writes them, with the names of xkbcommon.
@@ -328,7 +344,22 @@ mod linux {
         let bound = ask(&c, &shortcuts, "BindShortcuts", "allperipheral2", &(&session, list, "", options)).await?.remove("shortcuts").ok_or("no shortcuts")?;
         let bound: Vec<(String, Dict)> = bound.try_into()?;
         put(status, |s| s.busy = keys.iter().map(|k| k.0).filter(|c| !bound.iter().any(|(b, _)| *b == id(c))).collect());
-        while let Some(m) = next(&mut pressed).await {
+        let mut closed = Proxy::new(&c, PORTAL, session.to_string(), "org.freedesktop.portal.Session").await?.receive_signal("Closed").await?;
+        let mut owners = Proxy::new(&c, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus").await?.receive_signal("NameOwnerChanged").await?;
+        loop {
+            let m = poll_fn(|cx| {
+                if let Poll::Ready(m) = Pin::new(&mut pressed).poll_next(cx) {
+                    return Poll::Ready(m);
+                }
+                // Without its portal nothing else would arrive.
+                while let Poll::Ready(m) = Pin::new(&mut owners).poll_next(cx) {
+                    if m.is_none_or(|m| m.body().deserialize::<(String, String, String)>().is_ok_and(|(name, ..)| name == PORTAL)) {
+                        return Poll::Ready(None);
+                    }
+                }
+                Pin::new(&mut closed).poll_next(cx).map(|_| None)
+            }).await;
+            let Some(m) = m else { return Ok(()) };
             let (from, which, _, _): (OwnedObjectPath, String, u64, Dict) = m.body().deserialize()?;
             if from == session
                 && let Some((c, _)) = keys.iter().find(|(c, _)| id(c) == which)
@@ -336,7 +367,6 @@ mod linux {
                 press(*c);
             }
         }
-        Ok(())
     }
 
     fn portal(keys: Vec<(Combo, String)>, press: Press, status: Shared) -> Any<Runner> {
@@ -345,8 +375,9 @@ mod linux {
         thread::spawn(move || {
             if let Err(e) = block_on(serve(me, &keys, press, &status)) {
                 eprintln!("global shortcuts: {e}");
-                put(&status, |s| s.error = Some("the desktop did not accept the shortcuts".into()));
             }
+            // Nobody reads this status any more if it was us who closed it.
+            put(&status, |s| s.error = Some("the desktop did not accept the shortcuts".into()));
         });
         Ok(Runner::Portal(c))
     }

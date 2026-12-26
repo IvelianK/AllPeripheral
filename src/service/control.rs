@@ -50,11 +50,13 @@ pub(super) struct Control {
     status: Mutex<hotkeys::Shared>,
     /// Whether the page is waiting for a key, and which wait it is.
     pause: Mutex<(bool, u32)>,
-    /// The last profile loaded in each device: two can be the same.
-    last: Mutex<HashMap<String, To>>,
+    /// The last profile asked of each device, since two can be the same, and whether it failed.
+    last: Mutex<HashMap<String, (To, bool)>>,
     muted: Mutex<Option<bool>>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
+    /// Which search for new versions counts: the others are over.
+    search: Mutex<u32>,
     update: Mutex<Option<std::result::Result<Option<Update>, String>>>,
     pub(super) queue: Mutex<Option<Sender<Vec<Action>>>>,
 }
@@ -129,7 +131,7 @@ impl Service {
         let me = self.clone();
         thread::spawn(move || {
             if me.ui().updates {
-                me.look_for_updates();
+                me.look_for_updates(0);
             }
         });
         let me = self.clone();
@@ -203,25 +205,25 @@ impl Service {
         let list = profiles(&v);
         let to = match to {
             To::Step(s) => {
-                let last = lock(&self.control.last).get(device).and_then(|l| list.iter().position(|p| p.0 == *l));
-                // Of two equal ones, the one chosen last.
-                let now = last.filter(|i| list[*i].2).or_else(|| list.iter().position(|p| p.2)).or(last);
-                let next = actions::step(now, list.len(), *s).ok_or_else(|| Error::Invalid("this device has no profiles".into()))?;
+                let (last, failed) = lock(&self.control.last).get(device).map_or((None, false), |(l, failed)| (list.iter().position(|p| p.0 == *l), *failed));
+                let next = actions::step(actions::place(last, failed, &list.iter().map(|p| p.2).collect::<Vec<_>>()), list.len(), *s).ok_or_else(|| Error::Invalid("this device has no profiles".into()))?;
                 list[next].0.clone()
             }
             to => to.clone(),
         };
-        match &to {
-            To::Saved(name) => self.request_profile(device, ProfileOp::Load(name.clone()))?,
-            To::Onboard(value) => self.request_set(device, "profile", value.clone())?,
-            To::Step(_) => {}
+        let done = match &to {
+            To::Saved(name) => self.request_profile(device, ProfileOp::Load(name.clone())),
+            To::Onboard(value) => self.request_set(device, "profile", value.clone()),
+            To::Step(_) => Ok(()),
+        };
+        if !matches!(done, Err(Error::Offline)) {
+            lock(&self.control.last).insert(device.into(), (to.clone(), done.is_err()));
         }
-        let label = match &to {
+        done?;
+        Ok(match &to {
             To::Saved(name) => name.clone(),
             _ => onboard(&v).into_iter().find(|p| p.0 == to).map_or_else(String::new, |p| self.option(&p.1)),
-        };
-        lock(&self.control.last).insert(device.into(), to);
-        Ok(label)
+        })
     }
 
     /// Labels of the options, such as `Profile 2`.
@@ -242,7 +244,9 @@ impl Service {
                 here.push(e);
             }
         }
-        let next = actions::step(here.iter().position(|e| e.has(role)), here.len(), step).ok_or_else(|| Error::Busy("none of those audio devices is connected".into()))?;
+        // If sound and calls are apart, the one for sound tells where it is.
+        let now = here.iter().position(|e| e.has(role)).or_else(|| here.iter().position(|e| role.sound() && e.sound));
+        let next = actions::step(now, here.len(), step).ok_or_else(|| Error::Busy("none of those audio devices is connected".into()))?;
         audio::choose(input, &here[next].id, role)?;
         Ok(here[next].name.clone())
     }
@@ -323,16 +327,22 @@ impl Service {
     }
 
     /// The network may take a while after signing in.
-    fn look_for_updates(&self) {
+    fn look_for_updates(&self, turn: u32) {
         for wait in [0, 30, 120, 600] {
             thread::sleep(Duration::from_secs(wait));
-            if !self.ui().updates {
+            if !self.ui().updates || *lock(&self.control.search) != turn {
                 return;
             }
             let r = updates::check();
             let found = r.as_ref().ok().cloned().flatten();
             let done = r.is_ok();
-            *lock(&self.control.update) = Some(r);
+            {
+                let search = lock(&self.control.search);
+                if *search != turn {
+                    return;
+                }
+                *lock(&self.control.update) = Some(r);
+            }
             if let Some(u) = found {
                 self.tell(Note::State);
                 self.tell(Note::Notice { title: self.tf("AllPeripheral {} is available", &u.version), text: self.t("Click to see what is new and download it."), url: Some(u.url) });
@@ -344,11 +354,16 @@ impl Service {
     }
 
     pub(super) fn updates_changed(self: &Arc<Self>, on: bool) {
-        *lock(&self.control.update) = None;
+        let turn = {
+            let mut search = lock(&self.control.search);
+            *search = search.wrapping_add(1);
+            *lock(&self.control.update) = None;
+            *search
+        };
         self.tell(Note::State);
         if on {
             let me = self.clone();
-            thread::spawn(move || me.look_for_updates());
+            thread::spawn(move || me.look_for_updates(turn));
         }
     }
 
@@ -358,9 +373,9 @@ impl Service {
 
     /// Registers again the shortcuts, unless the page is waiting for one.
     pub(super) fn rearm(&self) {
-        let list = lock(&self.store).config.shortcuts.clone();
-        // Always in this order, so that two at once do not cross.
+        // Before reading the list, so that of two at once the last one has the newest.
         let mut keys = lock(&self.control.keys);
+        let list = lock(&self.store).config.shortcuts.clone();
         // The previous ones first: they would be the same.
         *keys = None;
         let status = hotkeys::Shared::default();
@@ -381,8 +396,11 @@ impl Service {
         *keys = Some(hotkeys::Runner::start(all.into_iter().map(|(c, what)| (c, what.join(", "))).collect(), press, status));
     }
 
+    /// On the way out. If they are being registered it does not wait: that may need this same thread, and the system frees them anyway.
     pub(super) fn disarm(&self) {
-        *lock(&self.control.keys) = None;
+        if let Ok(mut keys) = self.control.keys.try_lock() {
+            *keys = None;
+        }
     }
 
     /// While the page waits for a key, the shortcuts let go of theirs. In case it never says it is done, they come back alone.

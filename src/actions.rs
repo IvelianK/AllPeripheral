@@ -166,6 +166,11 @@ pub fn scenes(v: &Value) -> Result<Vec<Scene>> {
     Ok(all)
 }
 
+/// Where the change starts from: of two equal ones, the one chosen last. One that failed is left behind.
+pub fn place(last: Option<usize>, failed: bool, on: &[bool]) -> Option<usize> {
+    last.filter(|i| failed || on[*i]).or_else(|| on.iter().position(|o| *o)).or(last)
+}
+
 /// Where to go from `now` in a list of `len`, or `None` if it is empty. From outside the list it enters by the near end.
 pub fn step(now: Option<usize>, len: usize, step: Step) -> Option<usize> {
     let last = len.checked_sub(1)?;
@@ -181,6 +186,16 @@ pub fn step(now: Option<usize>, len: usize, step: Step) -> Option<usize> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_profile_that_fails_does_not_stop_the_round() {
+        let on = [true, false, false];
+        assert_eq!(step(place(Some(1), true, &on), 3, Step::Next), Some(2));
+        assert_eq!(place(Some(1), false, &on), Some(0));
+        assert_eq!(place(Some(1), false, &[true, true, false]), Some(1));
+        assert_eq!(place(Some(2), false, &[false; 3]), Some(2));
+        assert_eq!(place(None, false, &[]), None);
+    }
 
     #[test]
     fn keys_that_type_need_a_modifier() {
