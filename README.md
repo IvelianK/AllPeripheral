@@ -118,6 +118,8 @@ It does not install drivers or look at other processes. Controllers are read wit
 
 From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
 
+`--scene "Name"` applies a scene in the copy that is running, for a shortcut of the desktop, a Stream Deck or a scheduled task. The page of the scenes has a button that copies the whole command; in PowerShell, write `&` before it. It waits until the scene is applied and ends with 0 if all went well, 1 if something failed, 2 if AllPeripheral is not running, 3 if there is no scene with that name and 4 if after two and a half minutes it is still at it.
+
 ## Games and anti-cheat
 
 AllPeripheral does not read games or inject code, but no program can guarantee what an anti-cheat will do. Snap Tap and macros can break the rules of a game even when the device itself runs them. [Read this before you play](docs/anti-cheat.md).

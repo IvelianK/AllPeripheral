@@ -1190,6 +1190,20 @@ async function editScene(at, then) {
   });
 }
 
+/// The order that applies a scene from a shortcut of the desktop, a Stream Deck or a scheduled task, with the quotes of each system.
+function sceneOrder(name) {
+  const quoted = (s) => (state.system === "windows" ? `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, "$&$&")}"` : `'${s.replaceAll("'", "'\\''")}'`);
+  return `${quoted(state.program ?? "allperipheral")} --scene ${quoted(name)}`;
+}
+async function copyOrder(name) {
+  try {
+    await navigator.clipboard.writeText(sceneOrder(name));
+    say(t("Copied"));
+  } catch (e) {
+    say(e.message, true);
+  }
+}
+
 /// Keys that work in any program, and sets of changes made at once.
 function control() {
   const actions = (name, tryIt, edit, del) => el("div", { className: "fields" }, button(t("Try"), tryIt, { ariaLabel: t("Try {}", name) }), button(t("Edit"), edit, { ariaLabel: t("Edit {}", name) }), button(t("Delete"), del, { ariaLabel: t("Delete {}", name) }));
@@ -1200,7 +1214,7 @@ function control() {
       el("div", { className: "name" }, el("span", {}, el("kbd", {}, name), ` ${describe(s.action)}`), ...(s.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : [])),
       actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted")))));
   });
-  const scenes = state.scenes.map((s, i) => line(s.name, actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))))));
+  const scenes = state.scenes.map((s, i) => line(s.name, button(t("Copy command"), () => copyOrder(s.name), { className: "plain", ariaLabel: t("Copy the command of {}", s.name), title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") }), actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))))));
   return [
     title(t("Shortcuts and scenes")),
     ...(state.shortcut_error ? [el("p", { className: "notice bad" }, t("The shortcuts do not work: {}.", t(state.shortcut_error)))] : []),

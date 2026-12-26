@@ -220,7 +220,7 @@ impl Service {
         let me = self.clone();
         thread::spawn(move || {
             while let Ok(all) = rx.recv() {
-                me.carry_out(&all);
+                let _ = me.carry_out(&all);
             }
         });
         let me = self.clone();
@@ -254,7 +254,19 @@ impl Service {
         all
     }
 
-    fn carry_out(self: &Arc<Self>, all: &[Action]) {
+    /// The one asked for from outside, by its name. It is shown as if it came from a shortcut. Fails with the reason, or without one if it does not exist.
+    pub fn run_scene(self: &Arc<Self>, name: &str) -> std::result::Result<(), Option<String>> {
+        if !self.look(|c| c.scenes.iter().any(|s| s.name == name)) {
+            return Err(None);
+        }
+        if !self.ui().has("shortcuts") {
+            return Err(Some(self.t("Shortcuts and scenes are turned off in Preferences.")));
+        }
+        self.carry_out(&[Action::Scene { name: name.into() }]).map_or(Ok(()), |e| Err(Some(e)))
+    }
+
+    /// Returns what went wrong, if anything did.
+    fn carry_out(self: &Arc<Self>, all: &[Action]) -> Option<String> {
         let done: Vec<_> = all.iter().map(|a| self.perform(a)).collect();
         let bad = done.iter().any(|d| d.2);
         let (title, text) = match done.as_slice() {
@@ -264,9 +276,10 @@ impl Service {
         // A macro shows by itself.
         let quiet = all.iter().all(|a| matches!(a, Action::Macro { .. }));
         if self.ui().sign && !quiet || bad {
-            self.tell(Note::Sign { title, text, bad });
+            self.tell(Note::Sign { title, text: text.clone(), bad });
         }
         self.see_microphone();
+        bad.then_some(text)
     }
 
     /// What it is about, what happened and whether it went wrong.
@@ -661,7 +674,7 @@ impl Service {
     /// Does what a click says and waits for the result, which it tells.
     pub fn click(self: &Arc<Self>, c: &Click) {
         match c {
-            Click::Act(a) => self.carry_out(std::slice::from_ref(a)),
+            Click::Act(a) => drop(self.carry_out(std::slice::from_ref(a))),
             Click::Set { device, setting, value, label } => {
                 let r = self.request_set(&device.id, setting, value.clone());
                 let (text, bad) = r.map_or_else(|e| (self.blame(&e), true), |()| (label.clone(), false));
@@ -875,6 +888,26 @@ mod tests {
         );
         assert_eq!(cut(&["Headphones (PRO X)", "Headset (PRO X)", "PRO X"]), ["Headphones (PRO X)", "Headset (PRO X)", "PRO X"]);
         assert_eq!(shorten(&["Razer Viper V3 Pro", "PRO X 2", "Attack Shark X3", "Razer", "ASUS M", "Razer M"], model), ["Viper V3 Pro", "PRO X 2", "X3", "Razer", "ASUS M", "Razer M"]);
+    }
+
+    #[test]
+    fn a_scene_from_outside() {
+        use crate::web::{self, Applied};
+        let scene = |name: &str, device: &str| serde_json::from_value::<Scene>(json!({ "name": name, "profiles": { device: { "saved": "Work" } } })).unwrap();
+        let s = with("outside", &[view("Razer Viper", "mouse", vec![])], |c| c.scenes = vec![scene("Película \"1\" \\", "away"), scene("Bad", "0")]);
+        let page = web::Web::bind().unwrap();
+        let (url, s) = (page.url(), Arc::new(s));
+        let me = s.clone();
+        thread::spawn(move || page.run(me));
+        assert_eq!(web::scene(&url, "Película \"1\" \\").unwrap(), Applied::Done);
+        assert_eq!(web::scene(&url, "Pelicula").unwrap(), Applied::Unknown);
+        assert_eq!(web::scene(&url, "").unwrap(), Applied::Unknown);
+        // Its device is on view, but nobody attends to it.
+        assert_eq!(web::scene(&url, "Bad").unwrap(), Applied::Failed(Error::Offline.to_string()));
+        lock(&s.store).config.ui.off.insert("shortcuts".into());
+        assert!(matches!(web::scene(&url, "Bad").unwrap(), Applied::Failed(e) if e.contains("turned off")));
+        let wrong = format!("{}{}", url.split('#').next().unwrap(), "#") + &"0".repeat(64);
+        assert!(web::scene(&wrong, "Bad").is_err());
     }
 
     #[test]

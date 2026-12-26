@@ -14,7 +14,10 @@ mod os {
     const NAME: &str = "AllPeripheral";
 
     fn command() -> io::Result<String> {
-        Ok(format!("\"{}\" --background", std::env::current_exe()?.display()))
+        Ok(format!("\"{}\" --background", path()?))
+    }
+    pub fn path() -> io::Result<String> {
+        Ok(std::env::current_exe()?.display().to_string())
     }
     pub fn enabled() -> bool {
         let now = CURRENT_USER.open(RUN).and_then(|k| k.get_string(NAME));
@@ -48,13 +51,17 @@ mod os {
         // macOS gives the path it was started with, which can be a link.
         Ok(fs::canonicalize(&exe).unwrap_or(exe))
     }
-    fn file() -> io::Result<(PathBuf, String)> {
-        let base = crate::store::base()?;
+    pub fn path() -> io::Result<String> {
         let exe = program()?;
         // Homebrew installs each version in its own folder and links it from a fixed one.
         let link = env::split_paths(&env::var_os("PATH").unwrap_or_default()).map(|d| d.join("allperipheral")).find(|p| p.is_absolute() && fs::canonicalize(p).is_ok_and(|p| p == exe));
         let exe = link.unwrap_or(exe);
         let exe = exe.to_str().filter(|e| !e.contains(['"', '\\', '`', '$', '%', '<', '&', '\n'])).ok_or_else(|| io::Error::other("the program path has unsupported characters"))?;
+        Ok(exe.into())
+    }
+    fn file() -> io::Result<(PathBuf, String)> {
+        let base = crate::store::base()?;
+        let exe = path()?;
         Ok(if cfg!(target_os = "macos") {
             (base.with_file_name("LaunchAgents").join("io.github.allperipheral.plist"), format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>io.github.allperipheral</string><key>ProgramArguments</key><array><string>{exe}</string><string>--background</string></array><key>RunAtLoad</key><true/></dict></plist>\n"))
         } else {
@@ -77,6 +84,11 @@ mod os {
             _ => Ok(()),
         }
     }
+}
+
+/// Where the program is, for whoever wants to start it from somewhere else.
+pub fn path() -> Option<String> {
+    os::path().ok()
 }
 
 pub use os::{enabled, set};

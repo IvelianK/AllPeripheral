@@ -51,13 +51,13 @@ pub fn open(url: &str) -> std::io::Result<()> {
     })
 }
 
-/// Says why it could not start: with an icon there is no console to read it in.
-pub fn alert(error: &str) {
+/// Says what could not be done and why: with an icon there is no console to read it in.
+pub fn alert(what: &str, error: &str) {
     #[cfg(windows)]
-    windows::alert(error);
+    windows::alert(what, error);
     // `main` prints it.
     #[cfg(not(windows))]
-    let _ = error;
+    let _ = (what, error);
 }
 
 /// Closes the connections, removes the icon and exits.

@@ -247,8 +247,9 @@ fn system_language() -> String {
     String::from_utf16_lossy(&b[..2])
 }
 
-pub fn alert(error: &str) {
-    let (what, name) = (wide(&format!("{}\n\n{error}", text(&system_language(), "AllPeripheral could not start."))), wide("AllPeripheral"));
+pub fn alert(what: &str, error: &str) {
+    let lang = system_language();
+    let (what, name) = (wide(&format!("{}\n\n{}", text(&lang, what), text(&lang, error))), wide("AllPeripheral"));
     // SAFETY: null-terminated UTF-16 strings that live through the call.
     unsafe { MessageBoxW(ptr::null_mut(), what.as_ptr(), name.as_ptr(), MB_OK | MB_ICONERROR) };
 }

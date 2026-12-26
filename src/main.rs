@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use allperipheral::{service::Service, sound, store::{self, Store}, tray, web::{self, Web}};
-use std::{error::Error, fs, io, path::Path, thread::{self, sleep}, time::Duration};
+use allperipheral::{service::Service, sound, store::{self, Store}, tray, web::{self, Applied, Web}};
+use std::{error::Error, ffi::OsString, fs, io, path::Path, sync::mpsc::channel, thread::{self, sleep}, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
+    // Before the rest, which could be the name of a scene.
+    if let Some(name) = scene_asked(std::env::args_os()) {
+        std::process::exit(scene(&name));
+    }
     let has = |flag: &str| std::env::args().any(|a| a == flag);
     // The uninstaller asks for it once the program is closed: what is written outside its folders.
     if has("--uninstall") {
@@ -16,9 +20,58 @@ fn main() -> Result<(), Box<dyn Error>> {
         && !has("--background")
         && !has("--quit")
     {
-        tray::alert(&e.to_string());
+        tray::alert("AllPeripheral could not start.", &e.to_string());
     }
     r
+}
+
+/// What follows `--scene`, empty if nothing does.
+fn scene_asked(mut args: impl Iterator<Item = OsString>) -> Option<String> {
+    args.find(|a| a == "--scene").map(|_| args.next().unwrap_or_default().to_string_lossy().trim().into())
+}
+
+/// Applies a scene in the running copy. The README says what each number means.
+fn scene(name: &str) -> i32 {
+    let ask = || -> Result<Option<Applied>, Box<dyn Error>> {
+        let dir = store::dir()?;
+        let lock = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("lock"))?;
+        if lock.try_lock().is_ok() {
+            return Ok(None);
+        }
+        Ok(Some(web::scene(&address(&dir.join("address"))?, name)?))
+    };
+    let (code, why, shown) = match ask() {
+        Ok(Some(Applied::Done)) => return 0,
+        // The running copy has already shown it.
+        Ok(Some(Applied::Failed(e))) => (1, e, true),
+        Ok(Some(Applied::Slow)) => (4, "It is taking long. AllPeripheral goes on with it.".into(), true),
+        Ok(Some(Applied::Unknown)) => (3, "There is no scene with that name.".into(), false),
+        Ok(None) => (2, "AllPeripheral is not running. Open it again.".into(), false),
+        Err(e) => (1, e.to_string(), false),
+    };
+    eprintln!("{name}: {why}");
+    if !shown && unheard() {
+        // A scheduled task can run where nobody sees it to close it.
+        let (tx, rx) = channel();
+        thread::spawn(move || {
+            tray::alert("The scene could not be applied.", &why);
+            let _ = tx.send(());
+        });
+        let _ = rx.recv_timeout(Duration::from_secs(60));
+    }
+    code
+}
+
+/// Whether what is printed goes nowhere, as when it is started from a shortcut.
+#[cfg(windows)]
+fn unheard() -> bool {
+    use std::os::windows::io::AsRawHandle;
+    matches!(io::stderr().as_raw_handle() as isize, 0 | -1)
+}
+
+#[cfg(not(windows))]
+fn unheard() -> bool {
+    false
 }
 
 /// A copy that has just started takes a moment to write it.
@@ -75,4 +128,18 @@ fn run(background: bool, quit: bool) -> Result<(), Box<dyn Error>> {
     thread::spawn(move || web.run(me));
     // macOS only allows an icon in the main thread.
     tray::run(url, service)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_name_of_the_scene_is_whatever_follows() {
+        let asked = |args: &[&str]| scene_asked(args.iter().map(OsString::from));
+        assert_eq!(asked(&["allperipheral", "--quit"]), None);
+        assert_eq!(asked(&["x", "--scene", "Película \"1\" "]).as_deref(), Some("Película \"1\""));
+        assert_eq!(asked(&["x", "--scene", "--quit"]).as_deref(), Some("--quit"));
+        assert_eq!(asked(&["x", "--scene"]).as_deref(), Some(""));
+    }
 }

@@ -120,6 +120,8 @@ No instala controladores ni mira otros procesos. Los mandos se leen con XInput, 
 
 Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
 
+`--scene "Nombre"` aplica una escena en la copia en ejecución, para un acceso directo, un Stream Deck o una tarea programada. La página de las escenas tiene un botón que copia la orden completa; en PowerShell, escribe `&` delante. Espera a que la escena se aplique y termina con 0 si todo fue bien, 1 si algo falló, 2 si AllPeripheral no está en marcha, 3 si no hay ninguna escena con ese nombre y 4 si pasados dos minutos y medio sigue en ello.
+
 ## Juegos y anti-cheat
 
 AllPeripheral no lee los juegos ni inyecta código, pero ningún programa puede garantizar lo que hará un anti-cheat. Snap Tap y las macros pueden incumplir las normas de un juego aunque las ejecute el propio aparato. [Lee esto antes de jugar](../anti-cheat.md).

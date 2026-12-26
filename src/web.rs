@@ -21,6 +21,8 @@ pub fn text(lang: &str, key: &str) -> String {
     let dict = LANGS.iter().find(|(name, _)| name.strip_suffix(".json") == Some(lang)).and_then(|(_, t)| serde_json::from_str::<Value>(t).ok());
     dict.and_then(|d| d[key].as_str().map(String::from)).unwrap_or_else(|| key.into())
 }
+/// A scene with slow devices can take two minutes. After that, whoever waits is told that it goes on.
+const SCENE: Duration = Duration::from_secs(150);
 const MAX_BODY: usize = 1 << 20;
 /// What it exports can be bigger, with many profiles.
 const MAX_IMPORT: usize = 16 << 20;
@@ -51,16 +53,64 @@ pub fn open(url: &str) -> io::Result<()> {
     crate::tray::open(url)
 }
 
-/// Asks the running instance to exit. `url` is the one it wrote on startup.
-pub fn quit(url: &str) -> io::Result<()> {
+/// Sends an order to the running instance and gives the code of the answer and how it starts. `url` is the one it wrote on startup.
+fn order(url: &str, path: &str, body: &Value, wait: Duration) -> io::Result<(u16, Vec<u8>)> {
     let (addr, token) = parts(url)?;
+    let body = body.to_string();
     #[expect(clippy::disallowed_methods, reason = "the address was just checked to be this computer")]
-    let mut c = TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;
-    c.set_read_timeout(Some(Duration::from_secs(5)))?;
-    write!(c, "POST /api/quit HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}")?;
-    let mut ok = [0; 12];
-    c.read_exact(&mut ok)?;
-    if &ok == b"HTTP/1.1 200" { Ok(()) } else { Err(io::Error::other("the running instance does not accept the command")) }
+    let mut c = TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map_err(io::Error::other)?;
+    c.set_read_timeout(Some(wait))?;
+    write!(c, "POST {path} HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())?;
+    let mut code = [0; 12];
+    c.read_exact(&mut code)?;
+    let code = code.strip_prefix(b"HTTP/1.1 ").and_then(|c| str::from_utf8(c).ok()?.parse().ok()).ok_or_else(refused)?;
+    let mut rest = vec![];
+    // Only an error says something of interest, and it is short.
+    if code != 200 {
+        c.take(16 << 10).read_to_end(&mut rest)?;
+    }
+    Ok((code, rest))
+}
+
+fn refused() -> io::Error {
+    io::Error::other("the running instance does not accept the command")
+}
+
+/// Asks the running instance to exit.
+pub fn quit(url: &str) -> io::Result<()> {
+    if order(url, "/api/quit", &json!({}), Duration::from_secs(5))?.0 == 200 { Ok(()) } else { Err(refused()) }
+}
+
+/// How the order of applying a scene ended.
+#[derive(Debug, PartialEq)]
+pub enum Applied {
+    Done,
+    /// There is none with that name.
+    Unknown,
+    /// All or part of it failed, and why.
+    Failed(String),
+    /// It goes on.
+    Slow,
+}
+
+/// Asks the running instance to apply a scene, and waits for it.
+pub fn scene(url: &str, name: &str) -> io::Result<Applied> {
+    applied(order(url, "/api/scene", &json!({ "name": name }), SCENE))
+}
+
+fn applied(answer: io::Result<(u16, Vec<u8>)>) -> io::Result<Applied> {
+    match answer {
+        Ok((200, _)) => Ok(Applied::Done),
+        Ok((422, _)) => Ok(Applied::Unknown),
+        Ok((502, rest)) => {
+            let body = rest.windows(4).position(|w| w == b"\r\n\r\n").map_or(&[][..], |at| &rest[at + 4..]);
+            let error = serde_json::from_slice::<Value>(body).ok().and_then(|v| v["error"].as_str().map(String::from));
+            Ok(Applied::Failed(error.unwrap_or_else(|| "The scene could not be applied.".into())))
+        }
+        Ok(_) => Err(refused()),
+        Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => Ok(Applied::Slow),
+        Err(e) => Err(e),
+    }
 }
 
 impl Web {
@@ -168,6 +218,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/soft") => s.set_soft(&body).map_err(device)?,
         ("POST", "/api/shortcuts") => s.set_shortcuts(&body["list"]).map_err(device)?,
         ("POST", "/api/scenes") => s.set_scenes(&body["list"]).map_err(device)?,
+        ("POST", "/api/scene") => s.run_scene(text("name")?).map_err(|e| e.map_or((422, "that scene does not exist".into()), |e| (502, e)))?,
         ("POST", "/api/act") => s.try_out(&body).map_err(device)?,
         ("POST", "/api/pause") => s.pause(body["on"].as_bool().ok_or((400, "Missing on".into()))?),
         ("POST", "/api/curve") => {
@@ -202,7 +253,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS });
+    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
     if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
         all.extend(more);
     }
@@ -253,6 +304,16 @@ mod tests {
         for bad in ["", "calc.exe", "http://127.0.0.1:80/#", &format!("https://127.0.0.1:80/#{key}"), &format!("http://192.0.2.1:80/#{key}"), &format!("http://127.0.0.1:80/#{key}\n"), &format!("http://127.0.0.1@example.org:80/#{key}")] {
             assert!(parts(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn what_the_running_copy_answers() {
+        assert_eq!(applied(Ok((200, vec![]))).unwrap(), Applied::Done);
+        assert_eq!(applied(Ok((502, b" \r\nA: b\r\n\r\n{\"error\":\"x\"}".to_vec()))).unwrap(), Applied::Failed("x".into()));
+        assert!(matches!(applied(Ok((502, vec![]))).unwrap(), Applied::Failed(e) if !e.is_empty()));
+        assert_eq!(applied(Err(io::ErrorKind::TimedOut.into())).unwrap(), Applied::Slow);
+        // One from before this existed.
+        assert!(applied(Ok((404, vec![]))).is_err() && applied(Err(io::ErrorKind::ConnectionRefused.into())).is_err());
     }
 
     #[test]
