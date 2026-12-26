@@ -123,7 +123,7 @@ pub(super) struct Control {
     last: Mutex<HashMap<String, (To, bool)>>,
     muted: Mutex<Option<bool>>,
     /// Whether the lights are off because the screen is locked.
-    dark: Mutex<bool>,
+    pub(super) dark: Mutex<bool>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
     /// Which search for new versions counts: the others are over.
@@ -415,14 +415,14 @@ impl Service {
         if used && (!cfg!(target_os = "linux") || i.is_multiple_of(5)) {
             self.see_microphone();
         }
-        let limit = self.ui().battery;
-        if limit == 0 {
-            return;
-        }
         // Every ten minutes, and only what has a battery.
         if i % 300 == 299 {
             let links: BTreeSet<String> = lock(&self.views).values().filter(|v| battery(v).is_some()).map(|v| v.link.clone()).collect();
             lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Refresh)));
+        }
+        let limit = self.ui().battery;
+        if limit == 0 {
+            return;
         }
         for (name, level) in self.newly_low(limit) {
             self.tell(Note::Notice { title: name, text: self.tf("Battery at {} %", level), url: None });

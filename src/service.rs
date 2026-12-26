@@ -113,6 +113,12 @@ fn blind_keys(now: &[Setting], id: &str) -> bool {
     now.iter().any(|s| s.id == id && s.value.is_null() && matches!(s.kind, Kind::KeyMap { .. }))
 }
 
+/// What a setting has: if it cannot be read, the last thing chosen for it.
+fn last(now: &[Setting], saved: &Map<String, Value>, id: &str) -> Value {
+    let v = value(now, id).filter(|v| !v.is_null()).or_else(|| saved.get(id).cloned()).unwrap_or_default();
+    if v.is_null() && blind_keys(now, id) { json!({}) } else { v }
+}
+
 fn merge(into: &mut Value, from: &Value) {
     match (into, from) {
         (Value::Object(a), Value::Object(b)) => b.iter().for_each(|(k, v)| merge(a.entry(k).or_insert(Value::Null), v)),
@@ -384,8 +390,9 @@ impl Service {
                     Err(_) => retries -= 1,
                 }
                 lock(&self.views).retain(|id, v| v.link != l.key || devices.iter().any(|d| d.id() == *id));
+                dark.clear();
                 for d in &mut devices {
-                    self.restore(d.as_mut(), l);
+                    self.wake(d.as_mut(), l, &mut dark);
                 }
                 open = false;
             }
@@ -408,7 +415,7 @@ impl Service {
                     tried = broken;
                     if again && !open {
                         for d in &mut devices {
-                            self.restore_late(d.as_mut(), l);
+                            self.restore_late(d.as_mut(), l, &mut dark);
                         }
                     }
                 }
@@ -423,7 +430,7 @@ impl Service {
                 Ok(Job::Refresh) if devices.is_empty() => (open, retries) = (true, 5),
                 Ok(Job::Refresh) => {
                     for d in &mut devices {
-                        if !self.restore_late(d.as_mut(), l) {
+                        if !self.restore_late(d.as_mut(), l, &mut dark) {
                             let r = d.read();
                             self.publish(d.as_ref(), l, r);
                         }
@@ -432,19 +439,11 @@ impl Service {
                 Ok(Job::Apply) => {
                     for d in &mut devices {
                         self.forget(&d.id());
-                        self.restore(d.as_mut(), l);
+                        self.wake(d.as_mut(), l, &mut dark);
                     }
                 }
                 Ok(Job::Dark(false)) => self.relight(&mut devices, &mut dark, l),
-                Ok(Job::Dark(true)) => {
-                    for d in &mut devices {
-                        if !dark.contains_key(&d.id())
-                            && let Ok(was) = self.darken(d.as_mut())
-                        {
-                            dark.insert(d.id(), was);
-                        }
-                    }
-                }
+                Ok(Job::Dark(true)) => devices.iter_mut().for_each(|d| self.dusk(d.as_mut(), &mut dark)),
                 Ok(Job::Undo { device, reply }) => {
                     let r = devices.iter_mut().find(|d| d.id() == device).map_or(Err(Error::Offline), |d| self.step_back(d.as_mut(), l));
                     let _ = reply.send(r);
@@ -452,7 +451,7 @@ impl Service {
                 Ok(Job::Set { device, id, value, reply }) => {
                     let r = match devices.iter_mut().find(|d| d.id() == device) {
                         Some(d) => {
-                            self.restore_late(d.as_mut(), l);
+                            self.restore_late(d.as_mut(), l, &mut dark);
                             self.set(d.as_mut(), l, &id, &value)
                         }
                         None => Err(Error::Offline),
@@ -462,7 +461,7 @@ impl Service {
                 Ok(Job::Profile { device, op, reply }) => {
                     let r = match devices.iter_mut().find(|d| d.id() == device) {
                         Some(d) => {
-                            self.restore_late(d.as_mut(), l);
+                            self.restore_late(d.as_mut(), l, &mut dark);
                             self.profile(d.as_mut(), l, op)
                         }
                         None => Err(Error::Offline),
@@ -551,19 +550,41 @@ impl Service {
     }
 
     /// Applies the saved settings to a device that was off when its receiver connected.
-    fn restore_late(&self, d: &mut dyn Driver, l: &Link) -> bool {
+    fn restore_late(&self, d: &mut dyn Driver, l: &Link, dark: &mut extras::Dark) -> bool {
         let offline = lock(&self.views).get(&d.id()).is_some_and(|v| v.offline);
         if offline {
-            self.restore(d, l);
+            self.wake(d, l, dark);
         }
         offline
     }
 
+    /// The saved settings bring its lights back, which stay off if the screen is locked.
+    fn wake(&self, d: &mut dyn Driver, l: &Link, dark: &mut extras::Dark) {
+        dark.remove(&d.id());
+        self.restore(d, l);
+        self.dusk(d, dark);
+    }
+
+    fn dusk(&self, d: &mut dyn Driver, dark: &mut extras::Dark) {
+        if *lock(&self.control.dark)
+            && !dark.contains_key(&d.id())
+            && let Ok(off) = self.darken(d)
+        {
+            dark.insert(d.id(), off);
+        }
+    }
+
+    /// Whoever is not here gets its lights with the rest of its settings when it comes back.
     fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link) {
-        for d in devices {
-            let Some(was) = dark.remove(&d.id()).filter(|w| !w.is_empty()) else { continue };
-            for (id, v) in was {
-                let _ = d.write(id, &v);
+        for (id, off) in std::mem::take(dark).into_iter().filter(|(_, off)| !off.is_empty()) {
+            let Some(d) = devices.iter_mut().find(|d| d.id() == id) else { continue };
+            // Its button may have changed the onboard profile, whose lights were never turned off.
+            if let Ok(now) = d.read() {
+                let _ = self.save(d.as_ref(), |s| enter(s, d.as_ref(), &now));
+                let saved = self.saved(d.as_ref()).settings;
+                for (id, v) in off.into_iter().filter_map(|id| Some((id, saved.get(id)?))) {
+                    let _ = d.write(id, v);
+                }
             }
             let r = d.read();
             self.publish(d.as_ref(), l, r);
@@ -572,7 +593,7 @@ impl Service {
 
     fn set(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
         let before = d.read()?;
-        let was = value(&before, id).filter(|v| !v.is_null()).or_else(|| self.saved(d).settings.get(id).cloned()).unwrap_or_default();
+        let was = last(&before, &self.saved(d).settings, id);
         let what = before.iter().find(|s| s.id == id).map_or_else(String::new, |s| s.label.clone());
         if blind_keys(&before, id) {
             // It is written whole, so the changes from before go too.
@@ -582,7 +603,6 @@ impl Service {
         } else {
             self.put(d, l, id, v)?;
         }
-        let was = if was.is_null() && blind_keys(&before, id) { json!({}) } else { was };
         let now = lock(&self.views).get(&d.id()).map(|v| v.settings.clone()).unwrap_or_default();
         self.remember(d, &what, id, Map::from_iter([(id.into(), was)]), &now);
         Ok(())
@@ -729,16 +749,14 @@ impl Service {
                 let Some(mut p) = known(&name) else { return invalid("that profile does not exist") };
                 p.retain(|id, v| !d.reloads(id) && !v.is_null());
                 let before = d.read()?;
+                let mut was = Map::new();
                 self.save(d, |s| {
                     enter(s, d, &before);
                     originals(s, d, &before);
+                    was = p.keys().filter(|id| value(&before, id).is_some()).map(|id| (id.clone(), last(&before, &s.settings, id))).collect();
                     s.settings.extend(p.clone());
                 })?;
-                let was = p.keys().filter_map(|id| Some((id.clone(), value(&before, id)?))).collect();
                 let mut r = apply(d, before, &p);
-                if let Ok(now) = &r {
-                    self.remember(d, &name, "", was, now);
-                }
                 if let Ok(now) = &r
                     && loader(d, now).is_some()
                     && p.keys().any(|id| value(now, id).is_none())
@@ -748,6 +766,9 @@ impl Service {
                 }
                 let out = r.as_ref().map(|_| ()).map_err(Clone::clone);
                 self.show(d, l, r);
+                // Also if something was refused: the rest did change.
+                let now = lock(&self.views).get(&d.id()).map(|v| v.settings.clone()).unwrap_or_default();
+                self.remember(d, &name, "", was, &now);
                 out
             }
             ProfileOp::Delete(name) => self.save(d, |s| {
@@ -1310,14 +1331,102 @@ pub(crate) mod tests {
         let (s, dir) = service("dark");
         let red = json!({"effect": "static", "colors": ["#ff0000"]});
         let mut lamp = Lamp(red.clone());
-        let was = s.darken(&mut lamp).unwrap();
-        assert_eq!((&lamp.0["effect"], &was[0].1), (&json!("off"), &red));
+        let off = s.darken(&mut lamp).unwrap();
+        assert_eq!((&lamp.0["effect"], &s.saved(&lamp).settings["effect"]), (&json!("off"), &red));
         // If it ended here, the next start would bring them back.
         assert_eq!(s.bring(&mut lamp).unwrap()[0].value, red);
         let mut all: Devices = vec![Box::new(Lamp(json!({"effect": "off"})))];
         assert!(s.darken(all[0].as_mut()).unwrap().is_empty());
-        s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), was)]), &link());
+        s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), off)]), &link());
         assert_eq!(all[0].read().unwrap()[0].value, red);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A lamp the threads of the service can share: the light, and whether it is asleep.
+    static SHARED: Mutex<(Value, bool)> = Mutex::new((Value::Null, false));
+    struct Seen;
+    impl Driver for Seen {
+        fn id(&self) -> String {
+            "lamp".into()
+        }
+        fn name(&self) -> String {
+            "Lamp".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let now = lock(&SHARED).clone();
+            if now.1 { Err(Error::Offline) } else { Lamp(now.0).read() }
+        }
+        fn write(&mut self, _: &str, v: &Value) -> Result<()> {
+            lock(&SHARED).0 = v.clone();
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn whatever_arrives_while_locked_stays_dark() {
+        let (s, dir) = service("locked");
+        let s = Arc::new(s);
+        let light = |effect: &str| json!({ "effect": effect });
+        let is = |effect: &str| {
+            let end = Instant::now() + Duration::from_secs(5);
+            while lock(&SHARED).0 != light(effect) {
+                assert!(Instant::now() < end, "it is not {effect}");
+                thread::sleep(Duration::from_millis(10));
+            }
+        };
+        let (tx, rx) = channel();
+        let done = |job: Job| {
+            tx.send(job).unwrap();
+            // The next one is answered once this one is over.
+            let (reply, wait) = channel();
+            tx.send(Job::Undo { device: String::new(), reply }).unwrap();
+            let _ = wait.recv();
+        };
+        lock(&SHARED).0 = light("static");
+        *lock(&s.control.dark) = true;
+        let me = s.clone();
+        let t = thread::spawn(move || me.work(&Link { key: "k".into(), open: |_, _, _| Ok(vec![Box::new(Seen)]) }, &[], &rx));
+        // Plugged in with the screen locked.
+        is("off");
+        // It fell asleep, and forgot.
+        lock(&SHARED).1 = true;
+        done(Job::Refresh);
+        *lock(&SHARED) = (light("static"), false);
+        done(Job::Refresh);
+        is("off");
+        // What is chosen meanwhile is what comes back.
+        let (reply, wait) = channel();
+        lock(&s.store).config.devices.get_mut("lamp").unwrap().settings.insert("effect".into(), json!({ "effect": "static", "speed": 3 }));
+        *lock(&s.control.dark) = false;
+        done(Job::Dark(false));
+        assert_eq!(lock(&SHARED).0["speed"], 3);
+        tx.send(Job::Stop { reply }).unwrap();
+        wait.recv().unwrap();
+        t.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_profile_refused_in_part_can_be_undone() {
+        let (s, dir) = service("profile-part");
+        let (mut f, l) = (Fake { a: false, b: 1, writes: vec![] }, link());
+        // It takes 7 without applying it.
+        lock(&s.store).config.devices.entry("fake".into()).or_default().profiles.insert("p".into(), Map::from_iter([("a".into(), json!(true)), ("b".into(), json!(7))]));
+        assert!(s.profile(&mut f, &l, ProfileOp::Load("p".into())).is_err());
+        assert!(f.a);
+        s.step_back(&mut f, &l).unwrap();
+        assert!(!f.a);
+        // What cannot be read comes back as it was last chosen.
+        let mut b = Blind { off: false, writes: vec![] };
+        s.set(&mut b, &l, "tone", &json!(3)).unwrap();
+        s.profile(&mut b, &l, ProfileOp::Save("p".into())).unwrap();
+        s.set(&mut b, &l, "tone", &json!(5)).unwrap();
+        s.profile(&mut b, &l, ProfileOp::Load("p".into())).unwrap();
+        s.step_back(&mut b, &l).unwrap();
+        assert_eq!(b.writes.last(), Some(&json!(5)));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -2102,16 +2211,16 @@ pub(crate) mod tests {
         let mut d = Blind::default();
         s.restore(&mut d, &l);
         assert_eq!(d.writes, [json!([1, -1]), json!(4)]);
-        assert!(!s.restore_late(&mut d, &l));
+        assert!(!s.restore_late(&mut d, &l, &mut Default::default()));
 
         // Off on connect: sent when it answers again.
         let mut d = Blind { off: true, ..Default::default() };
         s.restore(&mut d, &l);
-        s.restore_late(&mut d, &l);
+        s.restore_late(&mut d, &l, &mut Default::default());
         assert!(d.writes.is_empty());
         d.off = false;
-        assert!(s.restore_late(&mut d, &l));
-        assert!(!s.restore_late(&mut d, &l));
+        assert!(s.restore_late(&mut d, &l, &mut Default::default()));
+        assert!(!s.restore_late(&mut d, &l, &mut Default::default()));
         assert_eq!(d.writes.len(), 2);
 
         // Importing does not take the last value sent as the original value.

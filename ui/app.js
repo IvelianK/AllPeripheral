@@ -1268,7 +1268,7 @@ async function importSettings(e) {
     // QMK: bootloader and erase the memory, in the current numbering and in the previous one.
     if (/"0000(7c00|7c03|5c00)"/i.test(JSON.stringify(data.devices))) lines.unshift(t("Careful: it assigns to a key the function that leaves the keyboard waiting for new firmware or erases its settings."));
     const macros = data.soft?.macros ?? [];
-    if (macros.length) lines.push(state.soft.macros.length ? t("Software macros: not imported, because you already have some.") : `${t("Software macros")} (${t("Off")}): ${macros.map((m) => flat(m.name)).join(", ")}`);
+    if (macros.length && state.soft) lines.push(state.soft.macros.length ? t("Software macros: not imported, because you already have some.") : `${t("Software macros")} (${t("Off")}): ${macros.map((m) => flat(m.name)).join(", ")}`);
     const scenes = (data.scenes ?? []).filter((s) => !state.scenes.some((o) => o.name === s.name));
     if (scenes.length) lines.push(`${t("Scenes")}: ${scenes.map((s) => flat(s.name)).join(", ")}`);
     const shortcuts = data.shortcuts ?? [];

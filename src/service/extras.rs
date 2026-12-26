@@ -30,7 +30,8 @@ pub struct Step {
     at: u64,
 }
 
-pub(super) type Dark = BTreeMap<String, Vec<(&'static str, Value)>>;
+/// Lights turned off in each device. What they had is with its saved settings.
+pub(super) type Dark = BTreeMap<String, Vec<&'static str>>;
 
 /// An effect in one color, at medium speed.
 pub(super) fn plain(o: &EffectOpt, color: &str) -> Value {
@@ -243,8 +244,8 @@ impl Service {
         done
     }
 
-    /// Turns the lights off for a while. If the program ends meanwhile, what they had comes back when it starts again.
-    pub(super) fn darken(&self, d: &mut dyn Driver) -> Result<Vec<(&'static str, Value)>> {
+    /// Turns the lights off for a while and says which. If the program ends meanwhile, what they had comes back when it starts again.
+    pub(super) fn darken(&self, d: &mut dyn Driver) -> Result<Vec<&'static str>> {
         let now = d.read()?;
         let saved = self.saved(d).settings;
         let known = |s: &Setting| Some(s.value.clone()).filter(|v| !v.is_null()).or_else(|| saved.get(s.id).cloned());
@@ -262,13 +263,7 @@ impl Service {
                 s.settings.insert((*id).into(), was.clone());
             }
         })?;
-        let mut done = vec![];
-        for (id, was, off) in lit {
-            if d.write(id, &off).is_ok() {
-                done.push((id, was));
-            }
-        }
-        Ok(done)
+        Ok(lit.into_iter().filter(|(id, _, off)| d.write(id, off).is_ok()).map(|l| l.0).collect())
     }
 
     pub(super) fn dim(&self, on: bool) {
