@@ -14,7 +14,7 @@ makedepends=(cargo)
 # Cargo already strips the binary.
 options=(!debug)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$_tag.tar.gz")
-sha256sums=('aa90c15d3d1ad0eaca43512d58cdedff94a1560a5f7376466364645a0de8454f')
+sha256sums=('352971582fd6848d804ce9e0813e5ce491f919fb78370d0354d0818ef74036fd')
 
 prepare() {
   cd "AllPeripheral-$_tag"
