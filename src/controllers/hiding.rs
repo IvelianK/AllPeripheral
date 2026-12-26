@@ -17,7 +17,6 @@ mod keeper {
     pub trait Desk {
         fn mark(&self) -> Mark;
         fn save(&self, m: &Mark) -> Result<()>;
-        fn installed(&self) -> bool;
         /// Reads the lists, lets them be changed and writes them. If `change` fails, it writes nothing.
         fn edit(&self, change: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()>;
     }
@@ -66,10 +65,7 @@ mod keeper {
         if m == Mark::default() {
             return Ok(());
         }
-        if !d.installed() {
-            // It was uninstalled, and its lists with it.
-            return d.save(&Mark::default());
-        }
+        // Without its driver this fails and the mark stays: it may only be starting, and it keeps its lists.
         d.edit(&mut |lists, _| {
             lists.show(&mut m, now);
             Ok(())
@@ -98,9 +94,6 @@ mod keeper {
                 thread::sleep(Duration::from_millis(1));
                 *lock(&self.mark) = m.clone();
                 Ok(())
-            }
-            fn installed(&self) -> bool {
-                true
             }
             fn edit(&self, change: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()> {
                 let mut new = lock(&self.lists).clone();
@@ -175,9 +168,6 @@ mod windows {
                 Ok(())
             })
         }
-        fn installed(&self) -> bool {
-            os::drivers().1
-        }
         fn edit(&self, change: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()> {
             os::hidhide(change)
         }
@@ -196,9 +186,6 @@ mod windows {
             let mut s = lock(self);
             s.config.controllers.hidden = m.clone();
             s.save().map_err(|e| Error::Io(e.to_string()))
-        }
-        fn installed(&self) -> bool {
-            os::drivers().1
         }
         fn edit(&self, change: &mut dyn FnMut(&mut Lists, &str) -> Result<()>) -> Result<()> {
             os::hidhide(change)

@@ -361,8 +361,6 @@ pub struct Virtual {
     serial: u32,
     xbox: bool,
     last: Pad,
-    /// The XInput slot Windows gave it.
-    pub slot: Option<u32>,
 }
 
 impl Virtual {
@@ -371,7 +369,7 @@ impl Virtual {
         let bus = Handle::open(&path, GENERIC_READ | GENERIC_WRITE, FILE_FLAG_OVERLAPPED | FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH).map_err(|e| Error::Io(format!("ViGEmBus does not open: Windows error {e}")))?;
         tell(&bus, bus::CHECK_VERSION, &bus::version()).map_err(|_| Error::Busy("this version of ViGEmBus is not compatible".into()))?;
         let serial = (1..=64).find(|n| tell(&bus, bus::PLUGIN, &bus::plugin(*n, xbox)).is_ok()).ok_or_else(|| failed("ViGEmBus gives no more controllers"))?;
-        let mut v = Virtual { order: None, bus: Box::new(bus), serial, xbox, last: Pad::default(), slot: None };
+        let mut v = Virtual { order: None, bus: Box::new(bus), serial, xbox, last: Pad::default() };
         match tell(&v.bus, bus::WAIT_READY, &bus::target(serial)) {
             // An older driver that does not know this order.
             Ok(_) | Err(ERROR_INVALID_PARAMETER) => {}
@@ -379,14 +377,21 @@ impl Virtual {
         }
         // The slot takes a moment.
         for _ in 0..if xbox { 20 } else { 0 } {
-            v.slot = tell(&v.bus, bus::USER_INDEX, &bus::index(serial)).ok().and_then(|b| b[8..12].try_into().ok()).map(u32::from_le_bytes).filter(|n| *n < XUSER_MAX_COUNT);
-            if v.slot.is_some() {
+            if v.slot().is_some() {
                 break;
             }
             sleep(Duration::from_millis(50));
         }
         v.send(&Pad::default(), true)?;
         Ok(v)
+    }
+
+    /// The XInput slot Windows gave it. None if it has not yet, or if the four are taken.
+    pub fn slot(&self) -> Option<u32> {
+        if !self.xbox {
+            return None;
+        }
+        tell(&self.bus, bus::USER_INDEX, &bus::index(self.serial)).ok().and_then(|b| b[8..12].try_into().ok()).map(u32::from_le_bytes).filter(|n| *n < XUSER_MAX_COUNT)
     }
 
     /// Only what changes is sent, unless `always`.

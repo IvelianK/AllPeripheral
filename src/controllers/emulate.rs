@@ -204,6 +204,9 @@ impl Work {
                 if !(self.front)(&self.service) {
                     return End::Away;
                 }
+                if let Some(Err(e)) = out.as_mut().map(|o| o.place(&mut lock(&OWN))) {
+                    return End::Failed(e);
+                }
                 lock(&self.live).rate = (count as f32 / from.elapsed().as_secs_f32()).round() as u32;
                 (count, from) = (0, Instant::now());
             }
@@ -217,6 +220,8 @@ struct Output<'a> {
     typing: Option<Typing>,
     pad: Option<os::Virtual>,
     slot: Option<u32>,
+    /// That of the controller it reads.
+    real: Option<u32>,
     _hidden: Option<Hidden>,
 }
 
@@ -229,18 +234,27 @@ impl<'a> Output<'a> {
             Target::Keys => None,
             t => Some(os::Virtual::new(t == Target::Xbox)?),
         };
-        let slot = pad.as_ref().and_then(|p| p.slot);
-        own.extend(slot);
-        drop(own);
         // From here on, `drop` takes it out of `OWN`.
-        let mut out = Output { profile, typing: None, pad, slot, _hidden: hidden };
-        if let (Where::XInput(real), Some(own)) = (&f.at, slot)
-            && *real == own
-        {
-            return Err(Error::Busy("Windows gave the virtual controller the place of the real one. Unplug it, plug it in and try again".into()));
-        }
+        let real = if let Where::XInput(n) = f.at { Some(n) } else { None };
+        let mut out = Output { profile, typing: None, pad, slot: None, real, _hidden: hidden };
+        let placed = out.place(&mut own);
+        drop(own);
+        placed?;
         out.typing = if profile.types() { Some(Typing::new(w, profile)?) } else { None };
         Ok(out)
+    }
+
+    /// The slot may take a while, and until it is known the virtual one passes for another real one.
+    fn place(&mut self, own: &mut Vec<u32>) -> Result<()> {
+        if self.slot.is_some() {
+            return Ok(());
+        }
+        self.slot = self.pad.as_ref().and_then(|p| p.slot());
+        own.extend(self.slot);
+        if self.slot.is_some() && self.slot == self.real {
+            return Err(Error::Busy("Windows gave the virtual controller the place of the real one. Unplug it, plug it in and try again".into()));
+        }
+        Ok(())
     }
 
     fn give(&mut self, i: &Input) -> Result<()> {

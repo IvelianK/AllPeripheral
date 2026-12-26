@@ -18,12 +18,14 @@ pub fn drivers() -> (bool, bool) {
     (false, false)
 }
 
-pub struct Virtual {
-    pub slot: Option<u32>,
-}
+pub struct Virtual;
 impl Virtual {
     pub fn new(_: bool) -> Result<Self> {
         invalid("the emulation does not work on this system")
+    }
+    /// Only XInput numbers them.
+    pub fn slot(&self) -> Option<u32> {
+        None
     }
     pub fn send(&mut self, _: &Pad, _: bool) -> Result<()> {
         Ok(())

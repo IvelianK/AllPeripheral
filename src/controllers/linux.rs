@@ -353,7 +353,6 @@ pub struct Virtual {
     /// Vibrations the game has uploaded: both motors and how long.
     effects: HashMap<i16, ([u8; 2], u16)>,
     until: Option<Instant>,
-    pub slot: Option<u32>,
 }
 
 impl Virtual {
@@ -362,7 +361,12 @@ impl Virtual {
         bits.extend(CODES.iter().map(|(_, c)| (SET_KEY, *c)));
         bits.extend(AXES.iter().map(|(c, ..)| (SET_ABS, *c)));
         let (vid, pid) = if xbox { (0x045e, 0x028e) } else { (0x054c, 0x05c4) };
-        Ok(Virtual { file: uinput("controller", vid, pid, &bits, &AXES, 16)?, xbox, last: Pad::default(), effects: HashMap::new(), until: None, slot: None })
+        Ok(Virtual { file: uinput("controller", vid, pid, &bits, &AXES, 16)?, xbox, last: Pad::default(), effects: HashMap::new(), until: None })
+    }
+
+    /// Only XInput numbers them.
+    pub fn slot(&self) -> Option<u32> {
+        None
     }
 
     pub fn send(&mut self, p: &Pad, always: bool) -> Result<()> {
