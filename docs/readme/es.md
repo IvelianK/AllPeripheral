@@ -20,8 +20,8 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 
 **Versión alfa:** de momento hay dos aparatos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
 
-- Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, y [puedes comprobarlo](../verify.md).
-- Un solo ejecutable de 7 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
+- Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, o que busque firmware con fwupd en Linux, y [puedes comprobarlo](../verify.md).
+- Un solo ejecutable de 8 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
 - Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el aparato permite leerlo, para que puedas volver atrás.
 - Tus ajustes son un archivo que puedes exportar, y el código es software libre.
 
@@ -31,7 +31,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 </picture>
 
 > [!IMPORTANT]
-> Probados con hardware real, en Windows: Razer Huntsman V3 Pro TKL y Logitech PRO X SUPERLIGHT 2c. Todavía sin probar en ellos: la reproducción de macros, el color de cada tecla, la reconexión, la vuelta del reposo y el uso a la vez que Synapse o G HUB. Los demás proceden del trabajo público de otros proyectos libres y están a la espera de alguien que los tenga. La aplicación los marca como sin probar y pregunta antes del primer cambio. [Cuéntanos cómo funciona el tuyo](../../CONTRIBUTING.md#report-a-device).
+> Probados con hardware real, en Windows: Razer Huntsman V3 Pro TKL y Logitech PRO X SUPERLIGHT 2c. Tampoco se han probado con hardware real: los adaptadores USB, las cámaras, la vibración y la emulación de los mandos, Equalizer APO y el firmware con fwupd. Todavía sin probar en esos dos: la reproducción de macros, el color de cada tecla, la reconexión, la vuelta del reposo y el uso a la vez que Synapse o G HUB. Los demás proceden del trabajo público de otros proyectos libres y están a la espera de alguien que los tenga. La aplicación los marca como sin probar y pregunta antes del primer cambio. [Cuéntanos cómo funciona el tuyo](../../CONTRIBUTING.md#report-a-device).
 
 ## Qué puedes cambiar
 
@@ -40,10 +40,22 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Teclados** | Iluminación y color de cada tecla, qué hace cada tecla, punto de actuación, Rapid Trigger, SOCD (Snap Tap en Razer), macros, perfiles internos |
 | **Ratones** | DPI y sus etapas, tasa de sondeo, altura de despegue, botones, rueda, sensor, iluminación, macros, perfiles internos, batería |
 | **Auriculares** | Ecualizador, retorno del micrófono, micrófono, mezcla de juego y chat, cancelación de ruido, apagado automático, iluminación, batería |
+| **Adaptadores USB para auriculares con cable** | Ecualizador por bandas, con la frecuencia y el ancho de cada una, guardado en el adaptador |
+| **Mandos** (Xbox, PlayStation, Nintendo y compatibles) | Prueba de botones, sticks y deriva, vibración, luces, zonas muertas, curvas, gatillos, qué hace cada botón |
+| **Cámaras** | Exposición, color, enfoque, zoom, campo de visión y HDR, perfiles, vista previa con cuadrícula e histograma |
 
 Cada aparato tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus aparatos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus aparatos o apagarla con la pantalla bloqueada.
 
-Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, tema claro y oscuro, y diez idiomas. En Windows, macros opcionales que ejecuta el programa para los aparatos que no tienen, desactivadas por defecto.
+Un botón o una tecla configurable también puede lanzar un atajo, una escena o una macro del programa. Esas macros solo existen en Windows y vienen desactivadas.
+
+También hay páginas para el resto del escritorio, y puedes desactivar las que no uses:
+
+- **Sonido:** volumen, balance y dispositivo predeterminado de cada salida y micrófono, una prueba de altavoces y una prueba del micrófono. Si instalas [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), también un ecualizador para todo el equipo, reducción de ruido y efectos de voz. Es opcional.
+- **Luces:** un efecto, una paleta o unas luces guardadas para todos tus aparatos.
+- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md).
+- **Actualizaciones:** la versión que tiene cada aparato y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
+
+Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
 
 El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada aparato y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
@@ -63,13 +75,13 @@ Estas capturas muestran aparatos de ejemplo, los mismos que la [demo en vivo](ht
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
-Más de 1200 modelos de más de 120 marcas:
+Más de 1200 modelos de más de 130 marcas:
 
 | | Marcas con más modelos |
 |---|---|
 | **Ratones** (más de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Teclados** (más de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Auriculares y audio** (más de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Auriculares y audio** (más de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, y adaptadores USB de FiiO, Moondrop, Tanchjim y otros |
 
 Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 
@@ -100,7 +112,7 @@ flowchart LR
 2. Cada cambio se comprueba, se envía y, si el aparato lo permite, se vuelve a leer para confirmarlo. Lo que no se puede leer queda marcado: muchos auriculares solo aceptan cambios.
 3. Está pensado para volver a aplicar tus ajustes cuando conectas el aparato, inicias sesión o el equipo sale del reposo. La reconexión y la vuelta del reposo aún no se han probado con aparatos reales.
 
-No instala controladores ni mira otros procesos. Deja un icono junto al reloj; cierra la página cuando quieras.
+No instala controladores ni mira otros procesos. Los mandos se leen con XInput, evdev o HID, y las cámaras mediante los controles del sistema. Deja un icono junto al reloj; cierra la página cuando quieras.
 
 Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
 

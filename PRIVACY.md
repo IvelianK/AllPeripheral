@@ -2,11 +2,11 @@
 
 Last updated: 2026-12-26.
 
-AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and it only connects to the internet if you turn on "Look for new versions". The author receives no data about you. [You can check it](docs/verify.md).
+AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and it only connects to the internet if you turn on "Look for new versions" or, on Linux, if you ask it to look for firmware with fwupd. The author receives no data about you. [You can check it](docs/verify.md).
 
 ## What it stores
 
-One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, and your preferences.
+One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, the equalizers of your audio devices, the profiles of your controllers and cameras, and your preferences and themes.
 
 | System | Folder |
 |---|---|
@@ -15,6 +15,10 @@ One file with the settings of your devices: identifier and name of the model, th
 | macOS | `~/Library/Application Support/AllPeripheral` |
 
 The VIA keyboard definitions you import are copied to the `via` subfolder. While it runs, the `address` file holds the address and the key of the interface; the file stays after closing, but that key no longer works. An empty `lock` file keeps two copies from running at once.
+
+If you turn on Equalizer APO, its folder gets the file `AllPeripheral.txt` with your equalizers and one more line in `config.txt`. A copy of that file as it was stays in the folder of AllPeripheral, as `equalizer-apo-config.txt`. Turn it off in the Sound page before uninstalling: that removes the line and the file.
+
+While the emulation hides a controller from games, a file in the folder of AllPeripheral says which one, so that it can be shown again. It is not part of what you export.
 
 The start entry of your user is created if you leave that box ticked in the Windows installer or turn on "Start with the computer". If the settings file gets damaged, it is set aside in the same folder and a new one is started, without the original values: after that, "Restore original" goes back to what the device had at that moment.
 
@@ -34,9 +38,17 @@ Do not record passwords, codes or other secrets. Before selling or lending the d
 
 The interface is served from `127.0.0.1`, is only reachable from your computer and needs a key that changes on every start. It uses no cookies and loads nothing from other sites. Your browser may keep the address in its history, with its key, which stops working when the program closes.
 
+The microphone test and the preview of the cameras happen inside the page, after your browser asks for permission. The sound and the picture are not sent to the program or anywhere else, and nothing is saved unless you press "Save a photo". They stop when you leave the page.
+
+Links to makers and to other projects open their websites, which apply their own policies.
+
 ## Looking for new versions
 
 It is off by default. If you turn it on in Preferences, the program asks GitHub for the list of versions of this project each time it starts, with the `curl` of your system, and tells you if there is a newer one. It sends no identifier, nothing about your devices and not even which version you have. GitHub sees your IP address, as any website does, and applies its privacy statement. Nothing is downloaded or installed: the notice opens the page of the version in your browser.
+
+## Looking for firmware on Linux
+
+The Updates page only asks fwupd, the updater of your system, when you press "Check for updates" and confirm. fwupd downloads the list, and later what you choose to install, from the LVFS, which sees your IP address. If you turned on its automatic reports, fwupd sends them as usual. On Windows and macOS the page only shows versions and links.
 
 ## How to delete it
 
@@ -48,6 +60,7 @@ Downloads, issues and pull requests go through GitHub, which applies its [privac
 
 ## Changes
 
+- 2026-12-26: equalizers, controllers, cameras and themes among what is stored; what is written for Equalizer APO; the microphone and camera tests; firmware with fwupd.
 - 2026-12-26: "Look for new versions", which is off by default, and the shortcuts, scenes and curves among what is stored.
 
 If a future version needs to connect to the internet for anything else or store other kinds of data, this text will be updated before publishing it and the release notes will say so.

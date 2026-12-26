@@ -20,8 +20,8 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 
 **Versão alfa:** por enquanto, dois dispositivos foram testados em hardware real, ambos no Windows. A maior parte do código foi escrita por agentes de IA, e [foi assim que fizemos](../how-ai-was-used.md).
 
-- Sem conta, sem nuvem, sem telemetria. Ele só se conecta à internet se você pedir que procure novas versões, o que vem desativado por padrão, e [você pode conferir](../verify.md).
-- Um único executável de 7 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e 0,03 segundo de processador em 30 segundos (Windows 11).
+- Sem conta, sem nuvem, sem telemetria. Ele só se conecta à internet se você pedir que procure novas versões, o que vem desativado por padrão, ou que procure firmware com o fwupd no Linux, e [você pode conferir](../verify.md).
+- Um único executável de 8 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e 0,03 segundo de processador em 30 segundos (Windows 11).
 - Ele nunca grava firmware, apenas configurações, perfis e macros. Antes da primeira alteração, salva o valor original, quando o dispositivo permite a leitura, para que você possa voltar atrás.
 - Suas configurações ficam em um arquivo que você pode exportar, e o código é software livre.
 
@@ -31,7 +31,7 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 </picture>
 
 > [!IMPORTANT]
-> Testados em hardware real, no Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Ainda não testados neles: a reprodução de macros, a cor de cada tecla, a reconexão, a volta da suspensão e o uso junto com o Synapse ou o G HUB. Os demais vêm do trabalho público de outros projetos livres e estão à espera de alguém que os tenha. O aplicativo os marca como não testados e pergunta antes da primeira alteração. [Conte como o seu funciona](../../CONTRIBUTING.md#report-a-device).
+> Testados em hardware real, no Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Também não foram testados em hardware real: os adaptadores USB, as câmeras, a vibração e a emulação dos controles, o Equalizer APO e o firmware pelo fwupd. Ainda não testados nesses dois: a reprodução de macros, a cor de cada tecla, a reconexão, a volta da suspensão e o uso junto com o Synapse ou o G HUB. Os demais vêm do trabalho público de outros projetos livres e estão à espera de alguém que os tenha. O aplicativo os marca como não testados e pergunta antes da primeira alteração. [Conte como o seu funciona](../../CONTRIBUTING.md#report-a-device).
 
 ## O que você pode alterar
 
@@ -40,10 +40,22 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 | **Teclados** | Iluminação e cor de cada tecla, o que cada tecla faz, ponto de atuação, Rapid Trigger, SOCD (Snap Tap na Razer), macros, perfis integrados |
 | **Mouses** | DPI e seus estágios, taxa de polling, distância de lift-off, botões, roda, sensor, iluminação, macros, perfis integrados, bateria |
 | **Headsets** | Equalizador, retorno do microfone, microfone, mistura de jogo e chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
+| **Adaptadores USB para fones com fio** | Equalizador por bandas, com a frequência e a largura de cada uma, salvo no adaptador |
+| **Controles** (Xbox, PlayStation, Nintendo e compatíveis) | Teste de botões, analógicos e deriva, vibração, luzes, zonas mortas, curvas, gatilhos, o que cada botão faz |
+| **Câmeras** | Exposição, cor, foco, zoom, campo de visão e HDR, perfis, prévia com grade e histograma |
 
 Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada.
 
-E mais: seus próprios perfis para cada dispositivo, exportação e importação, início com o computador, tema claro e escuro, e dez idiomas. No Windows, macros opcionais executadas pelo programa para dispositivos que não têm esse recurso, desativadas por padrão.
+Um botão ou uma tecla configurável também pode acionar um atalho, uma cena ou uma macro do programa. Essas macros só existem no Windows e vêm desativadas por padrão.
+
+Também há páginas para o resto da mesa, e você pode desativar as que não usa:
+
+- **Som:** volume, balanço e dispositivo padrão de cada saída e microfone, um teste de alto-falantes e um teste do microfone. Se você instalar o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), também um equalizador para o computador inteiro, redução de ruído e efeitos de voz. É opcional.
+- **Luzes:** um efeito, uma paleta ou luzes salvas para todos os seus dispositivos.
+- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md).
+- **Atualizações:** a versão que cada dispositivo tem e a página oficial do fabricante. No Linux, também pode instalar firmware pelo fwupd.
+
+E mais: seus próprios perfis para cada dispositivo, exportação e importação, início com o computador, dez temas com suas próprias cores, transparência e tamanhos, e dez idiomas.
 
 O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de cada dispositivo e os dispositivos de áudio do sistema. Atalhos globais mudam de perfil, trocam a saída ou a entrada de áudio padrão (para som, para chamadas ou para ambos) e silenciam o microfone, e uma cena muda várias coisas de uma vez. No Linux e no macOS, o painel é o menu do ícone. O equalizador traz seis curvas prontas e guarda as suas.
 
@@ -63,13 +75,13 @@ Estas capturas de tela mostram dispositivos de exemplo, os mesmos da [demonstra�
 
 **[Procure seu modelo na lista completa](../devices.md)**, com o que pode ser alterado em cada um e se ele já foi testado.
 
-Mais de 1200 modelos de mais de 120 marcas:
+Mais de 1200 modelos de mais de 130 marcas:
 
 | | Marcas com mais modelos |
 |---|---|
 | **Mouses** (mais de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Teclados** (mais de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Headsets e áudio** (mais de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Headsets e áudio** (mais de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, e adaptadores USB da FiiO, Moondrop, Tanchjim e outros |
 
 O quanto você pode alterar varia muito. Em cerca de 300 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
 
@@ -100,7 +112,7 @@ flowchart LR
 2. Cada alteração é verificada, enviada e, se o dispositivo permitir, lida de novo para confirmação. O que não pode ser lido fica marcado: muitos headsets só aceitam alterações.
 3. Ele foi feito para reaplicar suas configurações quando você conecta o dispositivo, faz login ou tira o computador da suspensão. A reconexão e a volta da suspensão ainda não foram testadas em dispositivos reais.
 
-Ele não instala drivers nem examina outros processos. Ele deixa um ícone ao lado do relógio; feche a página quando quiser.
+Ele não instala drivers nem examina outros processos. Os controles são lidos com XInput, evdev ou HID, e as câmeras pelos controles do sistema. Ele deixa um ícone ao lado do relógio; feche a página quando quiser.
 
 Em um terminal, `--background` o inicia sem abrir o navegador e `--quit` fecha a cópia em execução.
 

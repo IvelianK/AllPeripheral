@@ -18,8 +18,8 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 
 **Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
 
-- No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, and [you can check it](docs/verify.md).
-- A single 7 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
+- No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, or to look for firmware with fwupd on Linux, and [you can check it](docs/verify.md).
+- A single 8 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
 - It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
 - Your settings are a file you can export, and the code is free software.
 
@@ -29,7 +29,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 </picture>
 
 > [!IMPORTANT]
-> Tested on real hardware, on Windows: Razer Huntsman V3 Pro TKL and Logitech PRO X SUPERLIGHT 2c. Not yet tested on them: macro playback, the color of each key, reconnecting, waking from sleep and running next to Synapse or G HUB. The others come from the public work of other free projects and are waiting for someone who owns them. The app marks them as untested and asks before the first change. [Tell us how yours works](CONTRIBUTING.md#report-a-device).
+> Tested on real hardware, on Windows: Razer Huntsman V3 Pro TKL and Logitech PRO X SUPERLIGHT 2c. Not tested on real hardware either: USB adapters, cameras, the vibration and emulation of controllers, Equalizer APO and firmware through fwupd. Not yet tested on those two: macro playback, the color of each key, reconnecting, waking from sleep and running next to Synapse or G HUB. The others come from the public work of other free projects and are waiting for someone who owns them. The app marks them as untested and asks before the first change. [Tell us how yours works](CONTRIBUTING.md#report-a-device).
 
 ## What you can change
 
@@ -38,10 +38,22 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Keyboards** | Lighting and color of each key, what each key does, actuation point, Rapid Trigger, SOCD (Snap Tap on Razer), macros, onboard profiles |
 | **Mice** | DPI and its stages, polling rate, lift-off distance, buttons, wheel, sensor, lighting, macros, onboard profiles, battery |
 | **Headsets** | Equalizer, sidetone, microphone, game and chat mix, noise canceling, auto power off, lighting, battery |
+| **USB adapters for wired earphones** | Equalizer by bands, with the frequency and width of each one, saved in the adapter |
+| **Controllers** (Xbox, PlayStation, Nintendo and compatible) | Test of buttons, sticks and drift, vibration, lights, dead zones, curves, triggers, what each button does |
+| **Cameras** | Exposure, color, focus, zoom, field of view and HDR, profiles, preview with grid and histogram |
 
 Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked.
 
-Also: your own profiles for each device, export and import, start with the computer, light and dark theme, and ten languages. On Windows, optional macros run by the program for devices that have none, off by default.
+A configurable button or key can also launch a shortcut, a scene or a macro of the program. Those macros only exist on Windows and are off by default.
+
+There are pages for the rest of the desk too, and you can turn off the ones you do not use:
+
+- **Sound:** volume, balance and default device of each output and microphone, a speaker test and a microphone test. If you install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), also an equalizer for the whole computer, noise reduction and voice effects. It is optional.
+- **Lights:** one effect, palette or saved look for all your devices.
+- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md).
+- **Updates:** the version each device has and the official page of its maker. On Linux it can also install firmware through fwupd.
+
+Also: your own profiles for each device, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
 
 The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Global shortcuts change profiles, switch the default audio output or input (for sound, for calls or for both) and mute the microphone, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
 
@@ -61,13 +73,13 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,200 models from over 120 brands:
+More than 1,200 models from over 130 brands:
 
 | | Brands with the most models |
 |---|---|
 | **Mice** (over 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Keyboards** (over 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Headsets and audio** (over 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Headsets and audio** (over 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
 
 How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
 
@@ -98,7 +110,7 @@ flowchart LR
 2. Each change is checked, sent and, if the device allows it, read again to confirm it. What cannot be read is marked: many headsets only accept changes.
 3. It is made to apply your settings again when you connect the device, sign in or wake the computer. Reconnecting and waking have not been tested on real devices yet.
 
-It does not install drivers or look at other processes. It leaves an icon next to the clock; close the page whenever you want.
+It does not install drivers or look at other processes. Controllers are read with XInput, evdev or HID, and cameras through the controls of the system. It leaves an icon next to the clock; close the page whenever you want.
 
 From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
 

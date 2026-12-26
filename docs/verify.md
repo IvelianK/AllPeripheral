@@ -26,7 +26,7 @@ You do not have to trust this project. Each claim below can be checked.
 
 ## It does not talk to the internet unless you ask
 
-The only exception is "Look for new versions" in Preferences, which is off by default. When it is on, each start runs the `curl` of the system once, which connects to `api.github.com`. The code is in `src/updates.rs`. With it off:
+There are two exceptions, and both wait for you. "Look for new versions" in Preferences, which is off by default: when it is on, each start runs the `curl` of the system once, which connects to `api.github.com`. The code is in `src/updates.rs`. And, only on Linux, "Check for updates" and "Install from here" in Updates, which ask fwupd, the updater of the system, after you confirm. The code is in `src/firmware/fwupd.rs`. Without them:
 
 - **In the code.** Outside the tests, the only network code is the local server and the request that closes a running copy, in `src/http.rs` and `src/web.rs`. Search it: `grep -rn "TcpStream\|TcpListener\|UdpSocket" src`. A [rule](../clippy.toml) makes the checks fail if new code opens connections, and no HTTP client is among the [dependencies](../Cargo.toml). On Linux, the icon, the notifications and the shortcuts use the D-Bus and X11 connections of your own session.
 - **While it runs, on Windows.** `LocalAddress` must always be `127.0.0.1`. The row in state `Listen` shows `0.0.0.0` as the remote address: nobody is connected to it yet. In every other row the remote address must also be `127.0.0.1`.
@@ -38,12 +38,13 @@ The only exception is "Look for new versions" in Preferences, which is off by de
 - **While it runs, on Linux.** The same with `ss -tupna | grep allperipheral`, where the listening row ends in `0.0.0.0:*`.
 - **Block it.** Deny it any outgoing connection in your firewall. Everything else keeps working.
 
-The interface is a page of the service itself. Its [content security policy](../src/web.rs) stops it from loading or sending anything elsewhere. The links in Preferences open in your browser only when you click them.
+The interface is a page of the service itself. Its [content security policy](../src/web.rs) stops it from loading or sending anything elsewhere. The links open in your browser only when you click them.
 
 ## What it writes
 
 - Your settings, in the folder listed in [PRIVACY.md](../PRIVACY.md).
 - The start entry of your user, if you leave that box ticked in the installer or turn on "Start with the computer".
+- If you turn on Equalizer APO, its file `AllPeripheral.txt` and one line of its `config.txt`. If you turn on the emulation of a controller and hide the real one, the list of HidHide, until it stops.
 - Your devices: the settings you change, import or load from a profile, which are sent again when the device reconnects; the original values, when you restore them; and all the current settings, when you save them to an onboard profile. They are read back afterwards when the device allows it.
 
 ## Which components it contains

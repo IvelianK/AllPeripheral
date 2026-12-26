@@ -20,8 +20,8 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 
 **Alpha-Version:** Bisher wurden zwei Geräte auf echter Hardware getestet, beide unter Windows. Der Großteil des Codes stammt von KI-Agenten, und [so lief das ab](../how-ai-was-used.md).
 
-- Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus), und [das kannst du nachprüfen](../verify.md).
-- Eine einzige, 7 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
+- Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus) oder unter Linux mit fwupd nach Firmware, und [das kannst du nachprüfen](../verify.md).
+- Eine einzige, 8 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
 - Es schreibt nie Firmware, nur Einstellungen, Profile und Makros. Vor der ersten Änderung sichert es den ursprünglichen Wert, sofern er sich aus dem Gerät auslesen lässt, damit du zurück kannst.
 - Deine Einstellungen liegen in einer Datei, die du exportieren kannst, und der Code ist freie Software.
 
@@ -31,7 +31,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 </picture>
 
 > [!IMPORTANT]
-> Auf echter Hardware unter Windows getestet: Razer Huntsman V3 Pro TKL und Logitech PRO X SUPERLIGHT 2c. Auf diesen beiden noch nicht getestet: das Abspielen von Makros, die Farbe einzelner Tasten, das erneute Verbinden, das Aufwachen aus dem Energiesparmodus und der Betrieb neben Synapse oder G HUB. Die übrigen Geräte beruhen auf der öffentlichen Arbeit anderer freier Projekte und warten auf jemanden, der sie besitzt. Die App kennzeichnet sie als ungetestet und fragt vor der ersten Änderung nach. [Sag uns, wie deines funktioniert](../../CONTRIBUTING.md#report-a-device).
+> Auf echter Hardware unter Windows getestet: Razer Huntsman V3 Pro TKL und Logitech PRO X SUPERLIGHT 2c. Ebenfalls nicht auf echter Hardware getestet: USB-Adapter, Kameras, Vibration und Emulation von Controllern, Equalizer APO und Firmware über fwupd. Auf diesen beiden noch nicht getestet: das Abspielen von Makros, die Farbe einzelner Tasten, das erneute Verbinden, das Aufwachen aus dem Energiesparmodus und der Betrieb neben Synapse oder G HUB. Die übrigen Geräte beruhen auf der öffentlichen Arbeit anderer freier Projekte und warten auf jemanden, der sie besitzt. Die App kennzeichnet sie als ungetestet und fragt vor der ersten Änderung nach. [Sag uns, wie deines funktioniert](../../CONTRIBUTING.md#report-a-device).
 
 ## Was du einstellen kannst
 
@@ -40,10 +40,22 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Tastaturen** | Beleuchtung und Farbe jeder Taste, Belegung jeder Taste, Auslösepunkt, Rapid Trigger, SOCD (bei Razer Snap Tap), Makros, Onboard-Profile |
 | **Mäuse** | DPI und DPI-Stufen, Abfragerate, Lift-off-Distanz, Tasten, Rad, Sensor, Beleuchtung, Makros, Onboard-Profile, Akku |
 | **Headsets** | Equalizer, Mithörton, Mikrofon, Mischung aus Spiel und Chat, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
+| **USB-Adapter für kabelgebundene Kopfhörer** | Equalizer mit Bändern, mit Frequenz und Breite jedes Bandes, im Adapter gespeichert |
+| **Controller** (Xbox, PlayStation, Nintendo und kompatible) | Test von Tasten, Sticks und Drift, Vibration, Beleuchtung, Totzonen, Kurven, Trigger, Belegung jeder Taste |
+| **Kameras** | Belichtung, Farbe, Fokus, Zoom, Sichtfeld und HDR, Profile, Vorschau mit Hilfsraster und Histogramm |
 
 Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm ausschalten.
 
-Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, helles und dunkles Design und zehn Sprachen. Unter Windows gibt es optional Makros, die das Programm selbst ausführt, für Geräte ohne eigene Makros; sie sind standardmäßig aus.
+Eine konfigurierbare Taste kann auch ein Tastenkürzel, eine Szene oder ein Makro des Programms auslösen. Diese Makros gibt es nur unter Windows, und sie sind standardmäßig aus.
+
+Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauchst, kannst du ausschalten:
+
+- **Ton:** Lautstärke, Balance und Standardgerät für jeden Ausgang und jedes Mikrofon, ein Lautsprechertest und ein Mikrofontest. Wenn du [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installierst, auch ein Equalizer für den ganzen Computer, Rauschreduzierung und Stimmeffekte. Das ist optional.
+- **Beleuchtung:** ein Effekt, eine Palette oder eine gespeicherte Beleuchtung für alle deine Geräte.
+- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md).
+- **Aktualisierungen:** die Version jedes Geräts und die offizielle Seite seines Herstellers. Unter Linux lässt sich über fwupd auch Firmware installieren.
+
+Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
 
 Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Globale Tastenkürzel wechseln Profile, die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides) und schalten das Mikrofon stumm; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
 
@@ -63,13 +75,13 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1200 Modelle von über 120 Marken:
+Mehr als 1200 Modelle von über 130 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
 | **Mäuse** (über 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Tastaturen** (über 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Headsets und Audio** (über 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Headsets und Audio** (über 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
 
 Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
@@ -100,7 +112,7 @@ flowchart LR
 2. Jede Änderung wird geprüft, gesendet und, wenn das Gerät es zulässt, zur Bestätigung wieder ausgelesen. Was sich nicht auslesen lässt, ist gekennzeichnet: Viele Headsets nehmen Änderungen nur entgegen.
 3. Es ist dafür gebaut, deine Einstellungen erneut anzuwenden, wenn du das Gerät verbindest, dich anmeldest oder den Computer aufweckst. Das erneute Verbinden und das Aufwachen wurden noch nicht mit echten Geräten getestet.
 
-Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Es bleibt ein Symbol neben der Uhr; die Seite kannst du jederzeit schließen.
+Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Controller werden mit XInput, evdev oder HID ausgelesen, Kameras über die Regler des Systems. Es bleibt ein Symbol neben der Uhr; die Seite kannst du jederzeit schließen.
 
 Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, und `--quit` beendet die laufende Instanz.
 

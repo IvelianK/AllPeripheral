@@ -205,8 +205,8 @@ function deviceCard(d, input, data) {
     ...(data.equalizer?.on && data.equalizer.found && d.apo ? [tuner(d, input, data)] : []));
 }
 
-const KINDS = [["peak", "Peak"], ["low_shelf", "Low shelf"], ["high_shelf", "High shelf"], ["low_pass", "Low pass"], ["high_pass", "High pass"], ["notch", "Notch"]];
-const VOICES = [["none", "Off"], ["radio", "Radio"], ["phone", "Phone"], ["deep", "Deep"], ["bright", "Bright"], ["echo", "Echo"], ["room", "Room"]];
+const filterKinds = () => [["peak", t("Peak")], ["low_shelf", t("Low shelf")], ["high_shelf", t("High shelf")], ["low_pass", t("Low pass")], ["high_pass", t("High pass")], ["notch", t("Notch")]].map(([value, label]) => ({ value, label }));
+const voices = () => [["none", t("Off")], ["radio", t("Radio")], ["phone", t("Phone")], ["deep", t("Deep")], ["bright", t("Bright")], ["echo", t("Echo")], ["room", t("Room")]].map(([value, label]) => ({ value, label }));
 
 function tuner(d, input, data) {
   const { tune } = d;
@@ -230,7 +230,7 @@ function tuner(d, input, data) {
       e.onchange = () => { if (e.value !== "" && e.valueAsNumber >= min && e.valueAsNumber <= max) put({ [key]: e.valueAsNumber }); else e.value = b[key]; };
       return el("label", {}, label, e);
     };
-    return el("li", { className: "fields" }, choice(t("Filter {}: {}", n, t("Type")), KINDS.map(([value, label]) => ({ value, label: t(label) })), b.kind, (kind) => put({ kind })),
+    return el("li", { className: "fields" }, choice(t("Filter {}: {}", n, t("Type")), filterKinds(), b.kind, (kind) => put({ kind })),
       field("Hz", "freq", 10, 22000, "any"), ...(["peak", "low_shelf", "high_shelf"].includes(b.kind) ? [field("dB", "gain", -30, 30, 0.1)] : []), field("Q", "q", 0.1, 50, 0.01),
       button(t("Remove"), () => save({ bands: tune.bands.toSpliced(i, 1) }), { ariaLabel: t("Remove filter {}", n) }));
   });
@@ -244,7 +244,7 @@ function tuner(d, input, data) {
     ...(input ? [
       line(t("Low-cut filter"), slider(t("Low-cut filter"), { min: 0, max: 400, step: 10, unit: "Hz" }, tune.low_cut, (low_cut) => save({ on: true, low_cut }))),
       row({ label: t("Noise reduction"), help: data.equalizer.denoiser ? (d.format && d.format.rate !== 48000 ? t("It only works at 48 kHz: change the format of the microphone in Windows.") : t("With RNNoise. It also silences the microphone while nobody speaks.")) : t("It needs RNNoise. Follow the steps below.") }, toggle(t("Noise reduction"), tune.denoise && data.equalizer.denoiser, (denoise) => save({ on: true, denoise }))),
-      line(t("Voice effect"), choice(t("Voice effect"), VOICES.map(([value, label]) => ({ value, label: t(label) })), tune.voice, (voice) => save({ on: true, voice }))),
+      line(t("Voice effect"), choice(t("Voice effect"), voices(), tune.voice, (voice) => save({ on: true, voice }))),
     ] : []),
     line(t("Curve"), choice(t("Curve"), all, all.find((c) => c.gains.every((g, i) => g === graphic[i]))?.value, (i) => save({ on: true, graphic: all[i].gains }), t("Custom"))),
     el("div", { className: "bands" }, ...sliders),

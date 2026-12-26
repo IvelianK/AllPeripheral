@@ -53,8 +53,44 @@
     else if (slot) slot.value = turn(slot.options.map((o) => o.value), slot.value);
   }
 
-  /// Sections with an address of their own: what they last had, with the changes on top.
-  const part = (id, body) => Object.assign(state.parts[id], body);
+  /// Sections with an address of their own. Each one takes the orders of its page.
+  const orders = {
+    sound(p, b) {
+      const all = p.devices[b.input ? "inputs" : "outputs"];
+      const d = all.find((d) => d.id === b.id);
+      if (b.do === "equalizer") p.equalizer.on = p.equalizer.applied = b.on;
+      if (b.do === "volume" || b.do === "balance") d[b.do] = b.value;
+      if (b.do === "mute") d.muted = b.on;
+      if (b.do === "tune") d.tune = b.tune;
+      if (b.do === "forget") d.tune = { ...d.tune, on: false, bands: [], graphic: [], preamp: 0, low_cut: 0, denoise: false, voice: "none" };
+      if (b.do === "import") return fail(422, t("Not available in the demo"));
+      if (b.do === "choose") {
+        sound(b.input, b.role, b.id);
+        for (const o of all) Object.assign(o, { ...(b.role !== "calls" && { sound: o === d }), ...(b.role !== "sound" && { calls: o === d }) });
+      }
+    },
+    controllers(p, b) {
+      const c = p.controllers.find((c) => c.id === b.id);
+      if (b.do === "save") c.profile = b.profile;
+      if (b.do === "turn") return fail(422, t("Not available in the demo"));
+    },
+    cameras(p, b) {
+      const c = p.cameras.find((c) => c.key === b.camera);
+      const kept = (saved[b.camera] ??= {});
+      const now = () => Object.fromEntries(c.controls.map((s) => [s.id, [s.value, s.auto]]));
+      const put = (all) => c.controls.forEach((s) => ([s.value, s.auto] = all[s.id] ?? [s.value, s.auto]));
+      const s = c?.controls.find((s) => s.id === b.id);
+      if (b.do === "set") Object.assign(s, b.value === null ? { auto: true } : { value: b.value, ...(s.auto !== null && { auto: false }) });
+      if (b.do === "apply") c.apply = b.on;
+      if (b.do === "reset") c.controls.forEach((s) => Object.assign(s, s.auto !== null ? { auto: true } : s.default !== null && { value: s.default }));
+      if (b.do === "save") kept[b.name] = now();
+      if (b.do === "load" && kept[b.name]) put(kept[b.name]);
+      if (b.do === "delete") c.profiles = c.profiles.filter((n) => n !== b.name);
+      if (b.do === "save") c.profiles = [...new Set([...c.profiles, b.name])].sort();
+    },
+    firmware: () => {},
+  };
+  const part = (id, body) => orders[id](state.parts[id], body) ?? { status: 200, body: state.parts[id] };
 
   const actions = {
     state: () => {},
@@ -143,7 +179,7 @@
     const body = options.body ? JSON.parse(options.body) : {};
     let out = { status: 200 };
     if (name === "report") out.body = { text: t("Not available in the demo") };
-    else if (name.startsWith("part/")) out.body = part(name.slice(5), body);
+    else if (name.startsWith("part/")) out = part(name.slice(5), body);
     else if (name === "export") out.body = { version: 1, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, { name: d.name, settings: values(d) }])) };
     else {
       out = actions[name]?.(body) ?? out;

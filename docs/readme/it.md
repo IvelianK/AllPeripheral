@@ -20,8 +20,8 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 
 **Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
 
-- Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, e [puoi verificarlo](../verify.md).
-- Un unico eseguibile da 7 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
+- Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, o di cercare firmware con fwupd su Linux, e [puoi verificarlo](../verify.md).
+- Un unico eseguibile da 8 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
 - Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
 - Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
 
@@ -31,7 +31,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 </picture>
 
 > [!IMPORTANT]
-> Testati su hardware reale, su Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Non ancora testati su questi due: la riproduzione delle macro, il colore di ogni tasto, la riconnessione, la riattivazione dalla sospensione e l'uso insieme a Synapse o G HUB. Gli altri provengono dal lavoro pubblico di altri progetti liberi e aspettano qualcuno che li possieda. L'app li segnala come non testati e chiede conferma alla prima modifica, prima di applicarla. [Raccontaci come funziona il tuo](../../CONTRIBUTING.md#report-a-device).
+> Testati su hardware reale, su Windows: Razer Huntsman V3 Pro TKL e Logitech PRO X SUPERLIGHT 2c. Non sono stati testati su hardware reale nemmeno gli adattatori USB, le videocamere, la vibrazione e l'emulazione dei controller, Equalizer APO e il firmware tramite fwupd. Non ancora testati su quei due dispositivi: la riproduzione delle macro, il colore di ogni tasto, la riconnessione, la riattivazione dalla sospensione e l'uso insieme a Synapse o G HUB. Gli altri provengono dal lavoro pubblico di altri progetti liberi e aspettano qualcuno che li possieda. L'app li segnala come non testati e chiede conferma alla prima modifica, prima di applicarla. [Raccontaci come funziona il tuo](../../CONTRIBUTING.md#report-a-device).
 
 ## Cosa puoi modificare
 
@@ -40,10 +40,22 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Tastiere** | Illuminazione e colore di ogni tasto, funzione di ogni tasto, punto di attuazione, Rapid Trigger, SOCD (Snap Tap su Razer), macro, profili integrati |
 | **Mouse** | DPI e relativi livelli, frequenza di polling, distanza di sollevamento, pulsanti, rotellina, sensore, illuminazione, macro, profili integrati, batteria |
 | **Cuffie** | Equalizzatore, sidetone, microfono, mix gioco/chat, cancellazione del rumore, spegnimento automatico, illuminazione, batteria |
+| **Adattatori USB per auricolari con cavo** | Equalizzatore a bande, con la frequenza e la larghezza di ciascuna, salvato nell'adattatore |
+| **Controller** (Xbox, PlayStation, Nintendo e compatibili) | Prova di pulsanti, levette e deriva, vibrazione, luci, zone morte, curve, grilletti, funzione di ogni pulsante |
+| **Videocamere** | Esposizione, colore, messa a fuoco, zoom, campo visivo e HDR, profili, anteprima con griglia e istogramma |
 
 Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato.
 
-Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, tema chiaro e scuro, e dieci lingue. Su Windows, macro facoltative eseguite dal programma per i dispositivi che non ne hanno, disattivate per impostazione predefinita.
+Un pulsante o un tasto configurabile può anche avviare una scorciatoia, una scena o una macro del programma. Quelle macro esistono solo su Windows e sono disattivate per impostazione predefinita.
+
+Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che non usi:
+
+- **Audio:** volume, bilanciamento e dispositivo predefinito di ogni uscita e microfono, una prova degli altoparlanti e una prova del microfono. Se installi [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), anche un equalizzatore per tutto il computer, riduzione del rumore ed effetti voce. È facoltativo.
+- **Luci:** un effetto, una tavolozza o delle luci salvate per tutti i tuoi dispositivi.
+- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md).
+- **Aggiornamenti:** la versione di ogni dispositivo e la pagina ufficiale del suo produttore. Su Linux può anche installare firmware tramite fwupd.
+
+Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
 
 L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Le scorciatoie globali cambiano profilo, cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi) e silenziano il microfono, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
 
@@ -63,13 +75,13 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1200 modelli di più di 120 marche:
+Oltre 1200 modelli di più di 130 marche:
 
 | | Marche con più modelli |
 |---|---|
 | **Mouse** (oltre 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Tastiere** (oltre 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Cuffie e audio** (oltre 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Cuffie e audio** (oltre 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
 
 Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
@@ -100,7 +112,7 @@ flowchart LR
 2. Ogni modifica viene controllata, inviata e, se il dispositivo lo permette, riletta per confermarla. Ciò che non si può leggere viene segnalato: molte cuffie accettano solo modifiche.
 3. È pensato per riapplicare le tue impostazioni quando colleghi il dispositivo, accedi o riattivi il computer. La riconnessione e la riattivazione non sono ancora state testate su dispositivi reali.
 
-Non installa driver e non guarda gli altri processi. Lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
+Non installa driver e non guarda gli altri processi. I controller si leggono con XInput, evdev o HID, e le videocamere tramite i controlli del sistema. Lascia un'icona accanto all'orologio; chiudi la pagina quando vuoi.
 
 Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
 

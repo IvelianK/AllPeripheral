@@ -20,8 +20,8 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 
 **Version alpha :** deux appareils testés sur du matériel réel à ce jour, tous deux sous Windows. La majeure partie du code a été écrite par des agents IA, et [voici comment](../how-ai-was-used.md).
 
-- Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, et [vous pouvez le vérifier](../verify.md).
-- Un seul exécutable de 7 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
+- Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, ou de rechercher des firmwares avec fwupd sous Linux, et [vous pouvez le vérifier](../verify.md).
+- Un seul exécutable de 8 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
 - Il n'écrit jamais de firmware, seulement des réglages, des profils et des macros. Avant la première modification, il enregistre la valeur d'origine, si l'appareil permet de la lire, pour que vous puissiez revenir en arrière.
 - Vos réglages tiennent dans un fichier que vous pouvez exporter, et le code est un logiciel libre.
 
@@ -31,7 +31,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 </picture>
 
 > [!IMPORTANT]
-> Testés sur du matériel réel, sous Windows : Razer Huntsman V3 Pro TKL et Logitech PRO X SUPERLIGHT 2c. Pas encore testés sur ces deux appareils : la lecture des macros, la couleur de chaque touche, la reconnexion, la sortie de veille et le fonctionnement à côté de Synapse ou de G HUB. Les autres reposent sur le travail public d'autres projets libres et attendent quelqu'un qui les possède. L'application les signale comme non testés et demande confirmation avant la première modification. [Dites-nous comment fonctionne le vôtre](../../CONTRIBUTING.md#report-a-device).
+> Testés sur du matériel réel, sous Windows : Razer Huntsman V3 Pro TKL et Logitech PRO X SUPERLIGHT 2c. Pas testés non plus sur du matériel réel : les adaptateurs USB, les caméras, la vibration et l'émulation des manettes, Equalizer APO et le firmware via fwupd. Pas encore testés sur ces deux appareils : la lecture des macros, la couleur de chaque touche, la reconnexion, la sortie de veille et le fonctionnement à côté de Synapse ou de G HUB. Les autres reposent sur le travail public d'autres projets libres et attendent quelqu'un qui les possède. L'application les signale comme non testés et demande confirmation avant la première modification. [Dites-nous comment fonctionne le vôtre](../../CONTRIBUTING.md#report-a-device).
 
 ## Ce que vous pouvez modifier
 
@@ -40,10 +40,22 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Claviers** | Éclairage et couleur de chaque touche, fonction de chaque touche, point d'activation, Rapid Trigger, SOCD (Snap Tap chez Razer), macros, profils intégrés |
 | **Souris** | DPI et niveaux de DPI, fréquence d'interrogation, distance de lift-off, boutons, molette, capteur, éclairage, macros, profils intégrés, batterie |
 | **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit, extinction automatique, éclairage, batterie |
+| **Adaptateurs USB pour écouteurs filaires** | Égaliseur par bandes, avec la fréquence et la largeur de chacune, enregistré dans l'adaptateur |
+| **Manettes** (Xbox, PlayStation, Nintendo et compatibles) | Test des boutons, des sticks et de la dérive, vibration, éclairage, zones mortes, courbes, gâchettes, fonction de chaque bouton |
+| **Caméras** | Exposition, couleur, focus, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
 
 Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé.
 
-Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, un thème clair et un thème sombre, et dix langues. Sous Windows, des macros facultatives exécutées par le programme pour les appareils qui n'en ont pas, désactivées par défaut.
+Un bouton ou une touche configurable peut aussi lancer un raccourci, une scène ou une macro du programme. Ces macros n'existent que sous Windows et sont désactivées par défaut.
+
+Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celles que vous n'utilisez pas :
+
+- **Son :** volume, balance et appareil par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction du bruit et des effets de voix. C'est facultatif.
+- **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
+- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md).
+- **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
+
+Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
 
 L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Des raccourcis globaux changent de profil, changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux) et coupent le microphone, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
 
@@ -63,13 +75,13 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1200 modèles de plus de 120 marques :
+Plus de 1200 modèles de plus de 130 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
 | **Souris** (plus de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
 | **Claviers** (plus de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Casques et audio** (plus de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Casques et audio** (plus de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
 
 L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
@@ -100,7 +112,7 @@ flowchart LR
 2. Chaque modification est contrôlée, envoyée et, si l'appareil le permet, relue pour la confirmer. Ce qui ne peut pas être lu est signalé : de nombreux casques ne font qu'accepter les modifications.
 3. Il est conçu pour appliquer de nouveau vos réglages quand vous connectez l'appareil, ouvrez votre session ou sortez l'ordinateur de veille. La reconnexion et la sortie de veille n'ont pas encore été testées sur des appareils réels.
 
-Il n'installe pas de pilotes et ne regarde pas les autres processus. Il laisse une icône à côté de l'horloge ; fermez la page quand vous voulez.
+Il n'installe pas de pilotes et ne regarde pas les autres processus. Les manettes sont lues avec XInput, evdev ou HID, et les caméras via les commandes du système. Il laisse une icône à côté de l'horloge ; fermez la page quand vous voulez.
 
 Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--quit` ferme l'instance en cours.
 
