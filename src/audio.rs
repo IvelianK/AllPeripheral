@@ -125,7 +125,7 @@ pub use windows::{choose, details, mute, muted, read, set_balance, set_level, se
 #[cfg(windows)]
 mod windows {
     use super::*;
-    use crate::com::{Com, Session, This, call, check};
+    use crate::com::{self, Com, Session, This, call, check};
     use std::{ffi::c_void, mem, ptr};
     use windows_sys::{Win32::{Foundation::PROPERTYKEY, System::Com::{CLSCTX_ALL, CoTaskMemFree, StructuredStorage::{PROPVARIANT, PropVariantClear}}}, core::{GUID, HRESULT}};
 
@@ -146,8 +146,7 @@ mod windows {
     fn take(p: *mut u16) -> String {
         // SAFETY: a null-terminated string allocated by COM for whoever asked.
         unsafe {
-            let len = (0..).take_while(|i| *p.add(*i) != 0).count();
-            let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
+            let s = com::text(p);
             CoTaskMemFree(p as _);
             s
         }
@@ -172,8 +171,7 @@ mod windows {
             const VT_LPWSTR: u16 = 31;
             let p = inner.Anonymous.pwszVal;
             let s = if inner.vt == VT_LPWSTR && !p.is_null() {
-                let len = (0..).take_while(|i| *p.add(*i) != 0).count();
-                String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
+                com::text(p)
             } else {
                 String::new()
             };

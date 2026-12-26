@@ -38,7 +38,18 @@ if ($state.Content -notmatch '"devices":') { throw 'the state is not there' }
 Invoke-Program "$folder\allperipheral.exe" '--quit'
 Wait-For 'the program to close' { -not (Get-Process allperipheral -ErrorAction SilentlyContinue) }
 if ($installer) {
+    # Only on a test machine: what it wrote for Equalizer APO goes away with it.
+    if ($env:CI) {
+        $apo = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+        $null = New-Item $apo -ItemType Directory
+        Set-Content "$apo\config.txt" "Include: AllPeripheral.txt`r`nPreamp: -6 dB" -Encoding ascii
+        Set-Content "$apo\AllPeripheral.txt" '' -Encoding ascii
+        $null = New-Item 'HKLM:\SOFTWARE\EqualizerAPO'
+        Set-ItemProperty 'HKLM:\SOFTWARE\EqualizerAPO' ConfigPath $apo
+        Set-ItemProperty 'HKLM:\SOFTWARE\EqualizerAPO' InstallPath $apo
+    }
     Invoke-Program "$folder\uninstall.exe" '/S'
     Wait-For 'the program to be removed' { -not (Test-Path $folder) }
+    if ($env:CI -and ((Test-Path "$apo\AllPeripheral.txt") -or (Get-Content "$apo\config.txt" -Raw).Trim() -ne 'Preamp: -6 dB')) { throw 'the equalizer is still in Equalizer APO' }
 }
 "ok $(Split-Path $File -Leaf)"

@@ -16,7 +16,7 @@ One file with the settings of your devices: identifier and name of the model, th
 
 The VIA keyboard definitions you import are copied to the `via` subfolder. While it runs, the `address` file holds the address and the key of the interface; the file stays after closing, but that key no longer works. An empty `lock` file keeps two copies from running at once.
 
-If you turn on Equalizer APO, its folder gets the file `AllPeripheral.txt` with your equalizers and one more line in `config.txt`. A copy of that file as it was stays in the folder of AllPeripheral, as `equalizer-apo-config.txt`. Turn it off in the Sound page before uninstalling: that removes the line and the file.
+If you turn on Equalizer APO, its folder gets the file `AllPeripheral.txt` with your equalizers and one more line in `config.txt`. A copy of that file as it was stays in the folder of AllPeripheral, as `equalizer-apo-config.txt`. Turning it off in the Sound page removes the line and the file, and so does the uninstaller. If you use the program without installing it, turn it off before deleting it.
 
 While the emulation hides a controller from games, a file in the folder of AllPeripheral says which one, so that it can be shown again. It is not part of what you export.
 

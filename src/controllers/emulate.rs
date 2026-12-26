@@ -148,8 +148,14 @@ impl Work {
             Some(Err(e)) => return End::Failed(e),
         };
         if let Some(p) = profile.filter(|p| p.light.is_some() || p.player > 0) {
-            // It may have no lights.
-            let _ = source.light(p.light.as_ref().and_then(|c| color(&c.as_str().into()).ok()), p.player);
+            let color = p.light.as_ref().and_then(|c| color(&c.as_str().into()).ok());
+            // On Linux the controller is read by another way, which has no lights. It may have none at all.
+            if source.light(color, p.player).is_err()
+                && !matches!(f.at, Where::Hid(_))
+                && let Some(proto) = super::pads::proto(f.vid, f.pid)
+            {
+                let _ = super::open_hid(f, proto).and_then(|mut h| h.light(color, p.player));
+            }
         }
         lock(&self.live).stage = Stage::On;
         let end = self.pass(&mut *source, &mut out);
@@ -184,10 +190,9 @@ impl Work {
             }
             if let Some(o) = out {
                 o.retry();
-                if let Some([strong, weak]) = o.rumble()
-                    && source.rumble(strong, weak).is_err()
-                {
-                    return End::Gone(None);
+                if let Some([strong, weak]) = o.rumble() {
+                    // It may not vibrate. If it is gone, reading says so.
+                    let _ = source.rumble(strong, weak);
                 }
             }
             if from.elapsed() >= Duration::from_secs(1) {
@@ -213,12 +218,15 @@ struct Output<'a> {
 impl<'a> Output<'a> {
     fn new(w: &Work, f: &Found, profile: &'a Profile, hide: bool) -> Result<Self> {
         let hidden = if hide { Hidden::new(&w.service, f)? } else { None };
+        // Nobody looks for controllers until this one is known to be ours.
+        let mut own = lock(&OWN);
         let pad = match profile.target {
             Target::Keys => None,
             t => Some(os::Virtual::new(t == Target::Xbox)?),
         };
         let slot = pad.as_ref().and_then(|p| p.slot);
-        lock(&OWN).extend(slot);
+        own.extend(slot);
+        drop(own);
         // From here on, `drop` takes it out of `OWN`.
         let mut out = Output { profile, typing: None, pad, slot, _hidden: hidden };
         if let (Where::XInput(real), Some(own)) = (&f.at, slot)
@@ -257,6 +265,14 @@ impl Drop for Output<'_> {
     }
 }
 
+/// First what is let go: another button may press the same key at the same time.
+fn changes(before: u32, now: u32, map: &[(u32, Action)]) -> impl Iterator<Item = &(u32, Action)> {
+    [before & !now, now & !before].into_iter().flat_map(move |some| map.iter().filter(move |(bit, _)| some & bit != 0))
+}
+
+/// Releases that were left to do when another user took over. The next one does them.
+static OWED: Mutex<Vec<Event>> = Mutex::new(vec![]);
+
 /// The buttons that are keys, mouse buttons or macros.
 struct Typing {
     keys: os::Keys,
@@ -274,12 +290,12 @@ struct Typing {
 impl Typing {
     fn new(w: &Work, p: &Profile) -> Result<Self> {
         let map: Vec<_> = p.map.iter().filter(|(_, a)| !matches!(a, Action::Nothing | Action::Button { .. })).filter_map(|(b, a)| Some((super::pads::bit(b)?, a.clone()))).collect();
-        Ok(Typing { keys: os::Keys::new()?, map, held: 0, stuck: vec![], service: w.service.clone(), told: None })
+        Ok(Typing { keys: os::Keys::new()?, map, held: 0, stuck: std::mem::take(&mut lock(&OWED)), service: w.service.clone(), told: None })
     }
 
     fn hold(&mut self, now: u32) {
         let (before, map) = (std::mem::replace(&mut self.held, now), std::mem::take(&mut self.map));
-        for (bit, action) in map.iter().filter(|(bit, _)| (before ^ now) & bit != 0) {
+        for (bit, action) in changes(before, now, &map) {
             // Another button may be holding the same key.
             let shared = map.iter().any(|(b, a)| b != bit && a == action && before & now & b != 0);
             match (action, now & bit != 0) {
@@ -317,6 +333,7 @@ impl Drop for Typing {
             }
             thread::sleep(Duration::from_millis(250));
         }
+        lock(&OWED).append(&mut self.stuck);
     }
 }
 
@@ -370,6 +387,12 @@ mod tests {
         fn rumble(&mut self, _: u8, _: u8) -> Result<()> {
             Ok(())
         }
+    }
+
+    #[test]
+    fn lets_go_before_pressing() {
+        let map = [(1, Action::Key { key: 4 }), (2, Action::Key { key: 4 }), (4, Action::Key { key: 5 })];
+        assert_eq!(changes(0b110, 0b101, &map).map(|(bit, _)| *bit).collect::<Vec<_>>(), [2, 1]);
     }
 
     #[test]

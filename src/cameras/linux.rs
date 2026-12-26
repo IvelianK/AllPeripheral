@@ -104,7 +104,20 @@ fn usb(node: &Path) -> PathBuf {
 }
 
 pub fn list() -> Result<Vec<Found>> {
-    Ok(scan(Path::new("/sys/class/video4linux")).into_iter().filter(|f| captures(&f.path)).collect())
+    // Opening a node wakes the camera up: each one is only asked once while it is there.
+    static ASKED: Mutex<Vec<(Found, bool)>> = Mutex::new(vec![]);
+    let mut asked = lock(&ASKED);
+    let all = scan(Path::new("/sys/class/video4linux"));
+    asked.retain(|(f, _)| all.contains(f));
+    Ok(all.into_iter().filter(|f| {
+        if let Some((_, yes)) = asked.iter().find(|(a, _)| a == f) {
+            return *yes;
+        }
+        // The ones that cannot be asked are left in, to say why.
+        let Ok(yes) = captures(&f.path) else { return true };
+        asked.push((f.clone(), yes));
+        yes
+    }).collect())
 }
 
 /// The second node of each camera only carries metadata.
@@ -123,13 +136,11 @@ pub(super) fn scan(root: &Path) -> Vec<Found> {
     }).collect()
 }
 
-/// TV cards and encoders also have nodes. The ones that cannot be asked are left in, to say why.
-fn captures(path: &str) -> bool {
+/// TV cards and encoders also have nodes.
+fn captures(path: &str) -> io::Result<bool> {
     let mut c = Capability { names: [0; 80], version: 0, capabilities: 0, device: 0, reserved: [0; 3] };
-    match file(path) {
-        Ok(f) => ioctl(&f, QUERYCAP, &mut c).is_ok() && captures_video(if c.capabilities & NEXT != 0 { c.device } else { c.capabilities }),
-        Err(_) => true,
-    }
+    let f = file(path)?;
+    Ok(ioctl(&f, QUERYCAP, &mut c).is_ok() && captures_video(if c.capabilities & NEXT != 0 { c.device } else { c.capabilities }))
 }
 
 /// Capture, and neither an encoder nor a tuner.

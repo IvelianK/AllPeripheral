@@ -95,10 +95,17 @@ pub fn merge(c: &mut Config, new: Saved) -> Result<()> {
         return Ok(());
     }
     c.sound.tunes.extend(new.tunes);
-    if c.sound.tunes.len() > MAX_TUNES {
-        return invalid("there are too many equalizers");
-    }
-    if c.sound.apo { write(c) } else { Ok(()) }
+    if c.sound.tunes.len() > MAX_TUNES { invalid("there are too many equalizers") } else { Ok(()) }
+}
+
+/// Leaves the files of Equalizer APO as the settings say. Without it installed there is nothing to do: the page says so.
+pub fn sync(s: &Service) -> Result<()> {
+    s.alter(|c| match c.sound.apo {
+        false => Ok(()),
+        true if !c.ui.has("sound") => clean(),
+        true if !installed() => Ok(()),
+        true => write(c),
+    })
 }
 
 /// What only lives while the program runs.
@@ -107,23 +114,21 @@ pub struct State;
 
 /// On startup and when the section is turned on. It must return at once.
 pub fn begin(s: &Arc<Service>) {
-    if s.export().sound.apo {
-        let s = s.clone();
-        std::thread::spawn(move || s.alter(|c| write(c)).map_err(|e| eprintln!("{e}")));
-    }
+    let s = s.clone();
+    std::thread::spawn(move || sync(&s).map_err(|e| eprintln!("{e}")));
 }
 
 /// When the section is turned off and on the way out. It releases everything it holds.
 /// The equalizer stays on when closing the program, and goes away with the section.
 pub fn end(s: &Service) {
-    if !s.ui().has("sound") && s.export().sound.apo {
-        let _ = clean().map_err(|e| eprintln!("{e}"));
+    if !s.ui().has("sound") {
+        let _ = sync(s).map_err(|e| eprintln!("{e}"));
     }
 }
 
 /// What the page shows. Only asked for while the page is open.
 pub fn view(s: &Arc<Service>) -> Result<Value> {
-    let saved = s.export().sound;
+    let saved = s.look(|c| c.sound.clone());
     let now = audio::details()?;
     let mut v = json!({ "system": std::env::consts::OS, "devices": now, "equalizer": equalizer(&saved) });
     for (side, input) in [("outputs", false), ("inputs", true)] {
@@ -192,7 +197,13 @@ fn write(c: &Config) -> Result<()> {
 }
 
 #[cfg(windows)]
-fn clean() -> Result<()> {
+fn installed() -> bool {
+    apo::find().is_some()
+}
+
+/// Takes everything of ours out of Equalizer APO.
+#[cfg(windows)]
+pub fn clean() -> Result<()> {
     match apo::find() {
         Some((folder, _)) => apo::apply(&folder, &backup()?, None),
         None => Ok(()),
@@ -208,7 +219,12 @@ fn write(_: &Config) -> Result<()> {
 }
 
 #[cfg(not(windows))]
-fn clean() -> Result<()> {
+fn installed() -> bool {
+    false
+}
+
+#[cfg(not(windows))]
+pub fn clean() -> Result<()> {
     Ok(())
 }
 
@@ -222,17 +238,25 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
     let order = v["do"].as_str().unwrap_or_default();
     if order == "equalizer" {
         let Some(on) = v["on"].as_bool() else { return invalid("expected true or false") };
-        return s.alter(|c| {
+        let done = s.alter(|c| {
             c.sound.apo = on;
             if on { write(c) } else { clean() }
         });
+        // If it could not be saved, the files go back to what the settings still say.
+        if done.is_err() {
+            let _ = if s.look(|c| c.sound.apo) { sync(s) } else { clean() };
+        }
+        return done;
     }
     let (Some(id), Some(input)) = (v["id"].as_str(), v["input"].as_bool()) else { return invalid("unknown audio device") };
     // Changes the equalizer of the device, and the file if it is in use.
-    let change = |f: &dyn Fn(&mut BTreeMap<String, Tune>)| s.alter(|c| {
-        f(&mut c.sound.tunes);
-        if c.sound.apo { write(c) } else { Ok(()) }
-    });
+    let change = |f: &dyn Fn(&mut BTreeMap<String, Tune>)| {
+        s.alter(|c| {
+            f(&mut c.sound.tunes);
+            Ok(())
+        })?;
+        sync(s)
+    };
     if order == "forget" {
         return change(&|all| drop(all.remove(id)));
     }
@@ -253,7 +277,7 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         }
         "import" => {
             let (preamp, bands) = parse(v["text"].as_str().unwrap_or_default())?;
-            let was = Tune { input, name: d.at.name.clone(), channels, ..s.export().sound.tunes.remove(id).unwrap_or_default() };
+            let was = Tune { input, name: d.at.name.clone(), channels, ..s.look(|c| c.sound.tunes.get(id).cloned()).unwrap_or_default() };
             let t = Tune { on: true, preamp, bands, graphic: vec![], ..was };
             t.check()?;
             change(&|all| drop(all.insert(id.into(), t.clone())))

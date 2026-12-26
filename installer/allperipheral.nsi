@@ -139,6 +139,8 @@ SectionEnd
 Section "un.AllPeripheral"
   SectionIn RO
   !insertmacro CloseRunning
+  ; Takes its equalizer out of Equalizer APO.
+  ExecWait '"$INSTDIR\allperipheral.exe" --uninstall'
   DeleteRegValue HKCU "${RUN}" "AllPeripheral"
   DeleteRegKey HKCU "${UNINSTALL}"
   Delete "$SMPROGRAMS\AllPeripheral.lnk"
@@ -152,6 +154,7 @@ SectionEnd
 
 Section /o "un.$(DeleteSettings)"
   Delete "$APPDATA\AllPeripheral\config.json"
+  Delete "$APPDATA\AllPeripheral\equalizer-apo-config.txt"
   Delete "$APPDATA\AllPeripheral\config.unreadable-*.json"
   Delete "$APPDATA\AllPeripheral\*.tmp"
   Delete "$APPDATA\AllPeripheral\via\*.tmp"

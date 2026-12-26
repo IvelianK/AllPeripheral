@@ -15,18 +15,14 @@ mod os;
 pub(crate) mod pads;
 mod shape;
 
-use crate::{device::{self, Error, Result, color, invalid, number}, service::Service, store::Config};
+use crate::{device::{self, Error, Result, color, invalid, number}, service::{Service, lock}, store::Config};
 use emulate::{Run, Runs};
 use models::Kind;
 use pads::{Hid, Input, Proto};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use shape::{Profile, Target};
-use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex, MutexGuard, mpsc::{Sender, channel}}, thread::{self, JoinHandle}, time::{Duration, Instant}};
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
-}
+use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex, mpsc::{Sender, channel}}, thread::{self, JoinHandle}, time::{Duration, Instant}};
 
 const MAX_PROFILES: usize = 200;
 
@@ -150,6 +146,24 @@ fn scan() -> Vec<Found> {
     all
 }
 
+/// Whether both ways lead to the same controller, and not to another one like it.
+#[cfg(target_os = "linux")]
+fn same(f: &Found, hid: &std::ffi::CStr) -> bool {
+    let Where::Evdev(event) = &f.at else { return true };
+    let device = |class: &str, node: Option<&std::ffi::OsStr>, up: &str| std::fs::canonicalize(std::path::Path::new("/sys/class").join(class).join(node?).join(up)).ok();
+    let hid = hid.to_string_lossy();
+    match (device("input", event.file_name(), "device/device"), device("hidraw", std::path::Path::new(&*hid).file_name(), "device")) {
+        (Some(a), Some(b)) => a == b,
+        // Without knowing, the first one.
+        _ => true,
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn same(_: &Found, _: &std::ffi::CStr) -> bool {
+    true
+}
+
 /// Through HID, with everything it can do.
 fn open_hid(f: &Found, proto: Proto) -> Result<Hid> {
     let io = |e: hidapi::HidError| Error::Io(e.to_string());
@@ -157,7 +171,7 @@ fn open_hid(f: &Found, proto: Proto) -> Result<Hid> {
     let path = match &f.at {
         Where::Hid(p) => p.clone(),
         // On Linux, the kernel gives the same controller by both ways.
-        _ => api.device_list().find(|d| (d.vendor_id(), d.product_id()) == (f.vid, f.pid)).ok_or(Error::Offline)?.path().into(),
+        _ => api.device_list().find(|d| (d.vendor_id(), d.product_id()) == (f.vid, f.pid) && same(f, d.path())).ok_or(Error::Offline)?.path().into(),
     };
     let mut h = Hid::new(Box::new(api.open_path(&path).map_err(io)?), proto, f.pid, f.bluetooth == Some(true));
     h.start()?;
@@ -207,12 +221,21 @@ impl Shake {
 }
 
 fn saved(s: &Service) -> Saved {
-    let mut out = Saved::default();
-    let _ = s.alter(|c| {
-        out = c.controllers.clone();
-        Ok(())
+    s.look(|c| c.controllers.clone())
+}
+
+/// With the section off: what the program left hidden if it could not tidy up. HidHide only lets one program in at a time.
+pub fn rescue(s: &Arc<Service>) {
+    let s = s.clone();
+    thread::spawn(move || {
+        for _ in 0..24 {
+            if saved(&s).hidden == Default::default() {
+                break;
+            }
+            hiding::recover(&s);
+            thread::sleep(Duration::from_secs(5));
+        }
     });
-    out
 }
 
 /// On startup and when the section is turned on. It must return at once.
@@ -225,6 +248,8 @@ pub fn begin(s: &Arc<Service>) {
         // It may have been turned off meanwhile.
         if let Some(runs) = &mut *lock(&s.parts.controllers.runs) {
             for (key, p) in on {
+                // Turned off and on quickly, it may already be there: the old one first, which holds the controller.
+                drop(runs.remove(&key));
                 let run = Run::start(&s, &key, Some(p));
                 runs.insert(key, run);
             }

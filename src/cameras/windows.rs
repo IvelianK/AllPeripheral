@@ -5,7 +5,7 @@
 //! Cameras through DirectShow: only the filter of each camera, without building a graph, so it is never turned on.
 
 use super::*;
-use crate::com::{Com, Session, This, call};
+use crate::com::{self, Com, Session, This, call};
 use std::{collections::HashMap, ffi::c_void, mem, ptr};
 use windows_sys::{Win32::System::Variant::{VARIANT, VT_BSTR, VariantClear}, core::{GUID, HRESULT}};
 
@@ -71,10 +71,7 @@ fn text(bag: &Com, key: &str) -> Option<String> {
     unsafe {
         let inner = &v.Anonymous.Anonymous;
         let p = inner.Anonymous.bstrVal;
-        let s = (inner.vt == VT_BSTR && !p.is_null()).then(|| {
-            let len = (0..).take_while(|i| *p.add(*i) != 0).count();
-            String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
-        });
+        let s = (inner.vt == VT_BSTR && !p.is_null()).then(|| com::text(p));
         VariantClear(&mut v);
         s
     }

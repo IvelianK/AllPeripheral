@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use allperipheral::{service::Service, store::{self, Store}, tray, web::{self, Web}};
+use allperipheral::{service::Service, sound, store::{self, Store}, tray, web::{self, Web}};
 use std::{error::Error, fs, io, path::Path, thread::{self, sleep}, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let has = |flag: &str| std::env::args().any(|a| a == flag);
+    // The uninstaller asks for it once the program is closed: what is written outside its folders.
+    if has("--uninstall") {
+        return sound::clean().map_err(|e| e.to_string().into());
+    }
     let r = run(has("--background"), has("--quit"));
     if let Err(e) = &r
         && !has("--background")

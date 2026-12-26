@@ -10,11 +10,11 @@ mod system;
 #[path = "cameras/windows.rs"]
 mod system;
 
-use crate::{device::{Error, Result, invalid}, service::Service, store::Config};
+use crate::{device::{Error, Result, invalid}, service::{Service, lock}, store::Config};
 use models::{Extra, Shape};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, sync::{Arc, Mutex, MutexGuard, mpsc::{RecvTimeoutError, Sender, channel}}, time::{Duration, Instant, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, sync::{Arc, Mutex, mpsc::{RecvTimeoutError, Sender, channel}}, time::{Duration, Instant, SystemTime}};
 
 /// Values by control. `null` is automatic.
 type Values = BTreeMap<String, Option<i64>>;
@@ -324,10 +324,6 @@ fn keys(mut found: Vec<Found>) -> Vec<(String, Found)> {
     }).collect()
 }
 
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
-}
-
 fn load(key: String, found: Found) -> Camera {
     let (controls, error) = match system::open(&found) {
         Ok(mut p) => (read(&mut *p, found.id), None),
@@ -337,7 +333,7 @@ fn load(key: String, found: Found) -> Camera {
 }
 
 fn saved(s: &Service) -> BTreeMap<String, Kept> {
-    s.export().cameras.cameras
+    s.look(|c| c.cameras.cameras.clone())
 }
 
 /// Adds what a file has. Each value is checked against the camera when it is sent.
@@ -369,7 +365,8 @@ pub fn begin(s: &Arc<Service>) {
         return;
     }
     let mut watch = lock(&s.parts.cameras.watch);
-    if watch.is_some() {
+    // Looked at with the lock: the section may have been turned off while an order finished.
+    if watch.is_some() || !s.ui().has("cameras") {
         return;
     }
     let (tx, rx) = channel::<()>();
@@ -424,7 +421,7 @@ pub fn end(s: &Service) {
     *lock(&s.parts.cameras.known) = Known::default();
 }
 
-/// The ones there are, by name and USB id. It does not open them.
+/// The ones there are, by name and USB id.
 pub fn connected() -> Vec<(String, Option<(u16, u16)>)> {
     system::list().unwrap_or_default().into_iter().map(|f| (f.name, f.id)).collect()
 }

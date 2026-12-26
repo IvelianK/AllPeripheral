@@ -80,10 +80,12 @@ pub struct Service {
     control: control::Control,
     past: Mutex<HashMap<String, Vec<extras::Past>>>,
     pub parts: Parts,
+    /// Held while the preferences change.
+    turn: Mutex<()>,
 }
 
 /// A panic on another thread must not bring the service down: each lock protects data that stays consistent.
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -304,7 +306,7 @@ fn run(s: &Soft, ui: &Ui) -> Option<Result<Runner>> {
 impl Service {
     fn new(store: Store) -> Self {
         let runner = Mutex::new(run(&store.config.soft, &store.config.ui));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default() }
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default(), turn: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
@@ -312,6 +314,9 @@ impl Service {
         s.begin();
         let ui = s.ui();
         parts::ALL.iter().filter(|p| ui.has(p)).for_each(|p| parts::begin(&s, p));
+        if !ui.has("controllers") {
+            controllers::rescue(&s);
+        }
         let me = s.clone();
         thread::spawn(move || {
             let (tx, rx) = channel();
@@ -819,7 +824,12 @@ impl Service {
         r
     }
 
-    /// What the device does not allow reading shows the last value sent.
+    /// Reads something of the configuration without copying the rest.
+    pub(crate) fn look<T>(&self, f: impl FnOnce(&Config) -> T) -> T {
+        f(&lock(&self.store).config)
+    }
+
+    /// Devices this user has no permission to open.
     pub fn denied(&self) -> BTreeSet<String> {
         lock(&self.denied).clone()
     }
@@ -829,6 +839,7 @@ impl Service {
         lock(&self.store).aside.clone()
     }
 
+    /// What the device does not allow reading shows the last value sent.
     pub fn views(&self) -> BTreeMap<String, View> {
         let mut views = lock(&self.views).clone();
         let store = lock(&self.store);
@@ -930,13 +941,15 @@ impl Service {
     }
 
     pub fn ui(&self) -> Ui {
-        lock(&self.store).config.ui.clone()
+        self.look(|c| c.ui.clone())
     }
 
     pub fn set_ui(self: &Arc<Self>, ui: Ui) -> Result<()> {
         if !ui.valid() {
             return invalid("unknown preference");
         }
+        // One at a time: starting and stopping what changes has to end as the settings say.
+        let _turn = lock(&self.turn);
         let old = self.ui();
         let (before, now) = (old.updates, ui.updates);
         let new = ui.clone();
@@ -959,6 +972,9 @@ impl Service {
                 (true, false) => parts::end(self, p),
                 _ => {}
             }
+        }
+        if !new.has("controllers") {
+            controllers::rescue(self);
         }
         Ok(())
     }
@@ -1034,6 +1050,8 @@ impl Service {
             Ok(())
         })?;
         lock(&self.links).values().for_each(|t| drop(t.send(Job::Apply)));
+        // The settings are already in: the page of the sound says whether they are applied.
+        let _ = sound::sync(self).map_err(|e| eprintln!("{e}"));
         if !c.soft.macros.is_empty() && lock(&self.store).config.soft.macros.is_empty() {
             self.set_soft(&soft)?;
         }

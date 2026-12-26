@@ -63,8 +63,9 @@ fn graphic_at(g: &[f64], f: f64) -> f64 {
 
 /// The loudest point of the whole curve.
 pub fn peak(t: &Tune) -> f64 {
-    const STEPS: i32 = 480;
-    let grid = (0..=STEPS).map(|i| 20.0 * 1000f64.powf(i as f64 / STEPS as f64));
+    const STEPS: i32 = 700;
+    // Beyond what is heard: a shelf at 20 Hz is louder below, and that clips too.
+    let grid = (0..=STEPS).map(|i| (RATE / 2.0).powf(i as f64 / STEPS as f64));
     grid.chain(t.bands.iter().map(|b| b.freq)).chain(OCTAVES.iter().map(|f| *f as f64)).map(|f| graphic_at(&t.graphic, f) + t.bands.iter().map(|b| gain_at(b, f)).sum::<f64>()).fold(f64::MIN, f64::max)
 }
 
@@ -186,6 +187,8 @@ pub fn writable(folder: &Path) -> bool {
 /// Leaves our file with this text, or takes everything of ours away. `backup` keeps the `config.txt` there was before.
 pub fn apply(folder: &Path, backup: &Path, text: Option<&str>) -> Result<()> {
     let (config, own) = (folder.join("config.txt"), folder.join(FILE));
+    // If it is a link, the file it leads to is the one that changes.
+    let config = fs::canonicalize(&config).unwrap_or(config);
     let Some(text) = text else {
         match fs::read(&config) {
             Ok(now) => {
@@ -298,6 +301,14 @@ mod tests {
 
     fn band(kind: Kind, freq: f64, gain: f64, q: f64) -> Band {
         Band { kind, freq, gain, q }
+    }
+
+    /// Its loudest point is below what is heard, or above.
+    #[test]
+    fn shelves_at_the_ends_do_not_clip() {
+        for b in [band(Kind::LowShelf, 20.0, 12.0, 0.71), band(Kind::HighShelf, 20000.0, 12.0, 0.71)] {
+            assert!(preamp(&Tune { bands: vec![b.clone()], ..Default::default() }) < -11.5, "{b:?}");
+        }
     }
 
     #[test]

@@ -275,15 +275,22 @@ fn remap(x: &Extra, id: &str, i: &Input, _: &Value) -> Result<()> {
     let ([a, b], [to_a, to_b]) = (c.cid.to_be_bytes(), i.n.to_be_bytes());
     if i.n >= CARRIED {
         let index = x.features.get(&0x1b04).copied().unwrap_or(0);
+        let old = x.buttons.key(c.cid);
         if !x.buttons.hold(c.cid, to_b, index) {
             return Err(Error::Busy("the buttons of the device cannot be heard".into()));
         }
         return x.set(0x1b04, 3, &[a, b, KEEP | GIVEN, 0, 0]).inspect_err(|_| {
-            x.buttons.free(c.cid);
+            match old {
+                Some(key) => x.buttons.hold(c.cid, key, index),
+                None => x.buttons.free(c.cid),
+            };
         });
     }
-    let flags = if x.buttons.free(c.cid) { KEEP } else { 0 };
-    x.set(0x1b04, 3, &[a, b, flags, to_a, to_b])
+    let flags = if x.buttons.key(c.cid).is_some() { KEEP } else { 0 };
+    x.set(0x1b04, 3, &[a, b, flags, to_a, to_b])?;
+    // Only now: if the device refuses, the button goes on doing what it did.
+    x.buttons.free(c.cid);
+    Ok(())
 }
 
 fn task_name(c: &Control) -> String {
@@ -1327,6 +1334,12 @@ mod tests {
         assert_eq!(f.write("remap_1", json!(0xff68)), Ok(vec![(0x1b04, 3, vec![0, 0x53, 3, 0, 0])]));
         assert_eq!(f.buttons.key(0x53), Some(0x68));
         let held = Fake { buttons: f.buttons, ..Fake::new(&[(0x1b04, 0, &[], &[2]), (0x1b04, 1, &[0], &[0, 0x53, 0, 0x3c, 0x31, 0, 2, 3]), (0x1b04, 1, &[1], &[0, 0xc3, 0, 0xa9, 0x21, 0, 3, 0]), (0x1b04, 2, &[0, 0x53], &[0, 0x53, 1, 0, 0]), (0x1b04, 2, &[0, 0xc3], &[0, 0xc3, 0, 0, 0])]) };
+        // If the device refuses, the button goes on with the key it had.
+        for to in [0x53, 0xff69] {
+            let refuses = |f: u16, n: u8, a: &[u8]| if n == 3 { Err(Error::Offline) } else { held.ask(f, n, a) };
+            assert!(write(&refuses, &held.features(), &held.buttons, "remap_0", &json!(to)).is_err());
+            assert_eq!(held.buttons.key(0x53), Some(0x68));
+        }
         // The second one can only be handed over.
         assert_eq!((held.value("remap_0"), held.value("remap_1")), (json!(0xff68), json!(0xc3)));
         assert_eq!(held.write("remap_0", json!(0x53)), Ok(vec![(0x1b04, 3, vec![0, 0x53, 2, 0, 0x53])]));

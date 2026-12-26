@@ -72,3 +72,15 @@ impl Drop for Session {
         }
     }
 }
+
+/// Copies a string of the system.
+///
+/// # Safety
+/// It must point to a string that ends in zero.
+pub unsafe fn text(p: *const u16) -> String {
+    // SAFETY: whoever calls says that it ends in zero.
+    unsafe {
+        let len = (0..).take_while(|i| *p.add(*i) != 0).count();
+        String::from_utf16_lossy(std::slice::from_raw_parts(p, len))
+    }
+}

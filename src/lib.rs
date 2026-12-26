@@ -42,7 +42,7 @@ mod razer_mouse;
 mod report;
 pub mod service;
 mod soft;
-mod sound;
+pub mod sound;
 pub mod store;
 pub mod tray;
 mod updates;

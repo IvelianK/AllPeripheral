@@ -311,11 +311,10 @@ pub(super) fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             let freq = [2000u16, 1000, 500].into_iter().find(|f| f.to_le_bytes() != first[20..22] && *f != s.bands[0].freq).unwrap_or(4000);
             let mut other = Band { freq, gain: 0.0, q: 1.0, kind: Some(0), raw: first.clone(), changed: true };
             other.encode(v)?;
-            band(0, &other.raw, 0x18, 20)?;
-            for (n, b) in s.bands.iter().enumerate().skip(1) {
-                band(n, &b.raw, 0x18, 20)?;
-            }
+            let bands = band(0, &other.raw, 0x18, 20).and_then(|()| s.bands.iter().enumerate().skip(1).try_for_each(|(n, b)| band(n, &b.raw, 0x18, 20)));
+            // Even if a band failed, or it would stay almost silent.
             preamp(s.preamp / 2.0)?;
+            bands?;
             band(0, &first, 0x18, 20)?;
             latch(50)?;
             send(&[0x4b, 1, 1, 1], 200)

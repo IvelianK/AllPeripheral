@@ -217,7 +217,7 @@ impl Evdev {
                     0..=3 => {
                         // The middle of 0-255 is 127.5, and it rests at 127 or 128.
                         let v = (v - 32768) as i32;
-                        let v = if v.abs() < 300 && max - min < 1024 { 0 } else { v };
+                        let v = if v.abs() < 300 && (max as i64 - min as i64) < 1024 { 0 } else { v };
                         self.pad.sticks[i] = if i % 2 == 1 { -v } else { v }.clamp(-32767, 32767) as i16;
                     }
                     4 | 5 => {

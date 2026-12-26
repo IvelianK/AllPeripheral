@@ -6,9 +6,9 @@
 mod fwupd;
 mod links;
 
-use crate::{cameras, device::{self, Error, Result, invalid}, service::Service};
+use crate::{cameras, device::{self, Error, Result, invalid}, service::{Service, lock}};
 use serde_json::{Value, json};
-use std::{collections::BTreeSet, sync::{Arc, Mutex, MutexGuard}, time::{Duration, Instant}};
+use std::{collections::BTreeSet, sync::{Arc, Mutex}, time::{Duration, Instant}};
 
 type Id = (u16, u16);
 
@@ -26,10 +26,6 @@ pub struct State {
     usb: Mutex<Option<(Instant, Vec<Usb>)>>,
     #[cfg(target_os = "linux")]
     fwupd: Arc<Mutex<fwupd::Fwupd>>,
-}
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// What is plugged in. It opens nothing.

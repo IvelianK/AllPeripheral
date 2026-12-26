@@ -113,7 +113,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         (true, "/style.css") => return Ok(("text/css", include_str!("../ui/style.css").into())),
         _ => {}
     }
-    if let Some((_, text)) = SCRIPTS.iter().find(|(name, _)| get && path[1..] == **name) {
+    if let Some((_, text)) = SCRIPTS.iter().find(|(name, _)| get && path.strip_prefix('/') == Some(*name)) {
         return Ok(("text/javascript", (*text).into()));
     }
     if let Some(text) = path.strip_prefix("/lang/").filter(|_| get).and_then(|f| LANGS.iter().find(|(name, _)| *name == f)).map(|(_, t)| *t) {
@@ -197,6 +197,8 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/import") => {
             let c = store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")))?;
             s.import(c).map_err(device)?;
+            // It may bring cameras to look after.
+            parts::begin(s, "cameras");
         }
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
