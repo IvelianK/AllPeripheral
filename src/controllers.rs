@@ -2,36 +2,441 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Game controllers: what is connected, tests, profiles and optional emulation.
 
+// The orders of the Windows drivers are tested everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod bus;
+mod emulate;
+mod hiding;
 mod models;
+#[cfg_attr(target_os = "linux", path = "controllers/linux.rs")]
+#[cfg_attr(windows, path = "controllers/windows.rs")]
+#[cfg_attr(not(any(windows, target_os = "linux")), path = "controllers/other.rs")]
+mod os;
 mod pads;
 mod shape;
 
-use crate::{device::{Result, invalid}, service::Service};
+use crate::{device::{self, Error, Result, color, invalid, number}, service::Service};
+use emulate::{Run, Runs};
+use models::Kind;
+use pads::{Hid, Input, Proto};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::sync::Arc;
+use shape::{Profile, Target};
+use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex, MutexGuard, mpsc::{Sender, channel}}, thread::{self, JoinHandle}, time::{Duration, Instant}};
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// What is kept between sessions.
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 #[serde(default)]
-pub struct Saved {}
+pub struct Saved {
+    /// By model.
+    pub profiles: BTreeMap<String, Profile>,
+    /// What there is to undo in HidHide.
+    #[serde(skip_serializing_if = "is_default")]
+    pub hidden: bus::Mark,
+}
+
+fn is_default(m: &bus::Mark) -> bool {
+    *m == bus::Mark::default()
+}
 
 /// What only lives while the program runs.
 #[derive(Default)]
-pub struct State;
+pub struct State {
+    runs: Runs,
+    /// Looking for controllers is not free, and several pages may ask.
+    seen: Mutex<Option<(Instant, Seen)>>,
+    shake: Mutex<Option<Shake>>,
+}
+
+/// The controllers, and whether each driver is there.
+type Seen = (Vec<Found>, (bool, bool));
+
+/// How to reach a controller.
+#[derive(Clone, PartialEq, Debug)]
+#[allow(dead_code)] // Each system has its own.
+pub enum Where {
+    XInput(u32),
+    Hid(CString),
+    Evdev(std::path::PathBuf),
+}
+
+#[derive(Clone, Debug)]
+pub struct Found {
+    /// `054c-0ce6`, and `054c-0ce6#2` for the second one like it.
+    // ponytail: two equal ones can swap numbers when plugged in again; telling them apart takes their serial number.
+    pub key: String,
+    pub vid: u16,
+    pub pid: u16,
+    pub name: String,
+    pub kind: Kind,
+    pub bluetooth: Option<bool>,
+    pub battery: Option<(u8, bool)>,
+    pub at: Where,
+}
+
+impl Found {
+    /// `name` is what it calls itself, for the ones the table does not have.
+    fn new(vid: u16, pid: u16, name: &str, bluetooth: Option<bool>, battery: Option<(u8, bool)>, at: Where) -> Self {
+        let (kind, known) = models::find(vid, pid).unwrap_or((Kind::Other, if name.is_empty() { "Controller" } else { name }));
+        Found { key: format!("{vid:04x}-{pid:04x}"), vid, pid, name: known.into(), kind, bluetooth, battery, at }
+    }
+}
+
+/// A controller being read.
+trait Source {
+    /// Waits for something new, up to `ms`. Nothing if there is none.
+    fn read(&mut self, ms: i32) -> Result<Option<Input>>;
+    fn rumble(&mut self, strong: u8, weak: u8) -> Result<()>;
+    fn light(&mut self, _color: Option<[u8; 3]>, _player: u8) -> Result<()> {
+        invalid("this controller has no lights that can be changed")
+    }
+}
+
+impl Source for Hid {
+    fn read(&mut self, ms: i32) -> Result<Option<Input>> {
+        Hid::read(self, ms)
+    }
+    fn rumble(&mut self, strong: u8, weak: u8) -> Result<()> {
+        Hid::rumble(self, strong, weak)
+    }
+    fn light(&mut self, color: Option<[u8; 3]>, player: u8) -> Result<()> {
+        Hid::light(self, color, player)
+    }
+}
+
+/// The ones that HID sees. Joysticks and gamepads say so in their descriptor.
+fn hid() -> Vec<Found> {
+    let Ok(api) = device::hid() else { return vec![] };
+    api.device_list()
+        .filter(|d| d.usage_page() == 1 && matches!(d.usage(), 4 | 5))
+        .filter(|d| {
+            let path = d.path().to_string_lossy();
+            // XInput reads those with `IG_`. What another program makes up is not a controller either.
+            #[cfg(windows)]
+            return !path.to_lowercase().contains("&ig_") && !os::is_virtual(&path);
+            #[cfg(not(windows))]
+            return !path.is_empty();
+        })
+        .map(|d| {
+            let bluetooth = match d.bus_type() {
+                hidapi::BusType::Usb => Some(false),
+                hidapi::BusType::Bluetooth => Some(true),
+                _ => None,
+            };
+            Found::new(d.vendor_id(), d.product_id(), d.product_string().unwrap_or_default().trim(), bluetooth, None, Where::Hid(d.path().into()))
+        })
+        .collect()
+}
+
+/// Everything connected, without the virtual ones of this program. It opens none of them.
+fn scan() -> Vec<Found> {
+    let mut all = os::list(&lock(&emulate::OWN));
+    if !cfg!(target_os = "linux") {
+        all.extend(hid());
+    }
+    let mut count = BTreeMap::new();
+    for f in &mut all {
+        let n = count.entry(f.key.clone()).and_modify(|n| *n += 1).or_insert(1);
+        if *n > 1 {
+            f.key += &format!("#{n}");
+        }
+    }
+    all
+}
+
+/// Through HID, with everything it can do.
+fn open_hid(f: &Found, proto: Proto) -> Result<Hid> {
+    let io = |e: hidapi::HidError| Error::Io(e.to_string());
+    let api = device::hid().map_err(io)?;
+    let path = match &f.at {
+        Where::Hid(p) => p.clone(),
+        // On Linux, the kernel gives the same controller by both ways.
+        _ => api.device_list().find(|d| (d.vendor_id(), d.product_id()) == (f.vid, f.pid)).ok_or(Error::Offline)?.path().into(),
+    };
+    let mut h = Hid::new(Box::new(api.open_path(&path).map_err(io)?), proto, f.pid, f.bluetooth == Some(true));
+    h.start()?;
+    Ok(h)
+}
+
+fn open(f: &Found, grab: bool) -> Result<Box<dyn Source>> {
+    match (&f.at, pads::proto(f.vid, f.pid)) {
+        (Where::Hid(_), Some(p)) => Ok(Box::new(open_hid(f, p)?)),
+        (Where::Hid(_), None) => Err(Error::Busy("this program does not know how to read this controller. If it has an XInput mode, use it".into())),
+        _ => os::open(f, grab),
+    }
+}
+
+/// A test vibration, which always ends.
+struct Shake {
+    stop: Option<Sender<()>>,
+    join: Option<JoinHandle<()>>,
+}
+
+impl Drop for Shake {
+    fn drop(&mut self) {
+        self.stop = None;
+        if let Some(j) = self.join.take() {
+            let _ = j.join();
+        }
+    }
+}
+
+impl Shake {
+    fn new(f: &Found, strong: u8, weak: u8, time: Duration) -> Result<Self> {
+        let (f, (stop, rx), (ready, answer)) = (f.clone(), channel::<()>(), channel());
+        let join = thread::spawn(move || {
+            let mut source = match open(&f, false).and_then(|mut s| s.rumble(strong, weak).map(|()| s)) {
+                Ok(s) => s,
+                Err(e) => return drop(ready.send(Err(e))),
+            };
+            let _ = ready.send(Ok(()));
+            let end = Instant::now() + time;
+            // Reading keeps alive the vibration of those that need to be told again.
+            while Instant::now() < end && rx.try_recv() == Err(std::sync::mpsc::TryRecvError::Empty) && source.read(20).is_ok() {}
+            let _ = source.rumble(0, 0);
+        });
+        let shake = Shake { stop: Some(stop), join: Some(join) };
+        answer.recv().unwrap_or(Err(Error::Offline)).map(|()| shake)
+    }
+}
+
+fn saved(s: &Service) -> Saved {
+    let mut out = Saved::default();
+    let _ = s.alter(|c| {
+        out = c.controllers.clone();
+        Ok(())
+    });
+    out
+}
 
 /// On startup and when the section is turned on. It must return at once.
-pub fn begin(_: &Arc<Service>) {}
+pub fn begin(s: &Arc<Service>) {
+    *lock(&s.parts.controllers.runs) = Some(BTreeMap::new());
+    let s = s.clone();
+    thread::spawn(move || {
+        hiding::recover(&s);
+        let on: Vec<_> = saved(&s).profiles.into_iter().filter(|(_, p)| p.on).collect();
+        // It may have been turned off meanwhile.
+        if let Some(runs) = &mut *lock(&s.parts.controllers.runs) {
+            for (key, p) in on {
+                let run = Run::start(&s, &key, Some(p));
+                runs.insert(key, run);
+            }
+        }
+    });
+}
 
 /// When the section is turned off and on the way out. It releases everything it holds.
-pub fn end(_: &Service) {}
+pub fn end(s: &Service) {
+    let state = &s.parts.controllers;
+    let runs = lock(&state.runs).take();
+    if let Some(mut runs) = runs {
+        // All at once, and then each one is waited for.
+        runs.values_mut().for_each(Run::tell);
+    }
+    *lock(&state.shake) = None;
+    *lock(&state.seen) = None;
+}
+
+fn seen(s: &Service, fresh: bool) -> Seen {
+    let mut seen = lock(&s.parts.controllers.seen);
+    if fresh || seen.as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_millis(2500)) {
+        *seen = Some((Instant::now(), (scan(), os::drivers())));
+    }
+    seen.as_ref().map(|(_, all)| all.clone()).unwrap_or_default()
+}
 
 /// What the page shows. Only asked for while the page is open.
-pub fn view(_: &Arc<Service>) -> Result<Value> {
-    Ok(json!({}))
+pub fn view(s: &Arc<Service>) -> Result<Value> {
+    let (found, (driver, hider)) = seen(s, false);
+    let mut profiles = saved(s).profiles;
+    let runs = lock(&s.parts.controllers.runs);
+    let live = |key: &str| {
+        let run = runs.as_ref()?.get(key)?;
+        let l = lock(&run.live).clone();
+        let (p, on) = (l.input.pad, l.stage == emulate::Stage::On);
+        Some(json!({
+            "emulates": run.emulates(), "stage": l.stage, "error": l.error, "rate": on.then_some(l.rate), "motion": l.input.motion,
+            "pad": on.then(|| json!({ "buttons": p.buttons, "sticks": p.sticks, "triggers": p.triggers })), "battery": l.input.battery,
+        }))
+    };
+    let one = |key: &str, f: Option<&Found>, p: Profile| {
+        let (vid, pid) = f.map(|f| (f.vid, f.pid)).or_else(|| parse(key)).unwrap_or_default();
+        let (kind, name) = f.map(|f| (f.kind, f.name.clone())).unwrap_or_else(|| {
+            let (k, n) = models::find(vid, pid).unwrap_or((Kind::Other, "Controller"));
+            (k, n.into())
+        });
+        let proto = pads::proto(vid, pid);
+        let live = live(key);
+        json!({
+            "id": key, "vid": vid, "pid": pid, "name": name, "kind": kind, "type": kind.label(), "layout": kind.layout(), "connected": f.is_some(),
+            "link": f.and_then(|f| f.bluetooth).map(|b| if b { "bluetooth" } else { "usb" }),
+            "battery": live.as_ref().map(|l| l["battery"].clone()).filter(|b| !b.is_null()).or_else(|| f.and_then(|f| f.battery).map(|b| json!(b))),
+            // What can be done with it here.
+            "reads": f.is_some_and(|f| proto.is_some() || !matches!(f.at, Where::Hid(_))),
+            "color": matches!(proto, Some(Proto::DualShock4 | Proto::DualSense)),
+            "players": match proto { Some(Proto::DualSense) => 5, Some(Proto::Switch | Proto::Wii) => 4, _ => 0 },
+            "profile": p, "live": live,
+        })
+    };
+    let mut list: Vec<_> = found.iter().map(|f| one(&f.key, Some(f), profiles.remove(&f.key).unwrap_or_default())).collect();
+    list.extend(profiles.into_iter().map(|(key, p)| one(&key, None, p)));
+    Ok(json!({ "controllers": list, "buttons": pads::BUTTONS, "driver": driver, "hider": hider, "emulates": cfg!(any(windows, target_os = "linux")) }))
+}
+
+fn parse(key: &str) -> Option<(u16, u16)> {
+    let (v, p) = key.split('#').next()?.split_once('-')?;
+    Some((u16::from_str_radix(v, 16).ok()?, u16::from_str_radix(p, 16).ok()?))
 }
 
 /// An order of the page. `do` says which.
-pub fn act(_: &Arc<Service>, _: &Value) -> Result<()> {
-    invalid("unknown order")
+pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
+    let state = &s.parts.controllers;
+    let key = v["id"].as_str().filter(|k| k.len() < 20 && parse(k).is_some()).ok_or_else(|| Error::Invalid("missing id".into()))?;
+    let find = || seen(s, true).0.into_iter().find(|f| f.key == key).ok_or(Error::Offline);
+    let byte = |name: &str, max: f64| number(&v[name], 0.0, max).map(|n| n as u8);
+    let start = |p: Option<Profile>| {
+        let mut runs = lock(&state.runs);
+        let Some(runs) = &mut *runs else { return invalid("that section is turned off") };
+        // The old one first: it holds the controller.
+        drop(runs.remove(key));
+        runs.insert(key.into(), Run::start(s, key, p));
+        Ok(())
+    };
+    match v["do"].as_str() {
+        // The page reads it. It is asked again every second, and it ends on its own when it stops asking.
+        Some("look") => {
+            {
+                let mut runs = lock(&state.runs);
+                let Some(runs) = &mut *runs else { return invalid("that section is turned off") };
+                if runs.get(key).is_some_and(|r| r.renew() || r.emulates()) {
+                    return Ok(());
+                }
+            }
+            start(None)
+        }
+        Some("rumble") => {
+            let (strong, weak, f) = (byte("strong", 255.0)?, byte("weak", 255.0)?, find()?);
+            let mut shake = lock(&state.shake);
+            *shake = None;
+            *shake = Some(Shake::new(&f, strong, weak, Duration::from_millis(1200))?);
+            Ok(())
+        }
+        Some("save") => {
+            let old = saved(s).profiles.remove(key).unwrap_or_default();
+            let new = change(&v["profile"], &old)?;
+            if (&new.light, new.player) != (&old.light, old.player) {
+                let f = find()?;
+                let proto = pads::proto(f.vid, f.pid).ok_or_else(|| Error::Invalid("this controller has no lights that can be changed".into()))?;
+                open_hid(&f, proto)?.light(new.light.as_ref().map(|c| color(&c.as_str().into())).transpose()?, new.player)?;
+            }
+            store(s, key, &new)?;
+            if new.on { start(Some(new)) } else { Ok(()) }
+        }
+        Some("turn") => {
+            let on = v["on"].as_bool().ok_or_else(|| Error::Invalid("missing on".into()))?;
+            let mut p = saved(s).profiles.remove(key).unwrap_or_default();
+            if on {
+                ready(&p, os::drivers())?;
+            }
+            p.on = on;
+            store(s, key, &p)?;
+            if on {
+                return start(Some(p));
+            }
+            let run = lock(&state.runs).as_mut().and_then(|r| r.remove(key));
+            drop(run);
+            Ok(())
+        }
+        // Forgets what is saved of one.
+        Some("forget") => {
+            let run = lock(&state.runs).as_mut().and_then(|r| r.remove(key));
+            drop(run);
+            s.alter(|c| {
+                c.controllers.profiles.remove(key);
+                Ok(())
+            })
+        }
+        _ => invalid("unknown order"),
+    }
+}
+
+/// The profile that arrives, checked. Only "turn" turns it on or off.
+fn change(v: &Value, old: &Profile) -> Result<Profile> {
+    let mut new: Profile = serde_json::from_value(v.clone()).map_err(|e| Error::Invalid(e.to_string()))?;
+    new.check()?;
+    new.on = old.on;
+    Ok(new)
+}
+
+/// Whether there is everything it takes to turn it on.
+fn ready(p: &Profile, (driver, hider): (bool, bool)) -> Result<()> {
+    if !cfg!(any(windows, target_os = "linux")) {
+        return invalid("the emulation does not work on this system");
+    }
+    if p.target == Target::Keys && !p.types() {
+        return invalid("no button does anything else yet. Give one a key, or choose a virtual controller");
+    }
+    // Windows simulates keys without help.
+    if !driver && (p.target != Target::Keys || !cfg!(windows)) {
+        return Err(Error::Busy(if cfg!(windows) { "ViGEmBus is not installed" } else { "this user cannot use /dev/uinput" }.into()));
+    }
+    if p.hide && p.target != Target::Keys && !hider {
+        return Err(Error::Busy("HidHide is not installed".into()));
+    }
+    Ok(())
+}
+
+fn store(s: &Service, key: &str, p: &Profile) -> Result<()> {
+    s.alter(|c| {
+        if *p == Profile::default() {
+            c.controllers.profiles.remove(key);
+        } else {
+            c.controllers.profiles.insert(key.into(), p.clone());
+        }
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saving_never_turns_it_on() {
+        let old = Profile { on: true, ..Default::default() };
+        let new = json!({"left": {"inner": 12}, "map": {"a": {"t": "key", "key": 4}}, "on": true});
+        assert!(!change(&new, &Profile::default()).unwrap().on);
+        assert!(change(&json!({"on": false}), &old).unwrap().on);
+        for bad in [json!({"left": {"inner": 99}}), json!({"map": {"a": {"t": "run", "path": "x"}}}), json!({"player": -1}), json!(3), Value::Null] {
+            assert!(change(&bad, &old).is_err(), "{bad}");
+        }
+        let kept = Saved { profiles: [("054c-0ce6".to_string(), change(&new, &old).unwrap())].into(), ..Default::default() };
+        let text = serde_json::to_string(&kept).unwrap();
+        assert!(!text.contains("hidden"));
+        assert_eq!(serde_json::from_str::<Saved>(&text).unwrap(), kept);
+        assert_eq!(serde_json::from_str::<Saved>("{}").unwrap(), Saved::default());
+    }
+
+    #[test]
+    fn what_is_missing() {
+        let keys = Profile { map: [("a".to_string(), shape::Action::Key { key: 4 })].into(), ..Default::default() };
+        let pad = Profile { target: Target::Xbox, hide: true, ..Default::default() };
+        assert!(ready(&Profile::default(), (true, true)).is_err(), "it would do nothing");
+        assert_eq!(ready(&keys, (false, false)).is_ok(), cfg!(windows));
+        assert!(ready(&pad, (false, true)).is_err() && ready(&pad, (true, false)).is_err());
+        assert!(ready(&pad, (true, true)).is_ok() && ready(&Profile { hide: false, ..pad }, (true, false)).is_ok());
+    }
+
+    #[test]
+    fn keys() {
+        assert_eq!(parse("054c-0ce6#2"), Some((0x054c, 0x0ce6)));
+        assert_eq!(parse("054c"), None);
+        let f = Found::new(0x1234, 1, "Some pad", None, None, Where::XInput(0));
+        assert_eq!((f.key.as_str(), f.name.as_str(), f.kind), ("1234-0001", "Some pad", Kind::Other));
+    }
 }

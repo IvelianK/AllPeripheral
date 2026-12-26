@@ -53,7 +53,7 @@ impl Runner {
 }
 
 #[cfg(windows)]
-pub use windows::Runner;
+pub use windows::{Runner, play, send};
 
 #[cfg(windows)]
 mod windows {
@@ -136,7 +136,7 @@ mod windows {
     }
 
     /// Pressing any of the keys again stops the macro. Whatever is still held is always released.
-    fn play(events: &[Event], stop: &Receiver<i32>) {
+    pub fn play(events: &[Event], stop: &Receiver<i32>) {
         let mut held: Vec<Event> = vec![];
         for e in events {
             let ms = if let Event::Wait { ms } = e { *ms } else { 0 };
@@ -218,7 +218,7 @@ mod windows {
         assert!(!down(&Event::Up { key: shift }), "closing leaves it held");
     }
 
-    fn send(e: &Event) -> bool {
+    pub fn send(e: &Event) -> bool {
         let key = |usage: u8, up: u32| {
             let code = usages::scancode(usage);
             // Pause has no single-press scan code: it goes through its virtual key.
