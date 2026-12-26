@@ -302,4 +302,4 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 /* Updates */
 .updating { display: grid; gap: .4rem; }
 .updating progress { width: 100%; accent-color: var(--accent); }
-.steps { margin: .5rem 0 0; padding-inline-start: 1.3rem; display: grid; gap: .4rem; }
+.steps { margin: 0; padding-inline-start: 1.3rem; display: grid; gap: .4rem; }

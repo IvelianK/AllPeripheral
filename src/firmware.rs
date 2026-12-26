@@ -125,7 +125,10 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         #[cfg(target_os = "linux")]
         Some("check") => fwupd::check(&s.parts.firmware.fwupd),
         #[cfg(target_os = "linux")]
-        Some("install") => fwupd::install(&s.parts.firmware.fwupd, v["id"].as_str().unwrap_or_default(), v["version"].as_str().unwrap_or_default()),
+        Some("install") => {
+            let text = |k: &str| v[k].as_str().unwrap_or_default();
+            fwupd::install(&s.parts.firmware.fwupd, text("id"), [text("name"), text("from"), text("version")])
+        }
         _ => invalid("unknown order"),
     }
 }

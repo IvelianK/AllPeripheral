@@ -106,9 +106,19 @@ fn valid(id: &str) -> bool {
     id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// It goes into a command: nothing that could be read as an option.
+fn plain(version: &str) -> bool {
+    version.len() <= 64 && version.starts_with(|c: char| c.is_ascii_alphanumeric()) && version.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-+~:".contains(&b))
+}
+
 impl Device {
     fn ready(&self) -> bool {
-        self.can && self.new.is_some() && !matches!((self.battery, self.least), (Some(b), Some(l)) if b < l)
+        self.can && self.new.as_ref().is_some_and(|n| plain(&n.version)) && !matches!((self.battery, self.least), (Some(b), Some(l)) if b < l)
+    }
+
+    /// Name, installed version and offered version: what the user confirms.
+    fn offer(&self) -> Option<[&str; 3]> {
+        Some([&self.name, &self.version, &self.new.as_ref()?.version])
     }
 
     fn view(&self) -> Value {
@@ -171,7 +181,8 @@ fn list() -> std::result::Result<Vec<Device>, String> {
 /// No questions: they were asked in the page. Its own safety checks stay on.
 fn command(args: &[&str]) -> Command {
     let mut c = Command::new("fwupdmgr");
-    c.args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    // `install` takes its first argument as a file if there is one with that name in the folder.
+    c.args(args).current_dir("/").stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     c
 }
 
@@ -228,20 +239,52 @@ pub fn check(shared: &Shared) -> Result<()> {
     Ok(())
 }
 
-/// `version` is the one the user saw: if it is no longer the same, it is not installed.
-pub fn install(shared: &Shared, id: &str, version: &str) -> Result<()> {
+/// The confirmed device, if it can still be updated and nothing the user saw has changed.
+fn confirmed(all: &[Device], id: &str, offer: [&str; 3]) -> Option<Device> {
+    all.iter().find(|d| d.id == id && valid(id) && d.ready() && d.offer() == Some(offer)).cloned()
+}
+
+/// Only that version of that device: `update` would take whichever is the newest by then.
+fn order<'a>(d: &'a Device, version: &'a str) -> [&'a str; 7] {
+    ["install", &d.id, version, "--assume-yes", "--no-unreported-check", "--no-remote-check", "--no-reboot-check"]
+}
+
+/// Until 1.8 `install` only took files. If it does not say its version, the command will complain by itself.
+fn old(version: &str) -> bool {
+    let mut n = version.split('.').map(|n| n.parse::<u32>());
+    matches!((n.next(), n.next()), (Some(Ok(major)), Some(Ok(minor))) if (major, minor) < (1, 8))
+}
+
+/// `offer` is what the user confirmed in the page: the name, the installed version and the new one.
+pub fn install(shared: &Shared, id: &str, offer: [&str; 3]) -> Result<()> {
     let mut f = lock(shared);
-    let Some(d) = f.devices.iter().flatten().find(|d| d.id == id && valid(id) && d.ready() && d.new.as_ref().is_some_and(|n| n.version == version)).cloned() else { return invalid("that update is not available") };
+    let Some(d) = confirmed(f.devices.as_deref().unwrap_or_default(), id, offer) else { return invalid("that update is not available") };
     f.start()?;
     f.now = Some((d.name.clone(), 0, 0));
     drop(f);
+    let version = offer[2].to_string();
     let shared = shared.clone();
     thread::spawn(move || {
         let link = block_on(async {
             let c = Connection::system().await?;
             proxy(&c).await
         }).ok();
-        let result = run(command(&["update", &d.id, "--assume-yes", "--no-unreported-check", "--no-metadata-check", "--no-remote-check", "--no-reboot-check"]), || {
+        let daemon = link.as_ref().and_then(|p| block_on(p.get_property::<String>("DaemonVersion")).ok()).unwrap_or_default();
+        // The list may be from a while ago.
+        let fresh = list();
+        let problem = match &fresh {
+            Err(e) => Some(e.clone()),
+            Ok(_) if old(&daemon) => Some("it needs fwupd 1.8 or newer".into()),
+            Ok(all) if confirmed(all, &d.id, [&d.name, &d.version, &version]).is_none() => Some("it is no longer what you confirmed. Nothing was installed: look at the list again".into()),
+            Ok(_) => None,
+        };
+        if let Some(error) = problem {
+            return finish(&shared, |f| {
+                f.done = Some(Done { name: d.name, from: d.version, to: None, error: Some(error) });
+                f.devices = fresh.ok();
+            });
+        }
+        let result = run(command(&order(&d, &version)), || {
             let Some(p) = &link else { return };
             let read = |name| block_on(p.get_property::<u32>(name)).unwrap_or(0);
             let (status, percent) = (read("Status"), read("Percentage"));
@@ -299,17 +342,44 @@ mod tests {
         assert!(device(&dict(vec![("DeviceId", ID.into()), ("Name", 3u32.into()), ("Flags", "x".into())])).unwrap().name.is_empty());
     }
 
+    fn offered(version: &str) -> Device {
+        Device { id: ID.into(), name: "Mouse".into(), version: "1".into(), can: true, new: Some(Release { version: version.into(), ..Default::default() }), ..Default::default() }
+    }
+
     #[test]
-    fn only_what_was_offered_is_installed() {
-        let new = Release { version: "2".into(), ..Default::default() };
-        let d = Device { id: ID.into(), can: true, new: Some(new), ..Default::default() };
-        let shared: Shared = Arc::new(Mutex::new(Fwupd { devices: Some(vec![d]), ..Default::default() }));
-        assert!(install(&shared, ID, "3").is_err() && install(&shared, "", "2").is_err() && install(&shared, "--help", "2").is_err());
+    fn only_what_was_confirmed_is_installed() {
+        let shared: Shared = Arc::new(Mutex::new(Fwupd { devices: Some(vec![offered("2")]), ..Default::default() }));
+        for (id, offer) in [(ID, ["Mouse", "1", "3"]), (ID, ["Mouse", "0", "2"]), (ID, ["Other", "1", "2"]), ("", ["Mouse", "1", "2"]), ("--help", ["Mouse", "1", "2"])] {
+            assert!(install(&shared, id, offer).is_err(), "{id} {offer:?}");
+        }
         lock(&shared).busy = true;
-        assert!(install(&shared, ID, "2").is_err() && check(&shared).is_err());
+        assert!(install(&shared, ID, ["Mouse", "1", "2"]).is_err() && check(&shared).is_err());
         forget(&shared);
         finish(&shared, |_| panic!("it was turned off"));
         assert!(!lock(&shared).busy && lock(&shared).devices.is_none());
+    }
+
+    #[test]
+    fn what_changes_after_confirming_stops_it() {
+        let offer = ["Mouse", "1", "2"];
+        assert_eq!(confirmed(&[offered("2")], ID, offer), Some(offered("2")));
+        assert_eq!(confirmed(&[offered("3")], ID, offer), None, "a newer one was published");
+        assert_eq!(confirmed(&[Device { version: "2".into(), new: None, ..offered("2") }], ID, offer), None, "already updated");
+        assert_eq!(confirmed(&[Device { name: "Other".into(), ..offered("2") }], ID, offer), None);
+        assert_eq!(confirmed(&[Device { can: false, ..offered("2") }], ID, offer), None);
+        assert_eq!(confirmed(&[], ID, offer), None, "unplugged");
+    }
+
+    #[test]
+    fn the_order_names_the_version_and_nothing_passes_for_an_option() {
+        assert_eq!(order(&offered("RQR12.11_B0032"), "RQR12.11_B0032")[..3], ["install", ID, "RQR12.11_B0032"]);
+        for good in ["RQR12.11_B0032", "1.2.3", "0x0105", "1:2.0~rc1+git-3"] {
+            assert!(offered(good).ready(), "{good}");
+        }
+        for bad in ["", "-1", "--force", "1 2", "1\n2", "1;2", "../x", "1/2", "\u{e9}1", &"1".repeat(65)] {
+            assert!(!offered(bad).ready(), "{bad}");
+        }
+        assert!(old("1.7.9") && !old("1.8.0") && !old("2.0.8") && !old("") && !old("x"));
     }
 
     #[test]

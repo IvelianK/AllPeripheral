@@ -9,7 +9,7 @@ const FWUPD = { 2: () => t("Reading the file…"), 3: () => t("Reading the file�
 const outside = (text, href, label) => el("a", { href, target: "_blank", rel: "noreferrer", ariaLabel: label }, text);
 
 function firmwareRow(d) {
-  const about = d.version === null ? t("It does not say its version. The program of its maker does.") : d.usb ? t("USB version {}", d.version) : t("Version {}", d.version);
+  const about = d.version === null ? t("It does not say its version") : d.usb ? t("USB version {}", d.version) : t("Version {}", d.version);
   const link = d.url ? outside(d.front ? t("Site of {}", d.maker) : t("Updates from {}", d.maker), d.url, t("{}, for {}", d.front ? t("Site of {}", d.maker) : t("Updates from {}", d.maker), d.name)) : el("span", { className: "help" }, t("We know of no official page"));
   return row({ label: d.name, help: about }, link);
 }
@@ -22,7 +22,7 @@ async function fwupdInstall(d) {
     ...(d.new.minutes ? [t("It takes about {} minutes.", d.new.minutes)] : []),
     t("fwupd downloads it from the LVFS, which will see your IP address, and the system may ask for your password."),
   ];
-  if (await ask(t("Update {}?", d.name), notes.join(" "), t("Update"), `${d.version} → ${d.new.version}${d.new.message ? `\n${d.new.message}` : ""}`)) sendPart("firmware", { do: "install", id: d.id, version: d.new.version });
+  if (await ask(t("Update {}?", d.name), notes.join(" "), t("Update"), `${d.version} → ${d.new.version}${d.new.message ? `\n${d.new.message}` : ""}`)) sendPart("firmware", { do: "install", id: d.id, name: d.name, from: d.version, version: d.new.version });
 }
 
 function fwupdRow(f, d) {
