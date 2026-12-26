@@ -292,7 +292,7 @@ PARTS.sound = {
     const { outputs, inputs } = data.devices;
     return [title(t("Sound"), el("div", { className: "fields" }, ...arrange("sound"))),
       ...(outputs.length || inputs.length ? [] : [el("p", { className: "empty" }, t("There are no audio devices."))]),
-      ...grid("sound", [...outputs.map((d) => deviceCard(d, false, data)), ...(outputs.length ? [toneCard()] : []), ...inputs.map((d) => deviceCard(d, true, data)), ...(inputs.length ? [micCard()] : []), ...equalizerCard(data)])];
+      ...grid("sound", [...outputs.map((d) => deviceCard(d, false, data)), ...(outputs.length ? [toneCard()] : []), ...inputs.map((d) => deviceCard(d, true, data)), ...(inputs.length ? [micCard()] : []), card("profiles", t("Sound profiles"), 1, ...keptProfiles(data.profiles, (body, done) => sendPart("sound", body, done), t("They keep the volume, the balance and the equalizer of every device, but not whether it is muted. A scene can change them."))), ...equalizerCard(data)])];
   },
   // Without its card, there would be no way to turn it off.
   drawn() {

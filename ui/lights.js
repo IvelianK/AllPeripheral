@@ -82,11 +82,18 @@ const saveLooks = (list, done) => send("layout", { page: SAVED_LIGHTS, cards: li
 
 const chips = (colors) => el("span", { className: "chips", "aria-hidden": "true" }, ...colors.map((c) => { const e = el("i", {}); e.style.background = c; return e; }));
 
+/// Saves it, and the scenes that had the one with that name take it too.
+async function keepLook(look) {
+  const done = await saveLooks([...looks().filter((l) => l.name !== look.name), look], t("Saved"));
+  if (done && state.scenes.some((s) => s.lights?.name === look.name)) await send("scenes", { list: state.scenes.map((s) => (s.lights?.name === look.name ? { ...s, lights: look } : s)) });
+  return done;
+}
+
 function saveLook() {
   const name = el("input", { type: "text", maxLength: 40, required: true });
   editing(t("Save these lights"), [el("label", { className: "field" }, t("Name"), name)], () => {
     const look = { name: name.value.trim(), effect: light.effect, colors: palette ?? [light.color], level: shared(marked()) };
-    return look.name ? saveLooks([...looks().filter((l) => l.name !== look.name), look], t("Saved")) : false;
+    return look.name ? keepLook(look) : false;
   });
 }
 

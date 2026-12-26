@@ -1020,6 +1020,7 @@ impl Service {
             control::merge(config, c.shortcuts, c.scenes)?;
             sound::merge(config, c.sound)?;
             controllers::merge(config, c.controllers.profiles)?;
+            controllers::merge_named(config, c.controllers.named)?;
             cameras::merge(config, c.cameras)?;
             config.layout.extend(c.layout);
             for (id, new) in c.devices {
@@ -1323,10 +1324,11 @@ pub(crate) mod tests {
     #[test]
     fn layout_is_kept_until_reset() {
         let (s, dir) = service("layout");
-        let card = |id: &str, width| crate::store::Card { id: id.into(), width, hidden: true };
+        let card = |id: &str, width| crate::store::Card { id: id.into(), width, hidden: true, at: [(3, (2, 5))].into() };
+        let at = |columns, first| crate::store::Card { at: [(columns, (first, 0))].into(), ..card("x", 1) };
         s.set_layout("home", Some(vec![card("audio", 2)])).unwrap();
         assert_eq!(Store::open(dir.join("config.json")).unwrap().config.layout["home"], [card("audio", 2)]);
-        for bad in [vec![card("", 1)], vec![card("x", 0)], vec![card("x", 5)], vec![card("x", 1); 201]] {
+        for bad in [vec![card("", 1)], vec![card("x", 0)], vec![card("x", 5)], vec![card("x", 1); 201], vec![at(3, 3)], vec![at(5, 0)], vec![at(0, 0)]] {
             assert!(s.set_layout("home", Some(bad)).is_err());
         }
         assert!(s.set_layout("", None).is_err());

@@ -3,7 +3,7 @@
 //! What the shortcuts, the scenes and the icon do, and what the program tells without being asked.
 
 use super::*;
-use crate::{actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
+use crate::{controllers, sound, actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
 
 /// Something for the icon to show.
 pub enum Note {
@@ -244,7 +244,7 @@ impl Service {
         all
     }
 
-    fn carry_out(&self, all: &[Action]) {
+    fn carry_out(self: &Arc<Self>, all: &[Action]) {
         let done: Vec<_> = all.iter().map(|a| self.perform(a)).collect();
         let bad = done.iter().any(|d| d.2);
         let (title, text) = match done.as_slice() {
@@ -260,7 +260,7 @@ impl Service {
     }
 
     /// What it is about, what happened and whether it went wrong.
-    pub fn perform(&self, a: &Action) -> (String, String, bool) {
+    pub fn perform(self: &Arc<Self>, a: &Action) -> (String, String, bool) {
         let (title, r) = match a {
             Action::Profile { device, to } => {
                 let name = lock(&self.views).get(&device.id).map_or_else(|| device.name.clone(), |v| v.name.clone());
@@ -278,7 +278,7 @@ impl Service {
     }
 
     /// Runs one from the page, which wants to know how it went.
-    pub fn try_out(&self, v: &Value) -> Result<()> {
+    pub fn try_out(self: &Arc<Self>, v: &Value) -> Result<()> {
         let a: Action = serde_json::from_value(v.clone()).or_else(|e| invalid(&e.to_string()))?;
         match self.perform(&a) {
             (title, text, true) => Err(Error::Busy(format!("{title}: {}", text.trim_end_matches('.')))),
@@ -347,7 +347,7 @@ impl Service {
     }
 
     /// Everything at once. What is not connected is left out; what fails does not stop the rest.
-    fn change_scene(&self, name: &str) -> Result<()> {
+    fn change_scene(self: &Arc<Self>, name: &str) -> Result<()> {
         let scene = lock(&self.store).config.scenes.iter().find(|s| s.name == name).cloned();
         let Some(scene) = scene else { return invalid("that scene does not exist") };
         let here: BTreeSet<String> = lock(&self.views).keys().cloned().collect();
@@ -359,12 +359,29 @@ impl Service {
             }
         });
         if !scene.audio.is_empty() {
-            let now = audio::read()?;
-            for s in &scene.audio {
-                if let Some(e) = now.find(s.input, &s.device) {
-                    failed = failed.or(audio::choose(s.input, &e.id, s.role).err());
+            match audio::read() {
+                Ok(now) => {
+                    for s in &scene.audio {
+                        if let Some(e) = now.find(s.input, &s.device) {
+                            failed = failed.or(audio::choose(s.input, &e.id, s.role).err());
+                        }
+                    }
                 }
+                Err(e) => failed = failed.or(Some(e)),
             }
+        }
+        // After the profiles, which bring lights of their own.
+        if let Some(l) = &scene.lights {
+            failed = failed.or(self.paint(l).err());
+        }
+        let ui = self.ui();
+        if ui.has("controllers") {
+            for (key, name) in &scene.controllers {
+                failed = failed.or(controllers::wear(self, key, name).err());
+            }
+        }
+        if let Some(name) = scene.sound.as_ref().filter(|_| ui.has("sound")) {
+            failed = failed.or(sound::wear(self, name).err());
         }
         failed.map_or(Ok(()), Err)
     }
@@ -564,7 +581,7 @@ impl Service {
         let new: Vec<Scene> = actions::scenes(v)?;
         self.alter(|c| {
             if new.len() == c.scenes.len() {
-                for (old, new) in c.scenes.iter().zip(&new).filter(|(o, n)| o.name != n.name && o.profiles == n.profiles && o.audio == n.audio) {
+                for (old, new) in c.scenes.iter().zip(&new).filter(|(o, n)| o.name != n.name && o.alike(n)) {
                     for s in &mut c.shortcuts {
                         if let Action::Scene { name } = &mut s.action
                             && *name == old.name
@@ -630,7 +647,7 @@ impl Service {
     }
 
     /// Does what a click says and waits for the result, which it tells.
-    pub fn click(&self, c: &Click) {
+    pub fn click(self: &Arc<Self>, c: &Click) {
         match c {
             Click::Act(a) => self.carry_out(std::slice::from_ref(a)),
             Click::Set { device, setting, value, label } => {
@@ -668,9 +685,9 @@ impl Service {
         if let Some(a) = audio.filter(|_| ui.has("sound")) {
             out.extend(self.sound(a));
         }
-        let scenes = lock(&self.store).config.scenes.clone();
+        let (scenes, worn) = self.look(|c| (c.scenes.clone(), c.scenes.iter().map(|s| (s.controllers.iter().map(|(key, name)| controllers::worn(c, key, name)).chain(s.sound.iter().map(|name| sound::worn(c, name)))).all(|on| on)).collect::<Vec<_>>()));
         if ui.has("shortcuts") && !scenes.is_empty() {
-            let items = scenes.into_iter().map(|s| Item { label: s.name.clone(), short: String::new(), group: String::new(), on: in_place(&s, &views, audio), click: Click::Act(Action::Scene { name: s.name }) }).collect();
+            let items = scenes.into_iter().zip(worn).map(|(s, worn)| Item { label: s.name.clone(), short: String::new(), group: String::new(), on: worn && in_place(&s, &views, audio), click: Click::Act(Action::Scene { name: s.name }) }).collect();
             let mut s = Section { line: Line::Scenes, id: "scenes".into(), title: self.t("Scenes"), short: self.t("Scene"), items, ..Default::default() };
             s.settle();
             out.push(s);
@@ -777,8 +794,9 @@ impl Service {
 fn in_place(s: &Scene, views: &BTreeMap<String, View>, audio: Option<&audio::Audio>) -> bool {
     let profiles = s.profiles.iter().filter_map(|(id, to)| views.get(id).map(|v| profiles(v).into_iter().chain(onboard(v)).any(|p| p.2 && p.0 == *to)));
     let sound = s.audio.iter().filter_map(|s| audio?.find(s.input, &s.device).map(|e| e.has(s.role)));
-    let all: Vec<bool> = profiles.chain(sound).collect();
-    !all.is_empty() && all.into_iter().all(|on| on)
+    let lit = s.lights.iter().flat_map(|l| extras::painted(views, l)).flat_map(|(id, orders)| orders.into_iter().map(move |(what, want)| value(&views[&id].settings, what).is_some_and(|got| matches(&want, &got))));
+    let all: Vec<bool> = profiles.chain(sound).chain(lit).collect();
+    (!all.is_empty() || !s.controllers.is_empty() || s.sound.is_some()) && all.into_iter().all(|on| on)
 }
 
 /// From a file: only what makes sense, and nothing that replaces what is here.
@@ -893,11 +911,43 @@ mod tests {
     }
 
     #[test]
+    fn the_lights_of_a_scene() {
+        use crate::{actions::Light, device::EffectOpt};
+        let o = |value, colors, exact| EffectOpt { value, colors, exact, speed: value != "solid", ..Default::default() };
+        let effect = |options: &[EffectOpt], v| setting("effect", Kind::Effect { options: options.to_vec(), keys: vec![] }, v);
+        let level = |id, max, step| setting(id, Kind::Range { min: 0.0, max, step, unit: "" }, json!(1));
+        let look = |effect: &str, level| Light { name: "x".into(), effect: effect.into(), colors: vec!["#ff0000".into(), "#00ff00".into()], level };
+        let all = [
+            view("One", "mouse", vec![effect(&[o("static", 2, true), o("off", 0, false)], json!({"effect": "static", "speed": 3})), level("brightness", 255.0, 1.0)]),
+            view("Two", "keyboard", vec![effect(&[o("solid", 1, false)], json!(null)), level("bright_screen", 9.0, 1.0)]),
+            view("Dim", "headset", vec![level("light_level", 10.0, 5.0)]),
+        ];
+        let views: BTreeMap<String, View> = all.iter().enumerate().map(|(i, v)| (i.to_string(), v.clone())).collect();
+        let on = extras::painted(&views, &look("static", Some(50)));
+        assert_eq!(on["0"], [("effect", json!({"effect": "static", "colors": ["#ff0000", "#00ff00"], "speed": 3})), ("brightness", json!(128))]);
+        assert_eq!(on["1"], [("effect", json!({"effect": "solid", "colors": ["#ff0000"]}))]);
+        assert!(!on.contains_key("2"));
+        let off = extras::painted(&views, &look("off", None));
+        assert_eq!((off["0"].len(), &*off["2"]), (1, &[("light_level", json!(0))][..]));
+        assert!(!off.contains_key("1"));
+        // It is in place once they all have it.
+        let scene = Scene { lights: Some(look("static", Some(50))), ..Default::default() };
+        let mut done = views.clone();
+        assert!(!in_place(&scene, &done, None));
+        for (id, orders) in &on {
+            for (what, v) in orders {
+                done.get_mut(id).unwrap().settings.iter_mut().find(|s| s.id == *what).unwrap().value = v.clone();
+            }
+        }
+        assert!(in_place(&scene, &done, None));
+    }
+
+    #[test]
     fn audio_and_scenes() {
         let e = |id: &str, sound, calls| audio::Endpoint { id: id.into(), name: id.into(), sound, calls };
         let mut a = audio::Audio { outputs: vec![e("a", true, true), e("b", false, false)], inputs: vec![], calls: true, muted: Some(true), ..Default::default() };
         let named = |id: &str| Named { id: id.into(), name: id.into() };
-        let scene = |name: &str, device: &str| Scene { name: name.into(), profiles: Default::default(), audio: vec![actions::Sound { input: false, role: Role::Both, device: named(device) }] };
+        let scene = |name: &str, device: &str| Scene { name: name.into(), audio: vec![actions::Sound { input: false, role: Role::Both, device: named(device) }], ..Default::default() };
         let s = with("audio", &[], |c| c.scenes = vec![scene("Gone", "z"), scene("Night", "b"), scene("Day", "a")]);
         let look = |a: &audio::Audio| s.lines(Some(a)).iter().map(|s| (s.title.clone(), s.now.clone())).collect::<Vec<_>>();
         let pair = |a: &str, b: &str| (a.to_string(), b.to_string());

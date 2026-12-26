@@ -3,7 +3,7 @@
 //! What the page offers across settings: undoing changes, the order of its cards, and all the lights at once.
 
 use super::*;
-use crate::{audio, store::Card};
+use crate::{actions::{EFFECTS, Light}, audio, store::Card};
 
 const STEPS: usize = 30;
 const MAX_CARDS: usize = 200;
@@ -57,6 +57,53 @@ fn same_light(value: &str, wanted: &str) -> bool {
             "wave" => matches!(value, "rainbow_wave" | "color_wave" | "rainbow_horizontal"),
             _ => false,
         }
+}
+
+fn is_level(id: &str) -> bool {
+    id == "brightness" || id.ends_with("_brightness") || matches!(id, "light_level" | "backlight_level") || id.strip_prefix("bright_").is_some_and(|r| !r.starts_with("screen") && !r.starts_with("battery"))
+}
+
+/// What a look asks of each device that has lights. Each light takes the next one of the colors. The same as `shine` in the page.
+pub(super) fn painted(views: &BTreeMap<String, View>, look: &Light) -> BTreeMap<String, Vec<(&'static str, Value)>> {
+    let mut colors = look.colors.iter().cycle();
+    let mut all = BTreeMap::new();
+    for (id, v) in views {
+        let mut orders = vec![];
+        for s in &v.settings {
+            let Kind::Effect { options, .. } = &s.kind else { continue };
+            let find = |f: &dyn Fn(&&EffectOpt) -> bool| options.iter().find(f);
+            let Some(o) = find(&|o| o.value == look.effect).or_else(|| find(&|o| same_light(o.value, &look.effect))) else { continue };
+            let mut want = plain(o, "#ffffff");
+            for c in want["colors"].as_array_mut().into_iter().flatten() {
+                if let Some(next) = colors.next() {
+                    *c = json!(next);
+                }
+            }
+            for k in ["speed", "direction"] {
+                if !want[k].is_null() && !s.value[k].is_null() {
+                    want[k] = s.value[k].clone();
+                }
+            }
+            orders.push((s.id, want));
+        }
+        // What has no way to turn off goes dark, and what does not have the effect stays as it is.
+        let level = match look.effect.as_str() {
+            "off" if orders.is_empty() => Some(0),
+            _ if orders.is_empty() => None,
+            _ => look.level,
+        };
+        if let Some(n) = level {
+            orders.extend(v.settings.iter().filter(|s| is_level(s.id)).filter_map(|s| {
+                let Kind::Range { min, max, step, .. } = s.kind else { return None };
+                let n = min + ((max - min) * f64::from(n) / 100.0 / step).round() * step;
+                Some((s.id, if n.fract() == 0.0 { json!(n as i64) } else { json!(n) }))
+            }));
+        }
+        if !orders.is_empty() {
+            all.insert(id.clone(), orders);
+        }
+    }
+    all
 }
 
 /// The value that leaves a light setting off, if it can be told.
@@ -127,7 +174,7 @@ impl Service {
     /// Saves the order and size of the cards of a page or, without them, goes back to the usual one.
     pub fn set_layout(&self, page: &str, cards: Option<Vec<Card>>) -> Result<()> {
         let ok = |s: &str| !s.is_empty() && s.len() <= 200 && !s.chars().any(char::is_control);
-        if !ok(page) || cards.as_ref().is_some_and(|c| c.len() > MAX_CARDS || c.iter().any(|c| !ok(&c.id) || !(1..=4).contains(&c.width))) {
+        if !ok(page) || cards.as_ref().is_some_and(|c| c.len() > MAX_CARDS || c.iter().any(|c| !ok(&c.id) || !(1..=4).contains(&c.width) || c.at.iter().any(|(columns, (first, _))| !(1..=4).contains(columns) || first >= columns))) {
             return invalid("unknown layout");
         }
         self.alter(|c| {
@@ -146,7 +193,7 @@ impl Service {
 
     /// The same light on every device that has it. Returns the names of those that did not take it.
     pub fn set_lights(&self, effect: &str, color: &str, devices: &[String]) -> Result<Vec<String>> {
-        if !["off", "static", "breathing", "spectrum", "wave"].contains(&effect) {
+        if !EFFECTS.contains(&effect) {
             return invalid("unknown effect");
         }
         crate::device::color(&json!(color))?;
@@ -159,6 +206,24 @@ impl Service {
             let all: Vec<_> = lit.into_iter().map(|(id, v)| (v.name.clone(), s.spawn(move || self.light(id, v, effect, color)))).collect();
             all.into_iter().filter_map(|(name, t)| (!t.join().unwrap_or(false)).then_some(name)).collect()
         }))
+    }
+
+    /// The lights of a scene.
+    pub(super) fn paint(&self, look: &Light) -> Result<()> {
+        let views = self.views();
+        let mut failed = None;
+        thread::scope(|s| {
+            let all: Vec<_> = painted(&views, look).into_iter().map(|(id, mut orders)| {
+                if views[&id].settings.iter().any(|s| s.id == "light_control" && s.value == false) {
+                    orders.insert(0, ("light_control", json!(true)));
+                }
+                s.spawn(move || orders.into_iter().try_for_each(|(what, v)| self.request_set(&id, what, v)))
+            }).collect();
+            for t in all {
+                failed = failed.take().or(t.join().unwrap_or(Err(Error::Offline)).err());
+            }
+        });
+        failed.map_or(Ok(()), Err)
     }
 
     fn light(&self, id: &str, v: &View, effect: &str, color: &str) -> bool {

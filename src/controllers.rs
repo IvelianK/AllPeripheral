@@ -15,7 +15,7 @@ mod os;
 pub(crate) mod pads;
 mod shape;
 
-use crate::{device::{self, Error, Result, color, invalid, number}, service::{Service, lock}, store::Config};
+use crate::{actions::check_name, device::{self, Error, Result, color, invalid, number}, service::{Service, lock}, store::Config};
 use emulate::{Run, Runs};
 use models::Kind;
 use pads::{Hid, Input, Proto};
@@ -25,6 +25,7 @@ use shape::{Profile, Target};
 use std::{collections::BTreeMap, ffi::CString, sync::{Arc, Mutex, mpsc::{Sender, channel}}, thread::{self, JoinHandle}, time::{Duration, Instant}};
 
 const MAX_PROFILES: usize = 200;
+const MAX_NAMED: usize = 50;
 
 /// What is kept between sessions.
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
@@ -32,6 +33,9 @@ const MAX_PROFILES: usize = 200;
 pub struct Saved {
     /// By model.
     pub profiles: BTreeMap<String, Profile>,
+    /// Copies with a name, by model, to go from one to another. None of them says whether to emulate.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub named: BTreeMap<String, BTreeMap<String, Profile>>,
     /// What there is to undo in HidHide.
     #[serde(skip_serializing_if = "is_default")]
     pub hidden: bus::Mark,
@@ -285,7 +289,7 @@ fn seen(s: &Service, fresh: bool) -> Seen {
 /// What the page shows. Only asked for while the page is open.
 pub fn view(s: &Arc<Service>) -> Result<Value> {
     let (found, (driver, hider)) = seen(s, false);
-    let mut profiles = saved(s).profiles;
+    let Saved { mut profiles, named, .. } = saved(s);
     let runs = lock(&s.parts.controllers.runs);
     let live = |key: &str| {
         let run = runs.as_ref()?.get(key)?;
@@ -313,10 +317,14 @@ pub fn view(s: &Arc<Service>) -> Result<Value> {
             "tested": f.is_some_and(Found::tested),
             "color": matches!(proto, Some(Proto::DualShock4 | Proto::DualSense)),
             "players": match proto { Some(Proto::DualSense) => 5, Some(Proto::Switch | Proto::Wii) => 4, _ => 0 },
+            "saved": named.get(key).into_iter().flatten().map(|(name, o)| json!({ "name": name, "on": alike(o, &p) })).collect::<Vec<_>>(),
             "profile": p, "live": live,
         })
     };
     let mut list: Vec<_> = found.iter().map(|f| one(&f.key, Some(f), profiles.remove(&f.key).unwrap_or_default())).collect();
+    for key in named.keys().filter(|k| found.iter().all(|f| f.key != **k)) {
+        profiles.entry(key.clone()).or_default();
+    }
     list.extend(profiles.into_iter().map(|(key, p)| one(&key, None, p)));
     Ok(json!({ "controllers": list, "buttons": pads::BUTTONS, "driver": driver, "hider": hider, "emulates": cfg!(any(windows, target_os = "linux")) }))
 }
@@ -385,6 +393,25 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
             drop(run);
             Ok(())
         }
+        // Copies with a name of what is set now.
+        Some("keep") => {
+            let name = v["name"].as_str().unwrap_or_default().trim();
+            check_name(name)?;
+            s.alter(|c| {
+                let now = Profile { on: false, ..c.controllers.profiles.get(key).cloned().unwrap_or_default() };
+                let all = c.controllers.named.entry(key.into()).or_default();
+                all.insert(name.into(), now);
+                if all.len() > MAX_NAMED { invalid("there are already 50 saved profiles") } else { Ok(()) }
+            })
+        }
+        Some("use") => wear(s, key, v["name"].as_str().unwrap_or_default()),
+        Some("drop") => s.alter(|c| {
+            if let Some(all) = c.controllers.named.get_mut(key) {
+                all.remove(v["name"].as_str().unwrap_or_default());
+            }
+            c.controllers.named.retain(|_, all| !all.is_empty());
+            Ok(())
+        }),
         // Forgets what is saved of one.
         Some("forget") => {
             let run = lock(&state.runs).as_mut().and_then(|r| r.remove(key));
@@ -396,6 +423,66 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         }
         _ => invalid("unknown order"),
     }
+}
+
+/// The same but for whether it emulates.
+fn alike(a: &Profile, b: &Profile) -> bool {
+    Profile { on: b.on, ..a.clone() } == *b
+}
+
+/// Whether the profile with that name is the one in use.
+pub fn worn(c: &Config, key: &str, name: &str) -> bool {
+    let now = c.controllers.profiles.get(key).cloned().unwrap_or_default();
+    c.controllers.named.get(key).and_then(|all| all.get(name)).is_some_and(|p| alike(p, &now))
+}
+
+/// Puts a saved profile in place. The emulation stays on or off, as it was. A controller that is not connected takes it when it comes.
+pub fn wear(s: &Arc<Service>, key: &str, name: &str) -> Result<()> {
+    let all = saved(s);
+    let Some(new) = all.named.get(key).and_then(|a| a.get(name)) else { return invalid("that profile does not exist") };
+    let old = all.profiles.get(key).cloned().unwrap_or_default();
+    let new = Profile { on: old.on, ..new.clone() };
+    if new == old {
+        return Ok(());
+    }
+    if new.on {
+        ready(&new, os::drivers())?;
+    }
+    if (&new.light, new.player) != (&old.light, old.player)
+        && let Some(f) = seen(s, true).0.into_iter().find(|f| f.key == key)
+        && let Some(proto) = pads::proto(f.vid, f.pid)
+    {
+        open_hid(&f, proto)?.light(new.light.as_ref().map(|c| color(&c.as_str().into())).transpose()?, new.player)?;
+    }
+    store(s, key, &new)?;
+    if new.on
+        && let Some(runs) = &mut *lock(&s.parts.controllers.runs)
+    {
+        // The old one first: it holds the controller.
+        drop(runs.remove(key));
+        runs.insert(key.into(), Run::start(s, key, Some(new)));
+    }
+    Ok(())
+}
+
+/// Adds the profiles with a name of a file, without replacing those that are here.
+pub fn merge_named(c: &mut Config, new: BTreeMap<String, BTreeMap<String, Profile>>) -> Result<()> {
+    for (key, profiles) in new {
+        if key.len() >= 20 || parse(&key).is_none() {
+            return invalid("missing id");
+        }
+        let mine = c.controllers.named.entry(key).or_default();
+        for (name, mut p) in profiles {
+            check_name(&name)?;
+            p.check()?;
+            p.on = false;
+            mine.entry(name).or_insert(p);
+        }
+        if mine.len() > MAX_NAMED {
+            return invalid("there are already 50 saved profiles");
+        }
+    }
+    if c.controllers.named.len() > MAX_PROFILES { invalid("there are too many controller profiles") } else { Ok(()) }
 }
 
 /// Adds the profiles of a file. The emulation of none is turned on, and one that is on here stays as it is.
@@ -454,6 +541,24 @@ fn store(s: &Service, key: &str, p: &Profile) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_saved_profile_never_turns_it_on() {
+        let key = "1234-0001";
+        let p = |inner, on| Profile { left: shape::Stick { inner, ..Default::default() }, on, ..Default::default() };
+        let mut c = Config::default();
+        merge_named(&mut c, [(key.into(), [("Race".into(), p(20, true))].into())].into()).unwrap();
+        assert!(!c.controllers.named[key]["Race"].on);
+        assert!(!worn(&c, key, "Race") && !worn(&c, key, "Other"));
+        c.controllers.profiles.insert(key.into(), p(20, true));
+        assert!(worn(&c, key, "Race"));
+        // What is here stays.
+        merge_named(&mut c, [(key.into(), [("Race".into(), p(5, false))].into())].into()).unwrap();
+        assert_eq!(c.controllers.named[key]["Race"].left.inner, 20);
+        for bad in [("x", "a", 5), (key, " ", 5), (key, "a", 99)] {
+            assert!(merge_named(&mut c.clone(), [(bad.0.into(), [(bad.1.into(), p(bad.2, false))].into())].into()).is_err(), "{bad:?}");
+        }
+    }
 
     #[test]
     fn saving_never_turns_it_on() {

@@ -59,3 +59,22 @@ function openPart(id) {
 }
 
 const showPart = (id) => (PARTS[id].own || partData[id] ? PARTS[id].view(partData[id]) : [title(t(PARTS[id].label)), hint(t("Loading…"))]);
+
+/// Profiles with a name of a section. `list` says which ones there are and which is in use, and `order` sends one to the program.
+function keptProfiles(list, order, help) {
+  const name = el("input", { type: "text", maxLength: 60, placeholder: t("Profile name"), ariaLabel: t("Profile name") });
+  const add = primary(t("Save current settings"), async () => {
+    const n = name.value.trim();
+    if (!n) return say(t("Type a name."), true);
+    if (list.some((p) => p.name === n) && !(await ask(t("Replace the profile?"), t('There is already a profile called "{}".', n), t("Replace")))) return;
+    name.value = "";
+    order({ do: "keep", name: n }, t("Profile saved"));
+  });
+  name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) add.click(); };
+  return [
+    row({ label: t("Profiles on this computer"), help }, el("div", { className: "fields" }, name, add)),
+    ...list.map(({ name: n, on }) => line(n, el("div", { className: "fields" },
+      button(on ? t("In use") : t("Use"), () => order({ do: "use", name: n }, t("Profile applied")), { ariaLabel: t("Use {}", n), disabled: on }),
+      button(t("Delete"), async () => { if (await ask(t("Delete the profile?"), t('"{}" will be deleted from this computer.', n), t("Delete"))) order({ do: "drop", name: n }, t("Profile deleted")); }, { ariaLabel: t("Delete {}", n) })))),
+  ];
+}

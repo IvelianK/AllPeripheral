@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a shortcut, a scene or the panel of the icon can do. Only a software macro simulates input.
 
-use crate::{device::{Result, invalid}, soft, usages};
+use crate::{device::{Result, color, invalid}, soft, usages};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -102,6 +102,34 @@ pub struct Sound {
     pub device: Named,
 }
 
+/// One look for every light. It is kept whole, so that the scene does not depend on the saved lights of the page.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Light {
+    pub name: String,
+    pub effect: String,
+    #[serde(default)]
+    pub colors: Vec<String>,
+    /// Brightness in percent. Without it, it stays as it is.
+    #[serde(default)]
+    pub level: Option<u8>,
+}
+
+/// The effects that can be asked of several devices at once.
+pub const EFFECTS: [&str; 5] = ["off", "static", "breathing", "spectrum", "wave"];
+
+impl Light {
+    fn check(&self) -> Result<()> {
+        named(&self.name)?;
+        if !EFFECTS.contains(&self.effect.as_str()) {
+            return invalid("unknown effect");
+        }
+        if self.colors.len() > 16 || self.level.is_some_and(|n| n > 100) || (self.colors.is_empty() && matches!(self.effect.as_str(), "static" | "breathing")) {
+            return invalid("a light value is out of range");
+        }
+        self.colors.iter().try_for_each(|c| color(&c.as_str().into()).map(drop))
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Scene {
     pub name: String,
@@ -110,6 +138,21 @@ pub struct Scene {
     pub profiles: BTreeMap<String, To>,
     #[serde(default)]
     pub audio: Vec<Sound>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lights: Option<Light>,
+    /// Name of the saved profile of each controller, by its model.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub controllers: BTreeMap<String, String>,
+    /// Name of a sound profile.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<String>,
+}
+
+impl Scene {
+    /// Whether both do the same, whatever they are called.
+    pub fn alike(&self, other: &Scene) -> bool {
+        Scene { name: other.name.clone(), ..self.clone() } == *other
+    }
 }
 
 fn read<T: DeserializeOwned>(v: &Value) -> Result<T> {
@@ -118,6 +161,11 @@ fn read<T: DeserializeOwned>(v: &Value) -> Result<T> {
 
 fn named(s: &str) -> Result<()> {
     if s.trim().is_empty() || s.chars().count() > MAX_NAME || s.chars().any(char::is_control) { invalid("the name must have between 1 and 60 characters") } else { Ok(()) }
+}
+
+/// The name of a profile of a controller or of the sound.
+pub fn check_name(s: &str) -> Result<()> {
+    if s.chars().count() > 60 { invalid("the name must have between 1 and 60 characters") } else { named(s) }
 }
 
 pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
@@ -163,10 +211,14 @@ pub fn scenes(v: &Value) -> Result<Vec<Scene>> {
         if !seen.insert(s.name.clone()) {
             return invalid("there is already a scene with that name");
         }
-        if s.profiles.is_empty() && s.audio.is_empty() {
+        if s.alike(&Scene::default()) {
             return invalid("the scene does not change anything");
         }
-        if s.profiles.values().any(|p| matches!(p, To::Step(_))) || s.profiles.len() > 64 || s.audio.len() > 4 {
+        if let Some(l) = &s.lights {
+            l.check()?;
+        }
+        s.controllers.iter().flat_map(|(key, name)| [key, name]).chain(&s.sound).try_for_each(|n| named(n))?;
+        if s.profiles.values().any(|p| matches!(p, To::Step(_))) || s.profiles.len() > 64 || s.controllers.len() > 64 || s.audio.len() > 4 {
             return invalid("a scene needs a specific profile for each device");
         }
     }
@@ -234,7 +286,16 @@ mod tests {
     fn scenes_need_a_name_and_something_to_do() {
         let s = |name: &str| json!({"name": name, "profiles": {"1": {"saved": "Work"}}});
         assert_eq!(scenes(&json!([s(" Night "), s("Day")])).unwrap()[0].name, "Night");
-        for bad in [json!([s("")]), json!([s("a"), s("a")]), json!([{"name": "a"}]), json!([{"name": "a", "profiles": {"1": {"step": "next"}}}]), json!({})] {
+        let more = json!([{"name": "a", "lights": {"name": "Warm", "effect": "static", "colors": ["#ff8800"], "level": 40}}, {"name": "b", "controllers": {"045e-0b13": "Race"}}, {"name": "c", "sound": "Films"}]);
+        let all = scenes(&more).unwrap();
+        assert_eq!(scenes(&json!(all)).unwrap(), all);
+        assert!(all[0].alike(&Scene { name: "z".into(), ..all[0].clone() }) && !all[0].alike(&all[1]));
+        for bad in [json!({"effect": "x"}), json!({"effect": "static"}), json!({"effect": "static", "colors": ["red"]}), json!({"effect": "off", "level": 101})] {
+            let mut light = json!({"name": "x"});
+            light.as_object_mut().unwrap().extend(bad.as_object().unwrap().clone());
+            assert!(scenes(&json!([{"name": "a", "lights": light}])).is_err(), "{bad}");
+        }
+        for bad in [json!([{"name": "a", "sound": ""}]), json!([{"name": "a", "controllers": {"045e-0b13": " "}}]), json!([s("")]), json!([s("a"), s("a")]), json!([{"name": "a"}]), json!([{"name": "a", "profiles": {"1": {"step": "next"}}}]), json!({})] {
             assert!(scenes(&bad).is_err(), "{bad}");
         }
     }

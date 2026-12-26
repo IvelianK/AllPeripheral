@@ -5,7 +5,7 @@
 #[cfg(any(windows, test))]
 mod apo;
 
-use crate::{audio, device::{Error, Result, invalid, number}, service::Service, store::Config};
+use crate::{actions::{Named, check_name}, audio, device::{Error, Result, invalid, number}, service::Service, store::Config};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
@@ -14,6 +14,7 @@ use std::{collections::BTreeMap, sync::Arc};
 const OCTAVES: [u16; 10] = [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 
 const MAX_TUNES: usize = 200;
+const MAX_PROFILES: usize = 50;
 
 /// What is kept between sessions.
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
@@ -23,6 +24,21 @@ pub struct Saved {
     pub apo: bool,
     /// The equalizer of each device, by its identifier.
     pub tunes: BTreeMap<String, Tune>,
+    /// How everything was when it was saved with a name.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub profiles: BTreeMap<String, BTreeMap<String, Kept>>,
+}
+
+/// A device in a sound profile. Whether it is muted is not kept: a scene must not open a microphone.
+#[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
+pub struct Kept {
+    pub input: bool,
+    pub name: String,
+    pub volume: Option<u8>,
+    pub balance: Option<i8>,
+    /// Without it, the device had no equalizer.
+    pub tune: Option<Tune>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
@@ -91,11 +107,74 @@ impl Tune {
 /// Adds the equalizers of a file. It does not turn Equalizer APO on: that is asked for here.
 pub fn merge(c: &mut Config, new: Saved) -> Result<()> {
     new.tunes.values().try_for_each(Tune::check)?;
+    for (name, p) in new.profiles {
+        check_name(&name)?;
+        if p.len() > MAX_TUNES || p.values().any(|k| k.volume.is_some_and(|n| n > 100) || k.balance.is_some_and(|n| !(-100..=100).contains(&n))) {
+            return invalid("an equalizer value is out of range");
+        }
+        p.values().filter_map(|k| k.tune.as_ref()).try_for_each(Tune::check)?;
+        c.sound.profiles.entry(name).or_insert(p);
+    }
+    if c.sound.profiles.len() > MAX_PROFILES {
+        return invalid("there are already 50 saved profiles");
+    }
     if new.tunes.is_empty() {
         return Ok(());
     }
     c.sound.tunes.extend(new.tunes);
     if c.sound.tunes.len() > MAX_TUNES { invalid("there are too many equalizers") } else { Ok(()) }
+}
+
+fn keep(s: &Service, name: &str) -> Result<()> {
+    check_name(name)?;
+    let now = audio::details()?;
+    s.alter(|c| {
+        let all = [(false, &now.outputs), (true, &now.inputs)].into_iter().flat_map(|(input, side)| side.iter().map(move |d| (input, d)));
+        let kept = all.map(|(input, d)| (d.at.id.clone(), Kept { input, name: d.at.name.clone(), volume: d.volume, balance: d.balance, tune: c.sound.tunes.get(&d.at.id).cloned() })).collect();
+        c.sound.profiles.insert(name.into(), kept);
+        if c.sound.profiles.len() > MAX_PROFILES { invalid("there are already 50 saved profiles") } else { Ok(()) }
+    })
+}
+
+/// The equalizers as a sound profile wants them. Those of other devices stay as they are.
+fn tuned(tunes: &BTreeMap<String, Tune>, p: &BTreeMap<String, Kept>) -> BTreeMap<String, Tune> {
+    let mut all = tunes.clone();
+    for (id, k) in p {
+        match &k.tune {
+            Some(t) => drop(all.insert(id.clone(), t.clone())),
+            None => drop(all.remove(id)),
+        }
+    }
+    all
+}
+
+/// Whether the equalizers are those of the profile. The volume moves all day long and does not count.
+pub fn worn(c: &Config, name: &str) -> bool {
+    c.sound.profiles.get(name).is_some_and(|p| tuned(&c.sound.tunes, p) == c.sound.tunes)
+}
+
+/// Puts a sound profile in place, on the devices that are connected. Equalizer APO stays on or off, as it was.
+pub fn wear(s: &Service, name: &str) -> Result<()> {
+    let Some(p) = s.look(|c| c.sound.profiles.get(name).cloned()) else { return invalid("that profile does not exist") };
+    let now = audio::details()?;
+    let mut failed = None;
+    for (id, k) in &p {
+        let all = if k.input { &now.inputs } else { &now.outputs };
+        let device = Named { id: id.clone(), name: k.name.clone() };
+        let Some(d) = all.iter().find(|d| d.at.id == device.id).or_else(|| all.iter().find(|d| d.at.name == device.name)) else { continue };
+        if let Some(n) = k.volume.filter(|n| d.volume.is_some_and(|v| v != *n)) {
+            failed = failed.or(audio::set_level(k.input, &d.at.id, n).err());
+        }
+        if let Some(n) = k.balance.filter(|n| d.balance.is_some_and(|v| v != *n)) {
+            failed = failed.or(audio::set_balance(k.input, &d.at.id, n).err());
+        }
+    }
+    s.alter(|c| {
+        c.sound.tunes = tuned(&c.sound.tunes, &p);
+        if c.sound.tunes.len() > MAX_TUNES { invalid("there are too many equalizers") } else { Ok(()) }
+    })?;
+    sync(s)?;
+    failed.map_or(Ok(()), Err)
 }
 
 /// Leaves the files of Equalizer APO as the settings say. Without it installed there is nothing to do: the page says so.
@@ -130,7 +209,7 @@ pub fn end(s: &Service) {
 pub fn view(s: &Arc<Service>) -> Result<Value> {
     let saved = s.look(|c| c.sound.clone());
     let now = audio::details()?;
-    let mut v = json!({ "system": std::env::consts::OS, "devices": now, "equalizer": equalizer(&saved) });
+    let mut v = json!({ "system": std::env::consts::OS, "devices": now, "equalizer": equalizer(&saved), "profiles": s.look(|c| c.sound.profiles.keys().map(|n| json!({ "name": n, "on": worn(c, n) })).collect::<Vec<_>>()) });
     for (side, input) in [("outputs", false), ("inputs", true)] {
         for d in v["devices"][side].as_array_mut().into_iter().flatten() {
             let id = d["id"].as_str().unwrap_or_default().to_string();
@@ -248,6 +327,16 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         }
         return done;
     }
+    let name = v["name"].as_str().unwrap_or_default().trim();
+    match order {
+        "keep" => return keep(s, name),
+        "use" => return wear(s, name),
+        "drop" => return s.alter(|c| {
+            c.sound.profiles.remove(name);
+            Ok(())
+        }),
+        _ => {}
+    }
     let (Some(id), Some(input)) = (v["id"].as_str(), v["input"].as_bool()) else { return invalid("unknown audio device") };
     // Changes the equalizer of the device, and the file if it is in use.
     let change = |f: &dyn Fn(&mut BTreeMap<String, Tune>)| {
@@ -304,7 +393,7 @@ mod tests {
         }
         // Neither the name nor an identifier that is not one gets there.
         let evil = "x\r\nInclude: C:\\evil.txt";
-        let saved = Saved { apo: true, tunes: [(ID.to_string(), Tune { name: evil.into(), ..t.clone() }), (evil.into(), t.clone()), (format!("{ID}\r\nPreamp: 20 dB"), t.clone()), ("off".into(), Tune::default())].into() };
+        let saved = Saved { apo: true, tunes: [(ID.to_string(), Tune { name: evil.into(), ..t.clone() }), (evil.into(), t.clone()), (format!("{ID}\r\nPreamp: 20 dB"), t.clone()), ("off".into(), Tune::default())].into(), ..Default::default() };
         let out = text(&saved, None);
         assert_eq!((out.matches("Device: ").count(), out.contains("evil"), out.contains("20 dB")), (1, false, false));
         assert!(out.contains("Device: {15da89ff-beec-429d-bdd1-5480b0a2c70e}\r\n"));
@@ -314,18 +403,34 @@ mod tests {
     fn from_a_file() {
         let tune = Tune { on: true, preamp: -3.0, ..Default::default() };
         let mut c = Config::default();
-        merge(&mut c, Saved { apo: true, tunes: [(ID.into(), tune.clone())].into() }).unwrap();
-        assert_eq!(c.sound, Saved { apo: false, tunes: [(ID.into(), tune.clone())].into() });
+        merge(&mut c, Saved { apo: true, tunes: [(ID.into(), tune.clone())].into(), ..Default::default() }).unwrap();
+        assert_eq!(c.sound, Saved { apo: false, tunes: [(ID.into(), tune.clone())].into(), ..Default::default() });
         let was = c.sound.clone();
-        assert!(merge(&mut c, Saved { apo: false, tunes: [("x".into(), Tune { preamp: 99.0, ..tune.clone() })].into() }).is_err());
+        assert!(merge(&mut c, Saved { apo: false, tunes: [("x".into(), Tune { preamp: 99.0, ..tune.clone() })].into(), ..Default::default() }).is_err());
         assert_eq!(c.sound, was);
-        assert!(merge(&mut c, Saved { apo: false, tunes: (0..=MAX_TUNES).map(|i| (i.to_string(), tune.clone())).collect() }).is_err());
+        assert!(merge(&mut c, Saved { apo: false, tunes: (0..=MAX_TUNES).map(|i| (i.to_string(), tune.clone())).collect(), ..Default::default() }).is_err());
+    }
+
+    #[test]
+    fn a_profile_only_touches_its_devices() {
+        let t = |preamp| Tune { preamp, ..Default::default() };
+        let kept = |tune| Kept { tune, volume: Some(40), ..Default::default() };
+        let tunes: BTreeMap<_, _> = [("a".to_string(), t(-1.0)), ("b".into(), t(-2.0)), ("c".into(), t(-3.0))].into();
+        let p: BTreeMap<_, _> = [("a".to_string(), kept(Some(t(-9.0)))), ("b".into(), kept(None)), ("d".into(), kept(None))].into();
+        let want: BTreeMap<_, _> = [("a".to_string(), t(-9.0)), ("c".into(), t(-3.0))].into();
+        assert_eq!(tuned(&tunes, &p), want);
+        let mut c = Config::default();
+        merge(&mut c, Saved { profiles: [("Films".into(), p.clone())].into(), ..Default::default() }).unwrap();
+        assert!(worn(&c, "None") as u8 + worn(&c, "Films") as u8 == 0);
+        c.sound.tunes = want;
+        assert!(worn(&c, "Films"));
+        assert!(merge(&mut c, Saved { profiles: [("x".into(), [("a".into(), kept(Some(t(99.0))))].into())].into(), ..Default::default() }).is_err());
     }
 
     #[test]
     fn saved_from_an_older_file() {
         assert_eq!(serde_json::from_value::<Saved>(json!({})).unwrap(), Saved::default());
-        let s = Saved { apo: true, tunes: [(ID.into(), Tune { voice: Voice::Room, bands: vec![Band { kind: Kind::HighShelf, freq: 1.0, gain: 2.0, q: 3.0 }], ..Default::default() })].into() };
+        let s = Saved { apo: true, tunes: [(ID.into(), Tune { voice: Voice::Room, bands: vec![Band { kind: Kind::HighShelf, freq: 1.0, gain: 2.0, q: 3.0 }], ..Default::default() })].into(), ..Default::default() };
         assert_eq!(serde_json::from_value::<Saved>(json!(s)).unwrap(), s);
     }
 }

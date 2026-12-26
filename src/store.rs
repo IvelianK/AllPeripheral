@@ -38,6 +38,9 @@ pub struct Card {
     pub width: u8,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// Where it was left on a page of that many columns: its first column, and the space above in steps.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub at: BTreeMap<u8, (u8, u8)>,
 }
 
 /// Leaves out what this version does not understand: one from a newer version must not make the whole file unreadable.

@@ -1002,28 +1002,117 @@ function editShortcut(at, fixed, then, end) {
   }, end);
 }
 
-function editScene(at) {
+/// What a scene does with something: one of `options`, or nothing. With `make`, a new one can be saved without leaving.
+/// `make`: `{ help, fields?, save(name) }`, where `save` gives the value to choose.
+function scenePick(label, options, now, set, make, waiting) {
+  const box = el("div", { className: "part" });
+  const draw = (making) => {
+    const all = options();
+    const has = now === undefined || all.some((o) => same(o.value, now));
+    const list = [{ value: null, label: t("Do not change") }, ...all.map((o) => ({ ...o, value: JSON.stringify(o.value) })), ...(has ? [] : [{ value: JSON.stringify(now), label: now.name ?? now.saved ?? (now.onboard !== undefined ? target(null, now) : String(now)) }])];
+    const pick = list.length < 2 ? el("span", { className: "soft" }, t("Do not change")) : choice(typeof label === "string" ? label : label[0], list, now === undefined ? null : JSON.stringify(now), (v) => { now = v === null ? undefined : JSON.parse(v); set(now); });
+    const name = typeof label === "string" ? label : label[0];
+    const open = button(t("New…"), () => draw(true), { ariaLabel: `${t("New…")} ${name}`, hidden: making });
+    box.replaceChildren(line(typeof label === "string" ? label : el("span", {}, label[0], el("small", {}, ` ${label[1]}`)), el("div", { className: "fields" }, pick, ...(make ? [open] : []))));
+    waiting.delete(box);
+    if (!making) return;
+    const called = el("input", { type: "text", maxLength: 40, placeholder: t("Name"), ariaLabel: `${t("Name")}: ${name}` });
+    const save = async () => {
+      const n = called.value.trim();
+      if (!n) return say(t("Type a name."), true), false;
+      if (all.some((o) => o.label === n) && !(await ask(t("Replace the profile?"), t('There is already a profile called "{}".', n), t("Replace")))) return false;
+      const made = await make.save(n);
+      if (made === undefined) return false;
+      set((now = made));
+      draw();
+      return true;
+    };
+    called.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); if (!e.isComposing) save(); } };
+    waiting.set(box, () => (called.value.trim() ? save() : true));
+    box.append(el("div", { className: "making" }, hint(make.help), ...(make.fields?.() ?? []), el("div", { className: "fields" }, called, button(t("Save and choose"), save, { ariaLabel: `${t("Save and choose")}: ${name}` }), button(t("Cancel"), () => draw(), { ariaLabel: `${t("Cancel")}: ${name}` }))));
+    called.focus();
+  };
+  draw();
+  return box;
+}
+
+/// A look for all the lights, made without leaving the scene.
+function sceneLight() {
+  const look = { effect: "static", colors: [light.color], level: shared(lit()) ?? 80 };
+  const colors = el("div", { className: "fields" });
+  const paint = () => {
+    colors.hidden = !["static", "breathing"].includes(look.effect);
+    colors.replaceChildren(...look.colors.map((c, i) => { const e = el("input", { type: "color", value: c, ariaLabel: `${t("Color")} ${i + 1}` }); e.onchange = () => (look.colors[i] = e.value); return e; }),
+      ...(look.colors.length < 6 ? [button("+", () => { look.colors.push(look.colors.at(-1)); paint(); }, { ariaLabel: t("Add a color"), title: t("Add a color") })] : []),
+      ...(look.colors.length > 1 ? [button("−", () => { look.colors.pop(); paint(); }, { ariaLabel: t("Remove a color"), title: t("Remove a color") })] : []));
+  };
+  paint();
+  return {
+    help: t("It is also kept in the page of the lights. With several colors, each device takes one."),
+    fields: () => [line(t("Effect"), choice(t("Effect"), Object.entries(EFFECTS).filter(([value]) => value !== "off").map(([value, label]) => ({ value, label: t(label) })), look.effect, (v) => { look.effect = v; paint(); })), line(t("Color"), colors), line(t("Brightness"), slider(t("Brightness"), { min: 0, max: 100, step: 1, unit: "%" }, look.level, (v) => (look.level = v)))],
+    async save(name) { const made = { name, ...structuredClone(look) }; return (await keepLook(made)) ? made : undefined; },
+  };
+}
+
+async function editScene(at) {
+  // They are only asked for in their pages.
+  await Promise.all(["controllers", "sound"].filter(has).map((id) => loadPart(id).catch(() => {})));
   const old = state.scenes[at];
   const scene = structuredClone(old ?? { name: "", profiles: {}, audio: [] });
+  scene.controllers ??= {};
+  const waiting = new Map();
   const name = el("input", { type: "text", maxLength: 60, required: true, value: scene.name });
-  const keep = { value: null, label: t("Do not change") };
-  const devices = [...new Set([...Object.keys(state.devices).filter((id) => targets(state.devices[id]).length), ...Object.keys(scene.profiles)])].map((id) => {
-    const label = state.devices[id]?.name ?? `${state.names[id] ?? id} (${t("not connected")})`;
-    const to = scene.profiles[id];
-    return line(label, choice(label, [keep, ...asChoice(targets(state.devices[id]), to)], to ? JSON.stringify(to) : null, (v) => { if (v) scene.profiles[id] = JSON.parse(v); else delete scene.profiles[id]; }));
+  const away = (text) => `${text} (${t("not connected")})`;
+  const put = (all, key) => (v) => { if (v === undefined) delete all[key]; else all[key] = v; };
+  const group = (label, ...rows) => el("section", { className: "part" }, el("h3", {}, label), ...rows);
+  const devices = [...new Set([...Object.keys(state.devices), ...Object.keys(scene.profiles)])].map((id) => {
+    const d = state.devices[id];
+    const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset" }[d.category] ?? "Device");
+    return scenePick(d ? [d.name, kind] : away(state.names[id] ?? id), () => targets(state.devices[id]).map((o) => ({ value: o.to, label: o.label })), scene.profiles[id], put(scene.profiles, id), d && !d.offline && {
+      help: d.category === "headset" ? t("It keeps the settings the headset has now, with its equalizer.") : t("It keeps the settings the device has now."),
+      save: async (n) => ((await send("profile", { device: id, action: "save", name: n }, t("Profile saved"))) ? { saved: n } : undefined),
+    }, waiting);
+  });
+  const plain = (name, effect, colors, level = null) => ({ name, effect, colors, level });
+  const lights = lit().length || scene.lights ? [scenePick(t("All the lights"), () => [
+    { value: plain(t("Off"), "off", []), label: t("Off") },
+    ...looks().map((l) => ({ value: plain(l.name, l.effect, l.colors, l.level), label: l.name, group: t("Saved lights") })),
+    ...PALETTES.map(([label, colors]) => ({ value: plain(label(), "static", colors), label: label(), group: t("Palettes") })),
+  ], scene.lights, put(scene, "lights"), sceneLight(), waiting)] : [hint(t("No connected device has lights that can be changed."))];
+  const known = has("controllers") ? partData.controllers?.controllers ?? [] : [];
+  const pads = [...new Set([...known.map((c) => c.id), ...Object.keys(scene.controllers)])].map((id) => {
+    const c = known.find((c) => c.id === id);
+    const saved = () => partData.controllers?.controllers.find((c) => c.id === id)?.saved ?? [];
+    return scenePick(c?.connected ? c.name : away(c?.name ?? id), () => saved().map((p) => ({ value: p.name, label: p.name })), scene.controllers[id], put(scene.controllers, id), c && {
+      help: t("It keeps the dead zones, curves, buttons and lights that the page of the controller has now."),
+      save: async (n) => ((await sendPart("controllers", { do: "keep", id, name: n }, t("Profile saved"))) ? n : undefined),
+    }, waiting);
   });
   const sounds = [false, true].flatMap((input) => (state.audio?.calls ? ["sound", "calls"] : ["both"]).map((role) => {
     const covers = (s) => s.input === input && (s.role === role || s.role === "both" || role === "both");
     const now = scene.audio.find(covers)?.device;
     const all = state.audio?.[input ? "inputs" : "outputs"] ?? [];
-    const options = [keep, ...all.map((d) => ({ value: d.id, label: d.name })), ...(now && !all.some((d) => d.id === now.id) ? [{ value: now.id, label: `${now.name} (${t("not connected")})` }] : [])];
+    const options = [{ value: null, label: t("Do not change") }, ...all.map((d) => ({ value: d.id, label: d.name })), ...(now && !all.some((d) => d.id === now.id) ? [{ value: now.id, label: away(now.name) }] : [])];
     const pick = { input, role, device: now };
     return { pick, view: line(side(input, role), choice(side(input, role), options, now?.id ?? null, (id) => (pick.device = id === null ? undefined : all.find((d) => d.id === id) ?? now))) };
   }));
-  editing(old ? t("Edit scene") : t("New scene"), [el("label", { className: "field" }, t("Name"), name), ...devices, ...(state.audio ? sounds.map((s) => s.view) : [])], async () => {
+  const tuned = has("sound") && partData.sound ? [scenePick(t("Volume and equalizer"), () => partData.sound.profiles.map((p) => ({ value: p.name, label: p.name })), scene.sound, put(scene, "sound"), {
+    help: t("It keeps the volume, the balance and the equalizer that every audio device has now."),
+    save: async (n) => ((await sendPart("sound", { do: "keep", name: n }, t("Profile saved"))) ? n : undefined),
+  }, waiting)] : [];
+  editing(old ? t("Edit scene") : t("New scene"), [
+    el("label", { className: "field" }, t("Name"), name),
+    group(t("Devices"), ...(devices.length ? devices : [hint(t("No devices connected."))])),
+    group(t("Lights"), ...lights),
+    ...(has("controllers") || pads.length ? [group(t("Controllers"), ...(pads.length ? pads : [hint(t("Connect a controller to choose its profile."))]))] : []),
+    group(t("Sound"), ...(state.audio ? sounds.map((s) => s.view) : []), ...tuned),
+  ], async () => {
+    // What was being created is not lost.
+    for (const save of [...waiting.values()]) if (!(await save())) return;
     scene.name = name.value.trim();
     if (state.audio) scene.audio = sounds.filter((s) => s.pick.device).map(({ pick: { input, role, device } }) => ({ input, role, device: { id: device.id, name: device.name } }));
     for (const id of Object.keys(scene.profiles)) if (!(await trusted(id))) return;
+    if (scene.lights) for (const [id] of lit()) if (!(await trusted(id))) return;
     const list = [...state.scenes];
     list.splice(at ?? list.length, 1, scene);
     return send("scenes", { list }, t("Scene saved"));
@@ -1048,7 +1137,7 @@ function control() {
       row({ label: t("Shortcuts"), help: [t("Keys that change profiles or audio from any program. Only this program receives them. The same keys can do several things."), ...(state.system === "linux" ? [t("On Wayland the desktop asks before accepting them and may assign other keys.")] : [])].join(" ") }, primary(t("New shortcut"), () => editShortcut())),
       ...(shortcuts.length ? shortcuts : [hint(t("No shortcuts yet."))])),
     panel(
-      row({ label: t("Scenes"), help: t("A scene changes the profiles of several devices and the audio at once. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
+      row({ label: t("Scenes"), help: t("A scene changes several things at once: the profiles of your devices, the lights, the controllers and the sound. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
       ...(scenes.length ? scenes : [hint(t("No scenes yet."))]))),
   ];
 }

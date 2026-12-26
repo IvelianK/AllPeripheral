@@ -15,7 +15,7 @@ const card = (id, name, width, ...body) => ({ id, name, width, body });
 /// The cards in the order their owner wants. New ones go after the one they usually follow.
 function ordered(page, cards) {
   const saved = state.layout[page] ?? [];
-  const order = saved.flatMap((s) => { const c = cards.find((c) => c.id === s.id); return c ? [Object.assign(c, { width: s.width, hidden: !!s.hidden })] : []; });
+  const order = saved.flatMap((s) => { const c = cards.find((c) => c.id === s.id); return c ? [Object.assign(c, { width: s.width, hidden: !!s.hidden, at: s.at })] : []; });
   cards.forEach((c, i) => {
     if (order.includes(c)) return;
     const before = cards.slice(0, i).findLast((p) => order.includes(p));
@@ -24,39 +24,41 @@ function ordered(page, cards) {
   return order;
 }
 
-function saveCards(page, cards) {
+async function saveCards(page, cards) {
   // Those that are not here now, such as the ones of a device that is off, keep what they had.
   const away = (state.layout[page] ?? []).filter((s) => !cards.some((c) => c.id === s.id));
-  return send("layout", { page, cards: [...cards, ...away].map(({ id, width, hidden }) => ({ id, width, ...(hidden && { hidden }) })) });
+  const was = new Map([...document.querySelectorAll(".arranging > .card")].map((e) => [e.dataset.card, e.getBoundingClientRect()]));
+  const done = await send("layout", { page, cards: [...cards, ...away].map(({ id, width, hidden, at }) => ({ id, width, ...(hidden && { hidden }), ...(at && { at }) })) });
+  // They are other elements now.
+  for (const e of document.querySelectorAll(".arranging > .card")) if (was.has(e.dataset.card)) glide(e, was.get(e.dataset.card));
+  return done;
 }
 
 function grid(page, cards) {
   const all = ordered(page, cards);
   const edit = arranging === page;
   const box = el("div", { className: `cards${edit ? " arranging" : ""}` });
-  const move = (c, by) => {
-    const near = all.filter((o) => !o.hidden);
-    const other = near[near.indexOf(c) + by];
-    if (!other) return;
-    const rest = all.filter((o) => o !== c);
-    rest.splice(rest.indexOf(other) + (by > 0), 0, c);
-    saveCards(page, rest);
+  /// Keeps the places of `plan`, for pages as wide as this one.
+  const keep = (plan) => {
+    const shown = plan.map(({ e, at }) => { const c = all.find((c) => c.id === e.dataset.card); c.at = { ...c.at, [inARow(box)]: at }; return c; });
+    return saveCards(page, [...shown, ...all.filter((c) => !shown.includes(c))]);
   };
   for (const c of all) {
     if (c.hidden && !revealed.has(`${page} ${c.id}`)) continue;
     const tool = (glyph, label, act, disabled = false) => button(glyph, act, { ariaLabel: `${label}: ${c.name}`, title: label, disabled });
-    const handle = edit && el("span", { className: "handle", title: t("Drag to move"), "aria-hidden": "true" }, "⠿");
+    const move = (glyph, label, x, y) => tool(glyph, label, () => { const plan = nudge(box, e, x, y); if (plan) keep(plan); });
     const sheet = el("div", { className: "sheet" },
-      el("div", { className: "top" }, ...(edit ? [handle] : []), el("h3", {}, c.name),
+      el("div", { className: "top" }, ...(edit ? [el("span", { className: "handle", title: t("Drag to move"), "aria-hidden": "true" }, "⠿")] : []), el("h3", {}, c.name),
         ...(edit ? [el("div", { className: "tools" },
-          tool("←", t("Move back"), () => move(c, -1)), tool("→", t("Move forward"), () => move(c, 1)),
+          move("←", t("Move left"), -1, 0), move("→", t("Move right"), 1, 0), move("↑", t("Move up"), 0, -1), move("↓", t("Move down"), 0, 1),
           tool("−", t("Narrower"), () => { c.width--; saveCards(page, all); }, c.width <= 1), tool("+", t("Wider"), () => { c.width++; saveCards(page, all); }, c.width >= 4),
           tool("×", t("Hide"), () => { revealed.delete(`${page} ${c.id}`); c.hidden = true; saveCards(page, all); }))] : [])),
-      el("div", { className: "body" }, ...c.body));
+      el("div", { className: "body", inert: edit }, ...c.body));
     const e = el("section", { className: "card", ariaLabel: c.name }, sheet);
     e.dataset.card = c.id;
     e.dataset.w = c.width;
-    if (handle) drag(handle, e, box, () => saveCards(page, [...[...box.children].map((n) => all.find((c) => c.id === n.dataset.card)), ...all.filter((c) => c.hidden && ![...box.children].some((n) => n.dataset.card === c.id))]));
+    e.at = c.at;
+    if (edit) drag(sheet, e, box, keep);
     watcher.observe(sheet);
     box.append(e);
   }
@@ -64,7 +66,7 @@ function grid(page, cards) {
   if (!edit) return [box];
   return [
     el("div", { className: "notice arrange" },
-      el("p", {}, t("Drag the cards by their handle, or use their buttons to move them, resize them and hide them.")),
+      el("p", {}, t("Drag a card anywhere. Leave a space above it to set it apart. Its buttons also move it, resize it and hide it.")),
       el("div", { className: "fields" }, ...(hidden.length ? [el("span", {}, t("Hidden:")), ...hidden.map((c) => button(`+ ${c.name}`, () => { c.hidden = false; saveCards(page, all); }, { ariaLabel: t("Show {}", c.name) }))] : []),
         button(t("Usual layout"), () => send("layout", { page, cards: null }, t("Usual layout restored")), { disabled: !state.layout[page] }),
         primary(t("Done"), () => { arranging = null; render(true); }))),
@@ -73,42 +75,174 @@ function grid(page, cards) {
 
 const arrange = (page) => (arranging === page ? [] : [button(t("Arrange"), () => { arranging = page; render(true); }, { title: t("Move, resize and hide the cards") })]);
 
-function drag(handle, e, box, done) {
-  handle.onpointerdown = (down) => {
-    if (down.button) return;
-    down.preventDefault();
-    e.classList.add("moving");
-    const before = [...box.children].indexOf(e);
-    let over = null;
-    // On the window: moving the card in the page would release the capture of its handle.
-    const off = new AbortController();
-    const on = (type, f) => addEventListener(type, (at) => at.pointerId === down.pointerId && f(at), { signal: off.signal });
-    on("pointermove", (at) => {
-      const to = document.elementsFromPoint(at.clientX, at.clientY).map((n) => n.closest(".card")).find((n) => n && n !== e && n.parentNode === box);
-      // Two cards of different size would swap over and over under a still pointer.
-      if (!to || to === over) return void (over = to ?? null);
-      over = to;
-      const all = [...box.children];
-      all.indexOf(to) > all.indexOf(e) ? to.after(e) : to.before(e);
-      pack();
-    });
-    const end = () => {
-      off.abort();
-      e.classList.remove("moving");
-      if ([...box.children].indexOf(e) !== before) done();
-    };
-    on("pointerup", end);
-    on("pointercancel", end);
-  };
+/// The page is a grid of rows of `ROW` pixels. Spaces between cards are of whole steps, so that they line up.
+const ROW = 8;
+const STEP = 6;
+/// How many steps a card can be left below everything else.
+const SPARE = 4;
+const inARow = (box) => +getComputedStyle(box).getPropertyValue("--in-a-row");
+
+/// Where each card goes: never over another, whatever their heights are now. One with a place keeps its column and the space above it;
+/// the rest take the highest hole or, if somebody arranged the page and those spaces are on purpose, the shortest column.
+function place(plan, columns) {
+  const put = [];
+  const under = (x, w) => Math.max(0, ...put.filter((p) => x < p.x + p.w && x + w > p.x).map((p) => p.y + p.h));
+  const loose = plan.every((c) => !c.at);
+  for (const c of plan) {
+    const w = Math.min(c.w, columns);
+    const free = Array.from({ length: columns - w + 1 }, (_, x) => x);
+    let x, y;
+    if (c.at) {
+      x = Math.min(c.at[0], columns - w);
+      y = under(x, w) + c.at[1] * STEP;
+    } else if (loose) {
+      const fits = (x, y) => put.every((p) => x >= p.x + p.w || x + w <= p.x || y >= p.y + p.h || y + c.h <= p.y);
+      for (y of [0, ...put.map((p) => p.y + p.h)].sort((a, b) => a - b)) if ((x = free.find((x) => fits(x, y))) !== undefined) break;
+    } else {
+      x = free.reduce((best, x) => (under(x, w) < under(best, w) ? x : best));
+      y = under(x, w);
+    }
+    put.push({ ...c, x, y, w });
+  }
+  return put;
 }
 
-/// Each card takes the rows of the grid that its height needs, so that they fit together without holes.
+const tall = (e) => Math.ceil((e.firstChild.offsetHeight + 2 * ROW) / ROW);
+const planOf = (box) => [...box.querySelectorAll(":scope > .card")].map((e) => ({ e, w: +e.dataset.w, h: tall(e), at: e.at?.[inARow(box)] }));
+
+/// Puts every card in its place. `box.plan` is the one being tried while a card is dragged.
 function pack() {
-  const all = [...document.querySelectorAll(".cards > .card")];
-  const rows = all.map((c) => Math.ceil((c.firstChild.offsetHeight + 16) / 8));
-  all.forEach((c, i) => (c.style.gridRowEnd = `span ${rows[i]}`));
+  for (const box of document.querySelectorAll(".cards")) {
+    const plan = box.plan ? box.plan.map((c) => ({ ...c, h: tall(c.e) })) : planOf(box);
+    for (const c of place(plan, inARow(box))) {
+      const area = `${c.y + 1} / ${c.x + 1} / span ${c.h} / span ${c.w}`;
+      if (c.e.style.gridArea !== area) c.e.style.gridArea = area;
+      if (c.e === box.held) box.ghost.style.gridArea = area;
+    }
+  }
 }
 const watcher = new ResizeObserver(() => pack());
+
+const still = () => document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+/// From where it was to where it is.
+function glide(e, was) {
+  e.gliding?.cancel();
+  const now = e.getBoundingClientRect();
+  const [x, y] = [was.left - now.left, was.top - now.top];
+  if (still() || (Math.abs(x) < 1 && Math.abs(y) < 1)) return;
+  e.gliding = e.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(.2, .8, .2, 1)" });
+}
+
+/// The page as it is, with every card fixed in its place, and what comes of leaving `e` with its corner in a column and a row.
+function trial(box, e) {
+  const columns = inARow(box);
+  const now = place(planOf(box), columns).sort((a, b) => a.y - b.y || a.x - b.x).map((c) => ({ ...c, at: [c.x, c.at?.[1] ?? 0] }));
+  const me = now.find((c) => c.e === e);
+  const rest = now.filter((c) => c !== me);
+  const seen = place(rest, columns);
+  const end = Math.max(0, ...seen.map((c) => c.y + c.h));
+  const put = (column, row) => {
+    const x = Math.max(0, Math.min(columns - me.w, column));
+    const beside = (c) => x < c.x + c.w && x + me.w > c.x;
+    // It goes before the first one of its columns that has its middle further down.
+    const next = seen.findIndex((c) => beside(c) && c.y + c.h / 2 > row);
+    const at = next < 0 ? rest.length : next;
+    const top = Math.max(0, ...seen.slice(0, at).filter(beside).map((c) => c.y + c.h));
+    const steps = (row - top) / STEP;
+    const space = steps < 0.7 ? 0 : Math.min(Math.max(1, Math.round(steps)), Math.max(SPARE, Math.ceil((end - top) / STEP)), 255);
+    return rest.toSpliced(at, 0, { ...me, at: [x, space] });
+  };
+  return { me, now, seen, beside: (c) => me.x < c.x + c.w && me.x + me.w > c.x, put };
+}
+const sameplan = (a, b) => a.every((c, i) => c.e === b[i].e && same(c.at, b[i].at));
+
+/// One column or one step to a side, or nothing if it cannot go further.
+function nudge(box, e, x, y) {
+  const { me, now, seen, beside, put } = trial(box, e);
+  // Up against another card, it goes over it.
+  const above = y < 0 && !me.at[1] && seen.filter((c) => beside(c) && c.y + c.h <= me.y).at(-1);
+  const plan = put(me.x + x, above ? above.y : me.y + y * STEP);
+  return sameplan(plan, now) ? null : plan;
+}
+
+function drag(sheet, e, box, keep) {
+  sheet.onpointerdown = (down) => {
+    // With a finger, the rest of the card moves the page.
+    if (down.button || box.held || down.target.closest("button") || (down.pointerType === "touch" && !down.target.closest(".top"))) return;
+    down.preventDefault();
+    let at = down;
+    let frame = 0;
+    let test = null;
+    const corner = e.getBoundingClientRect();
+    const off = new AbortController();
+    const on = (type, f, to = window) => to.addEventListener(type, f, { signal: off.signal });
+    const mine = (f) => (p) => p.pointerId === down.pointerId && f(p);
+    /// Puts the cards as `plan` says, and the ones that move get there little by little.
+    const show = (plan) => {
+      const was = new Map([...box.children].filter((c) => c !== e && c !== box.ghost).map((c) => [c, c.getBoundingClientRect()]));
+      box.plan = plan;
+      pack();
+      for (const [c, r] of was) glide(c, r);
+    };
+    const follow = () => {
+      frame = requestAnimationFrame(follow);
+      // Near the edges, the page goes along.
+      const edge = 70;
+      const push = at.clientY < edge ? at.clientY - edge : at.clientY > innerHeight - edge ? at.clientY - innerHeight + edge : 0;
+      if (push) document.scrollingElement.scrollBy({ top: Math.max(-edge, Math.min(edge, push)) / 4, behavior: "instant" });
+      const page = box.getBoundingClientRect();
+      const [left, top] = [at.clientX - down.clientX + corner.left, at.clientY - down.clientY + corner.top];
+      const gap = parseFloat(getComputedStyle(box).columnGap);
+      const plan = test.put(Math.round((left - page.left) / ((page.width + gap) / inARow(box))), (top - page.top) / ROW);
+      if (!sameplan(plan, box.plan)) show(plan);
+      const ghost = box.ghost.getBoundingClientRect();
+      e.style.transform = `translate(${left - ghost.left}px, ${top - ghost.top}px)`;
+    };
+    const lift = () => {
+      test = trial(box, e);
+      box.held = e;
+      box.plan = test.now;
+      box.ghost = el("div", { className: "slot" });
+      box.append(box.ghost);
+      box.classList.add("dragging");
+      e.gliding?.cancel();
+      e.classList.add("moving");
+      pack();
+      follow();
+    };
+    const end = async (leave) => {
+      off.abort();
+      if (!test) return;
+      cancelAnimationFrame(frame);
+      const plan = box.plan;
+      const changed = !leave && !sameplan(plan, test.now);
+      if (leave) show(test.now);
+      const was = e.getBoundingClientRect();
+      e.style.transform = "";
+      e.classList.replace("moving", "landing");
+      glide(e, was);
+      box.ghost.remove();
+      box.classList.remove("dragging");
+      // Until it lands nothing is drawn again.
+      busy++;
+      await e.gliding?.finished.catch(() => {});
+      busy--;
+      e.classList.remove("landing");
+      box.held = box.ghost = null;
+      if (changed) await keep(plan);
+      box.plan = null;
+      refreshed();
+    };
+    on("pointermove", mine((p) => {
+      at = p;
+      if (!test && Math.hypot(p.clientX - down.clientX, p.clientY - down.clientY) > 4) lift();
+    }));
+    on("pointerup", mine(() => end(false)));
+    on("pointercancel", mine(() => end(true)));
+    on("blur", (b) => b.target === window && end(true));
+    on("keydown", (k) => { if (k.key === "Escape") { k.preventDefault(); end(true); } });
+  };
+}
 
 const charge = (d) => { const n = d.settings.find((s) => s.id === "battery")?.value?.match(/^(\d+)\s?%/)?.[1]; return n === undefined ? null : +n; };
 /// How much battery is left, drawn.
@@ -180,7 +314,7 @@ function sceneCard() {
   return card("scenes", t("Scenes and shortcuts"), 1,
     ...(state.scenes.length ? [el("div", { className: "tiles" }, ...state.scenes.map((s) => { const a = { do: "scene", name: s.name }; return go(s.name, keysOf(a), a); }))] : []),
     ...(mine.length ? [el("div", { className: "tiles" }, ...mine.map((s) => go(describe(s.action), [el("kbd", {}, comboName(s.keys))], s.action)))] : []),
-    ...(state.scenes.length || mine.length ? [] : [hint(t("A scene changes the profiles of several devices and the audio at once. A shortcut does it with a key."))]),
+    ...(state.scenes.length || mine.length ? [] : [hint(t("A scene changes several things at once: devices, lights, controllers and sound. A shortcut does it with a key."))]),
     el("div", { className: "actions" }, button(t("New scene"), () => editScene()), button(t("New shortcut"), () => editShortcut())));
 }
 

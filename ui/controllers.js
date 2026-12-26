@@ -386,6 +386,7 @@ function padPage() {
   out.push(
     title(t("Profile"), button(t("Forget this profile"), async () => (await ask(t("Delete the profile?"), t('"{}" will be deleted.', c.name), t("Delete"))) && padOrder(c, { do: "forget" }, t("Profile deleted")))),
     el("p", { className: "notice" }, t("The dead zones, curves and buttons of this profile only apply with the emulation on: the controller itself does not store them.")),
+    panel(...keptProfiles(c.saved, (body, done) => padOrder(c, body, done), t("They keep everything below and the lights. A scene can change them. None of them turns the emulation on."))),
     ...padShape(c), el("details", { className: "panel", open: pads.map ?? false, ontoggle: (e) => (pads.map = e.target.open) }, el("summary", {}, t("What each button does")), padMap(c)),
     ...padEmulate(c));
   return out;

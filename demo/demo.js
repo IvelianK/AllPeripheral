@@ -29,6 +29,9 @@
       const scene = state.scenes.find((s) => s.name === a.name);
       for (const [id, to] of Object.entries(scene?.profiles ?? {})) if (state.devices[id]) change(id, to);
       for (const s of scene?.audio ?? []) sound(s.input, s.role, s.device.id);
+      if (scene?.lights) paint(scene.lights);
+      for (const [id, name] of Object.entries(scene?.controllers ?? {})) part("controllers", { do: "use", id, name });
+      if (scene?.sound) part("sound", { do: "use", name: scene.sound });
     }
     if (a.do === "profile") change(a.device.id, a.to);
     if (a.do === "audio") {
@@ -36,6 +39,14 @@
       const at = all.findIndex((d) => d[a.role === "calls" ? "calls" : "sound"]);
       const next = a.step === "next" ? (at + 1) % all.length : (at < 0 ? all.length : at + all.length) - 1;
       if (all.length) sound(a.input, a.role, all[next % all.length].id);
+    }
+  }
+  function paint({ effect, colors, level }) {
+    let next = 0;
+    for (const d of Object.values(state.devices)) for (const s of d.settings) {
+      const o = s.type === "effect" && s.options.find((o) => o.value === effect);
+      if (o) s.value = { effect, ...(o.colors && { colors: Array.from({ length: o.exact ? o.colors : 1 }, () => colors[next++ % colors.length] ?? "#ffffff") }), ...(o.speed && { speed: 2 }), ...(o.direction && { direction: 1 }) };
+      if (level !== null && /brightness$/.test(s.id) && s.type === "range") s.value = Math.round(s.min + ((s.max - s.min) * level) / 100);
     }
   }
   function sound(input, role, id) {
@@ -54,8 +65,19 @@
   }
 
   /// Sections with an address of their own. Each one takes the orders of its page.
+  const kept = {};
+  /// Saves, uses or deletes a profile with a name. `now` gives or takes what it keeps.
+  function named(page, b, now) {
+    const all = (kept[page] ??= {});
+    if (b.do === "keep") all[b.name] = structuredClone(now());
+    if (b.do === "use" && all[b.name]) now(structuredClone(all[b.name]));
+    if (b.do === "drop") delete all[b.name];
+    return Object.entries(all).map(([name, v]) => ({ name, on: same(v, now()) }));
+  }
   const orders = {
     sound(p, b) {
+      const every = [...p.devices.outputs, ...p.devices.inputs];
+      if (["keep", "use", "drop"].includes(b.do)) return void (p.profiles = named("sound", b, (v) => (v ? every.forEach((d, i) => Object.assign(d, v[i])) : every.map(({ volume, balance, tune }) => ({ volume, balance, tune })))));
       const all = p.devices[b.input ? "inputs" : "outputs"];
       const d = all.find((d) => d.id === b.id);
       if (b.do === "equalizer") p.equalizer.on = p.equalizer.applied = b.on;
@@ -72,6 +94,7 @@
     controllers(p, b) {
       const c = p.controllers.find((c) => c.id === b.id);
       if (b.do === "save") c.profile = b.profile;
+      if (["keep", "use", "drop", "save"].includes(b.do)) c.saved = named(c.id, b, (v) => (v ? (c.profile = v) : c.profile));
       if (b.do === "turn") return fail(422, t("Not available in the demo"));
     },
     cameras(p, b) {
