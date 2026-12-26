@@ -187,7 +187,7 @@ ADAPTED = [
     ("impactse-control", "DankFrappa/impactse-control", "205f8517c2756e7a180c217d99fef0b5a0b06797", "MIT", "2026 DankFrappa", "Redragon Impact SE"),
     ("hxflight", "lozymon/hxflight", "caeec2687b7040600b70cb8da2f7c4ad0c6a5cd3", "MIT", "2026 Kim Andre Furevikstrand", "HyperX Cloud Flight ids"),
     ("Linux Arctis Manager", "elegos/Linux-Arctis-Manager", "1ccd4e47c2f4daf714c0dde88287c2b8b352070b", "GPL-3.0-only", "2022 Giacomo Furlan and contributors", "SteelSeries Arctis headsets: settings, how to read them and new models"),
-    ("Arctis Sound Manager", "loteran/Arctis-Sound-Manager", "b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d", "GPL-3.0-or-later", "2026 loteran", "SteelSeries Arctis GameBuds, Nova 4, and the equalizer of the Nova 7 Gen 2 and Nova Elite"),
+    ("Arctis Sound Manager", "loteran/Arctis-Sound-Manager", "b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d", "GPL-3.0-or-later", "2026 loteran", "SteelSeries Arctis GameBuds, Nova 4, Arctis 5, GameDAC, and the equalizer of the Nova 7 Gen 2 and Nova Elite"),
     ("BaseDeck", "OverbuiltWorks/BaseDeck", "3bb409556dc916cbf18a9c6b629bc603f7daff47", "MIT", "2026 Overbuilt Works", "SteelSeries Arctis Nova Pro, Nova Elite and Nova 5: range of each command"),
     ("JBL Quantum 610 Linux", "thiagovespa/jblquantumonlinux", "740ea346c6db11d746501bb65d9b4e660b3b0ad6", "MIT", "2026 Thiago Vespa", "JBL Quantum 610"),
     ("jblq-650-linux", "mniceas/jblq-650-linux", "db41fcb45bd57a4239a093763947bb27713900a9", "MIT", "2026 Matheus Nicéas", "JBL Quantum 650"),

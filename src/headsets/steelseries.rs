@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
+// SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2022 Giacomo Furlan and Linux-Arctis-Manager contributors
 // SPDX-FileCopyrightText: 2026 loteran
 // SPDX-FileCopyrightText: 2026 Overbuilt Works
@@ -10,10 +11,14 @@ use super::*;
 #[derive(Clone, Copy)]
 pub enum Variant {
     Arctis1,
+    /// And the wired Arctis Pro, whose lights are not known. It answers nothing.
+    Arctis5 { lights: bool },
     Arctis7,
     Arctis7Plus,
     Arctis9,
     ArctisPro,
+    /// The base station of the Arctis Pro.
+    GameDac,
     GameBuds,
     Nova3,
     Nova3P,
@@ -27,6 +32,7 @@ pub enum Variant {
     NovaProWired,
     NovaElite,
     NovaProOmni,
+    Siberia350,
 }
 use Variant::*;
 
@@ -42,6 +48,24 @@ const TAPS: [(usize, &str, &str); 4] = [(0, "buttons_right_1", "Right earbud: on
 const TABLE: usize = 14;
 /// Bytes of the ten bands: frequency, filter type, gain and Q of each.
 const BANDS: usize = 60;
+
+/// What the official program sends for each level: sidetone, noise reduction and compression.
+const SIDETONE_5: [[u8; 2]; 4] = [[0, 0], [0, 1], [0x80, 1], [0, 4]];
+const NOISE_5: [[u8; 2]; 4] = [[0xff, 0x7f], [0xff, 0x4f], [0, 0x20], [0, 0]];
+const DRC_5: [[u8; 3]; 4] = [[0, 1, 0], [0x80, 1, 0x0c], [0, 2, 6], [0, 4, 0xfa]];
+/// Volumes of the stream output of the GameDAC, in the order they are sent, and where its settings start to say them.
+const MIX_DAC: [(&str, &str); 4] = [("stream_game", "Game"), ("stream_chat", "Chat"), ("stream_aux", "Auxiliary input"), ("stream_mic", "Microphone")];
+const MIX_DAC_AT: usize = 59;
+
+fn light(id: &'static str, label: &str) -> Setting {
+    let options = vec![EffectOpt { value: "static", label: "Static", colors: 1, exact: true, ..Default::default() }];
+    unread(id, LIGHT, label, Kind::Effect { options, keys: vec![] }, "")
+}
+
+/// Commands and settings of the GameDAC, with the command first.
+fn dac(io: &Io) -> Result<Vec<u8>> {
+    io.ask(&[0, 0x20], 65, MIX_DAC_AT + MIX_DAC.len(), |r| r[0] == 0x20)
+}
 
 fn mic_volume(max: u16) -> Setting {
     range("mic_volume", MIC, "Microphone volume", max)
@@ -94,6 +118,10 @@ fn ambient() -> Setting {
 
 fn line_out() -> Setting {
     options("line_out", SOUND, "Line output", &[(1, "Speakers"), (2, "Stream")])
+}
+
+fn gain_level() -> Setting {
+    options("gain", SOUND, "Headphone gain", &[(1, "Low"), (2, "High")])
 }
 
 fn screen() -> Setting {
@@ -179,6 +207,33 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             let r = io.ask(&[6, 0x12], 2, 4, |_| true)?;
             let mut s = vec![status(&r, (2, 1), (2, 0xff), r[3] as u32)?, sidetone(18), idle(90, 1), mic_volume(100)];
             s.extend(muted(r.get(4)));
+            s
+        }
+        Arctis5 { lights } => {
+            let steps = ["Off", "Low", "Medium", "High"];
+            let mut s = vec![choice("sidetone", SOUND, "Sidetone", &steps), choice("mic_noise", MIC, "Microphone noise reduction", &steps), choice("drc", SOUND, "Dynamic range compression", &steps)];
+            if lights {
+                s.extend([light("light_left", "Left side effect"), light("light_right", "Right side effect")]);
+            }
+            s
+        }
+        Siberia350 => vec![light("effect", "Effect")],
+        GameDac => {
+            let r = dac(io)?;
+            if r[1..].iter().all(|b| *b == 0) {
+                return rejected("an empty settings block");
+            }
+            let mut s = vec![
+                field(choice("sidetone", SOUND, "Sidetone", &["Off", "Low", "Medium", "High"]), r.get(52)),
+                field(gain_level(), r.get(3)),
+                field(toggle("mic_agc", MIC, "Automatic gain"), r.get(53)),
+                field(toggle("mic_gate", MIC, "Noise gate"), r.get(54)),
+                field(line_out(), r.get(56)),
+            ];
+            s.extend(MIX_DAC.iter().zip(&r[MIX_DAC_AT..]).map(|((id, label), v)| field(range(id, STREAM, label, 20), Some(v))));
+            io.main.pause(50);
+            let bright = more(io, &[0, 0x80], 65, 8)?.get(5).filter(|b| **b % 24 == 0).map(|b| b / 24);
+            s.push(field(screen(), bright.as_ref()));
             s
         }
         Arctis7 => {
@@ -361,7 +416,7 @@ fn station_settings(io: &Io, r: &[u8]) -> Result<Vec<Setting>> {
         // Writing it selects the custom preset, so the preset goes after.
         with(Setting { help: "Changing it selects the custom preset.", ..eq(bands(10), 10) }, json!(gains)),
         field(choice("eq_preset", SOUND, "Preset", &PRESETS), r.get(6)),
-        field(options("gain", SOUND, "Headphone gain", &[(1, "Low"), (2, "High")]), r.get(4)),
+        field(gain_level(), r.get(4)),
         field(mic_volume_from_1(), r.get(17)),
         field(line_out(), r.get(19)),
     ];
@@ -395,6 +450,16 @@ fn tapped(t: &[u8], at: usize, id: &'static str, label: &str) -> Option<Setting>
 
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
+    if let (GameDac, Some(at)) = (v, MIX_DAC.iter().position(|m| m.0 == id)) {
+        let r = dac(io)?;
+        let mut levels = r[MIX_DAC_AT..][..MIX_DAC.len()].to_vec();
+        if levels.iter().any(|l| *l > 20) {
+            return rejected("unknown value");
+        }
+        levels[at] = n;
+        io.main.pause(50);
+        return io.send(&[&[0, 0x47], &levels[..]].concat(), 65);
+    }
     if let Some((at, ..)) = MIX.iter().find(|m| m.1 == id) {
         let r = io.ask(&[6, 0x20], 31, 26, |r| r.starts_with(&[6, 0x20]))?;
         let Some(m) = mix(&r) else { return rejected("unknown value") };
@@ -433,10 +498,21 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
         }
     }
-    let len = if matches!(v, Arctis1 | Arctis7 | Arctis9 | ArctisPro | NovaPro | NovaProWired) { 31 } else { 64 };
+    let len = match v {
+        Arctis5 { .. } => 39,
+        GameDac => 65,
+        Siberia350 => 16,
+        Arctis1 | Arctis7 | Arctis9 | ArctisPro | NovaPro | NovaProWired => 31,
+        _ => 64,
+    };
     for r in &reports {
         match (v, &r[..2]) {
             (Nova3, _) => io.main.feature(&padded(r, len))?,
+            (Arctis5 { .. }, [6, 0x81 | 0x8a]) => io.send(r, 37)?,
+            (Arctis5 { .. }, _) => {
+                io.send(r, len)?;
+                io.main.pause(15);
+            }
             (NovaElite | NovaProOmni, [1, 0x1b]) => io.main.feature(&padded(r, 1036))?,
             (NovaProOmni, [1, 9]) => {
                 io.main.pause(500);
@@ -461,7 +537,10 @@ fn reports(v: Variant, id: &str, i: &Input) -> Option<Vec<Vec<u8>>> {
     let n = i.n as u8;
     let half_db = |base: f64| i.bands.iter().map(move |g| (base + 2.0 * g) as u8);
     let tenths = || peaks(i, |_, g| (1, (g * 10.0).round() as i8 as u8));
+    let level = i.n as usize;
     let save: &[&[u8]] = match v {
+        // The official program follows each of these with the first one.
+        Arctis5 { .. } => &[&[4, 0x40, 1, 0x11, 0x54, 0x9b], &[6, 9]],
         Arctis9 => &[&[0x90, 0]],
         ArctisPro => &[&[0x90, 0xaa]],
         Arctis7Plus | Nova3P | Nova4 | Nova5 | Nova7 { .. } | Nova7Gen2 { .. } | GameBuds => &[&[0, 9]],
@@ -471,6 +550,33 @@ fn reports(v: Variant, id: &str, i: &Input) -> Option<Vec<Vec<u8>>> {
         _ => &[&[6, 9]],
     };
     let (r, keep): (Vec<u8>, bool) = match (v, id) {
+        (Arctis5 { .. }, "sidetone") => ([&[4, 0x40, 2, 0x12, 0xc6], &SIDETONE_5.get(level)?[..]].concat(), true),
+        (Arctis5 { .. }, "mic_noise") => ([&[4, 0x40, 6, 0x10, 0xf6, 0x60, 9, 0x2c, 1], &NOISE_5.get(level)?[..]].concat(), true),
+        (Arctis5 { .. }, "drc") => {
+            let [a, b, c] = *DRC_5.get(level)?;
+            (vec![4, 0x40, 0x0c, 0x10, 0xc7, a, b, 0, 0x12, 0, c, 0x32, 0, 0, 8], true)
+        }
+        (Arctis5 { lights: true }, "light_left" | "light_right") => {
+            let ([red, green, blue], zone) = (i.color, (id == "light_right") as u8);
+            return Some(vec![
+                vec![6, 0x81, 0x43, 1, 0x22],
+                vec![6, 0x81, 0x43, 1, 0x23],
+                vec![6, 0x8a, 0x42, 0, 0x20, 0x41, 0, red, green, blue, 0xff, 0x32, 0xc8, 0xc8],
+                vec![6, 0x8a, 0x42, 0, 0x20, 0x41, 8, zone, 1],
+                vec![6, 0x8a, 0x42, 0, 0x20, 0x60, zone],
+                vec![6, 0x8a, 0x42, 0, 0x20, 5],
+            ]);
+        }
+        (Siberia350, "effect") => {
+            let [red, green, blue] = i.color;
+            return Some(vec![vec![1, 0, 0x95, 2, 0x80, 0xbf], vec![1, 0, 0x80, 2, 0x52, 0x20], vec![1, 0, 0x83, 3, red, green, blue], vec![1, 0, 0x93, 2, 3, 0x80]]);
+        }
+        (GameDac, "sidetone") => (vec![0, 0x39, n], false),
+        (GameDac, "gain") => (vec![0, 0x27, n], false),
+        (GameDac, "mic_agc") => (vec![0, 0x3a, n], false),
+        (GameDac, "mic_gate") => (vec![0, 0x3c, n], false),
+        (GameDac, "line_out") => (vec![0, 0x43, n], false),
+        (GameDac, "bright_screen") => (vec![0, 0x85, n * 24], false),
         (Arctis1 | Arctis7, "sidetone") => (if n > 0 { vec![6, 0x35, 1, 0, n] } else { vec![6, 0x35] }, true),
         (Arctis1, "idle") => (vec![6, 0x53, n], true),
         (Arctis7, "idle") => (vec![6, 0x51, n], true),
@@ -617,6 +723,52 @@ mod tests {
         assert_eq!(text(&s, "battery"), "75 %");
         writable(&s, |id, i| write(&Fake::default().io(), ArctisPro, id, i));
         offline(ArctisPro, &[2]);
+    }
+
+    #[test]
+    fn arctis_5() {
+        const V: Variant = Arctis5 { lights: true };
+        let (commit, save): (&[u8], &[u8]) = (&[4, 0x40, 1, 0x11, 0x54, 0x9b], &[6, 9]);
+        sends(V, "sidetone", n(2), &[&[4, 0x40, 2, 0x12, 0xc6, 0x80, 1], commit, save], 39);
+        sends(V, "mic_noise", n(0), &[&[4, 0x40, 6, 0x10, 0xf6, 0x60, 9, 0x2c, 1, 0xff, 0x7f], commit, save], 39);
+        sends(V, "mic_noise", n(3), &[&[4, 0x40, 6, 0x10, 0xf6, 0x60, 9, 0x2c, 1, 0, 0], commit, save], 39);
+        sends(V, "drc", n(3), &[&[4, 0x40, 0x0c, 0x10, 0xc7, 0, 4, 0, 0x12, 0, 0xfa, 0x32, 0, 0, 8], commit, save], 39);
+        let red = Input { color: [1, 2, 3], ..Default::default() };
+        sends(V, "light_right", red.clone(), &[
+            &[6, 0x81, 0x43, 1, 0x22], &[6, 0x81, 0x43, 1, 0x23], &[6, 0x8a, 0x42, 0, 0x20, 0x41, 0, 1, 2, 3, 0xff, 0x32, 0xc8, 0xc8],
+            &[6, 0x8a, 0x42, 0, 0x20, 0x41, 8, 1, 1], &[6, 0x8a, 0x42, 0, 0x20, 0x60, 1], &[6, 0x8a, 0x42, 0, 0x20, 5],
+        ], 37);
+        sends(Siberia350, "effect", red, &[&[1, 0, 0x95, 2, 0x80, 0xbf], &[1, 0, 0x80, 2, 0x52, 0x20], &[1, 0, 0x83, 3, 1, 2, 3], &[1, 0, 0x93, 2, 3, 0x80]], 16);
+        for v in [V, Arctis5 { lights: false }, Siberia350] {
+            let f = Fake::default();
+            writable(&read(&f.io(), v).unwrap(), |id, i| write(&Fake::default().io(), v, id, i));
+            assert!(f.sent().is_empty());
+        }
+        assert!(write(&Fake::default().io(), Arctis5 { lights: false }, "light_left", &n(0)).is_err());
+    }
+
+    #[test]
+    fn game_dac() {
+        let mut r = [0; 64];
+        r[..4].copy_from_slice(&[0x20, 1, 50, 2]);
+        r[52..57].copy_from_slice(&[3, 1, 0, 1, 2]);
+        r[59..63].copy_from_slice(&[20, 10, 5, 0]);
+        let f = Fake::new([&r, &[0x80, 0, 0, 0, 0, 240, 24, 0]]);
+        let s = read(&f.io(), GameDac).unwrap();
+        assert_eq!(f.sent(), [(vec![0, 0x20], 65), (vec![0, 0x80], 65)]);
+        for (id, want) in [("sidetone", json!(3)), ("gain", json!(2)), ("mic_agc", json!(true)), ("mic_gate", json!(false)), ("line_out", json!(2)), ("stream_game", json!(20)), ("stream_mic", json!(0)), ("bright_screen", json!(10))] {
+            assert_eq!(text(&s, id), want, "{id}");
+        }
+        writable(&s, |id, i| write(&Fake::new([&r]).io(), GameDac, id, i));
+        sends(GameDac, "bright_screen", n(10), &[&[0, 0x85, 240]], 65);
+        sends(GameDac, "sidetone", n(1), &[&[0, 0x39, 1]], 65);
+        let f = Fake::new([&r]);
+        write(&f.io(), GameDac, "stream_aux", &n(20)).unwrap();
+        assert_eq!(f.sent()[1], (vec![0, 0x47, 20, 10, 20], 65));
+        r[60] = 21;
+        assert!(write(&Fake::new([&r]).io(), GameDac, "stream_aux", &n(20)).is_err());
+        offline(GameDac, &[]);
+        assert!(read(&Fake::new([&[&[0x20][..], &[0; 63]].concat()]).io(), GameDac).is_err());
     }
 
     #[test]

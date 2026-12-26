@@ -423,7 +423,7 @@ fn word(id: &str) -> &'static str {
         "low_battery" | "low_power" => "Low battery threshold",
         "eq" | "eq_on" | "eq_preset" | "preset" | "enhancement" => "Equalizer",
         "volume" | "gain" | "wheel_left" | "wheel_right" => "Volume",
-        "limiter" | "volume_limit" => "Volume limit",
+        "limiter" | "volume_limit" | "drc" => "Volume limit",
         "sidetone" | "sidetone_ear" | "sidetone_level" => "Sidetone",
         "line_out" => "Line output",
         "in_ear" => "Ear detection",
@@ -543,7 +543,10 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
     let ids = match m.proto {
         SteelSeries(v) => match v {
             Arctis1 => "battery sidetone idle mic_volume mic_state",
+            Arctis5 { lights } => if lights { "sidetone mic_noise drc light" } else { "sidetone mic_noise drc" },
             ArctisPro => "battery sidetone idle",
+            GameDac => "sidetone gain mic_agc line_out stream_game bright_screen",
+            Siberia350 => "effect",
             Arctis7 => "battery chatmix sidetone idle lights mic_volume",
             Arctis7Plus => "battery chatmix sidetone eq idle mic_volume",
             Nova4 => "battery chatmix sidetone eq limiter mic_volume idle",

@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1278 models of 137 brands. A row can cover several versions of the same device.
+1285 models of 137 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Skyloong](#skyloong) |  | 2 |  |
 | [SnowSky](#snowsky) |  |  | 1 |
 | [Sony](#sony) |  |  | 4 |
-| [SteelSeries](#steelseries) | 63 | 16 | 47 |
+| [SteelSeries](#steelseries) | 63 | 16 | 54 |
 | [Strayfe](#strayfe) |  | 1 |  |
 | [Syntech](#syntech) |  | 1 |  |
 | [T-Dagger](#t-dagger) | 2 |  |  |
@@ -1857,6 +1857,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Apex Pro TKL Wireless Gen 3 | Keyboard | Lighting, Per-key lighting | `1038:1644` `1038:1646` | No |
 | SteelSeries Arctis 1 Wireless | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12b3` | No |
 | SteelSeries Arctis 1 Wireless (Xbox) | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12b6` | No |
+| SteelSeries Arctis 1 Wireless Cyberpunk 2077 | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12d0` | No |
+| SteelSeries Arctis 1 Wireless Cyberpunk 2077 (Xbox) | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12d2` | No |
+| SteelSeries Arctis 5 | Headset | Lighting, Microphone, Sidetone, Volume limit | `1038:1250` | No |
+| SteelSeries Arctis 5 (2018) | Headset | Lighting, Microphone, Sidetone, Volume limit | `1038:12aa` | No |
+| SteelSeries Arctis 5 Dota 2 Edition | Headset | Lighting, Microphone, Sidetone, Volume limit | `1038:1251` | No |
+| SteelSeries Arctis 5 PUBG Edition | Headset | Lighting, Microphone, Sidetone, Volume limit | `1038:12a8` | No |
 | SteelSeries Arctis 7 | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1260` | No |
 | SteelSeries Arctis 7 (2019) | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:12ad` | No |
 | SteelSeries Arctis 7+ | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:220e` | No |
@@ -1899,9 +1905,10 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Arctis Nova Pro Wireless | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:12e0` | No |
 | SteelSeries Arctis Nova Pro Wireless X | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:12e5` | No |
 | SteelSeries Arctis Nova Pro Wireless X (white) | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:225d` | No |
-| SteelSeries Arctis Pro (2019) | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1252` | No |
-| SteelSeries Arctis Pro + GameDAC | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1280` | No |
+| SteelSeries Arctis Pro (2019) | Headset | Microphone, Sidetone, Volume limit | `1038:1252` | No |
+| SteelSeries Arctis Pro + GameDAC | Headset | Chat mix, Lighting, Line output, Microphone, Sidetone, Volume | `1038:1280` | No |
 | SteelSeries Arctis Pro Wireless | Headset | Sidetone, Sleep, Battery level | `1038:1290` | No |
+| SteelSeries Siberia 350 | Headset | Lighting | `1038:1229` | No |
 
 ## Strayfe
 
