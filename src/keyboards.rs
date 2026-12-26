@@ -1108,6 +1108,7 @@ mod tests {
         let s = sent(&steps(0x17ef, 0x60d5, json!({ "effect": "starlight-two", "colors": ["#010203", "#040506"], "speed": 3 }), 100.0));
         assert_eq!(s[0], (vec![0, 0x14, 0, 0x5a], 9));
         assert_eq!((&s[1].0[..5], &s[1].0[0x11..0x19], s[1].1), (&[0, 1, 0x0a, 2, 3][..], &[1, 2, 3, 0, 4, 5, 6, 0][..], 65));
+        assert_eq!(s[1].0[0x19..], [0, 0xff, 0, 0, 0, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0xff, 0, 0, 0, 0xff, 0xff]);
 
         let evga = |v| sent(&steps(0x3842, 0x2608, v, 100.0));
         let s = evga(json!({ "effect": "static", "colors": ["#010203"] }));
@@ -1357,8 +1358,10 @@ mod tests {
         assert_eq!(s(json!({ "effect": "spectrum", "speed": 1 }), 0.0)[1].0[7..14], [0, 0, 0, 1, 0, 3, 0]);
         let k = two_keys(0x3938, 0x1229, 100.0);
         // Esc is light 90 and Q, 61.
-        assert_eq!((k[1].1, k[1].0[0]), (361, 0x20));
-        assert_eq!([1, 121, 241].map(|at| (k[1].0[at + 90], k[1].0[at + 61])), [(1, 4), (2, 5), (3, 6)]);
+        assert_eq!((k.len(), k[4].1, k[4].0[0]), (6, 361, 0x20));
+        assert_eq!([1, 121, 241].map(|at| (k[4].0[at + 90], k[4].0[at + 61])), [(1, 4), (2, 5), (3, 6)]);
+        // The per-key mode is chosen before sending its colors.
+        assert_eq!((k[1].1, &k[1].0[..7], k[1].0[92], &k[1].0[115..]), (117, &[0x14, 1, 0, 0, 0, 0, 9][..], 1, &[0xbd, 0x4a][..]));
     }
 
     #[test]

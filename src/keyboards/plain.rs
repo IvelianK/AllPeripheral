@@ -145,20 +145,21 @@ pub const AOC: &Plain = &Plain {
     leds: leds::AOC,
     dims: true,
     encode: |l| {
-        let bright = l.bright(0, 3);
-        let mut b = if by_key(l) {
-            let dim: Vec<Rgb> = l.cells(leds::AOC, 120).iter().map(|c| l.dimmed(*c)).collect();
-            packet(361, &[(0, &[0x20]), (1, &channel(&dim, 0)), (121, &channel(&dim, 1)), (241, &channel(&dim, 2))])
-        } else {
-            let [r, g, b] = l.color();
-            let set = [r, g, b, l.colors.is_empty() as u8, l.way([0, 1]), l.pick([3, 2, 1]), bright];
-            packet(117, &[(0, &[0x14, 1]), (6, &[l.fx.code]), (7 + 9 * l.fx.code as usize, &set)])
-        };
-        if b.len() == 117 {
+        let framed = |b: Vec<u8>| [Write(packet(64, &[(0, &[9, 0x21])])), Wait(5), Feature(b), Wait(5), Write(packet(64, &[(0, &[9, 0x22])])), Wait(10)];
+        let mode = |set: [u8; 7]| {
+            let mut b = packet(117, &[(0, &[0x14, 1]), (6, &[l.fx.code]), (7 + 9 * l.fx.code as usize, &set)]);
             let sum = b.iter().fold(0x4a9e_u16, |s, v| s + *v as u16);
             b[115..].copy_from_slice(&sum.to_le_bytes());
+            framed(b)
+        };
+        if by_key(l) {
+            let dim: Vec<Rgb> = l.cells(leds::AOC, 120).iter().map(|c| l.dimmed(*c)).collect();
+            let keys = packet(361, &[(0, &[0x20]), (1, &channel(&dim, 0)), (121, &channel(&dim, 1)), (241, &channel(&dim, 2))]);
+            [mode([0, 0, 0, 0, 1, 0, 0]), framed(keys)].concat()
+        } else {
+            let [r, g, b] = l.color();
+            mode([r, g, b, l.colors.is_empty() as u8, l.way([0, 1]), l.pick([3, 2, 1]), l.bright(0, 3)]).to_vec()
         }
-        vec![Write(packet(64, &[(0, &[9, 0x21])])), Wait(5), Feature(b), Wait(5), Write(packet(64, &[(0, &[9, 0x22])])), Wait(10)]
     },
 };
 

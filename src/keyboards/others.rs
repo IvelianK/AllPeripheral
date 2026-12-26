@@ -133,9 +133,9 @@ pub const K500: &[Fx] = &[
 
 pub fn k500(l: &Look) -> Vec<Step> {
     #[rustfmt::skip]
-    const PALETTE: [u8; 32] = [
+    const PALETTE: [u8; 30] = [
         0xff, 0, 0, 0, 0xff, 0xff, 0xff, 0, 0, 0xff, 0, 0, 0, 0, 0xff, 0,
-        0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0xff, 0, 0, 0, 0xff, 0xff, 0,
+        0xff, 0, 0xff, 0, 0xff, 0, 0xff, 0xff, 0, 0, 0, 0xff, 0xff, 0,
     ];
     let mut b = packet(65, &[(1, &[1, l.fx.code, l.bright(0, 2), l.pick([0, 2, 3])]), (0x11, &PALETTE)]);
     for (i, c) in l.colors.iter().enumerate() {
