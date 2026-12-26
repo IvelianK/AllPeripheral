@@ -15,7 +15,7 @@ Most of the code and documentation of AllPeripheral was written by an AI coding 
 
 **1. Decisions.** The agent had to ask about scope, risk, license and anti-cheat before writing code. The answers became written rules that every later session read first.
 
-**2. Sources.** A language model can invent a byte that looks right. So the rule is that no command comes from its memory: each protocol has to come from a free project with a compatible license, noted with its commit in [THIRD_PARTY.md](../THIRD_PARTY.md), or from talking to our own device. Some of those projects [decompiled the software of the manufacturers](../CONTRIBUTING.md#where-a-protocol-can-come-from). When no source had the bytes, the function was left out. That is why buttons are missing on many mice.
+**2. Sources.** A language model can invent a byte that looks right. So the rule is that no command comes from its memory: each protocol has to come from a free project with a compatible license, noted with its commit in [THIRD_PARTY.md](../THIRD_PARTY.md), or from talking to our own device. Some of those projects [decompiled the software of the manufacturers](../CONTRIBUTING.md#where-a-protocol-can-come-from). When no source had the bytes, the function was left out. That is why some functions are missing on some devices.
 
 **3. Design.** Devices only describe their settings as data, and the interface draws itself from them. There is a single path to change something: check the value, save the original if it can be read, write, and read again when the device allows it. New families of devices inherit all of that.
 

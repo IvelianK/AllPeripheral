@@ -78,7 +78,7 @@ const LAYOUT_65: [[u8; 15]; 5] = [
 ];
 
 const fn effect(value: &'static str, label: &'static str, colors: u8) -> EffectOpt {
-    EffectOpt { value, label, colors, speed: false, direction: false, keys: false }
+    EffectOpt { value, label, colors, speed: false, direction: false, keys: false, exact: false }
 }
 const EFFECTS: &[(u8, EffectOpt)] = &[
     (0, effect("off", "Off", 0)),
@@ -127,7 +127,7 @@ pub fn board(vid: u16, pid: u16) -> Option<(&'static str, Layout)> {
         let mut x = 0.0;
         for (col, w) in (0..).zip(widths).filter(|(_, w)| **w > 0) {
             let w = *w as f32 / 4.0;
-            keys.push(Place { row, col, x, y: row as f32, w });
+            keys.push(Place { row, col, x, y: row as f32, w, knob: None });
             x += w;
         }
     }

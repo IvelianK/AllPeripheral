@@ -21,7 +21,7 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 **Versão alfa:** por enquanto, dois dispositivos foram testados em hardware real, ambos no Windows. A maior parte do código foi escrita por agentes de IA, e [foi assim que fizemos](../how-ai-was-used.md).
 
 - Sem conta, sem nuvem, sem telemetria. Ele só se conecta à internet se você pedir que procure novas versões, o que vem desativado por padrão, e [você pode conferir](../verify.md).
-- Um único executável de 5 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e o uso do processador ao longo de 30 segundos foi baixo demais para ser medido (Windows 11).
+- Um único executável de 7 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e 0,03 segundo de processador em 30 segundos (Windows 11).
 - Ele nunca grava firmware, apenas configurações, perfis e macros. Antes da primeira alteração, salva o valor original, quando o dispositivo permite a leitura, para que você possa voltar atrás.
 - Suas configurações ficam em um arquivo que você pode exportar, e o código é software livre.
 
@@ -41,11 +41,16 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 | **Mouses** | DPI e seus estágios, taxa de polling, distância de lift-off, botões, roda, sensor, iluminação, macros, perfis integrados, bateria |
 | **Headsets** | Equalizador, retorno do microfone, microfone, mistura de jogo e chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
 
+Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada.
+
 E mais: seus próprios perfis para cada dispositivo, exportação e importação, início com o computador, tema claro e escuro, e dez idiomas. No Windows, macros opcionais executadas pelo programa para dispositivos que não têm esse recurso, desativadas por padrão.
 
 O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de cada dispositivo e os dispositivos de áudio do sistema. Atalhos globais mudam de perfil, trocam a saída ou a entrada de áudio padrão (para som, para chamadas ou para ambos) e silenciam o microfone, e uma cena muda várias coisas de uma vez. No Linux e no macOS, o painel é o menu do ícone. O equalizador traz seis curvas prontas e guarda as suas.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Visão geral: dispositivos, áudio, microfone e cenas"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Página do mouse com DPI, distância de lift-off e taxa de polling"></td>
     <td><img src="../images/headset-dark.png" alt="Página do headset com o equalizador"></td>
@@ -58,13 +63,13 @@ Estas capturas de tela mostram dispositivos de exemplo, os mesmos da [demonstra�
 
 **[Procure seu modelo na lista completa](../devices.md)**, com o que pode ser alterado em cada um e se ele já foi testado.
 
-Mais de 1150 modelos de mais de 120 marcas:
+Mais de 1200 modelos de mais de 120 marcas:
 
 | | Marcas com mais modelos |
 |---|---|
 | **Mouses** (mais de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Teclados** (mais de 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Headsets e áudio** (mais de 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Teclados** (mais de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Headsets e áudio** (mais de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 O quanto você pode alterar varia muito. Em cerca de 300 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
 

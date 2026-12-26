@@ -26,6 +26,11 @@ const G600_ACTIONS: [Act; 12] = [
     (0x0014_0000, "Cycle profile"), (0x0015_0000, "DPI shift"), (0x0017_0000, "G-Shift"), (0, "Disabled"),
 ];
 
+const G300_SLOTS: [&str; 9] = ["Left", "Right", "Wheel", "Left rear", "Left front", "Right rear", "Right front", NAMES[7], NAMES[8]];
+const G600_SLOTS: [&str; 20] = [
+    "Left", "Right", "Wheel", "Scroll left", "Scroll right", "G-Shift button", NAMES[6], NAMES[7], "Side 1", "Side 2", "Side 3", "Side 4", "Side 5", "Side 6", "Side 7", "Side 8", "Side 9", "Side 10", "Side 11", "Side 12",
+];
+
 /// Where each thing lives in a profile report.
 struct Map {
     len: usize,
@@ -96,7 +101,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let mut o = actions(m.actions);
     o.extend(key_actions(0));
     let layers: Vec<_> = m.layers.iter().map(|l| l.1).collect();
-    s.push(buttons(&NAMES[..m.keys], o, &layers, COMBO, &codes(&m, &b)));
+    s.push(buttons(if v == G300 { &G300_SLOTS } else { &G600_SLOTS }, o, &layers, COMBO, &codes(&m, &b)));
     Ok(s)
 }
 

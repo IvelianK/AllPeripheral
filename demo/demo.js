@@ -12,6 +12,7 @@
   const values = (d) => Object.fromEntries(d.settings.filter((s) => s.type !== "info" && !s.id.startsWith("memory_")).map((s) => [s.id, s.value]));
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const saved = {};
+  const past = {};
   /// Like the real thing: a managed mouse does not show its memory, and macros can be assigned.
   const seen = (d) => {
     const managed = d.settings.some((s) => s.id === "managed" && s.value);
@@ -54,6 +55,28 @@
   const actions = {
     state: () => {},
     refresh: () => {},
+    layout: (b) => void (b.cards ? (state.layout[b.page] = b.cards) : delete state.layout[b.page]),
+    audio(b) {
+      if (b.id) sound(b.input, b.role, b.id);
+      if (b.volume !== undefined) state.audio[b.input ? "gain" : "volume"] = b.volume;
+      if (b.muted !== undefined) state.audio[b.input ? "muted" : "silent"] = b.muted;
+    },
+    lights(b) {
+      state.left = [];
+      for (const d of Object.values(state.devices)) {
+        const s = d.settings.find((s) => s.type === "effect");
+        if (!s) continue;
+        const o = s.options.find((o) => o.value === b.effect);
+        if (o) s.value = { effect: o.value, ...(o.colors && { colors: [b.color] }), ...(o.speed && { speed: 2 }), ...(o.direction && { direction: 1 }) };
+        else state.left.push(d.name);
+      }
+    },
+    undo(b) {
+      const d = state.devices[b.device];
+      const last = past[b.device]?.pop();
+      if (!last) return fail(422, "there is nothing to undo");
+      d.settings.find((s) => s.id === last.id).value = last.before;
+    },
     quit: () => {},
     pause: () => {},
     ui: (b) => void (state.ui = b),
@@ -72,9 +95,11 @@
       const s = all.find((s) => s.id === b.setting);
       if (["dpi", "lod", "rate"].includes(s.id) && all.some((s) => s.id === "managed" && !s.value)) return fail(422, 'turn on "Managed by AllPeripheral" first');
       if (s.type === "macros" && b.value.some((m) => !m.name.trim() || !m.events.length)) return fail(422, "a macro must have 1 to 2000 steps");
+      (past[b.device] ??= []).push({ id: s.id, what: s.label, at: Math.floor(Date.now() / 1000), before: structuredClone(s.value) });
       s.value = ["key_map", "key_travel"].includes(s.type) ? merge(s.value, b.value) : b.value;
     },
     reset(b) {
+      delete past[b.device];
       state.devices[b.device] = structuredClone(first.devices[b.device]);
     },
     profile(b) {
@@ -117,7 +142,7 @@
     else if (name === "export") out.body = { version: 1, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, { name: d.name, settings: values(d) }])) };
     else {
       out = actions[name]?.(body) ?? out;
-      for (const [id, d] of Object.entries(state.devices)) d.profiles = Object.fromEntries(Object.entries(saved[id] ?? {}).map(([n, v]) => [n, same(v, values(d))]));
+      for (const [id, d] of Object.entries(state.devices)) Object.assign(d, { steps: (past[id] ?? []).map(({ what, at }) => ({ what, at })).reverse() }).profiles = Object.fromEntries(Object.entries(saved[id] ?? {}).map(([n, v]) => [n, same(v, values(d))]));
       out.body ??= { ...state, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, seen(d)])) };
     }
     return new Response(JSON.stringify(out.body), { status: out.status, headers: { "Content-Type": "application/json" } });

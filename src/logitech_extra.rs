@@ -1,14 +1,15 @@
 // SPDX-FileCopyrightText: 2012-2013 Daniel Pavel, 2014-2024 Solaar contributors
+// SPDX-FileCopyrightText: 2026 Henry Seng
 // SPDX-FileCopyrightText: 2026 Hicham Bouchikhi
 // SPDX-FileCopyrightText: 2026 lamasniper7654
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! HID++ 2.0 features shown if the device declares them: lights, wheel, pointer, keyboard and buttons.
-//! Based on Solaar (GPL-2.0-or-later); microphone per yeti-gx-linux (MIT) and 0x8080 per PeriHub (MIT). No diversion or host switching: they leave dead buttons or the user without a device.
+//! Based on Solaar (GPL-2.0-or-later); microphone per yeti-gx-linux (MIT), 0x8080 per PeriHub (MIT) and 0x1c00 and the times of 0x8071 also per G-Lite (MIT). No diversion or host switching: they leave dead buttons or the user without a device.
 
-use crate::{device::*, headsets::{Input, check}, keys::{Board, board}};
-use serde_json::Value;
+use crate::{device::*, headsets::{Input, check}, keys::{Board, board}, usages};
+use serde_json::{Map, Value};
 use std::{collections::{BTreeMap, HashMap}, thread::sleep, time::Duration};
 
 type Ask<'a> = &'a dyn Fn(u16, u8, &[u8]) -> Result<Vec<u8>>;
@@ -40,11 +41,14 @@ const FEATURES: &[Feature] = &[
     Feature { id: 0x4521, prefix: "disable_", read: disabled_keys, write: disable_key },
     Feature { id: 0x4530, prefix: "platform", read: dual_platform, write: |x, _, i, _| x.set(0x4530, 2, &[i.n as u8]) },
     Feature { id: 0x4531, prefix: "platform", read: platform, write: |x, _, i, _| x.set(0x4531, 3, &[0xff, i.n as u8]) },
+    Feature { id: 0x1c00, prefix: "assign", read: assigned, write: |x, _, _, v| assign(x, v) },
     Feature { id: 0x1982, prefix: "backlight", read: backlight, write: set_backlight },
     Feature { id: 0x1983, prefix: "backlight", read: backlight_time, write: set_backlight_time },
     Feature { id: 0x8040, prefix: "brightness", read: brightness, write: set_brightness },
     Feature { id: 0x8070, prefix: "light_", read: |x| lights(x, 0x8070), write: |x, id, i, _| set_lights(x, 0x8070, id, i) },
     Feature { id: 0x8071, prefix: "light_", read: |x| lights(x, 0x8071), write: |x, id, i, _| set_lights(x, 0x8071, id, i) },
+    Feature { id: 0x8071, prefix: "boot_", read: boot, write: set_boot },
+    Feature { id: 0x8071, prefix: "rest_", read: rest, write: set_rest },
     Feature { id: 0x8080, prefix: "paint", read: old_per_key, write: |x, _, _, v| old_paint(x, v) },
     Feature { id: 0x8081, prefix: "paint", read: per_key, write: |x, _, _, v| paint(x, v) },
     Feature { id: 0x19b0, prefix: "haptic", read: haptic, write: |x, _, i, _| x.set(0x19b0, 2, &if i.n == 0 { [0, 0x32] } else { [1, i.n as u8] }) },
@@ -82,7 +86,8 @@ pub fn write(ask: Ask, features: &HashMap<u16, u8>, id: &str, v: &Value) -> Resu
     let x = Extra { ask, features };
     for f in FEATURES.iter().filter(|f| x.has(f.id) && id.starts_with(f.prefix)) {
         if let Some(s) = (f.read)(&x)?.iter().find(|s| s.id == id) {
-            return (f.write)(&x, id, &check(&s.kind, v)?, v);
+            let input = if matches!(s.kind, Kind::KeyMap { .. }) { Input::default() } else { check(&s.kind, v)? };
+            return (f.write)(&x, id, &input, v);
         }
     }
     invalid("unknown setting")
@@ -249,7 +254,12 @@ fn remap(x: &Extra, id: &str, i: &Input, _: &Value) -> Result<()> {
 }
 
 fn task_name(c: &Control) -> String {
-    let name = match c.task {
+    known_task(c.task).map_or_else(|| format!("Control {:04x}", c.cid), Into::into)
+}
+
+fn known_task(task: u16) -> Option<&'static str> {
+    const F: [&str; 7] = ["F2", "F3", "F4", "F5", "F6", "F7", "F8"];
+    Some(match task {
         0x01 => "Volume up",
         0x02 => "Volume down",
         0x03 => "Mute",
@@ -287,14 +297,105 @@ fn task_name(c: &Control) -> String {
         0xc3 => "Context menu",
         0xc4 | 0xd2 => "Cycle DPI",
         0xc5 => "New tab",
-        0xc6..=0xcc => return format!("F{}", c.task - 0xc4),
+        0xc6..=0xcc => F[task as usize - 0xc6],
         0xcd => "F1",
         0xd8 => "Dictation",
         0xdd => "Emojis",
         0xf1 => "Mute microphone",
-        _ => return format!("Control {:04x}", c.cid),
-    };
-    name.into()
+        _ => return None,
+    })
+}
+
+/// Kept as action, code (two bytes) and modifiers, which is also how it is sent.
+type Act = [u8; 4];
+const OWN: &str = "ff";
+const PRESS: u8 = 1;
+const CONSUMER: u8 = 7;
+
+/// Keys that keep in the keyboard another function for this computer, 0xff. The mouse button codes are left out: the sources do not agree on them.
+fn assignable(x: &Extra) -> Result<Vec<(Key, u16)>> {
+    let all = controls(x)?;
+    let mut out = Vec::new();
+    for i in 0..x.get(0x1c00, 1, &[])?[0] {
+        let cid = be(&x.get(0x1c00, 2, &[i, 0xff])?, 0);
+        let name = all.iter().find(|c| c.cid == cid && cid != LEFT_BUTTON).and_then(|c| known_task(c.task));
+        if let Some(label) = name {
+            let at = out.len() as u8;
+            out.push((Key { id: i + 1, label, row: at / 6, x: (at % 6) as f32 * 2.5, w: 2.5 }, cid));
+        }
+    }
+    Ok(out)
+}
+
+fn hex(a: &Act) -> String {
+    // The modifiers go before the key, which is where the page writes them.
+    if a[0] == PRESS { format!("01{:02x}{:02x}", a[3], a[2]) } else { a[..3].iter().map(|b| format!("{b:02x}")).collect() }
+}
+
+fn assignments(can: u16) -> Vec<(Action, Act)> {
+    const MEDIA: [(u16, &str); 9] = [(0xe9, "Volume up"), (0xea, "Volume down"), (0xe2, "Mute"), (0xcd, "Play/pause"), (0xb5, "Next track"), (0xb6, "Previous track"), (0xb7, "Stop"), (0x192, "Calculator"), (0x18a, "Mail")];
+    let mut out = vec![("Special", "Off".to_string(), [0; 4])];
+    if can & 1 != 0 {
+        out.extend(usages::all().into_iter().map(|u| (u.group, u.label, [PRESS, 0, u.key, 0])));
+    }
+    if can & 0x40 != 0 {
+        out.extend(MEDIA.map(|(code, label)| ("Media", label.to_string(), [CONSUMER, (code >> 8) as u8, code as u8, 0])));
+    }
+    out.into_iter().map(|(group, label, a)| (Action { group, label, value: hex(&a) }, a)).collect()
+}
+
+/// `None` if it is something this app does not offer.
+fn does(x: &Extra, cid: u16, known: &[(Action, Act)]) -> Result<Option<String>> {
+    let [a, b] = cid.to_be_bytes();
+    let r = x.get(0x1c00, 3, &[a, b, 0xff])?;
+    let act = [r[3], r[4], r[5], r[6]];
+    Ok(match r[7] & 1 {
+        0 => Some(OWN.to_string()),
+        _ => known.iter().any(|(_, k)| k[..3] == act[..3] && (act[0] == PRESS || act[3] == 0)).then(|| hex(&act)),
+    })
+}
+
+fn assigned(x: &Extra) -> Result<Vec<Setting>> {
+    let can = be(&x.get(0x1c00, 0, &[])?, 0);
+    let keys = assignable(x)?;
+    if keys.is_empty() {
+        return Ok(vec![]);
+    }
+    let known = assignments(can);
+    let mut map = Map::new();
+    for (k, cid) in &keys {
+        map.insert(k.id.to_string(), does(x, *cid, &known)?.map_or_else(|| serde_json::json!({}), |v| serde_json::json!({ "n": v })));
+    }
+    let actions = std::iter::once(Action { group: "Special", label: "Default".into(), value: OWN.into() }).chain(known.into_iter().map(|k| k.0)).collect();
+    let kind = Kind::KeyMap { keys: keys.into_iter().map(|k| k.0).collect(), actions, layers: vec!["Normal"], combo: if can & 1 != 0 { "01" } else { "" } };
+    Ok(vec![setting("assign", "Buttons", "Key assignments", kind, map, "Stored in the device for this computer; they work without any software.")])
+}
+
+fn assign(x: &Extra, v: &Value) -> Result<()> {
+    let known = assignments(be(&x.get(0x1c00, 0, &[])?, 0));
+    let keys = assignable(x)?;
+    let Some(changes) = v.as_object() else { return invalid("expected an object") };
+    let mut orders = Vec::new();
+    for (id, layers) in changes {
+        let Some((_, cid)) = keys.iter().find(|(k, _)| k.id.to_string() == *id) else { return invalid("unknown key") };
+        let Some(layers) = layers.as_object() else { return invalid("expected an object") };
+        for (layer, act) in layers {
+            let (true, Some(act)) = (layer == "n", act.as_str()) else { return invalid("unknown function") };
+            if does(x, *cid, &known)?.is_none() {
+                return invalid("that button does something this app could not restore");
+            }
+            let [a, b] = cid.to_be_bytes();
+            if act == OWN {
+                orders.push((5, vec![a, b, 0xff]));
+                continue;
+            }
+            let combo = |k: &Act| k[0] == PRESS && act.len() == 6 && act.is_ascii() && act[4..] == hex(k)[4..] && act[..2] == *"01";
+            let found = known.iter().find_map(|(_, k)| if hex(k) == act { Some(*k) } else if combo(k) { u8::from_str_radix(&act[2..4], 16).ok().map(|m| [k[0], k[1], k[2], m]) } else { None });
+            let Some(k) = found else { return invalid("unknown function") };
+            orders.push((4, vec![a, b, 0xff, k[0], k[1], k[2], k[3]]));
+        }
+    }
+    orders.into_iter().try_for_each(|(func, args)| x.set(0x1c00, func, &args))
 }
 
 /// Only reads which host it is on; 0xff if it does not say.
@@ -546,6 +647,78 @@ impl Zone {
     }
 }
 
+/// Seconds until the lights dim and until they turn off, lost when the device powers off. Zero and 0xffff are other things in it: with them it is left alone.
+fn rest_times(x: &Extra) -> Result<Option<[u16; 2]>> {
+    let r = x.get(0x8071, 7, &[0])?;
+    let t = [be(&r, 3), be(&r, 5)];
+    Ok((r[..3] == [0; 3] && t.iter().all(|n| (REST.0..=REST.1).contains(n))).then_some(t))
+}
+
+/// The shortest and longest of Solaar.
+const REST: (u16, u16) = (15, 1800);
+
+fn rest(x: &Extra) -> Result<Vec<Setting>> {
+    let Some([dim, off]) = rest_times(x)? else { return Ok(vec![]) };
+    let kind = || range(REST.0, REST.1, 1, "s");
+    Ok(vec![setting("rest_dim", LIGHT, "Dim the lights when idle after", kind(), dim, ""), setting("rest_off", LIGHT, "Turn off the lights when idle after", kind(), off, "")])
+}
+
+fn set_rest(x: &Extra, id: &str, i: &Input, _: &Value) -> Result<()> {
+    let Some([dim, off]) = rest_times(x)? else { return invalid("unknown setting") };
+    let [a, b] = if id == "rest_dim" { [i.n, off] } else { [dim, i.n] }.map(u16::to_be_bytes);
+    x.set(0x8071, 7, &[1, 0, 0, a[0], a[1], b[0], b[1]])
+}
+
+/// Model, animation and whether it takes colors. Kept in the device for good, so only on those Solaar has checked.
+const BOOT: [([u8; 6], u8, bool); 3] = [
+    // G502 X PLUS and G515 LIGHTSPEED TKL.
+    ([0x40, 0x99, 0xc0, 0x95, 0, 0], 1, false),
+    ([0xb3, 0x89, 0x40, 0xb4, 0xc3, 0x55], 1, true),
+    ([0xb3, 0x89, 0x40, 0xb4, 0xc3, 0x55], 0x40, true),
+];
+const STARTUP: [(&str, &str); 3] = [("boot_on", "Startup animation"), ("boot_on_1", "Startup animation color 1"), ("boot_on_2", "Startup animation color 2")];
+const SHUTDOWN: [(&str, &str); 3] = [("boot_off", "Shutdown animation"), ("boot_off_1", "Shutdown animation color 1"), ("boot_off_2", "Shutdown animation color 2")];
+const FIXED: &str = "static";
+
+/// On (1) or off (2) and two colors, which are kept while it is off.
+fn animation(x: &Extra, which: u8) -> Result<[u8; 7]> {
+    let r = x.get(0x8071, 3, &[0, 0, which])?;
+    match r[3..10].try_into() {
+        Ok(b) if r[..3] == [0, 0, which] && matches!(r[3], 1 | 2) => Ok(b),
+        _ => Err(Error::Rejected("the settings block does not have the expected format".into())),
+    }
+}
+
+fn boot(x: &Extra) -> Result<Vec<Setting>> {
+    if !x.has(3) {
+        return Ok(vec![]);
+    }
+    let model = x.get(3, 0, &[])?;
+    let mut out = Vec::new();
+    for (_, which, colors) in BOOT.into_iter().filter(|b| model[7..13] == b.0) {
+        let names = if which == 1 { STARTUP } else { SHUTDOWN };
+        let b = animation(x, which)?;
+        out.push(setting(names[0].0, LIGHT, names[0].1, Kind::Toggle, b[0] == 1, "Stored in the device."));
+        for (n, at) in [(1, 1), (2, 4)].into_iter().filter(|_| colors) {
+            let options = vec![EffectOpt { value: FIXED, label: "Static", colors: 1, ..Default::default() }];
+            let value = serde_json::json!({ "effect": FIXED, "colors": [format!("#{:02x}{:02x}{:02x}", b[at], b[at + 1], b[at + 2])] });
+            out.push(setting(names[n].0, LIGHT, names[n].1, Kind::Effect { options, keys: vec![] }, value, ""));
+        }
+    }
+    Ok(out)
+}
+
+fn set_boot(x: &Extra, id: &str, i: &Input, _: &Value) -> Result<()> {
+    let which = if id.starts_with("boot_on") { 1 } else { 0x40 };
+    let mut b = animation(x, which)?;
+    match id.as_bytes().last() {
+        Some(b'1') => b[1..4].copy_from_slice(&i.color),
+        Some(b'2') => b[4..].copy_from_slice(&i.color),
+        _ => b[0] = 2 - i.n as u8,
+    }
+    x.set(0x8071, 3, &[&[1, 0, which][..], &b].concat())
+}
+
 fn controlled(x: &Extra, f: u16) -> Result<bool> {
     Ok(if f == 0x8071 { x.get(f, 5, &[])?[1] } else { x.get(f, 7, &[])?[0] } != 0)
 }
@@ -558,7 +731,7 @@ fn lights(x: &Extra, f: u16) -> Result<Vec<Setting>> {
         let mut options: Vec<EffectOpt> = Vec::new();
         for k in EFFECTS.iter().filter(|k| zone.effects.iter().any(|e| e.1.id == k.id)) {
             if options.iter().all(|o| o.value != k.name) {
-                options.push(EffectOpt { value: k.name, label: k.label, colors: k.color as u8, speed: k.period > 0, direction: k.direction > 0, keys: false });
+                options.push(EffectOpt { value: k.name, label: k.label, colors: k.color as u8, speed: k.period > 0, direction: k.direction > 0, keys: false, exact: false });
             }
         }
         if !options.is_empty() {
@@ -874,6 +1047,63 @@ mod tests {
         assert_eq!(f.write("mic_lock", json!(false)), Ok(vec![(0x8370, 3, vec![0, 5, 6])]));
         // One without those fields.
         assert!(Fake::new(&[(0x8370, 2, &[0, 1, 0], &[0, 0, 0, 1])]).read().is_empty());
+    }
+
+    #[test]
+    fn keys_of_the_craft() {
+        // Its brightness, Task View and mute keys, as in the report G-Lite keeps, and one 0x1b04 does not name.
+        let f = Fake::new(&[
+            (0x1b04, 0, &[], &[3]), (0x1b04, 1, &[0], &[0, 0xc7, 0, 0xa3]), (0x1b04, 1, &[1], &[0, 0xe0, 0, 0xbf]), (0x1b04, 1, &[2], &[0, 0xe7, 0, 3]),
+            (0x1c00, 0, &[], &[0, 0x41]), (0x1c00, 1, &[], &[4]),
+            (0x1c00, 2, &[0, 0xff], &[0, 0xc7]), (0x1c00, 2, &[1, 0xff], &[0, 0xe0]), (0x1c00, 2, &[2, 0xff], &[0, 0x99]), (0x1c00, 2, &[3, 0xff], &[0, 0xe7]),
+            (0x1c00, 3, &[0, 0xc7, 0xff], &[0, 0xc7, 0xff, 8, 0, 1, 0, 0]),
+            (0x1c00, 3, &[0, 0xe0, 0xff], &[0, 0xe0, 0xff, 1, 0, 0x2b, 8, 1]),
+            // A mouse button: kept, but not shown as something it is not.
+            (0x1c00, 3, &[0, 0xe7, 0xff], &[0, 0xe7, 0xff, 2, 0, 2, 0, 1]),
+        ]);
+        assert_eq!(f.value("assign"), json!({ "1": { "n": "ff" }, "2": { "n": "01082b" }, "4": {} }));
+        assert_eq!(f.write("assign", json!({ "1": { "n": "0700e9" }, "2": { "n": "ff" }, "4": {} })), Ok(vec![
+            (0x1c00, 4, vec![0, 0xc7, 0xff, 7, 0, 0xe9, 0]), (0x1c00, 5, vec![0, 0xe0, 0xff]),
+        ]));
+        assert_eq!(f.write("assign", json!({ "2": { "n": "01050f" } })), Ok(vec![(0x1c00, 4, vec![0, 0xe0, 0xff, 1, 0, 0x0f, 5])]));
+        // It could not be put back.
+        for act in ["01050f", "ff"] {
+            assert!(f.write("assign", json!({ "1": { "n": "ff" }, "4": { "n": act } })).is_err() && f.calls.take().is_empty());
+        }
+        for v in [json!(1), json!({ "3": { "n": "ff" } }), json!({ "1": { "f": "ff" } }), json!({ "1": { "n": "020002" } }), json!({ "1": { "n": "01zz0f" } }), json!({ "1": { "n": "01\u{e9}00" } }), json!({ "1": { "n": "" } }), json!({ "1": null })] {
+            assert!(f.write("assign", v.clone()).is_err(), "{v}");
+        }
+        let kind = f.read().remove(0).kind;
+        let Kind::KeyMap { actions, .. } = kind else { panic!() };
+        assert!(actions.iter().enumerate().all(|(i, a)| actions[..i].iter().all(|b| a.value != b.value)));
+    }
+
+    #[test]
+    fn lights_at_rest() {
+        let f = Fake::new(&[(0x8071, 7, &[0], &[0, 0, 0, 0, 0x3c, 1, 0x2c])]);
+        assert_eq!((f.value("rest_dim"), f.value("rest_off")), (json!(60), json!(300)));
+        assert_eq!(f.write("rest_off", json!(270)), Ok(vec![(0x8071, 7, vec![1, 0, 0, 0, 0x3c, 1, 0x0e])]));
+        assert_eq!(f.write("rest_off", json!(50)), Ok(vec![(0x8071, 7, vec![1, 0, 0, 0, 0x3c, 0, 50])]));
+        assert_eq!(f.write("rest_dim", json!(600)), Ok(vec![(0x8071, 7, vec![1, 0, 0, 2, 0x58, 1, 0x2c])]));
+        assert!(f.write("rest_dim", json!(0)).is_err() && f.write("rest_off", json!(1815)).is_err());
+        for odd in [[0; 7], [0, 0, 0, 0, 0x3c, 0xff, 0xff]] {
+            assert!(Fake::new(&[(0x8071, 7, &[0], &odd)]).read().iter().all(|s| !s.id.starts_with("rest_")));
+        }
+    }
+
+    #[test]
+    fn startup_animation() {
+        let g515 = [0, 1, 2, 3, 4, 0, 7, 0xb3, 0x89, 0x40, 0xb4, 0xc3, 0x55];
+        let on = [0, 0, 1, 1, 0xff, 0, 0x81, 0x80, 0xaa, 0xff];
+        let off = [0, 0, 0x40, 2, 0xff, 0, 0x81, 0x80, 0xaa, 0xff];
+        let f = Fake::new(&[(3, 0, &[], &g515), (0x8071, 3, &[0, 0, 1], &on), (0x8071, 3, &[0, 0, 0x40], &off)]);
+        assert_eq!((f.value("boot_on"), f.value("boot_off")), (json!(true), json!(false)));
+        assert_eq!(f.value("boot_off_2"), json!({ "effect": "static", "colors": ["#80aaff"] }));
+        assert_eq!(f.write("boot_on", json!(false)), Ok(vec![(0x8071, 3, vec![1, 0, 1, 2, 0xff, 0, 0x81, 0x80, 0xaa, 0xff])]));
+        assert_eq!(f.write("boot_off_1", json!({ "effect": "static", "colors": ["#010203"] })), Ok(vec![(0x8071, 3, vec![1, 0, 0x40, 2, 1, 2, 3, 0x80, 0xaa, 0xff])]));
+        // Another model, and one that does not repeat the question.
+        assert!(Fake::new(&[(3, 0, &[], &[0; 13]), (0x8071, 3, &[0, 0, 1], &on)]).read().iter().all(|s| !s.id.starts_with("boot_")));
+        assert!(Fake::new(&[(3, 0, &[], &g515), (0x8071, 3, &[0, 0, 1], &[1])]).read().iter().all(|s| !s.id.starts_with("boot_")));
     }
 
     #[test]

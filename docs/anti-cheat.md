@@ -7,6 +7,8 @@ No program can guarantee what an anti-cheat will do. AllPeripheral does not try 
 - It configures the device over HID, as the software of the manufacturer does.
 - It does not read the memory of games, inject code, install drivers or look at other processes.
 - **Shortcuts** are registered with the system, the same way as those of any other program. It does not install keyboard hooks or see what you type, and a shortcut never presses a key: it only changes profiles, audio devices or the microphone.
+- The **button and key test** only sees what you press while its page is in front and the test is on, like any web page. Nothing is stored.
+- A key or a button with an **action of AllPeripheral** makes the device itself send a key from F13 to F24, which is registered as a shortcut.
 - The **sign on the screen** is a normal window of its own, which ignores the mouse and never takes the focus. It does not draw inside the game. You can turn it off in Preferences.
 - It only simulates input if you turn on **software macros**. They only exist on Windows and are off by default. Windows does not let them reach the windows of programs run as administrator.
 

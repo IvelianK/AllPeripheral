@@ -493,7 +493,7 @@ impl<P: Port> Driver for Chilkey<P> {
         out.push(self.read_travel(&keys)?);
 
         let l = self.light()?;
-        let options = EFFECTS.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0 }).collect();
+        let options = EFFECTS.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
         out.push(s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys: list }, self.effect(&l, &keys)?, ""));
         out.push(s(BRIGHTNESS, "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 25.0, unit: "%" }, json!(l[38].min(4) * 25), ""));
         out.push(s(SLEEP, "Lighting", "Turn off the lights when idle after", Kind::Range { min: 0.0, max: 255.0, step: 1.0, unit: "min" }, json!(l[41]), "With 0 they never turn off."));

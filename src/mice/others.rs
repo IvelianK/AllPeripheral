@@ -198,7 +198,9 @@ mod mars {
     use super::*;
 
     const RATES: [u16; 4] = [125, 250, 500, 1000];
-    const NAMES_N: usize = 19;
+    const SLOTS: [&str; 19] = [
+        "Left", "Right", "Wheel", "Side 1", "Side 2", "Side 3", "Fire button", "DPI down", "DPI up", NAMES[9], "Side 4", "Side 5", "Side 6", "Side 7", "Side 8", "Side 9", "Side 10", "Side 11", "Side 12",
+    ];
     const LEFT: u32 = 0x0100_0000;
     const COMBO: &str = "0f00";
     /// Function and three data bytes.
@@ -254,7 +256,7 @@ mod mars {
     }
 
     fn codes(m: &[u8]) -> [Vec<u32>; 1] {
-        [m[9..].as_chunks::<4>().0.iter().take((m[8] as usize).min(NAMES_N)).map(code).collect()]
+        [m[9..].as_chunks::<4>().0.iter().take((m[8] as usize).min(SLOTS.len())).map(code).collect()]
     }
 
     pub fn read(d: &Dev) -> Result<Vec<Setting>> {
@@ -276,7 +278,7 @@ mod mars {
         let now = codes(&m);
         let mut o = actions(&ACTIONS);
         o.extend(key_actions(0x0f00));
-        s.push(buttons(&NAMES[..now[0].len()], o, ALONE, COMBO, &now));
+        s.push(buttons(&SLOTS[..now[0].len()], o, ALONE, COMBO, &now));
         Ok(s)
     }
 

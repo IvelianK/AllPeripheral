@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2012-2013 Daniel Pavel, 2014-2024 Solaar contributors
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
+// SPDX-FileCopyrightText: 2026 Andrew Hexen
+// SPDX-FileCopyrightText: 2026 HeadsetLink contributors
 // SPDX-FileCopyrightText: 2026 Some1sm
 // SPDX-FileCopyrightText: 2026 IvelianK
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Logitech headsets that do not speak HID++ 2.0 over the ff43/0202 collection; those are handled by `crate::logitech`.
 use super::*;
@@ -63,25 +65,33 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
                 s.push(balance(r[3] as u32, 125, 130, 255));
             }
             let slider = |id| optional(gen4_get(io, 0x68, &[id]).and_then(|r| if r[3..5] == [0x68, id] && r[5] <= 100 { Ok(json!(r[5])) } else { rejected("unknown response") }));
+            s.extend([with(sidetone(100), slider(5)?), with(range("mic_volume", MIC, "Microphone volume", 100), slider(4)?)]);
+            for (id, stream) in GEN4_STREAM {
+                s.push(with(range(stream.0, stream.1, stream.2, 100), slider(id)?));
+            }
+            let preset = gen4_preset(io);
+            let gains = preset.clone().and_then(|p| gen4_get(io, 0x69, &[p]).map(|r| (r[3..5] == [0x69, p]).then(|| r[5..10].iter().map(|g| *g as i32 - 12).collect::<Vec<_>>())));
+            let first = |cmd| gen4_get(io, cmd, &[0]).ok().map(|r| r[3]);
+            let noise = gen4_get(io, 0x6a, &[]).ok().filter(|r| r[3] == 0x6a).and_then(|r| GEN4_GATES.iter().position(|g| *g == r[4]));
             s.extend([
-                with(sidetone(100), slider(5)?),
-                with(range("mic_volume", MIC, "Microphone volume", 100), slider(4)?),
-                gate(&GATES),
-                with(choice("preset", SOUND, "Preset", &["1", "2", "3"]), optional(gen4_preset(io).map(|p| json!(p - 1)))?),
-                Setting { help: "Changes apply to the active preset.", ..eq(bands(5), 7) },
+                known(gate(&["Off", "Night", "Tournament", "Home"]), noise),
+                known(choice("mic_eq", MIC, "Microphone tone", &["Bright", "Airy", "Warm"]), first(0x7b)),
+                known(Setting { help: "Changes apply to the active preset.", ..eq(bands(5), 12) }, gains.ok().flatten()),
+                known(range("prompts", SOUND, "Prompt volume", 100), first(0x7a)),
+                known(idle_choice(&[10, 15, 20, 25, 30]), first(0x78)),
             ]);
+            s.insert(0, with(choice("preset", SOUND, "Preset", &["1", "2", "3"]), optional(preset.map(|p| json!(p - 1)))?));
             Ok(s)
         }
         MixAmp => {
             let preset = mixamp_preset(io)?;
             let at = |id: u8| gen4_get(io, 0xa8, &[id]).and_then(|r| if r[3..5] == [0xa8, id] && r[5] <= 100 { Ok(r[5]) } else { rejected("unknown response") });
-            let mut s = vec![];
+            let mut s = vec![with(choice("preset", SOUND, "Preset", &["1", "2", "3", "4"]), preset)];
             for (id, setting) in MIXAMP_LEVELS {
                 s.push(with(range(setting.0, setting.1, setting.2, 100), at(id)?));
             }
             let r = gen4_get(io, 0xaa, &[])?;
             s.push(with(gate(&["Streaming", "Night", "Home", "Tournament"]), MIXAMP_GATES.iter().position(|g| r[3] == 0xaa && r[4..14] == *g)));
-            s.push(with(choice("preset", SOUND, "Preset", &["1", "2", "3", "4"]), preset));
             let r = gen4_get(io, 0xa9, &[preset])?;
             if r[3..5] != [0xa9, preset] {
                 return rejected("unknown response");
@@ -126,27 +136,18 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             gen5_set(io, 0x0d, 0x2c, &p)
         }
-        (A50Gen4, "sidetone") => gen4_set(io, 0x62, &[5, n], 4, 5),
-        (A50Gen4, "mic_volume") => gen4_set(io, 0x62, &[4, n], 4, 4),
-        (A50Gen4, "noise") => {
-            let level = [0, 1, 3][i.n.min(2) as usize];
-            gen4_set(io, 0x64, &[level], 3, level)
-        }
-        (A50Gen4, "preset") => {
-            gen4_set(io, 0x67, &[n + 1], 4, n + 1)?;
-            // The base station takes a while to apply it.
-            for _ in 0..8 {
-                io.main.pause(200);
-                if gen4_preset(io)? == n + 1 {
-                    return Ok(());
+        (A50Gen4, _) => {
+            gen4_write(io, id, i)?;
+            // Without this it is lost on turning it off.
+            for _ in 0..3 {
+                let r = gen4(io, 0x61, &[])?;
+                match r[1..5] {
+                    [0, ..] | [2, _, _, 0] => return Ok(()),
+                    [2, _, _, 2] => io.main.pause(1500),
+                    _ => break,
                 }
             }
-            rejected("the base station does not confirm the preset")
-        }
-        (A50Gen4, "eq") => {
-            let preset = gen4_preset(io)?;
-            let gains = i.bands.iter().map(|g| (g.round() + 12.0) as u8);
-            gen4_set(io, 0x63, &[preset].into_iter().chain(gains).collect::<Vec<_>>(), 4, preset)
+            rejected("the base station did not save the change")
         }
         (MixAmp, _) => {
             let (cmd, data) = match id {
@@ -178,6 +179,9 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
 }
 
 type Level = (&'static str, &'static str, &'static str);
+const GEN4_STREAM: [(u8, Level); 4] = [(0, MIXAMP_LEVELS[2].1), (1, MIXAMP_LEVELS[3].1), (2, MIXAMP_LEVELS[4].1), (3, MIXAMP_LEVELS[5].1)];
+/// Streaming, night, tournament and home.
+const GEN4_GATES: [u8; 4] = [0, 1, 3, 2];
 const MIXAMP_LEVELS: [(u8, Level); 6] = [
     (9, ("sidetone", SOUND, "Sidetone")),
     (8, ("mic_volume", MIC, "Microphone volume")),
@@ -231,13 +235,51 @@ fn gen4(io: &Io, cmd: u8, payload: &[u8]) -> Result<Vec<u8>> {
         f.push(payload.len() as u8);
         f.extend(payload);
     }
-    let r = io.ask(&f, 64, 64, |r| r.first() == Some(&2))?;
+    io.drain(0)?;
+    io.send(&f, 64)?;
+    // Changes can take seconds, while it talks to the headset.
+    let r = io.receive(6000, |r| r.first() == Some(&2) && r.len() >= 64)?;
     if r[1] > 2 || r[1] == 1 { rejected("the base station rejected the command") } else { Ok(r) }
 }
 
 fn gen4_get(io: &Io, cmd: u8, payload: &[u8]) -> Result<Vec<u8>> {
     let r = gen4(io, cmd, payload)?;
     if r[1] == 2 { Ok(r) } else { rejected("response without data") }
+}
+
+fn gen4_write(io: &Io, id: &str, i: &Input) -> Result<()> {
+    let n = i.n as u8;
+    match id {
+        "sidetone" => gen4_set(io, 0x62, &[5, n], 4, 5),
+        "mic_volume" => gen4_set(io, 0x62, &[4, n], 4, 4),
+        "noise" => {
+            let level = GEN4_GATES[i.n.min(3) as usize];
+            gen4_set(io, 0x64, &[level], 3, level)
+        }
+        "mic_eq" => gen4(io, 0x71, &[n]).map(drop),
+        "prompts" => gen4(io, 0x76, &[n]).map(drop),
+        "idle" => gen4(io, 0x74, &[n]).map(drop),
+        "preset" => {
+            gen4_set(io, 0x67, &[n + 1], 4, n + 1)?;
+            // The base station takes a while to apply it.
+            for _ in 0..8 {
+                io.main.pause(200);
+                if gen4_preset(io)? == n + 1 {
+                    return Ok(());
+                }
+            }
+            rejected("the base station does not confirm the preset")
+        }
+        "eq" => {
+            let preset = gen4_preset(io)?;
+            let gains = i.bands.iter().map(|g| (g.round() + 12.0) as u8);
+            gen4_set(io, 0x63, &[preset].into_iter().chain(gains).collect::<Vec<_>>(), 4, preset)
+        }
+        _ => match GEN4_STREAM.iter().find(|l| l.1.0 == id) {
+            Some((level, _)) => gen4_set(io, 0x62, &[*level, n], 4, *level),
+            None => invalid("unknown setting"),
+        },
+    }
 }
 
 /// If it carries data, it echoes `echo` at `at`.
@@ -285,6 +327,15 @@ const QUIET: u16 = 0x0631;
 const ONBOARD_EQ: u16 = 0x0636;
 const BLUE_VOICE: u16 = 0x0900;
 const BLUE_GATE: u16 = 0x0902;
+/// The modules that treat the voice of the G522.
+const MODULES: [(u16, &str, &str); 6] = [
+    (0x0901, "mic_voice_noise", "Background noise reduction"),
+    (BLUE_GATE, "mic_gate", "Noise gate"),
+    (0x0903, "mic_compressor", "Compressor"),
+    (0x0904, "mic_deesser", "De-esser"),
+    (0x0905, "mic_pop", "Pop filter"),
+    (0x0907, "mic_low_cut", "Low-cut filter"),
+];
 
 /// The receiver acts as a bridge: commands for the headset are wrapped in commands for it.
 struct Centurion<'a> {
@@ -453,7 +504,23 @@ fn centurion(c: &Centurion) -> Result<Vec<Setting>> {
         })?;
         return common(c, s);
     }
-    c.add(&mut s, PARA_EQ, || Ok(eq(hertz(PARAMETRIC), 6)))?;
+    if let G522 = c.v {
+        if let Ok([_, dim, off, ..]) = c.call(SLEEP, 0, &[]).as_deref() {
+            for (id, label, now) in [("light_dim", "Dim the lights when idle after", dim), ("light_sleep", "Turn off the lights when idle after", off)] {
+                s.push(with(Setting { id, label: label.into(), group: LIGHT, help: "", ..idle(255, 1) }, *now));
+            }
+        }
+        c.add(&mut s, PARA_EQ, || {
+            let b = para_eq(c)?;
+            let gains: Vec<f64> = b.iter().map(|b| (b.2 as f64 - 120.0) / 20.0).collect();
+            Ok(known(eq(hertz(b.iter().map(|b| b.0)), 6), gains))
+        })?;
+        for (f, id, label) in MODULES {
+            c.add(&mut s, f, || Ok(with(toggle(id, MIC, label), c.byte(f, 1, 1)?.as_u64().map(|n| n == 1))))?;
+        }
+    } else {
+        c.add(&mut s, PARA_EQ, || Ok(eq(hertz(PARAMETRIC), 6)))?;
+    }
     c.add(&mut s, VOICE, || Ok(toggle("voice", SOUND, "Voice prompts")))?;
     match c.v {
         G522 => c.add(&mut s, LIGHTING, || lighting(c))?,
@@ -501,11 +568,11 @@ fn mic_gain(c: &Centurion) -> Result<(i8, i8)> {
 
 /// Number, name, color count, speed and direction. The number is its position.
 const LAMPS: [EffectOpt; 5] = [
-    EffectOpt { value: "static", label: "Static", colors: 1, speed: false, direction: false, keys: false },
-    EffectOpt { value: "spectrum", label: "Color cycle", colors: 0, speed: true, direction: false, keys: false },
-    EffectOpt { value: "wave", label: "Color wave", colors: 0, speed: true, direction: true, keys: false },
-    EffectOpt { value: "breathing", label: "Breathing", colors: 1, speed: true, direction: false, keys: false },
-    EffectOpt { value: "dual", label: "Two colors", colors: 2, speed: false, direction: false, keys: false },
+    EffectOpt { value: "static", label: "Static", colors: 1, speed: false, direction: false, keys: false, exact: false },
+    EffectOpt { value: "spectrum", label: "Color cycle", colors: 0, speed: true, direction: false, keys: false, exact: false },
+    EffectOpt { value: "wave", label: "Color wave", colors: 0, speed: true, direction: true, keys: false, exact: false },
+    EffectOpt { value: "breathing", label: "Breathing", colors: 1, speed: true, direction: false, keys: false, exact: false },
+    EffectOpt { value: "dual", label: "Two colors", colors: 2, speed: false, direction: false, keys: false, exact: true },
 ];
 /// Milliseconds per cycle, from slowest to fastest.
 const PERIODS: [u16; 3] = [10000, 5000, 2000];
@@ -563,6 +630,25 @@ fn centurion_write(c: &Centurion, id: &str, i: &Input) -> Result<()> {
             [_, a, b, ..] => c.call(SLEEP, 1, &[n, a, b]),
             _ => rejected("incomplete response"),
         },
+        (G522, "light_dim" | "light_sleep") => match c.call(SLEEP, 0, &[])?[..] {
+            [sleep, dim, off, ..] => match if id == "light_dim" { (n, off) } else { (dim, n) } {
+                (0, 0) => return invalid("the headset needs one of the two times"),
+                (dim, off) => c.call(SLEEP, 1, &[sleep, dim, off]),
+            },
+            _ => rejected("incomplete response"),
+        },
+        (G522, "eq") => {
+            let b = para_eq(c)?;
+            if b.len() != i.bands.len() {
+                return rejected("the number of bands changed");
+            }
+            let mut p = vec![0; 3];
+            for ((f, q, _), g) in b.iter().zip(&i.bands) {
+                let [a, b] = f.to_be_bytes();
+                p.extend([a, b, *q, 0, twentieths(*g)]);
+            }
+            c.call(PARA_EQ, 2, &p)
+        }
         (ProX2, "eq") => {
             let mut b = onboard(c)?;
             if b.len() != i.bands.len() {
@@ -604,9 +690,23 @@ fn centurion_write(c: &Centurion, id: &str, i: &Input) -> Result<()> {
         (_, "saver") if c.call(SAVER, 0, &[])?.first() == Some(&n) => return Ok(()),
         (_, "saver") => c.call(SAVER, 1, &[n]),
         (_, "quiet") => c.call(QUIET, 1, &[n]),
+        (G522, _) => match MODULES.iter().find(|m| m.1 == id) {
+            Some((f, ..)) => c.call(*f, 0, &[n]),
+            None => return invalid("unknown setting"),
+        },
         _ => return invalid("unknown setting"),
     }
     .map(drop)
+}
+
+/// Frequency, Q and gain of each band.
+fn para_eq(c: &Centurion) -> Result<Vec<(u16, u8, u16)>> {
+    let r = c.call(PARA_EQ, 1, &[0, 0])?;
+    let bands = r.get(1..).unwrap_or_default().as_chunks::<5>().0.iter().map(|b| (u16::from_be_bytes([b[0], b[1]]), b[2], u16::from_be_bytes([b[3], b[4]])));
+    match bands.take_while(|b| b.0 != 0).collect::<Vec<_>>() {
+        b if (1..=10).contains(&b.len()) => Ok(b),
+        _ => rejected("unknown bands"),
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -704,8 +804,10 @@ mod tests {
         let f = play(vec![
             bridge(P), ack.clone(), r(0, &[8, 0, 1]), ack, r(8, &[77, 0, 1]),
             r(0, &[9, 0, 1]), r(9, &[1, 1, 0xff, 4]),
-            r(0, &[10, 0, 1]), r(10, &[30, 5, 6]),
-            r(0, &[11, 0, 1]), r(0, &[12, 0, 1]),
+            r(0, &[10, 0, 1]), r(10, &[30, 5, 6]), r(10, &[30, 5, 6]),
+            r(0, &[11, 0, 1]), r(11, &[0, 0x03, 0xe8, 0x16, 0, 0xb4, 0x04, 0xb0, 0x20, 0, 0x78, 0, 0]),
+            r(0, &[20, 0, 1]), r(20, &[1]), r(0, &[21, 0, 1]), r(21, &[0]), r(0, &[0]), r(0, &[0]), r(0, &[0]), r(0, &[0]),
+            r(0, &[12, 0, 1]),
             r(0, &[13, 0, 1]), r(13, &[2, 0, 0, 0, 0, 0, 3, 0, 0]), r(13, &[0, 0, 3, 1, 2, 3, 100, 0x13, 0x88, 0]),
             r(0, &[14, 0, 1]), r(14, &[1]),
             r(0, &[15, 0, 1]), r(15, &[0xfa, 6]), r(15, &[0xfb]),
@@ -715,11 +817,12 @@ mod tests {
             r(0, &[0]),
         ]);
         let s = read(&f.io(), G522).unwrap();
-        assert_eq!(s.iter().map(|s| s.id).collect::<Vec<_>>(), ["battery", "sidetone", "idle", "eq", "voice", "effect", "mic_state", "mic_gain", "mic_noise", "mic_ai", "mic_ai_level", "saver"]);
+        assert_eq!(s.iter().map(|s| s.id).collect::<Vec<_>>(), ["battery", "sidetone", "idle", "light_dim", "light_sleep", "eq", "mic_voice_noise", "mic_gate", "voice", "effect", "mic_state", "mic_gain", "mic_noise", "mic_ai", "mic_ai_level", "saver"]);
         assert_eq!(text(&s, "effect"), json!({"effect": "breathing", "colors": ["#010203"], "speed": 2}));
         assert_eq!((text(&s, "mic_state"), text(&s, "mic_gain"), text(&s, "mic_noise")), (json!("Muted"), json!(1), json!(true)));
         assert_eq!((text(&s, "mic_ai"), text(&s, "mic_ai_level"), text(&s, "saver")), (json!(false), json!(2), json!(true)));
         assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "idle")), (json!("77 %, charging"), json!(4), json!(30)));
+        assert_eq!(["light_dim", "light_sleep", "eq", "mic_voice_noise", "mic_gate"].map(|id| text(&s, id)), [json!(5), json!(6), json!([3.0, 0.0]), json!(true), json!(false)]);
         let sent = f.sent();
         assert_eq!(sent[0], (vec![0x50, 0x23, 5, 0, 0, 1, 0, 3], 64));
         assert_eq!(sent[1], (vec![0x50, 0x23, 10, 0, 5, 0x11, 0, 5, 0, 0, 1, 1, 4], 64));
@@ -734,10 +837,27 @@ mod tests {
         write(&f.io(), G522, "effect", &Input { effect: "dual", color: [0, 0xb8, 0xfc], color2: [0xff, 0, 0xab], ..Default::default() }).unwrap();
         assert_eq!(f.sent()[2].0, [0x50, 0x23, 18, 0, 5, 0x11, 0, 13, 0, 12, 0x31, 0, 0, 4, 0, 0xb8, 0xfc, 0xff, 0, 0xab, 0x64]);
 
+        let f = play(vec![bridge(P), r(0, &[10, 0, 1]), r(10, &[30, 1, 0])]);
+        assert!(matches!(write(&f.io(), G522, "light_dim", &n(0)), Err(Error::Invalid(_))));
+        let f = play(vec![bridge(P), r(0, &[10, 0, 1]), r(10, &[30, 1, 16]), r(10, &[])]);
+        write(&f.io(), G522, "light_sleep", &n(20)).unwrap();
+        assert_eq!(f.sent()[3].0[8..], [0, 10, 0x11, 30, 1, 20]);
+        let f = play(vec![bridge(P), r(0, &[7]), r(7, &[])]);
+        write(&f.io(), G522, "mic_compressor", &n(1)).unwrap();
+        let sent = f.sent();
+        assert_eq!((&sent[1].0[8..], &sent[2].0[8..]), (&[0, 0, 1, 9, 3][..], &[0, 7, 1, 1][..]));
+
+        // The frequency and width of each band are preserved.
+        let f = play(vec![bridge(P), r(0, &[11, 0, 1]), r(11, &[0, 0x04, 0xb0, 0x20, 0, 0x78]), r(11, &[])]);
+        write(&f.io(), G522, "eq", &gains(vec![-3.0])).unwrap();
+        let sent = f.sent();
+        assert_eq!(sent[2].0[8..], [0, 11, 0x11]);
+        assert_eq!(sent[3].0[8..], [0, 11, 0x21, 0, 0, 0, 0x04, 0xb0, 0x20, 0, 0x3c]);
+
         let f = play(vec![bridge(P), r(0, &[11, 0, 1]), r(11, &[])]);
         let mut g = vec![0.0; 10];
         (g[0], g[9]) = (-6.0, 6.0);
-        write(&f.io(), G522, "eq", &gains(g)).unwrap();
+        write(&f.io(), ProX3, "eq", &gains(g)).unwrap();
         let eq = &f.sent()[2].0;
         assert_eq!(eq.len(), 64, "fits in a single send");
         assert_eq!(eq[..19], [0x50, 0x23, 61, 0, 5, 0x11, 0, 56, 0, 11, 0x21, 0, 0, 0, 0, 20, 22, 0, 0]);
@@ -876,22 +996,85 @@ mod tests {
     #[test]
     fn a50_gen4() {
         let r = |b: &[u8]| padded(b, 64);
-        let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 2, 1, 0x80 | 45]), r(&[2, 2, 1, 128]), r(&[2, 2, 4, 0x68, 5, 30, 30]), r(&[2, 2, 4, 0x68, 4, 70, 70]), r(&[2, 2, 1, 2])]);
+        let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 2, 1, 0x80 | 45]), r(&[2, 2, 1, 128]), r(&[2, 2, 4, 0x68, 5, 30, 30]), r(&[2, 2, 4, 0x68, 4, 70, 70]), r(&[2, 2, 4, 0x68, 0, 1, 9]), r(&[2, 2, 4, 0x68, 1, 2, 9]), r(&[2, 2, 4, 0x68, 2, 3, 9]), r(&[2, 2, 4, 0x68, 3, 4, 9]), r(&[2, 2, 1, 2]), r(&[2, 2, 12, 0x69, 2, 5, 12, 13, 12, 24, 1, 1, 1, 1, 1]), r(&[2, 2, 3, 0x6a, 3, 0]), r(&[2, 2, 1, 2]), r(&[2, 2, 1, 40]), r(&[2, 2, 1, 15])]);
         let s = read(&f.io(), A50Gen4).unwrap();
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("45 %, charging"), json!("Game 100 %, chat 100 %")));
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_volume"), text(&s, "preset")), (json!(30), json!(70), json!(1)));
-        assert_eq!(f.sent().iter().map(|s| s.0.clone()).collect::<Vec<_>>(), [vec![2, 0x54], vec![2, 0x7c], vec![2, 0x72], vec![2, 0x68, 1, 5], vec![2, 0x68, 1, 4], vec![2, 0x6c]]);
+        assert_eq!(["stream_game", "noise", "mic_eq", "eq", "prompts", "idle"].map(|id| text(&s, id)), [json!(3), json!(2), json!(2), json!([-7, 0, 1, 0, 12]), json!(40), json!(15)]);
+        assert_eq!(f.sent().iter().map(|s| s.0[1]).collect::<Vec<_>>(), [0x54, 0x7c, 0x72, 0x68, 0x68, 0x68, 0x68, 0x68, 0x68, 0x6c, 0x69, 0x6a, 0x7b, 0x7a, 0x78]);
+        writable(&s, |id, i| write(&Fake::default().io(), A50Gen4, id, i));
+        let saved = r(&[2, 2, 2, 0x61]);
 
-        let f = play(vec![r(&[2, 2, 2, 0x67, 3]), r(&[2, 2, 1, 1]), r(&[2, 2, 1, 3])]);
+        let f = play(vec![r(&[2, 2, 2, 0x67, 3]), r(&[2, 2, 1, 1]), r(&[2, 2, 1, 3]), r(&[2, 2, 2, 0x61, 2]), saved.clone()]);
         write(&f.io(), A50Gen4, "preset", &n(2)).unwrap();
-        assert_eq!(f.sent()[0], (vec![2, 0x67, 1, 3], 64));
-        let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 0])]);
+        assert_eq!(f.sent().iter().map(|s| s.0.clone()).collect::<Vec<_>>(), [vec![2, 0x67, 1, 3], vec![2, 0x6c], vec![2, 0x6c], vec![2, 0x61], vec![2, 0x61]]);
+        let f = play(vec![r(&[2, 0]), r(&[2, 2, 2, 0x61, 1])]);
+        assert!(matches!(write(&f.io(), A50Gen4, "idle", &n(30)), Err(Error::Rejected(_))));
+        assert_eq!(f.sent()[0], (vec![2, 0x74, 1, 30], 64));
+        let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 0]), saved]);
         write(&f.io(), A50Gen4, "eq", &gains(vec![-7.0, 0.0, 1.0, 0.0, 7.0])).unwrap();
         assert_eq!(f.sent()[1], (vec![2, 0x63, 6, 2, 5, 12, 13, 12, 19], 64));
         let f = play(vec![r(&[2, 1])]);
         assert!(write(&f.io(), A50Gen4, "noise", &n(2)).is_err());
         assert_eq!(f.sent(), [(vec![2, 0x64, 1, 3], 64)]);
         assert_eq!(read(&play(vec![r(&[2, 2, 1, 0])]).io(), A50Gen4).err(), Some(Error::Offline));
+    }
+
+    /// A MixAmp with its memory: the preset in use, the equalizer of each, its volumes and the answer.
+    type State = (u8, [[u8; 5]; 4], [u8; 10], Vec<u8>);
+    struct Memory(RefCell<State>);
+    impl Port for Memory {
+        fn write(&self, d: &[u8]) -> Result<()> {
+            let (now, curves, levels, reply) = &mut *self.0.borrow_mut();
+            let p = &d[3..];
+            let data = match d[1] {
+                0xa8 => vec![p[0], levels[p[0] as usize]],
+                0xaa => MIXAMP_GATES[0].to_vec(),
+                0xac => vec![*now],
+                0xa9 => [&[p[0]], &curves[p[0] as usize][..]].concat(),
+                0xa7 => { *now = p[0]; vec![] }
+                0xa3 => { curves[p[0] as usize].copy_from_slice(&p[1..6]); vec![] }
+                0xa2 => { levels[p[0] as usize] = p[1]; vec![] }
+                0xa1 => vec![],
+                op => panic!("{op:x}"),
+            };
+            *reply = padded(&[&[2, 2, 0, d[1]], &data[..]].concat(), 64);
+            Ok(())
+        }
+        fn read(&self, b: &mut [u8], ms: i32) -> Result<usize> {
+            let r = if ms == 0 { vec![] } else { std::mem::take(&mut self.0.borrow_mut().3) };
+            b[..r.len()].copy_from_slice(&r);
+            Ok(r.len())
+        }
+        fn feature(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn get_feature(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn input(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    #[test]
+    fn each_preset_keeps_its_equalizer() {
+        use crate::service::{apply, change, undo};
+        let model = |v: fn(&Variant) -> bool| MODELS.iter().find(|m| matches!(&m.proto, Proto::Logitech(x) if v(x))).unwrap();
+        let mut d = Headset::new(model(|v| matches!(v, MixAmp)), Io::new(Box::new(Memory(RefCell::new((0, [[12; 5], [13; 5], [14; 5], [15; 5]], [50; 10], vec![])))), None));
+        let now = d.read().unwrap();
+        assert!(now[0].id == "preset" && d.reloads("preset") && d.per_profile("eq") && !d.per_profile("sidetone"));
+        let mut original = serde_json::Map::from_iter([("eq".to_string(), text(&now, "eq")), ("sidetone".to_string(), text(&now, "sidetone"))]);
+        let now = change(&mut d, &now, "sidetone", &json!(80)).unwrap();
+        let mut now = change(&mut d, &now, "eq", &json!([1, 2, 3, 4, 5])).unwrap();
+        assert_eq!(undo(&mut d, &mut now, &mut original), Ok(None));
+        assert_eq!((text(&now, "eq"), text(&now, "sidetone")), (json!([0, 0, 0, 0, 0]), json!(50)));
+        // Choosing the preset is not up to what gets applied, which belongs to the one in use.
+        let now = change(&mut d, &now, "preset", &json!(2)).unwrap();
+        let now = apply(&mut d, now, &serde_json::Map::from_iter([("preset".to_string(), json!(0))])).unwrap();
+        assert_eq!((text(&now, "preset"), text(&now, "eq")), (json!(2), json!([2, 2, 2, 2, 2])));
+        assert!(Headset::new(model(|v| matches!(v, A50Gen4)), Fake::default().io()).reloads("preset"));
     }
 
     #[test]

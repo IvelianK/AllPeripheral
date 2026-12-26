@@ -100,3 +100,25 @@ const LAYOUTS: &[&str] = &[
     "00292b39e1e0001e140400e3001f1a161de2002008071b000021150906000022170a190000231c0b052c0024180d110000250c0e10000026120f36000027133337e6002d2f343865002e3000e5e4002a3128",
     "29352b39e1e03a1e14041de33b1f1a161be23c200807068b3d21150919003e22170a05003f231c0b112c4024180d100041250c0e368a4226120f3788432713333800442d2f3487e4452e3032e5504c89280052514a2a4d4b4e4f",
 ];
+
+/// Wheel and special buttons, which have no place in `LAYOUTS`: name and slot, by what each does from the factory.
+/// The AGK75 and the Akko do not say which slot is the press, if any.
+pub fn controls(id: u32) -> Vec<(&'static str, usize)> {
+    let [left, right, press] = match id {
+        2227 | 2246 => [102, 101, 100],
+        2234 | 2949 | 3701 => [91, 90, 92],
+        2281 | 2425 | 2651 | 2839 | 3113 => [91, 90, 0],
+        2398 | 2450 | 2704 | 2752 => [90, 91, 92],
+        2576 => [115, 114, 102],
+        2800 | 2853 | 2856..=2858 | 2876 | 2917..=2920 | 3627..=3629 => [97, 96, 98],
+        2831 => [90, 96, 102],
+        3336 => return vec![("Calculator", 96), ("Volume down", 97), ("Volume up", 98), ("Mute", 99)],
+        _ => return vec![],
+    };
+    let mut out = vec![("Knob, left", left), ("Knob, press", press), ("Knob, right", right)];
+    out.retain(|c| c.1 != 0);
+    if id == 2576 {
+        out.push(("Calculator", 90));
+    }
+    out
+}

@@ -19,7 +19,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 **Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
 
 - No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, and [you can check it](docs/verify.md).
-- A single 5 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and its processor use over 30 seconds was too low to measure (Windows 11).
+- A single 7 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
 - It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
 - Your settings are a file you can export, and the code is free software.
 
@@ -39,11 +39,16 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Mice** | DPI and its stages, polling rate, lift-off distance, buttons, wheel, sensor, lighting, macros, onboard profiles, battery |
 | **Headsets** | Equalizer, sidetone, microphone, game and chat mix, noise canceling, auto power off, lighting, battery |
 
+Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked.
+
 Also: your own profiles for each device, export and import, start with the computer, light and dark theme, and ten languages. On Windows, optional macros run by the program for devices that have none, off by default.
 
 The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Global shortcuts change profiles, switch the default audio output or input (for sound, for calls or for both) and mute the microphone, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="docs/images/overview-dark.png" alt="Overview page: devices, audio, microphone and scenes"></td>
+  </tr>
   <tr>
     <td><img src="docs/images/mouse-dark.png" alt="Mouse page with DPI, lift-off distance and polling rate"></td>
     <td><img src="docs/images/headset-dark.png" alt="Headset page with the equalizer"></td>
@@ -56,13 +61,13 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,150 models from over 120 brands:
+More than 1,200 models from over 120 brands:
 
 | | Brands with the most models |
 |---|---|
 | **Mice** (over 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Keyboards** (over 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Headsets and audio** (over 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Keyboards** (over 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Headsets and audio** (over 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
 

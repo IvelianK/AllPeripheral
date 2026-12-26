@@ -15,6 +15,7 @@ pub mod mchose;
 pub mod models;
 pub mod others;
 pub mod razer;
+pub mod shure;
 pub mod sony;
 pub mod steelseries;
 pub mod turtle;
@@ -59,6 +60,7 @@ pub enum Proto {
     Logitech(logitech::Variant),
     Mchose(mchose::Variant),
     Razer(razer::Variant),
+    Shure,
     Turtle(turtle::Variant),
     Other(others::Variant),
 }
@@ -217,7 +219,8 @@ impl Io {
     pub(crate) fn ask(&self, data: &[u8], len: usize, min: usize, accept: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
         self.drain(0)?;
         self.send(data, len)?;
-        let r = self.receive(WAIT, accept)?;
+        // Devices can answer with less than asked for: `accept` sees zeros in what is missing.
+        let r = self.receive(WAIT, |r| if r.len() < min { accept(&padded(r, min)) } else { accept(r) })?;
         if r.len() < min { rejected("incomplete response") } else { Ok(r) }
     }
 }
@@ -304,6 +307,11 @@ impl Headset {
     fn new(model: &'static Model, io: Io) -> Self {
         Headset { model, io, seen: Vec::new(), offline: None }
     }
+
+    /// Each preset in its memory has its own equalizer.
+    fn presets(&self) -> bool {
+        matches!(self.model.proto, Proto::Logitech(logitech::Variant::A50Gen4 | logitech::Variant::MixAmp))
+    }
 }
 
 impl Driver for Headset {
@@ -332,11 +340,20 @@ impl Driver for Headset {
             Proto::Mchose(v) => mchose::read(io, v),
             Proto::Razer(v) => razer::read(io, v),
             Proto::Turtle(v) => turtle::read(io, v),
+            Proto::Shure => shure::read(io),
             Proto::Other(v) => others::read(io, v),
         };
         self.offline = matches!(r, Err(Error::Offline)).then(Instant::now);
         self.seen = r.clone().unwrap_or_default();
         r
+    }
+
+    fn reloads(&self, id: &str) -> bool {
+        id == "preset" && self.presets()
+    }
+
+    fn per_profile(&self, id: &str) -> bool {
+        id == "eq" || !self.presets()
     }
 
     /// The receiver stays connected while the headset is off. If it was off and something arrives, it is worth retrying.
@@ -368,6 +385,7 @@ impl Driver for Headset {
             Proto::Mchose(v) => mchose::write(io, v, id, &i),
             Proto::Razer(v) => razer::write(io, v, id, &i),
             Proto::Turtle(v) => turtle::write(io, v, id, &i),
+            Proto::Shure => shure::write(io, id, &i),
             Proto::Other(v) => others::write(io, v, id, &i),
         }
     }
@@ -386,6 +404,12 @@ pub(crate) fn unread(id: &'static str, group: &'static str, label: &str, kind: K
 
 pub(crate) fn with(s: Setting, value: impl Into<Value>) -> Setting {
     Setting { value: value.into(), ..s }
+}
+
+/// Without a value if it is not one of those the setting describes.
+fn known(s: Setting, v: impl Into<Value>) -> Setting {
+    let v = v.into();
+    if check(&s.kind, &v).is_ok() { with(s, v) } else { s }
 }
 
 /// A list rather than a toggle, which would look off with no value.

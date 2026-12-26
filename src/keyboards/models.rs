@@ -124,6 +124,7 @@ pub const MODELS: &[Model] = &[
     asus(0x1a85, "ASUS ROG Azoth (2.4 GHz)", ScopeII),
     asus(0x193c, "ASUS ROG Falchion", Modern),
     asus(0x193e, "ASUS ROG Falchion (2.4 GHz)", Modern),
+    asus(0x1c7d, "ASUS ROG Falchion Ace 75 HE", Ace),
     asus(0x1945, "ASUS TUF Gaming K1", K1),
     asus(0x194b, "ASUS TUF Gaming K3", Classic),
     asus(0x1b30, "ASUS TUF Gaming K3 Gen II", Classic),

@@ -20,6 +20,18 @@ pub struct Config {
     pub shortcuts: Vec<Shortcut>,
     #[serde(default, deserialize_with = "known", skip_serializing_if = "Vec::is_empty")]
     pub scenes: Vec<Scene>,
+    /// Order and size of the cards of each page that was rearranged.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub layout: BTreeMap<String, Vec<Card>>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Card {
+    pub id: String,
+    /// In columns, from 1 to 4.
+    pub width: u8,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
 }
 
 /// Leaves out what this version does not understand: one from a newer version must not make the whole file unreadable.
@@ -41,11 +53,13 @@ pub struct Ui {
     pub battery: u8,
     /// Whether to show a sign on the screen after a shortcut.
     pub sign: bool,
+    /// Whether to turn the lights off while the screen is locked.
+    pub dark: bool,
 }
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true }
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false }
     }
 }
 

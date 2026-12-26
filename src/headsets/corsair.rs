@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
+// SPDX-FileCopyrightText: 2023-2026 Nikola Jurkovic
+// SPDX-FileCopyrightText: 2026 tothestars1
 // SPDX-FileCopyrightText: 2026 IvelianK
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 use super::*;
 
@@ -8,7 +10,7 @@ use super::*;
 pub enum Variant {
     Void { hs70: bool },
     /// Void V2, Virtuoso Max and HS80 Max.
-    V2,
+    V2 { max: bool },
     Virtuoso { wired: bool, sidetone: bool },
 }
 use Variant::*;
@@ -31,7 +33,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             }
             s
         }
-        V2 => {
+        V2 { max } => {
             wake(io)?;
             let level = v2_battery(io)?;
             let mic = ask_headset(io, 0xa6)?;
@@ -41,14 +43,42 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             }
             s.push(Setting { help: "Raising it above 0 turns noise cancellation off, and setting it to 0 turns it on.", ..sidetone(100) });
             s.push(idle(90, 1));
+            if max {
+                s.push(Setting { help: "Turning it on turns sidetone off.", ..choice("anc", SOUND, "Noise cancellation", &["Off", "On", "Ambient sound"]) });
+                let wheel = |id, label| choice(id, SOUND, label, &["System volume", "Bluetooth volume"]);
+                s.push(wheel("wheel_left", "Left wheel"));
+                s.push(wheel("wheel_right", "Right wheel"));
+                s.push(toggle("mic_light", MIC, "Microphone light"));
+            }
             s
         }
         Virtuoso { wired, sidetone: has } => {
             let (target, level) = target(io, wired)?;
             let level = if level > 1000 { rejected("battery level out of range") } else { Ok((Some(level / 10), get(io, target, 0x10, WAIT) == Ok(1))) };
-            let mut s = vec![battery(level)?, toggle("lights", LIGHT, "Lights"), idle(90, 1)];
+            let get = |prop| get(io, target, prop, WAIT).ok();
+            let bright = get(2);
+            let minutes = match get(0x0d) {
+                Some(0) => Some(0),
+                Some(_) => get(0x0e).map(|ms| ms / 60_000),
+                None => None,
+            };
+            let mut s = vec![
+                battery(level)?,
+                // Both are the same value: off goes last, so the brightness from before does not turn them on again.
+                known(unread("brightness", LIGHT, "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, ""), bright.map(|b| b / 10)),
+                with(toggle("lights", LIGHT, "Lights"), bright.map(|b| b > 0)),
+                known(idle(90, 1), minutes),
+            ];
             if has {
-                s.push(sidetone(100));
+                let muted = get(0x8e).map(|m| m != 0);
+                // Muting the microphone also silences the sidetone, so then it cannot be told.
+                let level = match (muted, get(0x46)) {
+                    (Some(false), Some(0)) => get(0x47).map(|l| l / 10),
+                    (Some(false), Some(_)) => Some(0),
+                    _ => None,
+                };
+                s.push(known(sidetone(100), level));
+                s.extend(muted.map(mic_state));
             }
             s
         }
@@ -77,7 +107,23 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             io.send(&[0xcb, 1, 5, if n > 0 { 0xff } else { 0x30 }], 20)
         }
-        (V2, "sidetone") => {
+        (V2 { max: true }, "anc") => {
+            init(io)?;
+            if n > 0 {
+                io.send(&[0, 2, 9, 1, 0x46, 0, 1], 65)?;
+            }
+            io.send(&[0, 2, 9, 1, 0xd1, 0, n as u8], 65)
+        }
+        (V2 { max: true }, "wheel_left" | "wheel_right" | "mic_light") => {
+            let (prop, value) = match id {
+                "wheel_left" => (0xd2, n + 1),
+                "wheel_right" => (0xd3, n + 1),
+                _ => (0xd4, n * 2),
+            };
+            init(io)?;
+            io.send(&[0, 2, 9, 1, prop, 0, value as u8], 65)
+        }
+        (V2 { .. }, "sidetone") => {
             init(io)?;
             let off = (n == 0) as u8;
             io.send(&[0, 2, 9, 1, 0xd1, 0, off], 65)?;
@@ -85,7 +131,7 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             let [lo, hi] = (n * 10).to_le_bytes();
             io.send(&[0, 2, 9, 1, 0x47, 0, lo, hi], 65)
         }
-        (V2, "idle") => {
+        (V2 { .. }, "idle") => {
             init(io)?;
             io.send(&[0, 2, 9, 1, 0x0d, 0, (n > 0) as u8], 65)?;
             if n == 0 {
@@ -93,11 +139,12 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             io.send(&[&[0, 2, 9, 1, 0x0e, 0], &ms.to_le_bytes()[..]].concat(), 65)
         }
-        (Virtuoso { wired, .. }, "sidetone" | "lights" | "idle") => {
+        (Virtuoso { wired, .. }, "sidetone" | "lights" | "brightness" | "idle") => {
             let (target, _) = target(io, wired)?;
             let steps = match id {
                 "lights" => vec![(2, n as u32 * 1000)],
-                "sidetone" => vec![(0x46, (n > 0) as u32), (0x47, n as u32 * 10)],
+                "brightness" => vec![(2, n as u32 * 10)],
+                "sidetone" => vec![(0x46, (n == 0) as u32), (0x47, n as u32 * 10)],
                 _ => vec![(0x0d, (n > 0) as u32), (0x0e, ms)],
             };
             // With 0, disabling it is enough.
@@ -235,6 +282,7 @@ mod tests {
 
     #[test]
     fn v2() {
+        const V2: Variant = V2 { max: false };
         let f = Fake::new([&[1], &[1, 1, 2, 0, 1, 0], &[1, 1, 2, 0, 0x52, 3], &[1, 1, 2, 0, 0, 0], &[1, 1, 2, 0, 1, 0]]);
         let s = read(&f.io(), V2).unwrap();
         writable(&s, |id, i| write(&Fake::default().io(), V2, id, i));
@@ -252,18 +300,95 @@ mod tests {
     }
 
     #[test]
+    fn virtuoso_max() {
+        let max = V2 { max: true };
+        let f = Fake::new([&[1], &[1, 1, 2, 0, 0x52, 3], &[1, 1, 2, 0, 0, 0]]);
+        writable(&read(&f.io(), max).unwrap(), |id, i| write(&Fake::default().io(), max, id, i));
+        f.sent();
+        let sent = |id, v| {
+            let f = Fake::new([&[1]]);
+            write(&f.io(), max, id, &n(v)).unwrap();
+            f.sent()[5..].iter().map(|s| s.0.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(sent("anc", 2), [vec![0, 2, 9, 1, 0x46, 0, 1], vec![0, 2, 9, 1, 0xd1, 0, 2]]);
+        assert_eq!(sent("anc", 0), [vec![0, 2, 9, 1, 0xd1]]);
+        assert_eq!((sent("wheel_left", 0), sent("wheel_right", 1)), (vec![vec![0, 2, 9, 1, 0xd2, 0, 1]], vec![vec![0, 2, 9, 1, 0xd3, 0, 2]]));
+        assert_eq!(sent("mic_light", 1), [vec![0, 2, 9, 1, 0xd4, 0, 2]]);
+        assert!(write(&f.io(), V2 { max: false }, "anc", &n(1)).is_err());
+    }
+
+    /// A Virtuoso with its properties.
+    struct Memory(RefCell<(std::collections::BTreeMap<u8, u32>, Vec<u8>)>);
+    impl Port for Memory {
+        fn write(&self, d: &[u8]) -> Result<()> {
+            let (props, reply) = &mut *self.0.borrow_mut();
+            if d[2] == 1 {
+                props.insert(d[3], u32::from_le_bytes([d[5], d[6], d[7], d[8]]));
+            }
+            *reply = [&[1, 1, d[2], 0], &props.get(&d[3]).copied().unwrap_or(0).to_le_bytes()[..]].concat();
+            Ok(())
+        }
+        fn read(&self, b: &mut [u8], ms: i32) -> Result<usize> {
+            let r = if ms == 0 { vec![] } else { std::mem::take(&mut self.0.borrow_mut().1) };
+            b[..r.len()].copy_from_slice(&r);
+            Ok(r.len())
+        }
+        fn feature(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn get_feature(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn input(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    #[test]
+    fn lights_turned_off_stay_off() {
+        let model = MODELS.iter().find(|m| matches!(m.proto, Proto::Corsair(Virtuoso { wired: false, .. }))).unwrap();
+        let mut d = Headset::new(model, Io::new(Box::new(Memory(RefCell::new(([(0x0f, 800), (2, 1000)].into(), vec![])))), None));
+        let now = d.read().unwrap();
+        // First dimmed and then turned off.
+        let want = serde_json::Map::from_iter([("brightness".to_string(), json!(40)), ("lights".to_string(), json!(false))]);
+        let now = crate::service::apply(&mut d, now, &want).unwrap();
+        assert_eq!((text(&now, "lights"), text(&now, "brightness")), (json!(false), json!(0)));
+    }
+
+    #[test]
+    fn virtuoso_reads_its_settings() {
+        let v = Virtuoso { wired: false, sidetone: true };
+        let r = |n: u32| [&[1, 1, 2, 0], &n.to_le_bytes()[..]].concat();
+        let io = |values: &[u32]| {
+            let f = Fake::default();
+            f.0.borrow_mut().replies = values.iter().map(|n| r(*n)).collect();
+            f
+        };
+        // Battery, charging, brightness, power off, its time, muted, sidetone off, its level.
+        let f = io(&[800, 2, 400, 1, 900_000, 0, 0, 300]);
+        let s = read(&f.io(), v).unwrap();
+        assert_eq!((text(&s, "lights"), text(&s, "brightness"), text(&s, "idle")), (json!(true), json!(40), json!(15)));
+        assert_eq!((text(&s, "sidetone"), text(&s, "mic_state")), (json!(30), json!("Active")));
+        assert_eq!(f.sent().iter().map(|s| s.0[3]).collect::<Vec<_>>(), [0x0f, 0x10, 2, 0x0d, 0x0e, 0x8e, 0x46, 0x47]);
+        assert!(s.iter().position(|s| s.id == "brightness") < s.iter().position(|s| s.id == "lights"));
+        let s = read(&io(&[800, 2, 0, 0, 1, 1]).io(), v).unwrap();
+        assert_eq!((text(&s, "lights"), text(&s, "idle"), text(&s, "sidetone"), text(&s, "mic_state")), (json!(false), json!(0), json!(null), json!("Muted")));
+    }
+
+    #[test]
     fn virtuoso() {
         let v = Virtuoso { wired: false, sidetone: true };
         let f = Fake::new([&[1, 1, 2, 0, 0x20, 3, 0, 0], &[1, 1, 2, 0, 1, 0, 0, 0]]);
         let s = read(&f.io(), v).unwrap();
         assert_eq!(text(&s, "battery"), "80 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
-        assert_eq!(f.sent(), [(vec![2, 9, 2, 0x0f], 64), (vec![2, 9, 2, 0x10], 64)]);
+        assert_eq!(f.sent()[..2], [(vec![2, 9, 2, 0x0f], 64), (vec![2, 9, 2, 0x10], 64)]);
         let ok = [1, 1, 1, 0];
         let f = Fake::new([&[1, 1, 2, 0, 0x20, 3, 0, 0], &ok, &ok, &ok, &ok]);
         write(&f.io(), v, "sidetone", &n(50)).unwrap();
         let sent: Vec<_> = f.sent().into_iter().skip(1).map(|(b, _)| b).collect();
-        assert_eq!(sent, [vec![2, 9, 1, 3, 0, 2], vec![2, 9, 1, 0x46, 0, 1], vec![2, 9, 1, 0x47, 0, 0xf4, 1], vec![2, 9, 1, 3, 0, 1]]);
+        assert_eq!(sent, [vec![2, 9, 1, 3, 0, 2], vec![2, 9, 1, 0x46], vec![2, 9, 1, 0x47, 0, 0xf4, 1], vec![2, 9, 1, 3, 0, 1]]);
         // Even on failure, it goes back to hardware mode.
         let f = Fake::new([&[1, 1, 2, 0, 0x20, 3, 0, 0], &ok, &[1, 1, 1, 9], &ok]);
         assert!(write(&f.io(), v, "lights", &n(1)).is_err());

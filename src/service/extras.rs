@@ -1,0 +1,285 @@
+// SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What the page offers across settings: undoing changes, the order of its cards, and all the lights at once.
+
+use super::*;
+use crate::{audio, store::Card};
+
+const STEPS: usize = 30;
+const MAX_CARDS: usize = 200;
+/// Changes to the same setting closer than this count as one: a slider moved with the keyboard makes many.
+const TOGETHER: Duration = Duration::from_secs(3);
+
+/// What a change replaced.
+pub(super) struct Past {
+    what: String,
+    id: String,
+    before: Map<String, Value>,
+    /// The onboard profile it was made in.
+    slot: Option<String>,
+    when: Instant,
+    at: u64,
+}
+
+/// A change that can be undone, for the page.
+#[derive(Serialize, Clone)]
+pub struct Step {
+    /// Label of the setting, or the name of a profile.
+    what: String,
+    /// Seconds since 1970.
+    at: u64,
+}
+
+pub(super) type Dark = BTreeMap<String, Vec<(&'static str, Value)>>;
+
+/// An effect in one color, at medium speed.
+pub(super) fn plain(o: &EffectOpt, color: &str) -> Value {
+    let mut v = json!({ "effect": o.value });
+    if o.colors > 0 {
+        v["colors"] = json!(vec![color; if o.exact { o.colors.into() } else { 1 }]);
+    }
+    if o.speed {
+        v["speed"] = json!(2);
+    }
+    if o.direction {
+        v["direction"] = json!(1);
+    }
+    v
+}
+
+/// Names other brands give to the same light.
+fn same_light(value: &str, wanted: &str) -> bool {
+    value == wanted
+        || match wanted {
+            "static" => matches!(value, "solid" | "fixed" | "steady" | "on"),
+            "breathing" => matches!(value, "breath" | "breathe" | "pulse"),
+            "spectrum" => matches!(value, "cycle" | "color_cycle" | "neon" | "rainbow"),
+            "wave" => matches!(value, "rainbow_wave" | "color_wave" | "rainbow_horizontal"),
+            _ => false,
+        }
+}
+
+/// The value that leaves a light setting off, if it can be told.
+fn off(s: &Setting) -> Option<Value> {
+    match &s.kind {
+        Kind::Effect { options, .. } => options.iter().any(|o| o.value == "off").then(|| json!({ "effect": "off" })),
+        _ => None,
+    }
+}
+
+impl Service {
+    /// Keeps what a change replaced. What was never known cannot be brought back.
+    pub(super) fn remember(&self, d: &dyn Driver, what: &str, id: &str, before: Map<String, Value>, now: &[Setting]) {
+        let before: Map<_, _> = before.into_iter().filter(|(id, v)| !v.is_null() && value(now, id).is_none_or(|got| got.is_null() || got != *v)).collect();
+        if before.is_empty() {
+            return;
+        }
+        let at = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |t| t.as_secs());
+        let past = Past { what: what.into(), id: id.into(), before, slot: slot(d, now), when: Instant::now(), at };
+        let mut all = lock(&self.past);
+        let list = all.entry(d.id()).or_default();
+        match list.last_mut().filter(|p| !id.is_empty() && p.id == id && p.slot == past.slot && p.when.elapsed() < TOGETHER) {
+            // The value before the first of them is the one that counts.
+            Some(p) => (p.when, p.at) = (past.when, past.at),
+            None => list.push(past),
+        }
+        if list.len() > STEPS {
+            list.remove(0);
+        }
+    }
+
+    pub(super) fn forget(&self, device: &str) {
+        lock(&self.past).remove(device);
+    }
+
+    /// The last one first.
+    pub(super) fn steps(&self, device: &str) -> Vec<Step> {
+        lock(&self.past).get(device).into_iter().flatten().rev().map(|p| Step { what: p.what.clone(), at: p.at }).collect()
+    }
+
+    pub fn request_undo(&self, device: &str) -> Result<()> {
+        self.send(device, |reply| Job::Undo { device: device.into(), reply })
+    }
+
+    pub(super) fn step_back(&self, d: &mut dyn Driver, l: &Link) -> Result<()> {
+        let Some(past) = lock(&self.past).get_mut(&d.id()).and_then(Vec::pop) else { return invalid("there is nothing to undo") };
+        let r = self.bring_back(d, l, &past);
+        if r.is_err() {
+            lock(&self.past).entry(d.id()).or_default().push(past);
+        }
+        r
+    }
+
+    fn bring_back(&self, d: &mut dyn Driver, l: &Link, past: &Past) -> Result<()> {
+        let now = d.read()?;
+        if slot(d, &now) != past.slot {
+            return invalid("the device is now in another onboard profile");
+        }
+        // As the device declares them: what enables others goes first.
+        let ids: Vec<&'static str> = now.iter().map(|s| s.id).collect();
+        let hidden = past.before.keys().filter(|id| !ids.contains(&id.as_str()));
+        for id in ids.iter().copied().filter(|id| past.before.contains_key(*id)).chain(hidden.map(String::as_str)) {
+            self.put(d, l, id, &past.before[id])?;
+        }
+        Ok(())
+    }
+
+    /// Saves the order and size of the cards of a page or, without them, goes back to the usual one.
+    pub fn set_layout(&self, page: &str, cards: Option<Vec<Card>>) -> Result<()> {
+        let ok = |s: &str| !s.is_empty() && s.len() <= 200 && !s.chars().any(char::is_control);
+        if !ok(page) || cards.as_ref().is_some_and(|c| c.len() > MAX_CARDS || c.iter().any(|c| !ok(&c.id) || !(1..=4).contains(&c.width))) {
+            return invalid("unknown layout");
+        }
+        self.alter(|c| {
+            match cards {
+                None => drop(c.layout.remove(page)),
+                Some(_) if c.layout.len() >= MAX_CARDS && !c.layout.contains_key(page) => return invalid("unknown layout"),
+                Some(cards) => drop(c.layout.insert(page.into(), cards)),
+            }
+            Ok(())
+        })
+    }
+
+    pub fn layout(&self) -> BTreeMap<String, Vec<Card>> {
+        lock(&self.store).config.layout.clone()
+    }
+
+    /// The same light on every device that has it. Returns the names of those that did not take it.
+    pub fn set_lights(&self, effect: &str, color: &str) -> Result<Vec<String>> {
+        if !["off", "static", "breathing", "spectrum", "wave"].contains(&effect) {
+            return invalid("unknown effect");
+        }
+        crate::device::color(&json!(color))?;
+        let views = self.views();
+        let lit: Vec<_> = views.iter().filter(|(_, v)| v.settings.iter().any(|s| matches!(s.kind, Kind::Effect { .. }))).collect();
+        if lit.is_empty() {
+            return Err(Error::Busy("no connected device has lights that can be changed".into()));
+        }
+        Ok(thread::scope(|s| {
+            let all: Vec<_> = lit.into_iter().map(|(id, v)| (v.name.clone(), s.spawn(move || self.light(id, v, effect, color)))).collect();
+            all.into_iter().filter_map(|(name, t)| (!t.join().unwrap_or(false)).then_some(name)).collect()
+        }))
+    }
+
+    fn light(&self, id: &str, v: &View, effect: &str, color: &str) -> bool {
+        // The lights that obey the program only when told so.
+        if v.settings.iter().any(|s| s.id == "light_control" && s.value == false) && self.request_set(id, "light_control", json!(true)).is_err() {
+            return false;
+        }
+        let mut done = false;
+        for s in &v.settings {
+            let Kind::Effect { options, .. } = &s.kind else { continue };
+            let Some(o) = options.iter().find(|o| same_light(o.value, effect)) else { continue };
+            if self.request_set(id, s.id, plain(o, color)).is_err() {
+                return false;
+            }
+            done = true;
+        }
+        done
+    }
+
+    /// Turns the lights off for a while. If the program ends meanwhile, what they had comes back when it starts again.
+    pub(super) fn darken(&self, d: &mut dyn Driver) -> Result<Vec<(&'static str, Value)>> {
+        let now = d.read()?;
+        let saved = self.saved(d).settings;
+        let known = |s: &Setting| Some(s.value.clone()).filter(|v| !v.is_null()).or_else(|| saved.get(s.id).cloned());
+        let mut lit: Vec<(&'static str, Value, Value)> = now.iter().filter(|s| !d.stored(s.id)).filter_map(|s| Some((s.id, known(s)?, off(s)?))).filter(|(_, was, off)| was["effect"] != off["effect"]).collect();
+        if lit.is_empty() {
+            lit = now.iter().filter(|s| s.id == "brightness" && !d.stored(s.id) && matches!(s.kind, Kind::Range { min: 0.0, .. })).filter_map(|s| Some((s.id, known(s)?, json!(0)))).filter(|(_, was, _)| was.as_f64() != Some(0.0)).collect();
+        }
+        if lit.is_empty() {
+            return Ok(vec![]);
+        }
+        self.save(d, |s| {
+            enter(s, d, &now);
+            originals(s, d, &now);
+            for (id, was, _) in &lit {
+                s.settings.insert((*id).into(), was.clone());
+            }
+        })?;
+        let mut done = vec![];
+        for (id, was, off) in lit {
+            if d.write(id, &off).is_ok() {
+                done.push((id, was));
+            }
+        }
+        Ok(done)
+    }
+
+    pub(super) fn dim(&self, on: bool) {
+        lock(&self.links).values().for_each(|t| drop(t.send(Job::Dark(on))));
+    }
+
+    /// The default output or the microphone.
+    pub fn set_audio(&self, v: &Value) -> Result<()> {
+        let Some(input) = v["input"].as_bool() else { return invalid("expected true or false") };
+        if let Some(id) = v["id"].as_str() {
+            let role = serde_json::from_value(v["role"].clone()).or_else(|_| invalid("unknown audio device"))?;
+            audio::choose(input, id, role)?;
+        }
+        if !v["volume"].is_null() {
+            audio::set_volume(input, number(&v["volume"], 0.0, 100.0)?.round() as u8)?;
+        }
+        if let Some(on) = v["muted"].as_bool() {
+            if input { audio::mute(on)? } else { audio::silence(on)? }
+        }
+        Ok(())
+    }
+}
+
+/// Whether the screen is locked. `None` if the system does not say.
+#[cfg(windows)]
+pub(super) fn locked() -> Option<bool> {
+    use windows_sys::Win32::System::RemoteDesktop::*;
+    let (mut info, mut size) = (std::ptr::null_mut(), 0);
+    // SAFETY: on success it gives a buffer with the structure asked for, freed right here.
+    unsafe {
+        if WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSSessionInfoEx, &mut info, &mut size) == 0 {
+            return None;
+        }
+        let all = &*(info as *const WTSINFOEXW);
+        let flags = if all.Level == 1 { all.Data.WTSInfoExLevel1.SessionFlags } else { -1 };
+        WTSFreeMemory(info as _);
+        match flags as u32 {
+            WTS_SESSIONSTATE_LOCK => Some(true),
+            WTS_SESSIONSTATE_UNLOCK => Some(false),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn locked() -> Option<bool> {
+    zbus::block_on(async {
+        let c = zbus::Connection::system().await.ok()?;
+        let p = zbus::Proxy::new(&c, "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session").await.ok()?;
+        p.get_property("LockedHint").await.ok()
+    })
+}
+
+#[cfg(target_os = "macos")]
+pub(super) fn locked() -> Option<bool> {
+    use std::ffi::c_void;
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGSessionCopyCurrentDictionary() -> *const c_void;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFDictionaryGetValue(dictionary: *const c_void, key: *const c_void) -> *const c_void;
+        fn CFBooleanGetValue(value: *const c_void) -> u8;
+        fn CFRelease(object: *const c_void);
+    }
+    let key = objc2_foundation::NSString::from_str("CGSSessionScreenIsLocked");
+    // SAFETY: the dictionary is ours to release; an `NSString` is also a `CFString`; the value, when there is one, is a boolean.
+    unsafe {
+        let all = CGSessionCopyCurrentDictionary();
+        if all.is_null() {
+            return None;
+        }
+        let v = CFDictionaryGetValue(all, &*key as *const _ as *const c_void);
+        let on = !v.is_null() && CFBooleanGetValue(v) != 0;
+        CFRelease(all);
+        Some(on)
+    }
+}

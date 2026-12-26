@@ -29,7 +29,7 @@ fn valid(r: &Raw, mouse: bool) -> bool {
         (7, 2) => r[2] == 3 && (1..=6).contains(&r[3]),
         (1 | 0x0b, 1) | (0x0e, 3) => (1..=10).contains(&r[2]) || mouse && r[0] == 0x0e && matches!(r[2], 0x68 | 0x69),
         (9, 1) => (0x81..=0x83).contains(&r[2]),
-        (6, 1) => mouse && r[2] == 6,
+        (6, 1) => mouse && matches!(r[2], 1 | 2 | 6 | 7),
         (6, 5) => mouse && r[2] == 5 && r[3..5] == r[5..7] && u16::from_be_bytes([r[3], r[4]]) >= 100,
         (0x12, 1) => mouse && r[2] == 1,
         _ => false,

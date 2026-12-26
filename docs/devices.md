@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1169 models of 124 brands. A row can cover several versions of the same device.
+1229 models of 125 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Ant Esports](#ant-esports) | 1 |  |  |
 | [AOC](#aoc) | 1 | 1 |  |
 | [Ardor Gaming](#ardor-gaming) | 5 |  |  |
-| [ASUS](#asus) | 50 | 26 | 8 |
+| [ASUS](#asus) | 50 | 27 | 8 |
 | [ATK](#atk) | 44 |  | 1 |
 | [Attack Shark](#attack-shark) | 24 | 2 |  |
 | [Audeze](#audeze) |  |  | 6 |
@@ -35,7 +35,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Chilkey](#chilkey) |  | 1 |  |
 | [Clevo](#clevo) |  | 2 |  |
 | [Cooler Master](#cooler-master) | 5 | 15 |  |
-| [Corsair](#corsair) | 45 | 11 | 9 |
+| [Corsair](#corsair) | 45 | 31 | 9 |
 | [Cougar](#cougar) | 3 | 1 |  |
 | [Creative](#creative) |  |  | 1 |
 | [Dareu](#dareu) |  | 1 |  |
@@ -54,7 +54,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Etekcity](#etekcity) | 1 |  |  |
 | [EVGA](#evga) |  | 4 |  |
 | [Fantech](#fantech) | 4 |  |  |
-| [FIFINE](#fifine) |  |  | 1 |
+| [FIFINE](#fifine) |  |  | 5 |
 | [Finalmouse](#finalmouse) | 2 |  |  |
 | [FL ESPORTS](#fl-esports) |  | 2 |  |
 | [Fnatic](#fnatic) |  | 3 |  |
@@ -69,10 +69,10 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [HATOR](#hator) | 7 | 10 |  |
 | [HECATE](#hecate) | 1 |  |  |
 | [Hitscan](#hitscan) | 2 |  |  |
-| [HyperX](#hyperx) | 3 | 2 | 13 |
+| [HyperX](#hyperx) | 4 | 2 | 15 |
 | [IO](#io) | 2 | 1 |  |
 | [Jabra](#jabra) |  |  | 4 |
-| [JBL](#jbl) |  |  | 2 |
+| [JBL](#jbl) |  |  | 4 |
 | [KeebMonkey](#keebmonkey) |  | 1 |  |
 | [Keychron](#keychron) | 14 |  |  |
 | [Keydous](#keydous) |  | 2 |  |
@@ -98,7 +98,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [MSI](#msi) | 1 | 6 |  |
 | [Ninjutso](#ninjutso) | 3 |  |  |
 | [Nubwo](#nubwo) | 1 |  |  |
-| [NuPhy](#nuphy) |  | 3 |  |
+| [NuPhy](#nuphy) |  | 4 |  |
 | [NyfterUG](#nyfterug) |  | 1 |  |
 | [NZXT](#nzxt) | 1 |  |  |
 | [Patriot](#patriot) | 1 |  |  |
@@ -106,17 +106,18 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Pulsar](#pulsar) | 15 |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |
 | [Rapoo](#rapoo) | 4 |  |  |
-| [Razer](#razer) | 78 | 103 | 20 |
+| [Razer](#razer) | 81 | 108 | 22 |
 | [Red Square](#red-square) | 1 | 2 |  |
 | [Redragon](#redragon) | 19 | 2 |  |
-| [ROCCAT](#roccat) | 9 | 10 | 2 |
+| [ROCCAT](#roccat) | 12 | 10 | 2 |
 | [Ronin](#ronin) |  | 1 |  |
 | [Royal](#royal) |  | 87 |  |
 | [ROYALAXE](#royalaxe) |  | 1 |  |
 | [Scyrox](#scyrox) | 1 |  |  |
+| [Shure](#shure) |  |  | 1 |
 | [Skyloong](#skyloong) |  | 2 |  |
 | [Sony](#sony) |  |  | 4 |
-| [SteelSeries](#steelseries) | 63 | 16 | 32 |
+| [SteelSeries](#steelseries) | 63 | 16 | 47 |
 | [Strayfe](#strayfe) |  | 1 |  |
 | [Syntech](#syntech) |  | 1 |  |
 | [T-Dagger](#t-dagger) | 2 |  |  |
@@ -181,8 +182,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ajazz AK820 | Keyboard | Debounce, Key assignments, Lighting, Per-key lighting, Polling rate | `320f:505b` | No |
 | Ajazz AK820 Max HE | Keyboard | Actuation, Key assignments, Lighting, Per-key lighting, Rapid Trigger | `0c45:80b1` | No |
 | Ajazz AK820 Pro / AK980 Pro | Keyboard | Lighting, Per-key lighting | `0c45:8009` | No |
-| Ajazz AK980 Pro | Keyboard | Key assignments, Lighting, Per-key lighting | `0c45:8039` | No |
-| Ajazz AK980 V2 Pro | Keyboard | Key assignments, Lighting, Per-key lighting | `0c45:8802` `0c45:8803` | No |
+| Ajazz AK980 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8039` | No |
+| Ajazz AK980 V2 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8802` `0c45:8803` | No |
 
 ## Akko
 
@@ -293,8 +294,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS TUF Gaming Mini Wireless | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1c56` `0b05:1c57` | No |
 | ASUS TX Gaming Mouse | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1a8d` | No |
 | ASUS TX Gaming Mouse Mini | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1af3` `0b05:1af5` | No |
-| ASUS ROG Azoth | Keyboard | Lighting | `0b05:1a83` `0b05:1a85` | No |
+| ASUS ROG Azoth | Keyboard | Battery saver, Key assignments, Lighting, Low battery threshold, Profiles, Sleep, Battery level | `0b05:1a83` `0b05:1a85` | No |
 | ASUS ROG Falchion | Keyboard | Lighting | `0b05:193c` `0b05:193e` | No |
+| ASUS ROG Falchion Ace 75 HE | Keyboard | Actuation, Lighting | `0b05:1c7d` | No |
 | ASUS ROG laptop keyboard | Keyboard | Lighting | `0b05:1866` `0b05:19b6` | No |
 | ASUS ROG Strix Flare | Keyboard | Lighting | `0b05:1875` | No |
 | ASUS ROG Strix Flare COD Black Ops 4 | Keyboard | Lighting | `0b05:18af` | No |
@@ -333,29 +335,29 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | ATK A9 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1305` | No |
-| ATK A9 Air+ | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1279` | No |
+| ATK A9 Air+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1279` | No |
 | ATK A9 Air+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1288` | No |
 | ATK A9 Mini | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1268` | No |
 | ATK A9 Mini+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1251` | No |
 | ATK A9 NB ULTRA | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12d0` | No |
 | ATK A9 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1223` | No |
-| ATK A9 Plus | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1115` | No |
+| ATK A9 Plus | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1115` | No |
 | ATK A9 Plus 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1337` | No |
 | ATK A9 Plus NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1224` `373b:1263` `373b:1300` | No |
 | ATK A9 Pro Max 2.0 NK | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11db` `373b:1264` `373b:1301` | No |
 | ATK A9 Pro Max 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1338` | No |
 | ATK A9 SE 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:130f` | No |
 | ATK A9 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1222` | No |
-| ATK A9 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11b6` | No |
+| ATK A9 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11b6` | No |
 | ATK A9 Ultimate | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1314` | No |
 | ATK A9 Ultimate 3.0 | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1211` | No |
 | ATK A9 Ultimate+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1287` `373b:12f1` | No |
 | ATK A9 Ultra | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1119` | No |
 | ATK A9 Ultra Max 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:128f` | No |
-| ATK Dragonfly A9 NB Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f4` | No |
+| ATK Dragonfly A9 NB Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f4` | No |
 | ATK F1 V3 ULTIMATE+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1304` `373b:1308` | No |
 | ATK F1 V3 Ultra Max | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1307` | No |
-| ATK Fire X 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101b` | No |
+| ATK Fire X 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101b` | No |
 | ATK Ghost Ultimate | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:123a` | No |
 | ATK or VXE, receiver 1K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:133f` | No |
 | ATK or VXE, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1155` `373b:11dc` `373b:124f` `373b:1290` `373b:1291` `373b:12af` `373b:12cd` `373b:12d1` `373b:12ea` `373b:12f5` `373b:1302` `373b:1315` `373b:1332` `373b:133e` `373b:1346` `373b:1347` `373b:1348` `373b:134b` | No |
@@ -363,36 +365,36 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ATK PHANTOM ULTIMATE | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12ce` `373b:1312` | No |
 | ATK U2 Plus NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12e3` | No |
 | ATK X1 Air+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12ec` | No |
-| ATK X1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101a` | No |
-| ATK X1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1017` | No |
+| ATK X1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101a` | No |
+| ATK X1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1017` | No |
 | ATK X1 SE Nearlink | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1299` | No |
 | ATK X1 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:130e` | No |
-| ATK X1 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1286` | No |
+| ATK X1 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1286` | No |
 | ATK X1 ULTIMATE 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12d9` | No |
-| ATK X1 Ultimate or A9 Ultimate, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11d9` | No |
+| ATK X1 Ultimate or A9 Ultimate, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11d9` | No |
 | ATK X1 Ultra Max 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12de` | No |
 | ATK ZERO | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1154` | No |
 | ATK ZERO+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:129e` | No |
-| ATK, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10c9` | No |
+| ATK, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10c9` | No |
 | ATK, receiver 8K | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:111a` | No |
-| ATK, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1278` | No |
+| ATK, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1278` | No |
 | ATK Neptune N9 V2 Ultra | Headset | Equalizer, Sidetone, Sleep, Battery level | `373b:12d6` | No |
 
 ## Attack Shark
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Attack Shark | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f515` `3554:f516` `3554:f50e` | No |
+| Attack Shark | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f515` `3554:f516` `3554:f50e` | No |
 | Attack Shark G3 | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2122` | No |
 | Attack Shark G3 Pro | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:212c` | No |
-| Attack Shark or Scyrox, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f5f6` | No |
+| Attack Shark or Scyrox, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f5f6` | No |
 | Attack Shark R1 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:fa61` | No |
-| Attack Shark R11 Ultra or X8 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb43` | No |
+| Attack Shark R11 Ultra or X8 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb43` | No |
 | Attack Shark V3 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:215a` | No |
 | Attack Shark V3 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2155` | No |
 | Attack Shark V5 SE | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2121` | No |
 | Attack Shark V6 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2224` | No |
-| Attack Shark V8 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f517` | No |
+| Attack Shark V8 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f517` | No |
 | Attack Shark X1 | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2111` | No |
 | Attack Shark X11 | Mouse | DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:fa55` | No |
 | Attack Shark X11 Pro | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:211d` | No |
@@ -405,7 +407,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Attack Shark X8 Pro | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2126` | No |
 | Attack Shark X8 SE | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2120` | No |
 | Attack Shark, receiver | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:fa60` | No |
-| Attack Shark, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb44` | No |
+| Attack Shark, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb44` | No |
 | Attack Shark X65HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 | Attack Shark X68 MAX | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 
@@ -561,24 +563,44 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair Scimitar RGB Elite Wireless | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1bdb` | No |
 | Corsair Slipstream V2, receiver | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:2b42` | No |
 | Corsair Slipstream, receiver | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1b65` `1b1c:1b66` `1b1c:1ba6` | No |
+| Corsair K100 AIR Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bab` | No |
+| Corsair K100 RGB | Keyboard | Game mode, Polling rate | `1b1c:1b7c` `1b1c:1b7d` `1b1c:1bc5` | No |
+| Corsair K55 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfe` `1b1c:2b05` | No |
+| Corsair K55 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b20` | No |
+| Corsair K55 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba4` | No |
 | Corsair K55 RGB PRO XT | Keyboard | Lighting | `1b1c:1ba1` | No |
+| Corsair K60 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba0` | No |
+| Corsair K60 RGB PRO Low Profile | Keyboard | Game mode, Polling rate | `1b1c:1bad` | No |
 | Corsair K65 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b37` | No |
+| Corsair K65 PLUS Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b10` `1b1c:2b11` | No |
+| Corsair K65 PRO MINI | Keyboard | Game mode, Polling rate | `1b1c:1bd7` | No |
 | Corsair K65 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b17` | No |
+| Corsair K65 RGB MINI | Keyboard | Game mode, Polling rate | `1b1c:1baf` `1b1c:1bc3` `1b1c:1bcf` | No |
 | Corsair K65 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b39` | No |
+| Corsair K70 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfd` `1b1c:1bff` `1b1c:2b0a` | No |
+| Corsair K70 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b01` | No |
+| Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b02` | No |
 | Corsair K70 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b33` | No |
+| Corsair K70 MAX | Keyboard | Game mode, Polling rate | `1b1c:1bc0` | No |
+| Corsair K70 PRO MINI Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bb6` | No |
+| Corsair K70 PRO TKL | Keyboard | Game mode, Polling rate | `1b1c:2b14` | No |
 | Corsair K70 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b13` | No |
 | Corsair K70 RGB MK.2 | Keyboard | Lighting | `1b1c:1b49` | No |
 | Corsair K70 RGB MK.2 Low Profile | Keyboard | Lighting | `1b1c:1b55` | No |
 | Corsair K70 RGB PRO | Keyboard | Lighting, Per-key lighting | `1b1c:1bc6` | No |
+| Corsair K70 RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:1b73` | No |
+| Corsair K70 RGB TKL Champion Series | Keyboard | Game mode, Polling rate | `1b1c:1bb9` | No |
 | Corsair K95 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b11` | No |
+| Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Polling rate | `1b1c:1b89` | No |
+| Corsair MAKR 75 | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b04` | No |
 | Corsair Strafe RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b20` | No |
 | Corsair HS70 Pro Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a4f` | No |
 | Corsair HS70 Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a38` | No |
 | Corsair HS80 Max Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a97` | No |
 | Corsair HS80 RGB Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a6b` `1b1c:0a69` | No |
-| Corsair Virtuoso Max Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a02` | No |
+| Corsair Virtuoso Max Wireless | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a02` | No |
 | Corsair Virtuoso SE | Headset | Lighting, Sleep, Battery level | `1b1c:0a3e` `1b1c:0a3d` | No |
-| Corsair Virtuoso XT | Headset | Lighting, Sidetone, Sleep, Battery level | `1b1c:0a64` `1b1c:0a62` | No |
+| Corsair Virtuoso XT | Headset | Lighting, Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a64` `1b1c:0a62` | No |
 | Corsair Void or HS | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:1b1c` `1b1c:1b27` `1b1c:0a14` `1b1c:0a16` `1b1c:0a17` `1b1c:0a1d` `1b1c:0a1a` `1b1c:1b2a` `1b1c:1b23` `1b1c:1b29` `1b1c:0a55` `1b1c:0a51` `1b1c:0a52` `1b1c:0a2b` `1b1c:0a75` `1b1c:0a56` | No |
 | Corsair Void Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a08` | No |
 
@@ -733,6 +755,10 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| FIFINE A9 | Microphone | Lighting, Microphone | `3142:02a9` `3142:01a9` | No |
+| FIFINE AM68 | Microphone | Lighting, Microphone, Volume | `3142:0a68` | No |
+| FIFINE AM8 Pro | Microphone | Lighting, Microphone, Volume | `3142:01a8` | No |
+| FIFINE AM9 | Microphone | Lighting, Microphone | `3142:a009` | No |
 | FIFINE HT6 | Headset | Lighting, Sleep, Battery level | `3142:00c3` | No |
 
 ## Finalmouse
@@ -853,22 +879,25 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| HyperX Pulsefire Dart | Mouse | Lighting | `0951:16e1` `03f0:068e` `0951:16e2` `03f0:088e` | No |
+| HyperX Pulsefire Dart | Mouse | Buttons, DPI, Lighting, Polling rate, Battery level | `0951:16e1` `03f0:068e` `0951:16e2` `03f0:088e` | No |
 | HyperX Pulsefire Haste 2 Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sensor, Battery level | `03f0:0f98` | No |
 | HyperX Pulsefire Haste Wireless | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Sensor, Battery level | `03f0:028e` `03f0:048e` | No |
+| HyperX Pulsefire Saga Pro | Mouse | DPI, Lighting, Polling rate, Battery level | `03f0:04bf` `03f0:06bf` | No |
 | HyperX Alloy Elite RGB | Keyboard | Lighting, Per-key lighting | `0951:16be` | No |
 | HyperX Alloy Origins | Keyboard | Game mode, Lighting, Profiles | `03f0:0591` `0951:16e5` | No |
 | HyperX Cloud Alpha 2 Wireless | Headset | Equalizer, Sidetone, Battery level, Chat mix level | `03f0:08be` | No |
 | HyperX Cloud Alpha S | Headset | Sidetone, Chat mix level, Microphone state | `0951:16ed` | No |
-| HyperX Cloud Alpha Wireless | Headset | Sidetone, Sleep, Voice prompts, Battery level | `03f0:098d` | No |
+| HyperX Cloud Alpha Wireless | Headset | Sidetone, Sleep, Voice prompts, Battery level, Microphone state | `03f0:098d` | No |
 | HyperX Cloud Flight | Headset | Battery level, read only | `0951:16c4` `0951:1723` `0951:1749` `03f0:0c8c` `03f0:0e90` | No |
 | HyperX Cloud II Wireless | Headset | Sleep, Battery level | `03f0:0696` `03f0:018b` | No |
 | HyperX Cloud II Wireless (Kingston) | Headset | Sidetone, Sleep, Battery level | `0951:1718` | No |
 | HyperX Cloud III | Headset | Sidetone | `03f0:089d` | No |
 | HyperX Cloud III (2026) | Headset | Sidetone | `03f0:03cc` | No |
-| HyperX Cloud III S Wireless | Headset | Equalizer, Sidetone, Sleep, Battery level | `03f0:02cc` | No |
+| HyperX Cloud III S Wireless | Headset | Equalizer, Sidetone, Sleep, Voice prompts, Battery level, Microphone state | `03f0:02cc` `03f0:06be` | No |
+| HyperX Cloud III Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:05b7` `03f0:0c9d` | No |
 | HyperX DuoCast | Microphone | Lighting | `03f0:098c` | No |
 | HyperX QuadCast 2 | Microphone | Lighting | `03f0:09af` | No |
+| HyperX QuadCast 2 (controls) | Microphone | Microphone | `03f0:07b4` | No |
 | HyperX QuadCast 2 S | Microphone | Lighting | `03f0:02b5` | No |
 | HyperX QuadCast S | Microphone | Lighting | `0951:171f` `03f0:0f8b` `03f0:068c` `03f0:0294` `03f0:028c` `03f0:048c` `03f0:0d8b` | No |
 
@@ -893,6 +922,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| JBL Quantum 610 | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level, Microphone state | `0ecb:205c` | No |
+| JBL Quantum 650 | Headset | Microphone, Sidetone, Battery level | `0ecb:2125` `0ecb:2126` | No |
 | JBL Quantum 810 | Headset | Lighting, Noise canceling, Sidetone, Sleep, Battery level, Chat mix level, Microphone state | `0ecb:2069` | No |
 | JBL Quantum 950 | Headset | Chat mix, Noise canceling, Spatial sound, Battery level, Microphone state | `0ecb:2127` | No |
 
@@ -944,8 +975,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Lamzu Atlantis or Thorn | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Battery level | `3554:f50f` `3554:f50d` | No |
-| Lamzu Atlantis or Thorn, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Battery level | `3554:f510` | No |
+| Lamzu Atlantis or Thorn | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Performance mode, Polling rate, Profiles, Sensor, Battery level | `3554:f50f` `3554:f50d` | No |
+| Lamzu Atlantis or Thorn, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Performance mode, Polling rate, Profiles, Sensor, Battery level | `3554:f510` | No |
 | Lamzu Inca | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `37b0:0010` `37b0:0009` | No |
 | Lamzu Maya Champion | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `37b0:0015` `37b0:0011` | No |
 | Lamzu Maya X | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `373e:001e` `373e:001c` | No |
@@ -989,7 +1020,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Lofree Hypace | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Wireless range, Battery level | `3554:fb16` `3554:fb14` | No |
+| Lofree Hypace | Mouse | Buttons, DPI, Debounce, Macros, Performance mode, Polling rate, Profiles, Sensor, Sleep, Wireless range, Battery level | `3554:fb16` `3554:fb14` | No |
 
 ## Logitech
 
@@ -998,14 +1029,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Logitech G300 or G300s | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `046d:c246` | No |
 | Logitech G600 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `046d:c24a` | No |
 | Logitech PRO X SUPERLIGHT 2c | Mouse | Buttons, DPI, Macros, Polling rate, Profiles, Sensor, Battery level | `046d` | Yes |
-| ASTRO A50 Gen 4 | Headset | Equalizer, Microphone, Sidetone, Battery level, Chat mix level | `9886:002c` | No |
+| ASTRO A50 Gen 4 | Headset | Chat mix, Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level, Chat mix level | `9886:002c` `9886:002a` | No |
 | ASTRO MixAmp Pro TR | Mixer | Chat mix, Equalizer, Microphone, Sidetone | `9886:0038` | No |
 | Logitech ASTRO A20 X | Headset | Battery level, read only | `046d:0b35` `046d:0b2e` | No |
 | Logitech ASTRO A50 Gen 5 | Headset | Equalizer, Lighting, Microphone, Sidetone, Volume, Battery level, Chat mix level | `046d:0b1c` | No |
 | Logitech G PRO X 2 LIGHTSPEED | Headset | Equalizer, Sidetone, Sleep, Battery level | `046d:0af7` | No |
 | Logitech G PRO X 3 LIGHTSPEED | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level | `046d:0b45` | No |
 | Logitech G325 LIGHTSPEED | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Volume limit, Battery level | `046d:0b21` | No |
-| Logitech G522 LIGHTSPEED | Headset | Battery saver, Equalizer, Lighting, Sidetone, Sleep, Voice prompts, Battery level | `046d:0b18` | No |
+| Logitech G522 LIGHTSPEED | Headset | Battery saver, Equalizer, Lighting, Microphone, Sidetone, Sleep, Voice prompts, Battery level | `046d:0b18` | No |
 | Logitech G535 | Headset | Sidetone, Sleep, Battery level | `046d:0ac4` | No |
 | Logitech G930 | Headset | Sidetone, Battery level | `046d:0a1f` | No |
 | Logitech Zone 750 | Headset | Microphone, Sidetone, Voice prompts | `046d:0ade` | No |
@@ -1171,6 +1202,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | NuPhy Air60 | Keyboard | Key assignments | `05ac:024f` | No |
 | NuPhy Air75 | Keyboard | Key assignments | `05ac:024f` | No |
+| NuPhy Air75 V3 | Keyboard | Game mode, Key assignments, Lighting, Macros, Per-key lighting, Sleep | `19f5:1028` | No |
 | NuPhy Halo75 | Keyboard | Key assignments | `05ac:024f` | No |
 
 ## NyfterUG
@@ -1229,7 +1261,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Rapoo VT2 RT | Mouse | Actuation, Polling rate, Sensor, Sleep, Battery level | `24ae:1b20` | No |
-| Rapoo VT3 Gen 2 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:1412` `24ae:4612` | No |
+| Rapoo VT3 Gen 2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:1412` `24ae:4612` | No |
 | Rapoo VT3 PRO | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `24ae:4431` `24ae:1231` | No |
 | Rapoo VT3s | Mouse | Polling rate, Sensor, Sleep, Battery level | `24ae:1411` | No |
 
@@ -1241,23 +1273,24 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Abyssus Elite (D.Va Edition) | Mouse | DPI, Lighting, Polling rate | `1532:006a` | No |
 | Razer Abyssus Essential | Mouse | DPI, Lighting, Polling rate | `1532:006b` | No |
 | Razer Abyssus V2 | Mouse | DPI, Lighting, Polling rate | `1532:005b` | No |
-| Razer Atheris | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:0062` | No |
+| Razer Atheris | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:0062` | No |
 | Razer Basilisk | Mouse | DPI, Lighting, Polling rate | `1532:0064` | No |
 | Razer Basilisk Essential | Mouse | DPI, Lighting, Polling rate | `1532:0065` | No |
-| Razer Basilisk Mobile | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00d3` `1532:00d4` | No |
-| Razer Basilisk Ultimate | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:0086` `1532:0088` | No |
-| Razer Basilisk V2 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1532:0085` | No |
-| Razer Basilisk V3 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Scroll wheel | `1532:0099` | No |
-| Razer Basilisk V3 35K | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Scroll wheel | `1532:00cb` | No |
-| Razer Basilisk V3 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00aa` `1532:00ab` | No |
-| Razer Basilisk V3 Pro 35K | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00cc` `1532:00cd` | No |
-| Razer Basilisk V3 Pro 35K Phantom Green Edition | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00d6` `1532:00d7` | No |
-| Razer Basilisk V3 X HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00b9` | No |
-| Razer Basilisk V4 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Scroll wheel, Sensor, Sleep, Battery level | `1532:00e2` `1532:00e3` | No |
+| Razer Basilisk Mobile | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00d3` `1532:00d4` | No |
+| Razer Basilisk Ultimate | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:0086` `1532:0088` | No |
+| Razer Basilisk V2 | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:0085` | No |
+| Razer Basilisk V3 | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles, Scroll wheel, Sensor | `1532:0099` | No |
+| Razer Basilisk V3 35K | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles, Scroll wheel | `1532:00cb` | No |
+| Razer Basilisk V3 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00aa` `1532:00ab` | No |
+| Razer Basilisk V3 Pro 35K | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00cc` `1532:00cd` | No |
+| Razer Basilisk V3 Pro 35K Phantom Green Edition | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00d6` `1532:00d7` | No |
+| Razer Basilisk V3 X HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b9` | No |
+| Razer Basilisk V4 HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00ea` `1532:00eb` | No |
+| Razer Basilisk V4 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sensor, Sleep, Battery level | `1532:00e2` `1532:00e3` | No |
 | Razer Basilisk X HyperSpeed | Mouse | DPI, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0083` | No |
 | Razer Cobra | Mouse | DPI, Lighting, Polling rate | `1532:00a3` | No |
-| Razer Cobra HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00da` `1532:00db` | No |
-| Razer Cobra Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00af` `1532:00b0` | No |
+| Razer Cobra HyperSpeed | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00da` `1532:00db` | No |
+| Razer Cobra Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00af` `1532:00b0` | No |
 | Razer DeathAdder 2000 | Mouse | DPI, Lighting, Polling rate | `1532:004f` `1532:005f` | No |
 | Razer DeathAdder 3500 | Mouse | DPI, Lighting, Polling rate | `1532:0054` | No |
 | Razer DeathAdder Chroma | Mouse | DPI, Lighting, Polling rate | `1532:0043` | No |
@@ -1266,55 +1299,57 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer DeathAdder Essential (2021) | Mouse | DPI, Lighting, Polling rate | `1532:0098` | No |
 | Razer DeathAdder Essential (White Edition) | Mouse | DPI, Lighting, Polling rate | `1532:0071` | No |
 | Razer DeathAdder V2 | Mouse | DPI, Lighting, Polling rate | `1532:0084` | No |
-| Razer DeathAdder V2 Lite | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1532:00a1` | No |
+| Razer DeathAdder V2 Lite | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:00a1` | No |
 | Razer DeathAdder V2 Mini | Mouse | DPI, Lighting, Polling rate | `1532:008c` | No |
 | Razer DeathAdder V2 Pro | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:007c` `1532:007d` | No |
-| Razer DeathAdder V2 X HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:009c` | No |
-| Razer DeathAdder V3 | Mouse | Buttons, DPI, Polling rate, Profiles | `1532:00b2` | No |
-| Razer DeathAdder V3 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00c4` `1532:00c5` | No |
-| Razer DeathAdder V3 Pro | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00b6` `1532:00b7` `1532:00c2` `1532:00c3` | No |
-| Razer DeathAdder V4 Pro (Wired) | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00be` | No |
-| Razer DeathAdder V4 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00bf` | No |
-| Razer HyperPolling Wireless Dongle | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00b3` | No |
+| Razer DeathAdder V2 X HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:009c` | No |
+| Razer DeathAdder V3 | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1532:00b2` | No |
+| Razer DeathAdder V3 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00c4` `1532:00c5` | No |
+| Razer DeathAdder V3 Pro | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b6` `1532:00b7` `1532:00c2` `1532:00c3` | No |
+| Razer DeathAdder V4 Pro (Wired) | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00be` | No |
+| Razer DeathAdder V4 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00bf` | No |
+| Razer HyperPolling Wireless Dongle | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b3` | No |
 | Razer Lancehead | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0059` `1532:005a` | No |
 | Razer Lancehead Tournament Edition | Mouse | DPI, Lighting, Polling rate | `1532:0060` | No |
 | Razer Lancehead Wireless | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:006f` `1532:0070` | No |
 | Razer Mamba | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0044` `1532:0045` | No |
 | Razer Mamba 2012 | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0024` `1532:0025` | No |
-| Razer Mamba Elite | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1532:006c` | No |
+| Razer Mamba Elite | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:006c` | No |
 | Razer Mamba Wireless | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0072` `1532:0073` | No |
 | Razer Naga 2014 | Mouse | DPI, Lighting, Polling rate | `1532:0040` | No |
 | Razer Naga Chroma | Mouse | DPI, Lighting, Polling rate | `1532:0053` | No |
+| Razer Naga Classic Edition | Mouse | DPI, Polling rate | `1532:0093` | No |
 | Razer Naga Epic Chroma | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003e` | No |
 | Razer Naga Epic Chroma Dock | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003f` | No |
 | Razer Naga Hex V2 | Mouse | DPI, Lighting, Polling rate | `1532:0050` | No |
-| Razer Naga Left-Handed Edition 2020 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1532:008d` | No |
-| Razer Naga Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:008f` `1532:0090` | No |
+| Razer Naga Left-Handed Edition 2020 | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:008d` | No |
+| Razer Naga Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:008f` `1532:0090` | No |
 | Razer Naga Trinity | Mouse | DPI, Lighting, Polling rate | `1532:0067` | No |
-| Razer Naga V2 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00b4` | No |
-| Razer Naga V2 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00a7` `1532:00a8` | No |
-| Razer Naga X | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1532:0096` | No |
+| Razer Naga V2 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b4` | No |
+| Razer Naga V2 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00a7` `1532:00a8` | No |
+| Razer Naga V3 Pro | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Scroll wheel, Sleep, Battery level | `1532:00e7` `1532:00e8` | No |
+| Razer Naga X | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:0096` | No |
 | Razer Orochi | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep | `1532:0048` | No |
-| Razer Orochi V2 | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:0094` `1532:0095` | No |
-| Razer Orochi V2 2026 | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00e0` | No |
-| Razer Ouroboros | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0032` | No |
-| Razer Pro Click | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:0077` `1532:0080` | No |
-| Razer Pro Click Mini | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:009a` | No |
-| Razer Pro Click V2 | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00d0` `1532:00d1` | No |
-| Razer Pro Click V2 Vertical Edition | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00c7` `1532:00c8` | No |
+| Razer Orochi V2 | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:0094` `1532:0095` | No |
+| Razer Orochi V2 2026 | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00e0` | No |
+| Razer Ouroboros | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0032` `1532:0033` | No |
+| Razer Pro Click | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:0077` `1532:0080` | No |
+| Razer Pro Click Mini | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:009a` | No |
+| Razer Pro Click V2 | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00d0` `1532:00d1` | No |
+| Razer Pro Click V2 Vertical Edition | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00c7` `1532:00c8` | No |
 | Razer Taipan | Mouse | DPI, Lighting, Polling rate | `1532:0034` | No |
 | Razer Viper | Mouse | DPI, Lighting, Polling rate | `1532:0078` | No |
 | Razer Viper 8KHz | Mouse | DPI, Lighting, Polling rate | `1532:0091` | No |
 | Razer Viper Mini | Mouse | DPI, Lighting, Polling rate | `1532:008a` | No |
-| Razer Viper Mini Signature Edition (Wired) | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:009e` | No |
-| Razer Viper Mini Signature Edition (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:009f` | No |
+| Razer Viper Mini Signature Edition (Wired) | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:009e` | No |
+| Razer Viper Mini Signature Edition (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:009f` | No |
 | Razer Viper Ultimate | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:007a` `1532:007b` | No |
-| Razer Viper V2 Pro | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00a5` `1532:00a6` | No |
-| Razer Viper V3 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00b8` | No |
-| Razer Viper V3 Pro (Wired) | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00c0` | No |
-| Razer Viper V3 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00c1` | No |
-| Razer Viper V3 Pro SE | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00de` `1532:00df` | No |
-| Razer Viper V4 Pro | Mouse | Buttons, DPI, Low battery threshold, Polling rate, Profiles, Sleep, Battery level | `1532:00e5` `1532:00e6` | No |
+| Razer Viper V2 Pro | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00a5` `1532:00a6` | No |
+| Razer Viper V3 HyperSpeed | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00b8` | No |
+| Razer Viper V3 Pro (Wired) | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00c0` | No |
+| Razer Viper V3 Pro (Wireless) | Mouse | Buttons, DPI, Lighting, Low battery threshold, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `1532:00c1` | No |
+| Razer Viper V3 Pro SE | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00de` `1532:00df` | No |
+| Razer Viper V4 Pro | Mouse | Buttons, DPI, Low battery threshold, Macros, Polling rate, Profiles, Sleep, Battery level | `1532:00e5` `1532:00e6` | No |
 | Razer BlackWidow 2019 | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0241` | No |
 | Razer BlackWidow Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0203` | No |
 | Razer BlackWidow Chroma (Overwatch) | Keyboard | Game mode, Lighting | `1532:0211` | No |
@@ -1327,9 +1362,11 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer BlackWidow V3 Tenkeyless | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0a24` | No |
 | Razer BlackWidow V4 | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate | `1532:0287` | No |
 | Razer BlackWidow V4 75% | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate | `1532:02a5` | No |
+| Razer BlackWidow V4 Low-profile HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Polling rate, Battery level | `1532:02c9` `1532:02cc` | No |
 | Razer BlackWidow V4 Low-profile Tenkeyless HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Polling rate, Battery level | `1532:02d2` `1532:02d4` | No |
 | Razer BlackWidow V4 Mini HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Battery level | `1532:02b9` `1532:02ba` | No |
 | Razer BlackWidow V4 Pro | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate | `1532:028d` | No |
+| Razer BlackWidow V4 Pro 75% | Keyboard | Game mode, Lighting, Polling rate | `1532:02b3` | No |
 | Razer BlackWidow V4 Tenkeyless HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Polling rate, Battery level | `1532:02d5` `1532:02d7` | No |
 | Razer BlackWidow V4 X | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0293` | No |
 | Razer BlackWidow X Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0216` | No |
@@ -1414,12 +1451,17 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Ornata V3 | Keyboard | Game mode, Lighting | `1532:028f` `1532:02a1` | No |
 | Razer Ornata V3 Tenkeyless | Keyboard | Game mode, Lighting | `1532:02a3` | No |
 | Razer Ornata V3 X | Keyboard | Game mode, Lighting | `1532:0294` `1532:02a2` | No |
+| Razer Pro Type Ergo | Keyboard | Game mode, Lighting, Low battery threshold, Polling rate, Battery level | `1532:02c2` `1532:02c4` | No |
+| Razer Pro Type Ultra | Keyboard | Lighting, Low battery threshold, Battery level | `1532:0277` `1532:027b` | No |
 | Razer Reclusa X Mini 65% | Keyboard | Game mode, Lighting | `1532:02e3` | No |
 | Razer Tartarus Chroma | Keyboard | Lighting | `1532:0208` | No |
 | Razer Tartarus Pro | Keyboard | Lighting | `1532:0244` | No |
 | Razer Tartarus V2 | Keyboard | Game mode, Lighting | `1532:022b` | No |
+| Razer Tartarus V2 Pro | Keyboard | Lighting | `1532:02eb` | No |
+| Razer Barracuda X Chroma | Headset | Equalizer, Lighting, Sidetone, Battery level | `1532:0574` | No |
 | Razer BlackShark V2 HyperSpeed | Headset | Bluetooth, Equalizer, Lighting, Sidetone, Sleep, Battery level, Microphone state | `1532:0565` | No |
 | Razer BlackShark V2 HyperSpeed (wired) | Headset | Bluetooth, Equalizer, Sidetone, Sleep, Battery level, Microphone state | `1532:0566` `1532:056e` | No |
+| Razer BlackShark V2 Pro (2020) | Headset | Sidetone, Sleep, Battery level | `1532:0528` | No |
 | Razer BlackShark V3 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1532:057a` `1532:0579` | No |
 | Razer BlackShark V3 Pro | Headset | Equalizer, Noise canceling, Sidetone, Sleep, Battery level, Microphone state | `1532:0577` `1532:0576` | No |
 | Razer Kraken 7.1 | Headset | Lighting | `1532:0501` `1532:0506` | No |
@@ -1455,7 +1497,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Redragon M602 Griffin | Mouse | Lighting | `04d9:fc38` | No |
 | Redragon M711 Cobra | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Scroll wheel | `04d9:fc30` | No |
 | Redragon M711 FPS | Mouse | Lighting | `04d9:fc62` | No |
-| Redragon M711 Pro or M901P-KS | Mouse | Buttons, DPI, Lighting, Polling rate, Battery level | `25a7:fa07` `25a7:fa08` | No |
+| Redragon M711 Pro or M901P-KS | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Battery level | `25a7:fa07` `25a7:fa08` | No |
 | Redragon M715 Dagger | Mouse | Lighting | `04d9:fc39` | No |
 | Redragon M716 Inquisitor | Mouse | Lighting | `04d9:fc3a` | No |
 | Redragon M719 Invader | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Scroll wheel | `04d9:fc4f` | No |
@@ -1478,11 +1520,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | ROCCAT Burst Pro Air | Mouse | Lighting | `1e7d:2ca6` | No |
+| ROCCAT Kone AIMO | Mouse | Buttons, DPI, Lighting | `1e7d:2e27` | No |
+| ROCCAT Kone AIMO Remastered | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Sensor | `1e7d:2e2c` | No |
 | ROCCAT Kone EMP | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e24` | No |
+| ROCCAT Kone Pro Air | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `1e7d:2c8e` `1e7d:2c92` | No |
 | ROCCAT Kone Pure | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dbe` | No |
 | ROCCAT Kone Pure Military | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dcb` | No |
 | ROCCAT Kone Pure Optical | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dc2` | No |
-| ROCCAT Kone XP | Mouse | Lighting | `1e7d:2c8b` | No |
+| ROCCAT Kone XP | Mouse | Buttons, Lighting, Profiles | `1e7d:2c8b` | No |
 | ROCCAT Kone XTD | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1e7d:2e22` | No |
 | ROCCAT Kova | Mouse | Lighting | `1e7d:2cee` | No |
 | ROCCAT Kova White | Mouse | Lighting | `1e7d:2cef` | No |
@@ -1609,6 +1654,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Scyrox V6 or V8 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5f7` | No |
 
+## Shure
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Shure MV7+ | Microphone | Lighting, Microphone, Sidetone, Volume | `14ed:1019` | No |
+
 ## Skyloong
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1620,36 +1671,36 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Sony INZONE Buds | Earbuds | Battery level, read only | `054c:0ec2` | No |
+| Sony INZONE Buds | Earbuds | Chat mix, Microphone, Noise canceling, Sidetone, Sleep, Voice prompts, Volume, Battery level | `054c:0ec2` | No |
 | Sony INZONE H5 | Headset | Microphone, Sidetone, Battery level, Chat mix level | `054c:0ebf` | No |
-| Sony INZONE H9 II | Headset | Bluetooth, Noise canceling, Sidetone, Sleep, Voice prompts, Battery level, Chat mix level, Microphone state | `054c:0fa8` | No |
+| Sony INZONE H9 II | Headset | Bluetooth, Chat mix, Noise canceling, Sidetone, Sleep, Voice prompts, Volume, Battery level, Microphone state | `054c:0fa8` | No |
 | Sony PULSE 3D | Headset | Battery level, read only | `054c:0d5e` | No |
 
 ## SteelSeries
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| SteelSeries Aerox 3 | Mouse | DPI, Lighting, Polling rate | `1038:1836` | No |
-| SteelSeries Aerox 3 Wireless | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1838` `1038:1878` `1038:183a` `1038:187a` | No |
+| SteelSeries Aerox 3 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1836` | No |
+| SteelSeries Aerox 3 Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1838` `1038:1878` `1038:183a` `1038:187a` | No |
 | SteelSeries Aerox 3 Wireless Gen 2 | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1890` | No |
-| SteelSeries Aerox 5 | Mouse | DPI, Lighting, Polling rate | `1038:1850` | No |
-| SteelSeries Aerox 5 Wireless | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1852` `1038:1854` | No |
-| SteelSeries Aerox 5 Wireless Destiny 2 | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:185c` `1038:185e` | No |
-| SteelSeries Aerox 5 Wireless Diablo IV | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1860` `1038:1862` | No |
+| SteelSeries Aerox 5 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1850` | No |
+| SteelSeries Aerox 5 Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1852` `1038:1854` | No |
+| SteelSeries Aerox 5 Wireless Destiny 2 | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:185c` `1038:185e` | No |
+| SteelSeries Aerox 5 Wireless Diablo IV | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1860` `1038:1862` | No |
 | SteelSeries Aerox 9 Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1858` `1038:185a` | No |
 | SteelSeries Aerox 9 Wireless WoW | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1874` `1038:1876` | No |
 | SteelSeries Kana V2 | Mouse | DPI, Polling rate | `1038:137a` | No |
 | SteelSeries Kinzu V2 | Mouse | DPI, Polling rate | `1038:1378` | No |
 | SteelSeries Kinzu V2 Pro | Mouse | DPI, Polling rate | `1038:1366` | No |
 | SteelSeries Kinzu V3 | Mouse | DPI, Polling rate | `1038:1388` | No |
-| SteelSeries Prime | Mouse | DPI, Lighting, Polling rate | `1038:182e` | No |
-| SteelSeries Prime CS:GO Neo Noir | Mouse | DPI, Lighting, Polling rate | `1038:1856` | No |
-| SteelSeries Prime Mini | Mouse | DPI, Lighting, Polling rate | `1038:184d` | No |
-| SteelSeries Prime Mini Wireless | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1848` `1038:184a` | No |
-| SteelSeries Prime Rainbow Six Siege | Mouse | DPI, Lighting, Polling rate | `1038:182a` | No |
-| SteelSeries Prime Wireless | Mouse | DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1840` `1038:1842` | No |
-| SteelSeries Prime+ | Mouse | DPI, Lighting, Polling rate | `1038:182c` | No |
-| SteelSeries Rival | Mouse | DPI, Lighting, Polling rate | `1038:1384` | No |
+| SteelSeries Prime | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:182e` | No |
+| SteelSeries Prime CS:GO Neo Noir | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1856` | No |
+| SteelSeries Prime Mini | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:184d` | No |
+| SteelSeries Prime Mini Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1848` `1038:184a` | No |
+| SteelSeries Prime Rainbow Six Siege | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:182a` | No |
+| SteelSeries Prime Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sleep, Battery level | `1038:1840` `1038:1842` | No |
+| SteelSeries Prime+ | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:182c` | No |
+| SteelSeries Rival | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1384` | No |
 | SteelSeries Rival 100 | Mouse | DPI, Lighting, Polling rate | `1038:1702` `1038:170b` | No |
 | SteelSeries Rival 100 Dell China | Mouse | DPI, Lighting, Polling rate | `1038:170a` | No |
 | SteelSeries Rival 100 Dota 2 | Mouse | DPI, Lighting, Polling rate | `1038:170c` | No |
@@ -1657,41 +1708,41 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Rival 105 | Mouse | DPI, Lighting, Polling rate | `1038:1814` | No |
 | SteelSeries Rival 106 | Mouse | DPI, Lighting, Polling rate | `1038:1816` | No |
 | SteelSeries Rival 110 | Mouse | DPI, Lighting, Polling rate | `1038:1729` | No |
-| SteelSeries Rival 3 | Mouse | DPI, Lighting, Polling rate | `1038:1824` `1038:184c` | No |
-| SteelSeries Rival 3 Gen 2 | Mouse | DPI, Lighting, Polling rate | `1038:1870` | No |
-| SteelSeries Rival 3 Wireless | Mouse | DPI, Debounce, Lighting, Polling rate, Sleep, Battery level | `1038:1830` | No |
-| SteelSeries Rival 3 Wireless Gen 2 | Mouse | DPI, Polling rate, Battery level | `1038:1872` | No |
-| SteelSeries Rival 300 | Mouse | DPI, Lighting, Polling rate | `1038:1710` `1038:171c` | No |
-| SteelSeries Rival 300 CS:GO Fade | Mouse | DPI, Lighting, Polling rate | `1038:1394` `1038:171a` | No |
-| SteelSeries Rival 300 CS:GO Hyper Beast | Mouse | DPI, Lighting, Polling rate | `1038:1716` | No |
-| SteelSeries Rival 300 Evil Geniuses | Mouse | DPI, Lighting, Polling rate | `1038:1714` | No |
-| SteelSeries Rival 300 Fallout 4 | Mouse | DPI, Lighting, Polling rate | `1038:1712` | No |
-| SteelSeries Rival 300 HP Omen | Mouse | DPI, Lighting, Polling rate | `1038:1718` | No |
+| SteelSeries Rival 3 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1824` `1038:184c` | No |
+| SteelSeries Rival 3 Gen 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1870` | No |
+| SteelSeries Rival 3 Wireless | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sleep, Battery level | `1038:1830` | No |
+| SteelSeries Rival 3 Wireless Gen 2 | Mouse | Buttons, DPI, Polling rate, Battery level | `1038:1872` | No |
+| SteelSeries Rival 300 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1710` `1038:171c` | No |
+| SteelSeries Rival 300 CS:GO Fade | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1394` `1038:171a` | No |
+| SteelSeries Rival 300 CS:GO Hyper Beast | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1716` | No |
+| SteelSeries Rival 300 Evil Geniuses | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1714` | No |
+| SteelSeries Rival 300 Fallout 4 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1712` | No |
+| SteelSeries Rival 300 HP Omen | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1718` | No |
 | SteelSeries Rival 300S | Mouse | DPI, Lighting, Polling rate | `1038:1810` | No |
-| SteelSeries Rival 310 | Mouse | DPI, Lighting, Polling rate | `1038:1720` | No |
-| SteelSeries Rival 310 CS:GO Howl | Mouse | DPI, Lighting, Polling rate | `1038:171e` | No |
-| SteelSeries Rival 310 PUBG | Mouse | DPI, Lighting, Polling rate | `1038:1736` | No |
-| SteelSeries Rival 5 | Mouse | DPI, Lighting, Polling rate | `1038:183c` | No |
-| SteelSeries Rival 5 Destiny 2 | Mouse | DPI, Lighting, Polling rate | `1038:183e` | No |
-| SteelSeries Rival 500 | Mouse | DPI, Polling rate | `1038:170e` | No |
-| SteelSeries Rival 600 | Mouse | DPI, Lighting, Polling rate | `1038:1724` | No |
-| SteelSeries Rival 600 Dota 2 | Mouse | DPI, Lighting, Polling rate | `1038:172e` | No |
-| SteelSeries Rival 650 | Mouse | DPI, Lighting, Polling rate, Battery level | `1038:1726` `1038:172b` | No |
+| SteelSeries Rival 310 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1720` | No |
+| SteelSeries Rival 310 CS:GO Howl | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:171e` | No |
+| SteelSeries Rival 310 PUBG | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1736` | No |
+| SteelSeries Rival 5 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:183c` | No |
+| SteelSeries Rival 5 Destiny 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:183e` | No |
+| SteelSeries Rival 500 | Mouse | Buttons, DPI, Polling rate | `1038:170e` | No |
+| SteelSeries Rival 600 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1724` | No |
+| SteelSeries Rival 600 Dota 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:172e` | No |
+| SteelSeries Rival 650 | Mouse | Buttons, DPI, Lighting, Polling rate, Battery level | `1038:1726` `1038:172b` | No |
 | SteelSeries Rival 700 | Mouse | DPI, Lighting, Polling rate | `1038:1700` | No |
 | SteelSeries Rival 710 | Mouse | DPI, Lighting, Polling rate | `1038:1730` | No |
 | SteelSeries Rival 95 | Mouse | DPI, Polling rate | `1038:1706` | No |
 | SteelSeries Rival 95 MSI | Mouse | DPI, Polling rate | `1038:1707` | No |
 | SteelSeries Rival 95 PC Bang | Mouse | DPI, Polling rate | `1038:1704` | No |
-| SteelSeries Rival Dota 2 | Mouse | DPI, Lighting, Polling rate | `1038:1392` | No |
-| SteelSeries Sensei 310 | Mouse | DPI, Lighting, Polling rate | `1038:1722` | No |
-| SteelSeries Sensei Raw | Mouse | DPI, Lighting, Polling rate | `1038:1369` | No |
-| SteelSeries Sensei Raw Black Ops II | Mouse | DPI, Lighting, Polling rate | `1038:136f` | No |
-| SteelSeries Sensei Raw Diablo III | Mouse | DPI, Lighting, Polling rate | `1038:1362` | No |
-| SteelSeries Sensei Raw Guild Wars 2 | Mouse | DPI, Lighting, Polling rate | `1038:136d` | No |
-| SteelSeries Sensei Raw Heroes of the Storm | Mouse | DPI, Lighting, Polling rate | `1038:1390` | No |
-| SteelSeries Sensei Raw World of Tanks | Mouse | DPI, Lighting, Polling rate | `1038:1380` | No |
-| SteelSeries Sensei TEN | Mouse | DPI, Lighting, Polling rate | `1038:1832` | No |
-| SteelSeries Sensei TEN CS:GO Neon Rider | Mouse | DPI, Lighting, Polling rate | `1038:1834` | No |
+| SteelSeries Rival Dota 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1392` | No |
+| SteelSeries Sensei 310 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1722` | No |
+| SteelSeries Sensei Raw | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1369` | No |
+| SteelSeries Sensei Raw Black Ops II | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:136f` | No |
+| SteelSeries Sensei Raw Diablo III | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1362` | No |
+| SteelSeries Sensei Raw Guild Wars 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:136d` | No |
+| SteelSeries Sensei Raw Heroes of the Storm | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1390` | No |
+| SteelSeries Sensei Raw World of Tanks | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1380` | No |
+| SteelSeries Sensei TEN | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1832` | No |
+| SteelSeries Sensei TEN CS:GO Neon Rider | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1834` | No |
 | SteelSeries Apex | Keyboard | Lighting | `1038:1202` | No |
 | SteelSeries Apex 3 | Keyboard | Lighting | `1038:161a` | No |
 | SteelSeries Apex 3 TKL | Keyboard | Lighting | `1038:1622` | No |
@@ -1708,37 +1759,52 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Apex Pro TKL Gen 3 | Keyboard | Key assignments, Lighting, Per-key lighting | `1038:1642` | No |
 | SteelSeries Apex Pro TKL Wireless 2023 | Keyboard | Lighting, Per-key lighting | `1038:1630` `1038:1632` | No |
 | SteelSeries Apex Pro TKL Wireless Gen 3 | Keyboard | Lighting, Per-key lighting | `1038:1644` `1038:1646` | No |
-| SteelSeries Arctis 1 Wireless | Headset | Sidetone, Sleep, Battery level | `1038:12b3` | No |
-| SteelSeries Arctis 1 Wireless (Xbox) | Headset | Sidetone, Sleep, Battery level | `1038:12b6` | No |
-| SteelSeries Arctis 7 | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level | `1038:1260` | No |
-| SteelSeries Arctis 7 (2019) | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level | `1038:12ad` | No |
-| SteelSeries Arctis 7+ | Headset | Equalizer, Sidetone, Sleep, Battery level, Chat mix level | `1038:220e` | No |
-| SteelSeries Arctis 7+ (PS5) | Headset | Equalizer, Sidetone, Sleep, Battery level, Chat mix level | `1038:2212` | No |
-| SteelSeries Arctis 7+ (Xbox) | Headset | Equalizer, Sidetone, Sleep, Battery level, Chat mix level | `1038:2216` | No |
-| SteelSeries Arctis 7+ Destiny | Headset | Equalizer, Sidetone, Sleep, Battery level, Chat mix level | `1038:2236` | No |
-| SteelSeries Arctis 7P | Headset | Sidetone, Sleep, Battery level | `1038:12d5` | No |
-| SteelSeries Arctis 7X | Headset | Sidetone, Sleep, Battery level | `1038:12d7` | No |
+| SteelSeries Arctis 1 Wireless | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12b3` | No |
+| SteelSeries Arctis 1 Wireless (Xbox) | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12b6` | No |
+| SteelSeries Arctis 7 | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1260` | No |
+| SteelSeries Arctis 7 (2019) | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:12ad` | No |
+| SteelSeries Arctis 7+ | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:220e` | No |
+| SteelSeries Arctis 7+ (PS5) | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:2212` | No |
+| SteelSeries Arctis 7+ (Xbox) | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:2216` | No |
+| SteelSeries Arctis 7+ Destiny | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:2236` | No |
+| SteelSeries Arctis 7P | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12d5` | No |
+| SteelSeries Arctis 7X | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `1038:12d7` | No |
 | SteelSeries Arctis 9 | Headset | Sidetone, Sleep, Battery level, Chat mix level | `1038:12c2` | No |
 | SteelSeries Arctis 9 (later revision) | Headset | Sidetone, Sleep, Battery level, Chat mix level | `1038:12c4` | No |
-| SteelSeries Arctis GameBuds | Earbuds | Battery level, read only | `1038:230a` | No |
+| SteelSeries Arctis GameBuds | Earbuds | Buttons, Ear detection, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level | `1038:230a` | No |
+| SteelSeries Arctis GameBuds X | Earbuds | Buttons, Ear detection, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level | `1038:2317` | No |
 | SteelSeries Arctis Nova 3 | Headset | Equalizer, Microphone, Sidetone | `1038:12ec` | No |
-| SteelSeries Arctis Nova 3P Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level | `1038:2269` | No |
-| SteelSeries Arctis Nova 3X Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level | `1038:226d` | No |
-| SteelSeries Arctis Nova 5 | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2232` | No |
-| SteelSeries Arctis Nova 5X | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2253` | No |
-| SteelSeries Arctis Nova 7 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2202` `1038:22a1` | No |
-| SteelSeries Arctis Nova 7 Diablo IV | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:223a` `1038:22a9` | No |
-| SteelSeries Arctis Nova 7 Gen 2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:227e` | No |
+| SteelSeries Arctis Nova 3P Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level | `1038:2269` | No |
+| SteelSeries Arctis Nova 3X Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level | `1038:226d` | No |
+| SteelSeries Arctis Nova 4 | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:12f2` | No |
+| SteelSeries Arctis Nova 4X | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:12f6` | No |
+| SteelSeries Arctis Nova 5 | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level, Chat mix level | `1038:2232` | No |
+| SteelSeries Arctis Nova 5X | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level, Chat mix level | `1038:2253` `1038:2255` | No |
+| SteelSeries Arctis Nova 5X (white) | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level, Chat mix level | `1038:2264` | No |
+| SteelSeries Arctis Nova 7 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2202` | No |
+| SteelSeries Arctis Nova 7 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:22a1` | No |
+| SteelSeries Arctis Nova 7 Diablo IV | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:223a` | No |
+| SteelSeries Arctis Nova 7 Diablo IV | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:22a9` | No |
+| SteelSeries Arctis Nova 7 Gen 2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:227e` | No |
 | SteelSeries Arctis Nova 7 WoW | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:227a` | No |
+| SteelSeries Arctis Nova 7 WoW v2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:22ab` | No |
 | SteelSeries Arctis Nova 7P | Headset | Bluetooth, Equalizer, Microphone, Sleep, Volume limit, Battery level | `1038:220a` | No |
-| SteelSeries Arctis Nova 7P v2 | Headset | Bluetooth, Equalizer, Microphone, Sleep, Volume limit, Battery level | `1038:22a7` `1038:2298` | No |
-| SteelSeries Arctis Nova 7X | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2206` `1038:22a4` `1038:22a5` | No |
-| SteelSeries Arctis Nova 7X v2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2258` `1038:229e` `1038:22ad` | No |
-| SteelSeries Arctis Nova Pro Omni | Headset | Sidetone, Battery level | `1038:2290` | No |
-| SteelSeries Arctis Nova Pro Wireless | Headset | Equalizer, Lighting, Sidetone, Sleep, Battery level | `1038:12e0` | No |
-| SteelSeries Arctis Nova Pro Wireless X | Headset | Equalizer, Lighting, Sidetone, Sleep, Battery level | `1038:12e5` | No |
-| SteelSeries Arctis Pro (2019) | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level | `1038:1252` | No |
-| SteelSeries Arctis Pro + GameDAC | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level | `1038:1280` | No |
+| SteelSeries Arctis Nova 7P v2 | Headset | Bluetooth, Equalizer, Microphone, Sleep, Volume limit, Battery level, Microphone state | `1038:22a7` `1038:2298` | No |
+| SteelSeries Arctis Nova 7X | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2206` `1038:22a4` | No |
+| SteelSeries Arctis Nova 7X | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:22a5` | No |
+| SteelSeries Arctis Nova 7X v2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:2258` | No |
+| SteelSeries Arctis Nova 7X v2 | Headset | Bluetooth, Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level, Microphone state | `1038:229e` `1038:22ad` | No |
+| SteelSeries Arctis Nova Elite | Headset | Bluetooth, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level, Microphone state | `1038:2244` `1038:2272` | No |
+| SteelSeries Arctis Nova Elite (Sage & Gold) | Headset | Bluetooth, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level, Microphone state | `1038:2270` | No |
+| SteelSeries Arctis Nova Pro | Headset | Chat mix, Equalizer, Lighting, Line output, Microphone, Sidetone, Volume, Chat mix level | `1038:12cb` | No |
+| SteelSeries Arctis Nova Pro (later revision) | Headset | Chat mix, Equalizer, Lighting, Line output, Microphone, Sidetone, Volume, Chat mix level | `1038:12fa` | No |
+| SteelSeries Arctis Nova Pro (Xbox) | Headset | Chat mix, Equalizer, Lighting, Line output, Microphone, Sidetone, Volume, Chat mix level | `1038:12cd` | No |
+| SteelSeries Arctis Nova Pro Omni | Headset | Bluetooth, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level, Microphone state | `1038:2290` | No |
+| SteelSeries Arctis Nova Pro Wireless | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:12e0` | No |
+| SteelSeries Arctis Nova Pro Wireless X | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:12e5` | No |
+| SteelSeries Arctis Nova Pro Wireless X (white) | Headset | Bluetooth, Chat mix, Equalizer, Lighting, Line output, Microphone, Noise canceling, Sidetone, Sleep, Volume, Wireless range, Battery level, Chat mix level, Microphone state | `1038:225d` | No |
+| SteelSeries Arctis Pro (2019) | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1252` | No |
+| SteelSeries Arctis Pro + GameDAC | Headset | Lighting, Microphone, Sidetone, Sleep, Battery level, Chat mix level | `1038:1280` | No |
 | SteelSeries Arctis Pro Wireless | Headset | Sidetone, Sleep, Battery level | `1038:1290` | No |
 
 ## Strayfe
@@ -1828,7 +1894,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | VGN Dragonfly F2 Ultra+ | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb49` | No |
 | VGN Dragonfly Y2 V2 MasterGT | Mouse | Battery level, read only | `391d:1a2f` | No |
 | VGN F2 Master | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb56` `3554:fb57` | No |
-| VGN or ATK Dragonfly F1 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f503` | No |
+| VGN or ATK Dragonfly F1 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f503` | No |
 | VGN UFO Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb4a` | No |
 | VGN UFO Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb4b` | No |
 | VGN Y2 Master | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb52` | No |
@@ -1849,16 +1915,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | VXE MAD R | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1040` | No |
-| VXE MAD R | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104d` | No |
+| VXE MAD R | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104d` | No |
 | VXE MAD R, wired | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:103f` | No |
-| VXE or ATK | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f403` | No |
+| VXE or ATK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f403` | No |
 | VXE R1 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:124c` | No |
-| VXE R1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1272` | No |
-| VXE R1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1273` | No |
+| VXE R1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1272` | No |
+| VXE R1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1273` | No |
 | VXE R1 PRO MAX 2.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:129a` | No |
-| VXE R1 Pro or Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58a` `3554:f58c` | No |
+| VXE R1 Pro or Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58a` `3554:f58c` | No |
 | VXE R1 S NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:124d` `373b:1310` | No |
-| VXE R1 SE+ | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58e` `3554:f58f` `373b:1085` | No |
+| VXE R1 SE+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58e` `3554:f58f` `373b:1085` | No |
 | VXE R1 SE+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12dc` `373b:1319` | No |
 | VXE R1N NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1311` | No |
 | VXE R2 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12b1` | No |
@@ -1896,7 +1962,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Wooting, any with a current firmware | Keyboard | Actuation, Lighting, Performance mode, Profiles, Rapid Trigger | `31e3` | No |
+| Wooting, any with a current firmware | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Performance mode, Profiles, Rapid Trigger | `31e3` | No |
 
 ## XPG
 

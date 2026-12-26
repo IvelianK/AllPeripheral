@@ -4,7 +4,9 @@
 const $ = (id) => document.getElementById(id);
 // The key arrives in the fragment, which never reaches the server, and is removed from the address bar. The browser may still keep it in its history.
 if (location.hash.length > 1) {
-  sessionStorage.token = location.hash.slice(1);
+  const [token, page] = location.hash.slice(1).split("/");
+  sessionStorage.token = token;
+  if (page) sessionStorage.device = page;
   history.replaceState(null, "", location.pathname);
 }
 
@@ -14,7 +16,7 @@ const REPO = "https://github.com/IvelianK/AllPeripheral";
 let state = null;
 let stopped = false;
 let shown = "";
-let current = sessionStorage.device;
+let current = sessionStorage.device ?? "home";
 /// The last device shown, so that the page does not jump to another one if it goes away.
 let seen;
 let busy = 0;
@@ -88,6 +90,7 @@ async function setLang(wanted) {
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = t((e.dataset.t ||= e.textContent));
   $("macro-record").textContent = t("Record");
   $("devices").ariaLabel = t("Devices");
+  $("search").title = `${t("Search")} (Ctrl+K)`;
 }
 
 function el(tag, props = {}, ...children) {
@@ -101,13 +104,7 @@ function el(tag, props = {}, ...children) {
 }
 
 function icon(name) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  svg.setAttribute("class", "icon");
-  svg.setAttribute("aria-hidden", "true");
-  use.setAttribute("href", `#i-${name}`);
-  svg.append(use);
-  return svg;
+  return shape("svg", { class: "icon", "aria-hidden": "true" }, shape("use", { href: `#i-${name}` }));
 }
 
 let timer;
@@ -297,7 +294,7 @@ const controls = {
     const o = s.options.find((o) => o.value === v.effect);
     const start = (o) => {
       const n = { effect: o.value };
-      if (o.colors) n.colors = [v.colors?.[0] ?? "#ffffff"];
+      if (o.colors) n.colors = [v.colors?.[0] ?? "#ffffff", v.colors?.[1] ?? "#ff7a33"].slice(0, o.exact ? o.colors : 1);
       if (o.speed) n.speed = v.speed ?? 2;
       if (o.direction) n.direction = v.direction ?? 1;
       if (o.keys) n.keys = drawings[current] ?? Object.fromEntries(s.keys.map((k) => [k.id, v.colors?.[0] ?? "#ffffff"]));
@@ -310,15 +307,15 @@ const controls = {
       p.onchange = () => set(s, s.value = { ...s.value, colors: s.value.colors.with(i, p.value) });
       f.append(p);
     });
-    if (o?.colors === 2) {
+    if (o?.colors === 2 && !o.exact) {
       const labels = [t("Random colors"), t("One color"), t("Two colors")];
       f.append(choice(t("Number of colors"), labels.map((label, value) => ({ value, label })), v.colors?.length ?? 0, (k) => set(s, s.value = { ...s.value, colors: [...(s.value.colors ?? []), "#ffffff", "#ff7a33"].slice(0, k) })));
     }
     if (o?.speed) f.append(choice(t("Speed"), [1, 2, 3].map((value) => ({ value, label: t("Speed {}", value) })), v.speed, (speed) => set(s, s.value = { ...s.value, speed })));
     if (o?.direction) f.append(choice(t("Direction"), [{ value: 1, label: t("One way") }, { value: 2, label: t("The other way") }], v.direction, (direction) => set(s, s.value = { ...s.value, direction })));
     const byKey = s.options.find((o) => o.keys);
-    if (byKey && !o?.keys) f.append(button(t("Paint keys"), () => set(s, s.value = start(byKey))));
-    return o?.keys ? painter(s, f) : row(s, f);
+    if (byKey) f.append(button(t("Paint keys"), () => { sessionStorage[`mode ${s.device}`] = s.id; go(s.device, "drawing"); }));
+    return row(s, f);
   },
   key_pair(s) {
     const keys = s.keys.map((k) => ({ value: k.id, label: cap(k.label) }));
@@ -334,7 +331,7 @@ const controls = {
       r.value = v ?? 0;
       r.oninput = () => (out.textContent = num(r.valueAsNumber));
       r.onchange = () => set(s, s.value = (s.value ?? zero()).with(i, r.valueAsNumber));
-      return el("label", {}, out, r, t(l));
+      return el("label", { title: t(l) }, out, r, /Hz/.test(l) ? t(l) : l.match(/\d+$/)?.[0] ?? t(l));
     });
     // Bands the device does not name.
     if (/\d$/.test(s.labels[0]) && !/Hz/.test(s.labels[0])) s = { ...s, help: [s.help, t("Low notes on the left, high notes on the right.")].filter(Boolean).join(" ") };
@@ -423,22 +420,41 @@ function listener(got) {
 }
 
 /// A board to pick keys on. `face` dresses each button and `edit` redraws the panel below.
-function keyboard(s, face, edit) {
+function keyboard(s, face, edit, still = false) {
+  // On a mouse the buttons go around its picture and one is picked at a time.
+  const mouse = state.devices[current]?.category === "mouse" && s.keys.length < 40;
+  if (mouse) s = { ...s, keys: laid(s.keys) };
+  const special = mouse ? [] : s.keys.filter((k) => APART.test(k.label));
+  special.forEach((k, i) => Object.assign(k, { row: -1, x: i * 2 }));
+  const grid = s.keys.filter((k) => !special.includes(k));
   const selected = picked(s.id);
   boards.add(s.id);
-  const board = el("div", { className: "keys", role: "group", ariaLabel: t("{}: keys", s.label) });
+  const board = el("div", { className: "device-board", role: "group", ariaLabel: t("{}: keys", s.label) });
+  const plate = el("div", { className: "keys" });
   const unit = (n) => `calc(var(--u) * ${n})`;
   const buttons = new Map();
   for (const k of s.keys) {
     const b = el("button", { type: "button" }, el("span", {}, cap(k.label)));
-    Object.assign(b.style, { left: unit(k.x), top: unit(k.row * 1.08), width: `calc(var(--u) * ${k.w} - 4px)`, height: "calc(var(--u) - 4px)" });
+    if (grid.includes(k) && !mouse) Object.assign(b.style, { left: unit(k.x), top: unit(k.row * 1.08), width: `calc(var(--u) * ${k.w} - 4px)`, height: "calc(var(--u) - 4px)" });
     b.dataset.key = k.id;
     face(b, k);
+    if (still) b.disabled = true;
     buttons.set(k.id, b);
-    board.append(b);
   }
-  board.style.height = unit((Math.max(...s.keys.map((k) => k.row)) + 1) * 1.08);
-  board.style.setProperty("--cols", Math.max(...s.keys.map((k) => k.x + k.w)));
+  if (mouse) {
+    const names = (n) => el("div", { className: "names" }, ...s.keys.flatMap((k, i) => { if (k.x !== n) return []; buttons.get(k.id).prepend(el("i", { "aria-hidden": "true" }, String(i + 1))); return [buttons.get(k.id)]; }));
+    board.classList.add("around");
+    board.append(names(0), mousePicture(s.keys), names(1));
+  } else {
+    if (special.length) board.append(apart(special, buttons));
+    if (grid.length) {
+      plate.append(...grid.map((k) => buttons.get(k.id)));
+      plate.style.height = unit((Math.max(...grid.map((k) => k.row)) + 1) * 1.08);
+      plate.style.setProperty("--cols", Math.max(...grid.map((k) => k.x + k.w)));
+      board.append(plate);
+    }
+  }
+  if (still) return [null, el("div", { className: "board" }, board)];
   // One stop for the Tab key; the arrows move between keys.
   let stop = s.keys.find((k) => selected.has(k.id)) ?? s.keys[0];
   const aim = (k) => {
@@ -449,7 +465,7 @@ function keyboard(s, face, edit) {
   buttons.forEach((b) => (b.tabIndex = -1));
   aim(stop);
   // There is no `onfocusin` property.
-  board.addEventListener("focusin", (e) => aim(s.keys.find((k) => k.id === +e.target.dataset.key)));
+  board.addEventListener("focusin", (e) => { const k = s.keys.find((k) => k.id === +e.target.dataset.key); if (k) aim(k); });
   board.onkeydown = (e) => {
     const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key] ?? [];
     if (dx === undefined) return;
@@ -461,11 +477,14 @@ function keyboard(s, face, edit) {
   };
   const paint = () => {
     buttons.forEach((b, id) => (b.ariaPressed = selected.has(id)));
+    for (const e of board.querySelectorAll(".spot")) e.classList.toggle("on", selected.has(+e.dataset.key));
     const ids = [...selected].filter((id) => buttons.has(id));
     if (!ids.length) delete drafts[s.id];
     edit(ids);
   };
-  const begin = () => applied.delete(s.id) && selected.clear();
+  const begin = (id) => {
+    if (applied.delete(s.id) || (mouse && !selected.has(id))) { selected.clear(); delete drafts[s.id]; }
+  };
   const flip = (id, on) => {
     on ? selected.add(id) : selected.delete(id);
     paint();
@@ -476,12 +495,12 @@ function keyboard(s, face, edit) {
   board.onpointerdown = (e) => {
     const id = under(e);
     if (!id || e.button || e.pointerType === "touch") return;
-    begin();
+    begin(id);
     drag = !selected.has(id);
     flip(id, drag);
   };
   board.onpointermove = (e) => {
-    const id = drag !== null && under(e);
+    const id = drag !== null && !mouse && under(e);
     if (id && buttons.has(id) && selected.has(id) !== drag) flip(id, drag);
   };
   board.onpointerup = board.onpointerleave = board.onpointercancel = () => (drag = null);
@@ -489,16 +508,16 @@ function keyboard(s, face, edit) {
   board.onclick = (e) => {
     const id = +e.target.closest("[data-key]")?.dataset.key;
     if (!id || (e.detail && e.pointerType !== "touch")) return;
-    begin();
+    begin(id);
     flip(id, !selected.has(id));
     // On a phone the panel is below what is seen.
-    if (e.detail) board.closest(".block").querySelector(".edit").scrollIntoView({ block: "nearest" });
+    if (e.detail) board.closest(".work").querySelector(".edit").scrollIntoView({ block: "nearest" });
   };
   const group = (label, ids) => button(label, () => { applied.delete(s.id); selected.clear(); ids.forEach((id) => selected.add(id)); paint(); }, { ariaLabel: `${s.label}: ${label}` });
   const wasd = ["W", "A", "S", "D"].flatMap((l) => s.keys.find((k) => k.label === l)?.id ?? []);
   paint();
   return [
-    el("div", { className: "fields" }, group(t("All"), s.keys.map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])),
+    el("div", { className: "fields groups" }, ...(mouse ? [] : [group(t("All"), s.keys.map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
     el("div", { className: "board" }, board, ...(!layout && wasd.length ? [hint(t("Keys are named as on a US keyboard."))] : [])),
   ];
 }
@@ -539,14 +558,19 @@ function travel(s) {
       mm(t("Rapid Trigger, press"), "down"), mm(t("Rapid Trigger, release"), "up"),
       el("div", { className: "actions" }, primary(t("Apply travel"), () => apply(s, Object.fromEntries(ids.map((id) => [id, v]))))));
   });
-  return el("div", { className: "block" }, row(s, groups), board, panel);
+  return el("div", { className: "block work" }, groups, board, panel);
 }
 
-function painter(s, fields) {
+/// The keys with their colors. Under another effect, painting one leaves the rest as they were or in the color in use.
+function painter(s) {
   let c;
+  const all = s.value?.effect && s.options.find((o) => o.value === s.value.effect)?.keys;
+  const custom = s.options.find((o) => o.keys).value;
+  if (all && s.value.keys) drawings[current] = s.value.keys;
+  const colors = drawings[current] ?? Object.fromEntries(s.keys.map((k) => [k.id, s.value?.colors?.[0] ?? "#ffffff"]));
   const panel = editor(s, () => c.value);
   const [groups, board] = keyboard(s, (b, k) => {
-    const c = s.value.keys?.[k.id] ?? "#000000";
+    const c = colors[k.id] ?? "#000000";
     const [r, g, l] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
     b.style.background = c;
     // Relative luminance: above 0.179 black reads better than white.
@@ -554,15 +578,15 @@ function painter(s, fields) {
     b.style.color = 0.2126 * x + 0.7152 * y + 0.0722 * z > 0.179 ? "#000" : "#fff";
     b.title = `${cap(k.label)}: ${c}`;
   }, (ids) => {
-    if (!ids.length) return panel.replaceChildren(hint(t("Click or drag over keys to change their color.")));
-    c = el("input", { type: "color", value: drafts[s.id] ?? s.value.keys?.[ids[0]] ?? "#000000", ariaLabel: t("Color of the selected keys") });
+    if (!ids.length) return panel.replaceChildren(hint(t("Click or drag over keys to change their color.")), ...(all ? [] : [hint(t("Now another effect is on: painting a key changes to the drawing."))]));
+    c = el("input", { type: "color", value: drafts[s.id] ?? colors[ids[0]] ?? "#000000", ariaLabel: t("Color of the selected keys") });
     panel.replaceChildren(line(names(s, ids), el("div", { className: "fields" }, c, primary(t("Paint"), () => {
       // Kept now: the effect can change before the device answers.
-      drawings[current] = { ...s.value.keys, ...Object.fromEntries(ids.map((id) => [id, c.value])) };
-      apply(s, s.value = { ...s.value, keys: drawings[current] });
+      drawings[current] = { ...colors, ...Object.fromEntries(ids.map((id) => [id, c.value])) };
+      apply(s, s.value = { effect: custom, keys: drawings[current] });
     }))));
   });
-  return el("div", { className: "block" }, row(s, fields), groups, board, panel);
+  return el("div", { className: "block work" }, groups, board, panel);
 }
 
 // Layer shown in each board.
@@ -579,22 +603,30 @@ function keymap(s) {
   let chosen;
   const panel = editor(s, () => chosen());
   const known = new Map(s.actions.map((a) => [a.value, a.group === "Macros" ? t(a.label) : cap(a.label)]));
+  // A key from F13 to F24 that no keyboard has can carry something this program does.
+  const carried = (code) => (isKey(code) && !modsOf(code) ? s.actions.find((a) => a.value === code)?.label : undefined);
+  const shortcut = (name) => { const key = /^F(1[3-9]|2[0-4])$/.test(name) && state.keys.find((k) => k.label === name)?.key; return key && state.shortcuts.find((o) => !o.keys.mods && o.keys.key === key); };
+  const spare = () => s.actions.find((a) => /^F(1[3-9]|2[0-4])$/.test(a.label) && isKey(a.value) && !shortcut(a.label) && !(state.soft?.macros ?? []).some((m) => `F${12 + m.id}` === a.label) && !Object.values(s.value).some((v) => v.n === a.value || v.f === a.value));
   const label = (code) => {
     if (!code) return t("Default");
+    const mine = shortcut(carried(code) ?? "");
+    if (mine) return describe(mine.action);
     const m = modsOf(code);
     return [...MODS.filter(([, bit]) => (m | m >> 4) & bit).map(([n]) => t(n)), known.get(plain(code)) ?? t("Other")].join(" + ");
   };
-  const box = el("div", { className: "block" });
+  const box = el("div", { className: "block work" });
   const draw = () => {
     const [groups, board] = keyboard(s, (b, k) => {
       const now = label(s.value[k.id]?.[layer]);
       b.title = `${cap(k.label)}: ${now}`;
-      if (now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
+      const always = APART.test(k.label) || state.devices[current]?.category === "mouse";
+      if (always) b.ariaLabel = b.title;
+      if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
     }, (ids) => {
       if (!ids.length) return panel.replaceChildren(hint(t("Pick one or more to change what they do. The device does it by itself, without simulating input.")));
       const code = drafts[s.id] ?? s.value[ids[0]]?.[layer] ?? "";
       const pick = el("select", { ariaLabel: t("Function") }, ...(known.has(plain(code)) ? [] : [el("option", { value: code }, t("Other, factory"))]),
-        ...[...Map.groupBy(s.actions, (a) => a.group)].map(([g, list]) => el("optgroup", { label: t(g) }, ...list.map((a) => el("option", { value: a.value }, known.get(a.value))))));
+        ...[...Map.groupBy(s.actions, (a) => a.group)].map(([g, list]) => el("optgroup", { label: t(g) }, ...list.map((a) => el("option", { value: a.value }, known.get(a.value), ...(shortcut(a.label) ? [`: ${describe(shortcut(a.label).action)}`] : []))))));
       pick.value = plain(code);
       const mods = MODS.map(([n, bit]) => [bit, el("input", { type: "checkbox", checked: !!((modsOf(code) | modsOf(code) >> 4) & bit) }), t(n)]);
       const combo = el("div", { className: "fields" }, ...mods.map(([, c, n]) => el("label", {}, c, n)));
@@ -617,10 +649,15 @@ function keymap(s) {
         panel.onchange();
       });
       const keys = s.actions.some((a) => isKey(a.value));
-      panel.replaceChildren(el("p", {}, names(s, ids)), el("div", { className: "row" }, el("div", { className: "fields" }, ...(keys ? [listen] : []), pick, combo), primary(t("Apply function"), send)));
+      const program = button(t("Action of AllPeripheral"), () => {
+        const free = spare();
+        if (!free) return say(t("There are no free keys from F13 to F24. Delete a shortcut that uses one."), true);
+        editShortcut(undefined, state.keys.find((k) => k.label === free.label).key, () => apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: free.value }]))));
+      }, { title: t("Changes the audio, the microphone, a scene or a profile. It needs this program running.") });
+      panel.replaceChildren(el("p", {}, names(s, ids)), el("div", { className: "row" }, el("div", { className: "fields" }, pick, ...(keys ? [listen] : []), ...(spare() ? [program] : []), combo), primary(t("Apply function"), send)));
     });
     if (s.layers.length > 1) groups.prepend(choice(t("Layer"), s.layers.map((label, i) => ({ value: "nf"[i], label: t(label) })), layer, async (l) => { if (await leave()) layers[s.id] = l; render(true); }));
-    box.replaceChildren(row(s, groups), board, panel);
+    box.replaceChildren(groups, board, panel);
   };
   draw();
   return box;
@@ -787,6 +824,7 @@ function record(s, macro, text, saved) {
 }
 
 const panel = (...rows) => el("div", { className: "panel" }, ...rows);
+const pair = (...panels) => el("div", { className: "pair" }, ...panels);
 const title = (text, ...rest) => el("div", { className: "head" }, el("h2", {}, text), ...rest);
 
 /// Macros run by the program, not by the device.
@@ -845,7 +883,8 @@ function describe(a) {
 
 const saveShortcuts = (list, done) => send("shortcuts", { list: list.map(({ keys, action }) => ({ keys, action })) }, done);
 
-function editShortcut(at) {
+/// `fixed` is the key when a button of a device is going to send it, and `then` what follows.
+function editShortcut(at, fixed, then) {
   const old = state.shortcuts[at];
   const able = Object.entries(state.devices).filter(([, d]) => targets(d).length);
   const audio = state.audio;
@@ -905,7 +944,7 @@ function editShortcut(at) {
   const key = el("select", { ariaLabel: t("Key") }, el("option", { value: "", disabled: true, selected: true }, t("Choose a key")),
     ...[...Map.groupBy(usable, (k) => k.group)].map(([g, list]) => el("optgroup", { label: t(g) }, ...list.map((k) => el("option", { value: k.key }, cap(k.label))))));
   const mods = MOD_NAMES().map((n, i) => [el("input", { type: "checkbox", checked: !!(old?.keys.mods & (1 << i)) }), n]);
-  if (old) key.value = old.keys.key;
+  if (old || fixed) key.value = fixed ?? old.keys.key;
   const keys = () => ({ mods: mods.reduce((a, [c], i) => a | (c.checked ? 1 << i : 0), 0), key: +key.value });
   const warn = hint(t("Ctrl + Alt is the same as AltGr: check that this key does not type a character you use."));
   const check = () => {
@@ -922,7 +961,7 @@ function editShortcut(at) {
   const combo = el("div", { className: "part" }, line(t("Keys"), listen), el("div", { className: "fields" }, ...mods.map(([c, n]) => el("label", {}, c, n)), key), warn);
   combo.addEventListener("change", check);
   check();
-  editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; draw(); })), part, combo], async () => {
+  editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; draw(); })), part, ...(fixed ? [] : [combo])], async () => {
     const action = drafts[kind];
     if (action.do === "profile" && !action.device) return say(t("No connected device has profiles. Save one first in the page of the device, under Profiles."), true);
     if (action.do === "scene" && !action.name) return say(t("There are no scenes yet. Create one first."), true);
@@ -931,7 +970,9 @@ function editShortcut(at) {
     if (action.do === "profile" && !(await trusted(action.device.id))) return;
     const list = [...state.shortcuts];
     list.splice(at ?? list.length, 1, { keys: keys(), action });
-    return saveShortcuts(list, t("Shortcut saved"));
+    const ok = await saveShortcuts(list, t("Shortcut saved"));
+    if (ok) then?.();
+    return ok;
   });
 }
 
@@ -977,12 +1018,12 @@ function control() {
   return [
     title(t("Shortcuts and scenes")),
     ...(state.shortcut_error ? [el("p", { className: "notice bad" }, t("The shortcuts do not work: {}.", t(state.shortcut_error)))] : []),
-    panel(
+    pair(panel(
       row({ label: t("Shortcuts"), help: [t("Keys that change profiles or audio from any program. Only this program receives them. The same keys can do several things."), ...(state.system === "linux" ? [t("On Wayland the desktop asks before accepting them and may assign other keys.")] : [])].join(" ") }, primary(t("New shortcut"), () => editShortcut())),
       ...(shortcuts.length ? shortcuts : [hint(t("No shortcuts yet."))])),
     panel(
       row({ label: t("Scenes"), help: t("A scene changes the profiles of several devices and the audio at once. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
-      ...(scenes.length ? scenes : [hint(t("No scenes yet."))])),
+      ...(scenes.length ? scenes : [hint(t("No scenes yet."))]))),
   ];
 }
 
@@ -1032,7 +1073,7 @@ function profiles(d) {
     });
     rows.push(row({ label: t("Device memory") }, el("div", { className: "fields" }, choice(t("Target onboard profile"), slots, slot, (n) => (slot = n)), store)));
   }
-  return [panel(...rows)];
+  return rows;
 }
 
 function preferences() {
@@ -1045,7 +1086,7 @@ function preferences() {
   const prose = (heading, ...text) => el("div", { className: "prose" }, el("h3", {}, heading), ...text.map((x) => el("p", {}, x)));
   return [
     title(t("Preferences")),
-    panel(
+    pair(panel(
       row({ label: t("Start with the computer"), help: t("Applies your saved settings as soon as you sign in.") }, toggle(t("Start with the computer"), state.autostart, (on) => send("autostart", { on }, on ? t("It will start with the computer") : t("It will no longer start by itself")))),
       row({ label: t("Look for new versions"), help: t("Off by default. Each time it starts, it asks GitHub which is the latest version and tells you if there is a new one. It downloads nothing. GitHub sees your IP address, as any website does.") }, el("div", { className: "fields" }, ...(state.ui.updates && state.update ? [el("small", { title: state.update.error ?? "" }, state.update.error ? t("Could not check") : state.update.version ? t("{} is available", state.update.version) : t("Up to date"))] : []), toggle(t("Look for new versions"), state.ui.updates, (updates) => ui({ updates })))),
       row({ label: t("Low battery warning"), help: t("A notification when a device goes down to this level.") }, choice(t("Low battery warning"), [...new Set([0, 10, 15, 20, 30, state.ui.battery])].sort((a, b) => a - b).map((value) => ({ value, label: value ? `${value} %` : t("Never") })), state.ui.battery, (battery) => ui({ battery }))),
@@ -1061,7 +1102,7 @@ function preferences() {
       prose(t("Privacy"), t("Everything stays on this computer. There are no accounts and no telemetry. The program only connects to the internet if you ask it to look for new versions. Your settings are stored in your user folder.")),
       prose(t("Games"), t("AllPeripheral configures the device and does not touch games, but it cannot guarantee what an anti-cheat will do. Some games forbid features of the device itself, such as Snap Tap or macros. Software macros simulate input: they are off by default and you should turn them off before playing.")),
       prose(t("Trademarks"), t("Product names belong to their owners and are only used to state compatibility. This project is not related to them.")),
-    ),
+    )),
   ];
 }
 
@@ -1135,71 +1176,7 @@ async function quit() {
   }
 }
 
-const LAST = ["Device memory", "Macros", "Profiles", "Information"];
-const HEAVY = ["key_map", "key_travel", "macros"];
-const ONBOARD = /^Onboard profile (\d+)$/;
-
-function device(d) {
-  const reset = button(t("Restore original"), async () => {
-    if (await ask(t("Restore the original settings?"), t("{} will go back to the values it had before using AllPeripheral. Your profiles are kept. What the device does not let us read stays as it is.", d.name), t("Restore"))) send("reset", { device: current }, t("Restored"));
-  });
-  const parts = [title(d.name, reset)];
-  if (d.error) parts.push(el("p", { className: "notice bad" }, t(d.error)));
-  if (!d.verified && d.settings.length) parts.push(el("p", { className: "notice" }, t("Model not tested on real hardware yet.")));
-  if (!d.settings.length) return parts;
-
-  // The onboard profiles share one tab with the choice of the active one.
-  const active = d.settings.find((s) => s.id === "profile");
-  const isActive = (s) => s.id === "profile";
-  const slots = [...new Set(d.settings.map((s) => s.group.match(ONBOARD)?.[1]).filter(Boolean))];
-  const tabs = new Map();
-  const has = (type) => d.settings.some((s) => s.type === type);
-  const blind = d.settings.every((s) => s.type === "info" || d.unread.includes(s.id)) && d.unread.length > 1;
-  if (blind) parts.push(el("p", { className: "notice" }, t("This device does not let its settings be read: you see the last ones sent.")));
-  for (const s of d.settings.map((s) => ({ ...s, unread: !blind && d.unread.includes(s.id) }))) {
-    const slot = s.group.match(ONBOARD)?.[1];
-    // Two boards in one page are easy to mix up.
-    const group = s.group === "Keys" && has("key_map") && has("key_travel") ? (s.type === "key_map" ? "Key assignments" : "Actuation") : s.group;
-    const tab = slot ? "Device memory" : isActive(s) ? (slots.length ? "Device memory" : "Profiles") : group;
-    if (!tabs.has(tab)) tabs.set(tab, []);
-    tabs.get(tab).push(s);
-  }
-  // A few simple groups fit in one page; a tab for each would hide them.
-  const simple = [...tabs].filter(([name]) => !LAST.includes(name));
-  const rest = simple.flatMap(([, list]) => list);
-  if (simple.length > 2 && rest.length <= 10 && !rest.some((s) => HEAVY.includes(s.type) || s.keys?.length)) {
-    simple.forEach(([name]) => tabs.delete(name));
-    tabs.set("Settings", rest);
-  }
-  if (d.settings.some((s) => s.type !== "info") && !tabs.has("Profiles")) tabs.set("Profiles", []);
-  const memory = (k) => `${k} ${current}`;
-  const names = [...tabs.keys()].sort((a, b) => LAST.indexOf(a) - LAST.indexOf(b));
-  let tab = sessionStorage[memory("tab")];
-  if (!tabs.has(tab)) tab = names[0];
-  const open = (name) => async () => { if (!(await leave())) return; say(""); sessionStorage[memory("tab")] = name; clearPicks(); render(true); };
-  parts.push(el("nav", { className: "tabs", ariaLabel: t("Sections") }, ...names.map((name) => button(t(name), open(name), name === tab ? { "aria-current": "page" } : {}))));
-
-  let list = tabs.get(tab);
-  if (tab === "Device memory") {
-    let slot = sessionStorage[memory("slot")];
-    if (!slots.includes(slot)) slot = slots.includes(String(active?.value)) ? String(active.value) : slots[0];
-    const pick = choice(t("Profile to edit"), slots.map((n) => ({ value: n, label: +n === active?.value ? t("{} (active)", n) : n })), slot, async (n) => { if (!(await leave())) return render(true); sessionStorage[memory("slot")] = n; clearPicks(); render(true); });
-    parts.push(panel(...(active ? [controls.choice(local(active))] : []), row({ label: t("Profile to edit"), help: t("What the device uses by itself, without this program.") }, pick)));
-    list = list.filter((s) => !isActive(s) && s.group.match(ONBOARD)[1] === slot);
-  }
-  const info = list.filter((s) => s.type === "info" && s.id !== "definition");
-  const draw = (s) => {
-    const make = s.id === "definition" ? definition : controls[s.type];
-    // A saved value that makes no sense, from an imported file, must not hide the rest of the page.
-    try { return make(local(s)); } catch { return make(local({ ...s, value: null })); }
-  };
-  const groups = Map.groupBy(list.filter((s) => !info.includes(s)), (s) => (tab === "Settings" ? s.group : ""));
-  for (const [name, some] of groups) parts.push(el("section", {}, ...(name ? [el("h3", {}, t(name))] : []), panel(...some.map(draw))));
-  if (info.length) parts.push(panel(el("dl", {}, ...info.flatMap((s) => [el("dt", {}, t(s.label)), el("dd", {}, t(s.value ?? "Unknown"))]))));
-  if (tab === "Profiles") parts.push(...profiles(d));
-  return parts;
-}
-const local = (s) => ({ ...s, device: current, label: t(s.label), help: s.help && t(s.help) });
+const local = (s, device = current) => ({ ...s, device, label: t(s.label), help: s.help && t(s.help) });
 const clearPicks = () => { for (const o of [picks, drafts]) for (const k in o) delete o[k]; applied.clear(); };
 
 function render(force = false) {
@@ -1209,39 +1186,40 @@ function render(force = false) {
   boards.clear();
   document.documentElement.style.colorScheme = state.ui.theme ?? "";
   const all = Object.entries(state.devices);
-  const extra = ["shortcuts", ...(state.soft ? ["soft"] : []), "preferences"];
+  const extra = [HOME, "shortcuts", ...(state.soft ? ["soft"] : []), "preferences"];
   if (state.devices[current]) seen = { id: current, name: state.devices[current].name };
-  else if (!extra.includes(current) && !(all.length && seen && seen.id === current)) current = all[0]?.[0];
+  else if (!extra.includes(current) && seen?.id !== current) current = HOME;
   // The keys of a board show values that change: they are known by their number.
-  const mark = (e) => (e?.dataset.key ? `${e.parentNode.ariaLabel} ${e.dataset.key}` : e?.ariaLabel ?? (e?.closest("label") ?? e)?.textContent);
+  const mark = (e) => (e?.dataset.key ? `${e.closest("[role=group]")?.ariaLabel} ${e.dataset.key}` : e?.ariaLabel ?? (e?.closest("label") ?? e)?.textContent);
   const stops = () => [...document.querySelectorAll(":is(header, main) :is(a[href], button, input, select):not(:disabled, [type=file])")];
   const at = stops().indexOf(document.activeElement);
   const focus = mark(document.activeElement);
   const nth = stops().slice(0, Math.max(at, 0)).filter((e) => mark(e) === focus).length;
   const problem = () => $("main").querySelector(".notice.bad")?.textContent;
   const before = problem();
-  const go = (id, picture, name, ...detail) => {
-    const b = button(icon(picture), async () => { if (!(await leave())) return; say(""); current = sessionStorage.device = id; clearPicks(); render(true); scrollTo(0, 0); }, id === current ? { "aria-current": "page" } : {});
+  const page = (id, picture, name, ...detail) => {
+    const b = button(icon(picture), () => go(id), id === current ? { "aria-current": "page" } : {});
     b.append(el("span", { title: name }, name, ...detail));
     return b;
   };
-  $("devices").replaceChildren(...all.map(([id, d]) => {
-    const charge = d.settings.find((s) => s.id === "battery")?.value?.match(/^(\d+)\s?%/)?.[1];
-    const b = go(id, d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset" }[d.category])));
-    if (charge) b.append(el("small", { className: charge <= (state.ui.battery || 15) ? "low" : "", title: t("Battery") }, `${charge}%`));
+  $("devices").replaceChildren(page(HOME, "home", t("Overview")), ...all.map(([id, d]) => {
+    const left = charge(d);
+    const b = page(id, d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset" }[d.category])));
+    if (left !== null) b.append(el("small", { className: left <= (state.ui.battery || 15) ? "low" : "", title: t("Battery") }, `${left}%`));
     return b;
-  }), go("shortcuts", "shortcuts", t("Shortcuts and scenes")), ...(state.soft ? [go("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), go("preferences", "settings", t("Preferences")));
+  }), page("shortcuts", "shortcuts", t("Shortcuts and scenes")), ...(state.soft ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), page("preferences", "settings", t("Preferences")));
   $("devices").lastChild.classList.add("last");
-  const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : state.devices[current] ? device(state.devices[current])
-    : all.length ? [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))]
-    : [title(t("No compatible devices")), el("p", { className: "empty" }, t("Connect a compatible keyboard, mouse or headset. It will show up here without reloading the page. On Linux, check that the udev rules are installed.")), panel(reporting())];
+  const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : state.devices[current] ? device(state.devices[current])
+    : [title(seen.name), el("p", { className: "notice bad" }, t("Not responding. It may be off, asleep or out of range."))];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
   if (state.denied?.length) notice(t("No permission to open {}. On Linux, check that the udev rules are installed.", state.denied.join(", ")));
   if (state.update?.version) parts.unshift(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
   if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));
   for (const k in drafts) if (!boards.has(k)) delete drafts[k];
   const scrolled = [...document.querySelectorAll(".keys")].map((e) => e.scrollLeft);
+  watcher.disconnect();
   $("main").replaceChildren(...parts);
+  pack();
   document.querySelectorAll(".keys").forEach((e, i) => (e.scrollLeft = scrolled[i] ?? 0));
   // Redrawing gives the focus back to the same control.
   if (at >= 0) {
@@ -1252,7 +1230,7 @@ function render(force = false) {
 }
 
 async function poll() {
-  if (stopped || document.hidden || dirty() || !quiet() || document.querySelector("dialog[open]")) return;
+  if (stopped || document.hidden || dirty() || testing || !quiet() || document.querySelector("dialog[open]")) return;
   const at = sent;
   try {
     const s = await api("state");
@@ -1265,6 +1243,7 @@ async function poll() {
   }
 }
 
+$("search").onclick = search;
 // Coming back to the tab reads the device again; meanwhile only the service is asked.
 document.addEventListener("visibilitychange", () => !document.hidden && !stopped && api("refresh", {}).then(poll, () => {}));
 addEventListener("pointerdown", () => (held = true), true);

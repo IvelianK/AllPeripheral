@@ -68,6 +68,8 @@ pub struct EffectOpt {
     pub direction: bool,
     /// One color per key.
     pub keys: bool,
+    /// It needs all its colors: fewer do not mean one color or random ones.
+    pub exact: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]

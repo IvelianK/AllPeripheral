@@ -301,7 +301,7 @@ impl<I: Io> Via<I> {
             // `id` counts from 1.
             codes.push(l.keys.iter().map(|p| all[l.id(p) as usize - 1]).collect::<Vec<_>>());
         }
-        let keys: Vec<Key> = l.keys.iter().zip(&codes[0]).map(|(p, c)| Key { id: l.id(p), label: via_keymap::label(*c), row: p.y as u8, x: p.x, w: p.w }).collect();
+        let keys: Vec<Key> = l.keys.iter().zip(&codes[0]).map(|(p, c)| Key { id: l.id(p), label: l.label(p, *c), row: p.y as u8, x: p.x, w: p.w }).collect();
         page(out, Grid::Keys, "Key assignments", &keys, &codes, "Saved on the keyboard. Each key is named after what it does on layer 0.");
 
         let mut turns = vec![];

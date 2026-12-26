@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
 
-use crate::{device::*, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, via};
-use serde_json::{Value, json};
+use crate::{device::*, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
+use serde_json::{Map, Value, json};
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
@@ -268,6 +268,16 @@ fn nothing_a_device_answers_brings_a_driver_down() {
                     }
                     // The onboard profile goes before what is saved in it.
                     assert!(!settings.iter().skip(1).any(|s| d.reloads(s.id)), "the profile is not the first setting");
+                    // The way the service writes, saves and restores.
+                    let mut d = open(i, Hostile::new(seed + 1));
+                    if let Ok(now) = d.read() {
+                        let mut original: Map<String, Value> = now.iter().map(|s| (s.id.into(), s.value.clone())).collect();
+                        assert!(service::apply(&mut *d, now.clone(), &original).is_ok(), "what it already has is not a change");
+                        let want = now.iter().filter_map(|s| Some((s.id.into(), extremes(s).pop()?))).collect();
+                        if let Ok(mut now) = service::apply(&mut *d, now, &want) {
+                            let _ = service::undo(&mut *d, &mut now, &mut original);
+                        }
+                    }
                     settings
                 };
                 let settings = catch_unwind(AssertUnwindSafe(run)).unwrap_or_else(|_| panic!("table {table}, model {i}, round {round}"));
@@ -305,13 +315,13 @@ const READ_ONLY: [&str; 3] = ["Battery level", "Chat mix level", "Microphone sta
 /// The few words the list uses for each setting.
 fn word(id: &str) -> &'static str {
     match id {
-        "battery" | "battery_left" | "battery_right" | "battery_case" => "Battery level",
+        "battery" | "battery_left" | "battery_right" | "battery_case" | "battery_spare" => "Battery level",
         "chatmix" => "Chat mix level",
         "mic_state" => "Microphone state",
         "keys" => "Per-key lighting",
         "stages" | "dpi_stage" => "DPI stages",
         "rate" => "Polling rate",
-        "keymap" | "apex_keymap" => "Key assignments",
+        "keymap" | "apex_keymap" | "assign" => "Key assignments",
         "travel" => "Actuation",
         "rapid" => "Rapid Trigger",
         "pair" => "Opposite keys",
@@ -322,7 +332,7 @@ fn word(id: &str) -> &'static str {
         "profile" => "Profiles",
         "lod" | "motion_sync" | "angle_snap" | "ripple" | "sensor" | "max_fps" | "lift" | "landing" | "rotation" | "mode" | "glass" | "scan" | "acceleration" | "deceleration" => "Sensor",
         "debounce" | "debounce_up" | "wheel_debounce" | "button_response" | "slamclick" => "Debounce",
-        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_invert" | "invert_scroll" => "Scroll wheel",
+        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "invert_scroll" => "Scroll wheel",
         "turbo" | "turbo_time" | "high_speed" | "tachyon" => "Performance mode",
         "fan" => "Fan",
         "saver" => "Battery saver",
@@ -330,22 +340,25 @@ fn word(id: &str) -> &'static str {
         "idle" | "sleep" | "deep_sleep" | "sleep_bt" | "auto_sleep" | "wake" => "Sleep",
         "low_battery" | "low_power" => "Low battery threshold",
         "eq" | "eq_on" | "eq_preset" | "preset" | "enhancement" => "Equalizer",
-        "volume" => "Volume",
+        "volume" | "gain" | "wheel_left" | "wheel_right" => "Volume",
         "limiter" | "volume_limit" => "Volume limit",
-        "sidetone" => "Sidetone",
-        "chat_mix" | "stream" | "stream_mic" | "stream_chat" | "stream_game" | "stream_aux" => "Chat mix",
-        "anc" | "anc_level" | "anc_adaptive" | "anc_startup" | "anc_button" => "Noise canceling",
+        "sidetone" | "sidetone_ear" | "sidetone_level" => "Sidetone",
+        "line_out" => "Line output",
+        "in_ear" => "Ear detection",
+        "chat_mix" | "stream" | "stream_mic" | "stream_chat" | "stream_game" | "stream_aux" | "stream_main" => "Chat mix",
+        "anc" | "anc_level" | "anc_adaptive" | "anc_startup" | "anc_button" | "anc_ambient" | "anc_voice" => "Noise canceling",
         "spatial" | "dirac" => "Spatial sound",
-        "voice" | "prompts" => "Voice prompts",
+        "voice" | "voice_language" | "prompts" => "Voice prompts",
         "noise" | "rotate_mute" => "Microphone",
         "effect" | "brightness" | "dark" => "Lighting",
+        _ if id.starts_with("lever_") => "Key assignments",
         _ if id.starts_with("buttons") => "Buttons",
         _ if id.starts_with("dpi") => "DPI",
         _ if id.starts_with("color_") => "DPI stages",
         _ if id.starts_with("mic_") => "Microphone",
         _ if id.starts_with("click_") => "Actuation",
         _ if id.starts_with("bt_") => "Bluetooth",
-        _ if ["light", "led", "bright_", "mute_light", "dongle_", "dock_", "low_light"].iter().any(|p| id.starts_with(p)) => "Lighting",
+        _ if ["light", "led", "boot_", "rest_", "bright_", "mute_light", "dongle_", "dock_", "low_light"].iter().any(|p| id.starts_with(p)) => "Lighting",
         _ => "",
     }
 }
@@ -366,9 +379,9 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
     let ids = match m.proto {
         Aerox(v) => match v {
             A::Aerox9(_) => vec!["rate dpi_1 buttons light sleep battery"],
-            A::Air(..) => vec!["rate dpi_1 light sleep battery"],
-            A::Rival3Wireless => vec!["rate dpi_1 light debounce sleep battery"],
-            A::Mute(v) => vec!["rate dpi", if v.battery { "battery" } else { "light" }],
+            A::Air(.., t) => vec!["rate dpi_1 light sleep battery", optional(t.is_some(), "buttons")],
+            A::Rival3Wireless => vec!["rate dpi_1 light debounce sleep battery buttons"],
+            A::Mute(v) => vec!["rate dpi buttons", if v.battery { "battery" } else { "light" }],
         },
         Asus(asus::Variant { conf: None, .. }) => vec!["light"],
         Asus(asus::Variant { conf: Some(c), lights, .. }) => vec![
@@ -376,26 +389,31 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
             optional(c.sleep, "sleep"), optional(c.low, "low_battery"), optional(c.lift != asus::Lift::No, "lod"),
         ],
         Aurora(v) => vec!["profile rate dpi_1 lod debounce sleep turbo rotation buttons battery", optional(matches!(v, aurora::Variant::WlReceiver(_)), "light")],
-        SteelSeries(S::V1(d, o)) => vec![optional(d != Dpi::No, "rate dpi_1"), optional(o != Old::Dark, "light")],
-        SteelSeries(S::V2(known) | S::V3(known)) => vec!["light", optional(known, "rate dpi_1")],
-        SteelSeries(S::V3Extra(l)) => vec!["rate dpi_1", optional(l.is_some(), "light")],
-        SteelSeries(S::V4) => vec!["rate dpi_1 light battery"],
+        SteelSeries(S::V1(d, o)) => vec![optional(d != Dpi::No, "rate dpi_1"), optional(o != Old::Dark, "light"), optional(matches!(o, Old::Rival300 | Old::SenseiRaw), "buttons")],
+        SteelSeries(S::V2(None) | S::V3(false)) => vec!["light"],
+        SteelSeries(S::V2(_) | S::V3(_)) => vec!["light rate dpi_1 buttons"],
+        SteelSeries(S::V3Extra(l)) => vec!["rate dpi_1", if l.is_some() { "light" } else { "buttons" }],
+        SteelSeries(S::V4) => vec!["rate dpi_1 light battery buttons"],
         Shark(v) => [vec!["profile rate dpi_1 debounce angle_snap ripple sleep battery"], shark::offers(v)].concat(),
         SinoWealth => vec!["profile rate debounce dpi_1 buttons light"],
         Roccat(R::KoneXtd) => vec!["profile rate dpi_1 light buttons macros"],
         Roccat(R::KonePure) => vec!["profile rate dpi_1 buttons macros"],
         Roccat(R::KoneEmp) => vec!["profile rate dpi_1 light buttons"],
+        Roccat(R::KoneXp) => vec!["profile light buttons"],
+        Roccat(R::Aimo) => vec!["dpi_1 light buttons"],
+        Roccat(R::AimoRemastered) => vec!["profile rate dpi_1 angle_snap light buttons"],
+        KoneAir => vec!["profile rate dpi_1 angle_snap lod debounce light buttons battery"],
         Roccat(_) | Light(_) => vec!["light"],
         Other(O::Etekcity) => vec!["profile dpi_1 buttons"],
         Other(O::GSkill) => vec!["profile rate dpi_1"],
         Other(O::MarsGaming) => vec!["profile rate dpi_1 light buttons"],
         Other(O::Nubwo) => vec!["dpi rate light"],
         Compx(v) => match (v.id, v.conf) {
-            (Id::AttackShark, _) => vec!["profile rate dpi_1 lod debounce motion_sync angle_snap ripple sensor sleep led buttons battery"],
+            (Id::AttackShark, _) => vec!["profile rate dpi_1 lod debounce motion_sync angle_snap ripple sensor sleep led buttons macros battery"],
             (Id::Areson, _) => vec!["profile rate dpi_1 lod debounce angle_snap ripple sleep light buttons macros battery"],
             (_, None) => vec!["battery"],
             (_, Some(c)) => {
-                let mut out = vec!["rate battery", if matches!(c.dpi, compx::Dpi::Unknown) && !matches!(v.id, Id::Atk | Id::Common) { "stages" } else { "dpi_1" }, optional(v.reply == 8, "profile"), optional(c.buttons != Buttons::None, "buttons")];
+                let mut out = vec!["rate battery", if matches!(c.dpi, compx::Dpi::Unknown) && !matches!(v.id, Id::Atk | Id::Common) { "stages" } else { "dpi_1" }, optional(v.reply == 8, "profile"), optional(c.buttons != Buttons::None, "buttons"), optional(c.buttons == Buttons::Macros, "macros")];
                 out.extend(c.fields.iter().map(|f| f.id));
                 out
             }
@@ -417,9 +435,11 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         Esports(E::Darmoshark(_) | E::Ajazz | E::Zowie) => vec!["battery"],
         Fusion(v) => vec!["profile rate dpi_1 lod debounce buttons", optional(!matches!(v, F::Wired(b) if !b.power), "sleep battery")],
         GSeries(gseries::Variant::G300 | gseries::Variant::G600) => vec!["profile rate dpi_1 light buttons"],
+        HyperX(hyperx::Variant::SagaPro(_)) => vec!["rate dpi_1 light battery"],
+        HyperX(hyperx::Variant::Dart) => vec!["rate dpi_1 light buttons battery"],
         HyperX(v) => vec!["rate dpi_1 lod light buttons battery", optional(v == hyperx::Variant::Haste, "low_battery")],
         Keychron(v) => vec!["rate dpi_1 lod wheel_invert debounce battery", match v { K::M1 => "buttons light", K::Basic => "", K::EightK => "profile sleep buttons" }],
-        Rapoo(rapoo::Variant::Gen2) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons battery"],
+        Rapoo(rapoo::Variant::Gen2) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
         Rapoo(rapoo::Variant::Vt3s) => vec!["rate mode lod sleep battery"],
         Rapoo(rapoo::Variant::Vt2Rt) => vec!["rate mode lod sleep click_left_point click_left_rapid battery"],
         Rapoo(_) => vec!["rate dpi_1 lod debounce sleep battery"],
@@ -436,44 +456,53 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
 
 /// What a headset offers, read from each driver.
 fn headset(m: &headsets::Model) -> Vec<&'static str> {
-    use headsets::{Proto::*, blackshark::Family, corsair::Variant::*, hyperx::Variant::*, jbl::Variant::*, logitech::Variant as L, asus::Variant as Rog, mchose::Variant as H, others::Variant as O, razer::Variant as R, sony::Variant as S, steelseries::Variant::*, turtle::Variant as T};
+    use headsets::{Proto::*, blackshark::Family, corsair::Variant::*, hyperx::Variant::*, jbl::Variant::*, logitech::Variant as L, asus::Variant as Rog, mchose::Variant as H, others::{Mic, Variant as O}, razer::Variant as R, sony::Variant as S, steelseries::Variant::*, turtle::Variant as T};
     let ids = match m.proto {
         SteelSeries(v) => match v {
-            Arctis1 | ArctisPro => "battery sidetone idle",
-            Arctis7 => "battery chatmix sidetone idle lights",
-            Arctis7Plus => "battery chatmix sidetone eq idle",
+            Arctis1 => "battery sidetone idle mic_volume mic_state",
+            ArctisPro => "battery sidetone idle",
+            Arctis7 => "battery chatmix sidetone idle lights mic_volume",
+            Arctis7Plus => "battery chatmix sidetone eq idle mic_volume",
+            Nova4 => "battery chatmix sidetone eq limiter mic_volume idle",
             Arctis9 => "battery chatmix sidetone idle",
-            GameBuds => "battery",
+            GameBuds => "battery anc eq limiter sidetone mic_volume in_ear idle buttons",
             Nova3 => "sidetone eq mic_volume",
-            Nova3P => "battery sidetone eq mic_volume idle",
-            Nova5 => "battery chatmix sidetone eq limiter mic_volume idle",
+            Nova3P => "battery sidetone eq limiter mic_volume idle long_range",
+            Nova5 => "battery chatmix sidetone eq limiter mic_volume idle long_range",
             Nova7 { mix: false, .. } => "battery eq limiter mic_volume idle bt_on",
-            Nova7 { .. } | Nova7Gen2 => "battery chatmix sidetone eq limiter mic_volume idle bt_on",
-            NovaPro => "battery sidetone eq idle lights",
-            NovaProOmni => "battery sidetone",
+            Nova7 { .. } => "battery chatmix sidetone eq limiter mic_volume idle bt_on",
+            Nova7Gen2 { mix: false } => "battery eq limiter mic_volume mic_state idle bt_on",
+            Nova7Gen2 { .. } => "battery chatmix sidetone eq limiter mic_volume mic_state idle bt_on",
+            NovaPro => "battery chatmix sidetone eq gain anc mic_volume mic_state line_out stream_main idle lights bt_on long_range",
+            NovaProWired => "chatmix sidetone eq gain mic_volume line_out stream_main bright_screen",
+            NovaElite | NovaProOmni => "battery sidetone eq anc limiter mic_volume mic_state line_out idle bright_screen bt_on",
         },
         HyperX(v) => match v {
             Cloud2 => "battery idle",
             Cloud2Kingston => "battery sidetone idle",
             Cloud3 => "sidetone",
-            Cloud3S => "battery sidetone eq idle",
-            CloudAlpha => "battery sidetone idle voice",
+            Cloud3Wireless => "battery sidetone idle mic_state",
+            Cloud3S => "battery sidetone eq idle voice mic_state",
+            CloudAlpha => "battery sidetone idle voice mic_state",
             CloudAlpha2 => "battery chatmix sidetone eq_preset",
             CloudAlphaS => "sidetone chatmix mic_state",
             CloudFlight => "battery",
             QuadCastS | QuadCast2S => "effect",
             QuadCast2 => "brightness",
+            QuadCast2Mic => "mic_pattern",
         },
         Corsair(v) => match v {
             Void { .. } => "battery mic_state lights sidetone",
-            V2 => "battery mic_state sidetone idle",
-            Virtuoso { sidetone: true, .. } => "battery lights idle sidetone",
+            V2 { max: true } => "battery mic_state sidetone idle anc wheel_left mic_light",
+            V2 { .. } => "battery mic_state sidetone idle",
+            Virtuoso { sidetone: true, .. } => "battery lights idle sidetone mic_state",
             Virtuoso { .. } => "battery lights idle",
         },
         Sony(v) => match v {
             S::InzoneH5 => "battery chatmix sidetone mic_volume",
-            S::InzoneH9Ii => "battery chatmix sidetone mic_state anc idle voice bt_on",
-            S::InzoneBuds | S::Pulse3D => "battery",
+            S::InzoneH9Ii => "battery chat_mix volume sidetone mic_state anc idle voice bt_on",
+            S::InzoneBuds => "battery chat_mix volume sidetone mic_mute anc idle voice",
+            S::Pulse3D => "battery",
         },
         Audeze { first: true } => "battery mic_state chatmix sidetone eq_preset mic_noise limiter voice idle",
         Audeze { .. } => "battery mic_state chatmix sidetone eq_preset mic_noise voice idle",
@@ -481,18 +510,21 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
             Family::V2 if v.dongle => "battery mic_state sidetone idle eq bt_block dongle_light",
             Family::V2 => "battery mic_state sidetone idle eq bt_block",
             Family::V3 => "battery mic_state sidetone idle",
+            Family::Chroma => "battery sidetone eq_preset effect",
             Family::V3Pro => "battery mic_state sidetone idle anc eq",
         },
+        Jbl(Q610) => "battery mic_state chatmix sidetone idle light",
+        Jbl(Q650) => "battery mic_mute sidetone",
         Jbl(Q810) => "battery mic_state chatmix anc sidetone idle light",
         Jbl(Q950) => "battery mic_state anc spatial chat_mix",
         Logitech(v) => match v {
             L::ProX2 => "battery sidetone idle eq",
             L::ProX3 => "battery sidetone idle eq voice noise",
-            L::G522 => "battery sidetone idle eq voice effect saver",
+            L::G522 => "battery sidetone idle eq voice effect saver mic_gain",
             L::G325 => "battery sidetone idle eq voice noise volume_limit",
             L::A20x { .. } => "battery",
             L::A50Gen5 => "battery chatmix volume sidetone noise eq light",
-            L::A50Gen4 => "battery chatmix sidetone mic_volume eq",
+            L::A50Gen4 => "battery chatmix sidetone mic_volume stream eq prompts idle",
             L::MixAmp => "sidetone mic_volume stream eq",
             L::G535 => "battery sidetone idle",
             L::G930 => "battery sidetone",
@@ -512,6 +544,8 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
             H::Dock => "effect",
         },
         Razer(R::V4 { wireless: true, .. }) => "light battery",
+        Shure => "mic_mute sidetone volume effect",
+        Razer(R::V2Pro) => "battery sidetone idle",
         Razer(_) => "light",
         Turtle(T::Stealth600 { .. }) => "battery sidetone prompts eq_preset",
         Turtle(T::Stealth700) => "battery",
@@ -521,6 +555,8 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
             O::Poly { .. } => "battery sidetone limiter voice lights",
             O::Lenovo => "battery sidetone eq_preset limiter voice mic_rotate idle",
             O::Fifine => "battery idle effect",
+            O::FifineMic(Mic::Am8Pro | Mic::Am68) => "mic_mute volume lights",
+            O::FifineMic(_) => "mic_mute lights",
             O::Atk => "battery sidetone eq_preset idle",
             O::RoccatEloAir => "lights idle",
             O::RoccatEloUsb => "lights",
@@ -573,9 +609,9 @@ fn entries() -> Vec<Entry> {
     for (pid, name, _) in madlions::BOARDS {
         add("Keyboard", 0x373b, Some(*pid), name.to_string(), vec!["travel rapid game light keymap macros"]);
     }
-    add("Keyboard", 0x31e3, None, "Wooting, any with a current firmware".into(), vec!["profile travel rapid tachyon light"]);
+    add("Keyboard", 0x31e3, None, "Wooting, any with a current firmware".into(), vec!["profile travel rapid tachyon keymap pair light"]);
     for m in headsets::models::MODELS {
-        let kind = [("Seiren", "Microphone"), ("Cast", "Microphone"), ("BlasterX", "Sound card"), ("PixelBar", "Speaker"), ("MixAmp", "Mixer"), ("Buds", "Earbuds")].into_iter().find(|k| m.name.contains(k.0));
+        let kind = [("Seiren", "Microphone"), ("Cast", "Microphone"), ("BlasterX", "Sound card"), ("PixelBar", "Speaker"), ("MixAmp", "Mixer"), ("Buds", "Earbuds"), ("MV7", "Microphone"), ("FIFINE A", "Microphone")].into_iter().find(|k| m.name.contains(k.0));
         add(kind.map_or("Headset", |k| k.1), m.vid, Some(m.pid), m.name.into(), headset(m));
     }
     // It names itself.

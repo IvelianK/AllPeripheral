@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Burak Beşli and Synapse for Linux contributors
 // SPDX-FileCopyrightText: 2026 LousySniper
+// SPDX-FileCopyrightText: 2026 Gabriel
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! Razer BlackShark V2 HyperSpeed, V3 and V3 Pro.
+//! Razer BlackShark V2 HyperSpeed, V3 and V3 Pro, and Barracuda X Chroma.
 use super::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -12,6 +13,8 @@ pub enum Family {
     /// Its equalizer can only be written over a factory preset, so it is not offered.
     V3,
     V3Pro,
+    /// Barracuda X Chroma. Answers only when asked for the feature report.
+    Chroma,
 }
 use Family::*;
 
@@ -39,6 +42,8 @@ const CHARGING: u8 = 0x2a;
 const IDLE: u8 = 0x2c;
 const MUTE: u8 = 0x55;
 const LED: u8 = 0x66;
+const LIGHTS: u8 = 0x40;
+const COLOR: u8 = 0x0f;
 
 const CUSTOM: u8 = 0xff;
 const PRESETS: [(u8, &str); 5] = [(0, "Flat"), (7, "Game"), (8, "Music"), (9, "Movie"), (CUSTOM, "Custom")];
@@ -47,7 +52,7 @@ const AMBIENT: u8 = 0x50;
 const SLOT: u8 = 5;
 
 pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
-    if v.family != V2 {
+    if matches!(v.family, V3 | V3Pro) {
         // Without this the firmware ignores every request.
         for (to, cmd) in [(LOCAL, 2), (LOCAL, CHARGING), (RADIO, CHARGING)] {
             send(io, to, cmd, 0, &[])?;
@@ -57,6 +62,15 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     }
     let one = |reg| get(io, v, reg);
     let mut s = vec![battery(level(io, v))?];
+    if v.family == Chroma {
+        let tone = if one(SIDETONE)? != 0 { one(SIDETONE_LEVEL)? } else { 0 };
+        s.push(known(sidetone(15), tone));
+        let options = PRESETS[1..].iter().map(|(n, l)| opt(*n, *l)).collect();
+        s.push(known(unread("eq_preset", SOUND, "Preset", Kind::Choice { options }, ""), one(PRESET)?));
+        let now = if one(LIGHTS)? == 0 { json!({"effect": "off"}) } else { Value::Null };
+        s.push(with(razer::effect(&[razer::OFF, razer::STATIC]), now));
+        return Ok(s);
+    }
     if let Ok(m) = one(MUTE) {
         s.push(mic_state(m != 0));
     }
@@ -65,7 +79,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     let minutes: &[u16] = match v.family {
         V2 => &[0, 10, 15, 30, 45, 60],
         V3 => &[15, 30, 45, 60],
-        V3Pro => &[0, 15, 30, 45, 60],
+        _ => &[0, 15, 30, 45, 60],
     };
     s.push(with(idle_choice(minutes), one(IDLE)?));
     match v.family {
@@ -87,7 +101,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
                 s.push(with(led, ask(io, v, LOCAL, LED, 0, &[])?[0]));
             }
         }
-        V3 => {}
+        V3 | Chroma => {}
         V3Pro => {
             let mode = [0, 1, AMBIENT].iter().position(|m| Ok(*m) == one(ANC));
             s.push(with(choice("anc", SOUND, "Noise cancellation", &["Off", "On", "Ambient sound"]), mode));
@@ -106,7 +120,7 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     let one = |reg, value| set(io, v, target(v), reg, 1, &[value]);
     match (id, v.family) {
-        ("sidetone", V2) => {
+        ("sidetone", V2 | Chroma) => {
             one(SIDETONE, (n > 0) as u8)?;
             if n > 0 { one(SIDETONE_LEVEL, n) } else { Ok(()) }
         }
@@ -114,7 +128,14 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             one(SIDETONE, 1)?;
             one(SIDETONE_LEVEL, n)
         }
-        ("idle", _) => one(IDLE, n),
+        ("eq_preset", Chroma) => one(PRESET, n),
+        ("effect", Chroma) if i.effect == "off" => one(LIGHTS, 0),
+        ("effect", Chroma) => {
+            one(LIGHTS, 0x0c)?;
+            let [r, g, b] = i.color;
+            set(io, v, target(v), COLOR, 9, &[1, 1, 1, 1, 0, 0, r, g, b])
+        }
+        ("idle", V2 | V3 | V3Pro) => one(IDLE, n),
         ("eq_preset", V2) => {
             one(PRESET, n)?;
             one(EQ_ON, 1)
@@ -184,7 +205,8 @@ fn ask(io: &Io, v: Variant, to: u8, cmd: u8, count: u8, args: &[u8]) -> Result<V
             Err(Error::Offline) if v.family != V2 => {
                 let mut b = [0; 64];
                 b[0] = 2;
-                let n = io.main.input(&mut b).unwrap_or(0).min(64);
+                let r = if v.family == Chroma { io.main.get_feature(&mut b) } else { io.main.input(&mut b) };
+                let n = r.unwrap_or(0).min(64);
                 b[..n].to_vec()
             }
             Err(Error::Offline) => continue,
@@ -200,6 +222,12 @@ fn ask(io: &Io, v: Variant, to: u8, cmd: u8, count: u8, args: &[u8]) -> Result<V
 
 fn set(io: &Io, v: Variant, to: u8, reg: u8, count: u8, args: &[u8]) -> Result<()> {
     let r = match v.family {
+        // Its source never waits for a confirmation.
+        Chroma => {
+            send(io, to, reg | SET, count, args)?;
+            io.main.pause(100);
+            return Ok(());
+        }
         V3Pro => ask(io, v, to, reg | SET, count, &[args, &[0]].concat()),
         _ => ask(io, v, to, reg | SET, count, args),
     };
@@ -251,8 +279,8 @@ mod tests {
         fn feature(&self, _: &[u8]) -> Result<()> {
             unreachable!()
         }
-        fn get_feature(&self, _: &mut [u8]) -> Result<usize> {
-            unreachable!()
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            self.input(b)
         }
         fn pause(&self, _: u64) {}
     }
@@ -301,6 +329,20 @@ mod tests {
         assert_eq!(r.0.borrow().2.last().unwrap(), &[0, 0xe6, 0, 1, 2]);
         r.0.borrow_mut().0.insert(BATTERY, vec![255]);
         assert_eq!(read(&io, v).err(), Some(Error::Offline));
+    }
+
+    #[test]
+    fn barracuda() {
+        let v = Variant { family: Chroma, dongle: true };
+        let (r, io) = open(v, vec![]);
+        r.0.borrow_mut().0.insert(LIGHTS, vec![0]);
+        let s = read(&io, v).unwrap();
+        writable(&s, |id, i| write(&io, v, id, i));
+        assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "eq_preset"), text(&s, "effect")), (json!("73 %, charging"), json!(4), json!(255), json!({"effect": "off"})));
+        r.0.borrow_mut().2.clear();
+        write(&io, v, "effect", &Input { effect: "static", color: [1, 2, 3], ..Default::default() }).unwrap();
+        write(&io, v, "eq_preset", &n(8)).unwrap();
+        assert_eq!(r.0.borrow().2, [vec![0x80, 0xc0, 0, 1, 0x0c], vec![0x80, 0x8f, 0, 9, 1, 1, 1, 1, 0, 0, 1, 2, 3], vec![0x80, 0x93, 0, 1, 8]]);
     }
 
     #[test]

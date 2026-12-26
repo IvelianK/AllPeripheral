@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2015 Terri Cain and OpenRazer contributors
 // SPDX-FileCopyrightText: 2015 Tim Theede
 // SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
+// SPDX-FileCopyrightText: 2026 heisenman, rdm4p5znd2-ai, iacoviola, TheGreatOilPainter and Entharia (OpenRazer pull requests 2700, 2941, 2888, 2949 and 2980)
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -71,6 +72,14 @@ pub const MODELS: &[Model] = &[
     Model { pid: 0x028d, name: "Razer BlackWidow V4 Pro", port: (3, 0xc, 1), extended: true, tids: [0x1f, 0x1f, 0x1f], bright_led: 5, spectrum: true, wave: true },
     Model { pid: 0x02e3, name: "Razer Reclusa X Mini 65%", port: (2, 0x1, 2), extended: true, tids: [0x1f, 0x1f, 0x3f], bright_led: 5, spectrum: true, wave: true },
     Model { pid: 0x0a24, name: "Razer BlackWidow V3 Tenkeyless", port: (2, 0x1, 2), extended: true, tids: [0x3f, 0x3f, 0x3f], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x0277, name: "Razer Pro Type Ultra (Wired)", port: (2, 0x1, 2), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x027b, name: "Razer Pro Type Ultra (Wireless)", port: (2, 0x1, 2), extended: true, tids: [0x9f; 3], bright_led: 5, spectrum: false, wave: false },
+    Model { pid: 0x02b3, name: "Razer BlackWidow V4 Pro 75% (Wired)", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02c2, name: "Razer Pro Type Ergo (Wireless)", port: (2, 0x1, 2), extended: true, tids: [0x9f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02c4, name: "Razer Pro Type Ergo (Wired)", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02c9, name: "Razer BlackWidow V4 Low-profile HyperSpeed (Wireless)", port: (2, 0x1, 2), extended: true, tids: [0x9f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02cc, name: "Razer BlackWidow V4 Low-profile HyperSpeed (Wired)", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
+    Model { pid: 0x02eb, name: "Razer Tartarus V2 Pro", port: (3, 0xc, 1), extended: true, tids: [0x1f; 3], bright_led: 5, spectrum: true, wave: true },
     laptop(0x0205, "Razer Blade Stealth (2016)", true),
     laptop(0x020f, "Razer Blade (2016)", true),
     laptop(0x0210, "Razer Blade Pro (2016)", true),

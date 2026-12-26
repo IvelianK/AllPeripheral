@@ -124,6 +124,15 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     })
 }
 
+/// Of the Pulsefire Dart, which does tell its brightness.
+pub(super) fn dart(d: &Dev, id: &str, i: &Input, bright: u8) -> Result<()> {
+    let (zones, modes, _) = describe(PulsefireDart);
+    match (zones.iter().position(|z| z.0 == id), modes.iter().find(|m| m.0.value == i.effect)) {
+        (Some(zone), Some(m)) => paint(d, PulsefireDart, zone as u8, m.1, i, bright),
+        _ => invalid("unknown setting"),
+    }
+}
+
 /// Sum of the first bytes.
 fn sum(b: &[u8]) -> u8 {
     b.iter().fold(0, |s, x| s.wrapping_add(*x))

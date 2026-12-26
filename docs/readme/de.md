@@ -21,7 +21,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 **Alpha-Version:** Bisher wurden zwei Geräte auf echter Hardware getestet, beide unter Windows. Der Großteil des Codes stammt von KI-Agenten, und [so lief das ab](../how-ai-was-used.md).
 
 - Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus), und [das kannst du nachprüfen](../verify.md).
-- Eine einzige, 5 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und die Prozessorlast war über 30 Sekunden zu gering, um sie zu messen (Windows 11).
+- Eine einzige, 7 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
 - Es schreibt nie Firmware, nur Einstellungen, Profile und Makros. Vor der ersten Änderung sichert es den ursprünglichen Wert, sofern er sich aus dem Gerät auslesen lässt, damit du zurück kannst.
 - Deine Einstellungen liegen in einer Datei, die du exportieren kannst, und der Code ist freie Software.
 
@@ -41,11 +41,16 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Mäuse** | DPI und DPI-Stufen, Abfragerate, Lift-off-Distanz, Tasten, Rad, Sensor, Beleuchtung, Makros, Onboard-Profile, Akku |
 | **Headsets** | Equalizer, Mithörton, Mikrofon, Mischung aus Spiel und Chat, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
 
+Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm ausschalten.
+
 Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, helles und dunkles Design und zehn Sprachen. Unter Windows gibt es optional Makros, die das Programm selbst ausführt, für Geräte ohne eigene Makros; sie sind standardmäßig aus.
 
 Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Globale Tastenkürzel wechseln Profile, die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides) und schalten das Mikrofon stumm; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Übersichtsseite: Geräte, Audio, Mikrofon und Szenen"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Mausseite mit DPI, Lift-off-Distanz und Abfragerate"></td>
     <td><img src="../images/headset-dark.png" alt="Headset-Seite mit dem Equalizer"></td>
@@ -58,13 +63,13 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1150 Modelle von über 120 Marken:
+Mehr als 1200 Modelle von über 120 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
 | **Mäuse** (über 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Tastaturen** (über 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Headsets und Audio** (über 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Tastaturen** (über 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Headsets und Audio** (über 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 

@@ -107,6 +107,8 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         (true, "/") => return Ok(("text/html", include_str!("../ui/index.html").into())),
         (true, "/icon.svg") => return Ok(("image/svg+xml", include_str!("../assets/icon.svg").into())),
         (true, "/app.js") => return Ok(("text/javascript", include_str!("../ui/app.js").into())),
+        (true, "/cards.js") => return Ok(("text/javascript", include_str!("../ui/cards.js").into())),
+        (true, "/drawing.js") => return Ok(("text/javascript", include_str!("../ui/drawing.js").into())),
         (true, "/style.css") => return Ok(("text/css", include_str!("../ui/style.css").into())),
         _ => {}
     }
@@ -130,6 +132,8 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
     };
     let text = |k: &str| body[k].as_str().ok_or((400, format!("Missing {k}")));
     let device = |e: Error| (if matches!(e, Error::Invalid(_)) { 422 } else { 502 }, e.to_string());
+    // Devices a request for all of them did not reach.
+    let mut left = None;
     match (r.method.as_str(), path.as_str()) {
         ("GET", "/api/state") => {}
         ("GET", "/api/export") => return Ok(("application/json", serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
@@ -160,6 +164,13 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
             via_layout::import(&folder, id, &body["definition"], s.changed(id)).map_err(device)?;
             s.refresh();
         }
+        ("POST", "/api/undo") => s.request_undo(text("device")?).map_err(device)?,
+        ("POST", "/api/layout") => {
+            let cards = serde_json::from_value(body["cards"].clone()).map_err(|e| (400, e.to_string()))?;
+            s.set_layout(text("page")?, cards).map_err(device)?
+        }
+        ("POST", "/api/lights") => left = Some(s.set_lights(text("effect")?, text("color")?).map_err(device)?),
+        ("POST", "/api/audio") => s.set_audio(&body).map_err(device)?,
         ("POST", "/api/reset") => s.request_reset(text("device")?).map_err(device)?,
         ("POST", "/api/ui") => s.set_ui(serde_json::from_value(body).map_err(|e| (400, e.to_string()))?).map_err(device)?,
         ("POST", "/api/refresh") => s.refresh(),
@@ -179,7 +190,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    let mut state = json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "system": std::env::consts::OS });
+    let mut state = json!({ "devices": s.views(), "denied": s.denied(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "system": std::env::consts::OS });
     if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
         all.extend(more);
     }
@@ -193,7 +204,7 @@ mod tests {
 
     /// Every text the interface translates: `t("…")` in the script and `data-t` in the page.
     fn interface() -> BTreeSet<String> {
-        let js = include_str!("../ui/app.js");
+        let js = concat!(include_str!("../ui/app.js"), include_str!("../ui/cards.js"), include_str!("../ui/drawing.js"));
         let mut all = BTreeSet::new();
         for (at, _) in js.match_indices("t(") {
             let quoted = &js[at + 2..];

@@ -1,7 +1,7 @@
 # Gives the logged-in user access to supported devices, without administrator rights.
 # sudo cp 60-allperipheral.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
 # Made from the device tables by src/catalog.rs. Vendor ids shared by many brands are limited to the supported products.
-KERNEL=="hidraw*", KERNELS=="0003:03F0:018B.*|0003:03F0:028C.*|0003:03F0:028E.*|0003:03F0:0294.*|0003:03F0:02B5.*|0003:03F0:02CC.*|0003:03F0:03CC.*|0003:03F0:048C.*|0003:03F0:048E.*|0003:03F0:0591.*|0003:03F0:068C.*|0003:03F0:068E.*|0003:03F0:0696.*|0003:03F0:088E.*|0003:03F0:089D.*|0003:03F0:08BE.*|0003:03F0:098C.*|0003:03F0:098D.*|0003:03F0:09AF.*|0003:03F0:0C8C.*|0003:03F0:0D8B.*|0003:03F0:0E90.*|0003:03F0:0F8B.*|0003:03F0:0F98.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="0003:03F0:018B.*|0003:03F0:028C.*|0003:03F0:028E.*|0003:03F0:0294.*|0003:03F0:02B5.*|0003:03F0:02CC.*|0003:03F0:03CC.*|0003:03F0:048C.*|0003:03F0:048E.*|0003:03F0:04BF.*|0003:03F0:0591.*|0003:03F0:05B7.*|0003:03F0:068C.*|0003:03F0:068E.*|0003:03F0:0696.*|0003:03F0:06BE.*|0003:03F0:06BF.*|0003:03F0:07B4.*|0003:03F0:088E.*|0003:03F0:089D.*|0003:03F0:08BE.*|0003:03F0:098C.*|0003:03F0:098D.*|0003:03F0:09AF.*|0003:03F0:0C8C.*|0003:03F0:0C9D.*|0003:03F0:0D8B.*|0003:03F0:0E90.*|0003:03F0:0F8B.*|0003:03F0:0F98.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:0416:B23C.*|0003:0416:C345.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:041E:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:046A:*", TAG+="uaccess"
@@ -32,11 +32,12 @@ KERNEL=="hidraw*", KERNELS=="0003:12CF:0412.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1395:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:145F:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1462:1562.*|0003:1462:1563.*|0003:1462:1564.*|0003:1462:1601.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="0003:14ED:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1532:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:17EF:60D5.*|0003:17EF:60E4.*|0003:17EF:619A.*|0003:17EF:A07D.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1915:0723.*|0003:1915:073C.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:195D:*", TAG+="uaccess"
-KERNEL=="hidraw*", KERNELS=="0003:19F5:FB3E.*|0003:19F5:FB5C.*", TAG+="uaccess"
+KERNEL=="hidraw*", KERNELS=="0003:19F5:1028.*|0003:19F5:FB3E.*|0003:19F5:FB5C.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1A2C:1511.*|0003:1A2C:2511.*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1B1C:*", TAG+="uaccess"
 KERNEL=="hidraw*", KERNELS=="0003:1CA3:0701.*", TAG+="uaccess"

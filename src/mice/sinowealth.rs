@@ -211,7 +211,13 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
     if let Ok(m) = mapping(d, p) {
         let mut o = actions(&ACTIONS);
         o.extend(key_actions(0x2100));
-        s.push(buttons(&NAMES[..k.buttons], o, ALONE, COMBO, &codes(&m, k.buttons)));
+        let mut names = NAMES;
+        // The Lieutenant has its side buttons the other way round.
+        let known = if k.buttons == 7 { ["Left", "Right", "Wheel", "Back", "Forward", "DPI up", "DPI down"] } else { ["Left", "Right", "Wheel", "Forward", "Back", "DPI button", NAMES[6]] };
+        // Of the rest, only the first three are known.
+        let sure = if k.color == Rbg || k.buttons == 7 { 7 } else { 3 };
+        names[..sure].copy_from_slice(&known[..sure]);
+        s.push(buttons(&names[..k.buttons], o, ALONE, COMBO, &codes(&m, k.buttons)));
     }
     Ok(s)
 }

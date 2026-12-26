@@ -28,6 +28,7 @@ mod razer_buttons;
 mod razer_keyboard;
 mod razer_keys;
 mod razer_lights;
+mod razer_macros;
 mod razer_mice;
 mod razer_mouse;
 mod report;

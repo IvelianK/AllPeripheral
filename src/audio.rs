@@ -28,6 +28,11 @@ pub struct Audio {
     pub calls: bool,
     /// The default microphone. `None` if there is none or it cannot be silenced.
     pub muted: Option<bool>,
+    /// From 0 to 100, of the default ones. `None` if the system does not let it be changed.
+    pub volume: Option<u8>,
+    pub gain: Option<u8>,
+    /// The default output.
+    pub silent: Option<bool>,
 }
 
 impl Audio {
@@ -42,16 +47,21 @@ impl Audio {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
+fn none() -> Error {
+    Error::Busy("that audio device is not connected".into())
+}
+
 fn io(e: impl std::fmt::Display) -> Error {
     Error::Io(e.to_string())
 }
 
 #[cfg(target_os = "linux")]
-pub use linux::{choose, mute, muted, read};
+pub use linux::{choose, mute, muted, read, set_volume, silence};
 #[cfg(target_os = "macos")]
-pub use macos::{choose, mute, muted, read};
+pub use macos::{choose, mute, muted, read, set_volume, silence};
 #[cfg(windows)]
-pub use windows::{choose, mute, muted, read};
+pub use windows::{choose, mute, muted, read, set_volume, silence};
 
 #[cfg(windows)]
 mod windows {
@@ -207,20 +217,52 @@ mod windows {
         let mut out = vec![];
         for role in [CONSOLE, CALLS] {
             if let Some(d) = default(all, true, role)? {
-                let mut v = ptr::null_mut();
-                call!(d, 3, &IVOLUME => *const GUID, CLSCTX_ALL => u32, ptr::null() => *const c_void, &mut v => *mut This)?;
-                out.push(Com(v));
+                out.push(knob(&d)?);
             }
         }
         Ok(out)
     }
 
+    /// The volume control of a device.
+    fn knob(d: &Com) -> Result<Com> {
+        let mut v = ptr::null_mut();
+        call!(d, 3, &IVOLUME => *const GUID, CLSCTX_ALL => u32, ptr::null() => *const c_void, &mut v => *mut This)?;
+        Ok(Com(v))
+    }
+
+    /// Of the default device for sound.
+    fn main(all: &Com, input: bool) -> Result<Option<Com>> {
+        default(all, input, MEDIA)?.map(|d| knob(&d)).transpose()
+    }
+
+    fn level(k: &Com) -> Result<u8> {
+        let mut v = 0f32;
+        call!(k, 9, &mut v => *mut f32)?;
+        Ok((v * 100.0).round() as u8)
+    }
+
+    fn off(k: &Com) -> Result<bool> {
+        let mut on = 0;
+        call!(k, 15, &mut on => *mut i32)?;
+        Ok(on != 0)
+    }
+
+    pub fn set_volume(input: bool, n: u8) -> Result<()> {
+        let _com = Session::new();
+        let k = main(&Com::new(&ENUMERATOR, &IENUMERATOR)?, input)?.ok_or_else(none)?;
+        call!(k, 7, n.min(100) as f32 / 100.0 => f32, ptr::null() => *const GUID)
+    }
+
+    pub fn silence(on: bool) -> Result<()> {
+        let _com = Session::new();
+        let k = main(&Com::new(&ENUMERATOR, &IENUMERATOR)?, false)?.ok_or_else(none)?;
+        call!(k, 14, on as i32 => i32, ptr::null() => *const GUID)
+    }
+
     fn silent(all: &Com) -> Result<Option<bool>> {
         let mut out = None;
         for m in microphones(all)? {
-            let mut on = 0;
-            call!(m, 15, &mut on => *mut i32)?;
-            out = Some(out.unwrap_or(true) && on != 0);
+            out = Some(out.unwrap_or(true) && off(&m)?);
         }
         Ok(out)
     }
@@ -234,7 +276,9 @@ mod windows {
         let _com = Session::new();
         let all = Com::new(&ENUMERATOR, &IENUMERATOR)?;
         let muted = silent(&all).unwrap_or(None);
-        Ok(Audio { outputs: list(&all, false)?, inputs: list(&all, true)?, calls: true, muted })
+        let (out, mic) = (main(&all, false).unwrap_or(None), main(&all, true).unwrap_or(None));
+        let of = |k: &Option<Com>| k.as_ref().and_then(|k| level(k).ok());
+        Ok(Audio { outputs: list(&all, false)?, inputs: list(&all, true)?, calls: true, muted, volume: of(&out), gain: of(&mic), silent: out.as_ref().and_then(|k| off(k).ok()) })
     }
 
     pub fn choose(_input: bool, id: &str, role: Role) -> Result<()> {
@@ -293,7 +337,24 @@ mod linux {
         let list = |what: &str, default: &str| parse(&pactl(&["--format=json", "list", what])?, &pactl(&[default])?);
         let (outputs, inputs) = (list("sinks", "get-default-sink")?, list("sources", "get-default-source")?);
         let muted = if inputs.iter().any(|i| i.sound) { muted().unwrap_or(None) } else { None };
-        Ok(Audio { outputs, inputs, calls: false, muted })
+        let of = |what| pactl(&[what, if what == "get-sink-volume" { "@DEFAULT_SINK@" } else { "@DEFAULT_SOURCE@" }]).ok().and_then(|s| percent(&s));
+        let (volume, gain) = (if outputs.iter().any(|o| o.sound) { of("get-sink-volume") } else { None }, if inputs.iter().any(|i| i.sound) { of("get-source-volume") } else { None });
+        let silent = volume.and_then(|_| pactl(&["get-sink-mute", "@DEFAULT_SINK@"]).ok()).map(|s| s.ends_with("yes"));
+        Ok(Audio { outputs, inputs, calls: false, muted, volume, gain, silent })
+    }
+
+    /// "Volume: front-left: 32768 /  50% / -18.06 dB, …". Above 100 it is amplified.
+    pub(super) fn percent(s: &str) -> Option<u8> {
+        s.split('%').next()?.rsplit(|c: char| !c.is_ascii_digit()).next()?.parse::<u16>().ok().map(|n| n.min(100) as u8)
+    }
+
+    pub fn set_volume(input: bool, n: u8) -> Result<()> {
+        let (what, at) = if input { ("set-source-volume", "@DEFAULT_SOURCE@") } else { ("set-sink-volume", "@DEFAULT_SINK@") };
+        pactl(&[what, at, &format!("{}%", n.min(100))]).map(drop)
+    }
+
+    pub fn silence(on: bool) -> Result<()> {
+        pactl(&["set-sink-mute", "@DEFAULT_SINK@", if on { "1" } else { "0" }]).map(drop)
     }
 
     /// "Mute: yes", in English because it is asked so.
@@ -340,6 +401,7 @@ mod macos {
     const SYSTEM: u32 = 1;
     const GLOBAL: &[u8; 4] = b"glob";
     const INPUT: &[u8; 4] = b"inpt";
+    const OUTPUT: &[u8; 4] = b"outp";
 
     fn address(selector: &[u8; 4], scope: &[u8; 4]) -> Address {
         Address { selector: u32::from_be_bytes(*selector), scope: u32::from_be_bytes(*scope), element: 0 }
@@ -402,10 +464,41 @@ mod macos {
         let all = devices()?;
         let list = |input: bool| {
             let default = get(SYSTEM, &selector(input), 0u32).unwrap_or(0);
-            let streams = address(b"stm#", if input { INPUT } else { b"outp" });
+            let streams = address(b"stm#", if input { INPUT } else { OUTPUT });
             all.iter().filter(|d| size(**d, &streams).is_ok_and(|n| n > 0)).filter_map(|d| Some(Endpoint { id: string(*d, b"uid ").ok()?, name: string(*d, b"lnam").ok()?, sound: *d == default, calls: *d == default })).collect()
         };
-        Ok(Audio { outputs: list(false), inputs: list(true), calls: false, muted: muted()? })
+        Ok(Audio { outputs: list(false), inputs: list(true), calls: false, muted: muted()?, volume: volume(false), gain: volume(true), silent: current(false).ok().and_then(|d| get(d, &address(b"mute", OUTPUT), 0u32).ok()).map(|m| m != 0) })
+    }
+
+    fn current(input: bool) -> Result<u32> {
+        get(SYSTEM, &selector(input), 0u32).ok().filter(|d| *d != 0).ok_or_else(none)
+    }
+
+    /// Element 0 is the whole device; many only have one for each channel.
+    fn channels(d: u32, input: bool) -> Vec<Address> {
+        let at = |element| Address { element, ..address(b"volm", if input { INPUT } else { OUTPUT }) };
+        // SAFETY: the address lives through the call.
+        let has = |a: &Address| unsafe { AudioObjectHasProperty(d, a) != 0 };
+        if has(&at(0)) { vec![at(0)] } else { [at(1), at(2)].into_iter().filter(has).collect() }
+    }
+
+    fn volume(input: bool) -> Option<u8> {
+        let d = current(input).ok()?;
+        let all: Vec<f32> = channels(d, input).iter().filter_map(|a| get(d, a, 0f32).ok()).collect();
+        all.into_iter().reduce(f32::max).map(|v| (v * 100.0).round() as u8)
+    }
+
+    pub fn set_volume(input: bool, n: u8) -> Result<()> {
+        let d = current(input)?;
+        let all = channels(d, input);
+        if all.is_empty() {
+            return Err(Error::Busy("the volume of that device cannot be changed from the system".into()));
+        }
+        all.iter().try_for_each(|a| set(d, a, (n.min(100) as f32 / 100.0).to_bits()))
+    }
+
+    pub fn silence(on: bool) -> Result<()> {
+        set(current(false)?, &address(b"mute", OUTPUT), on as u32)
     }
 
     pub fn muted() -> Result<Option<bool>> {
@@ -448,6 +541,8 @@ mod tests {
         let got = linux::parse(r#"[{"name":"alsa_input.usb","description":"PRO X","properties":{"device.class":"sound"}},{"name":"alsa_output.usb.monitor","description":"Monitor of PRO X","properties":{"device.class":"monitor"}},{"name":"x","description":"(null)"}]"#, "alsa_input.usb").unwrap();
         assert_eq!(got.iter().map(|e| (&*e.name, e.sound)).collect::<Vec<_>>(), [("PRO X", true), ("x", false)]);
         assert!(linux::parse("no", "").is_err());
+        let volume = |s| linux::percent(s);
+        assert_eq!([volume("Volume: front-left: 32768 /  50% / -18.06 dB,   front-right: 65536 / 100% / 0.00 dB"), volume("Volume: mono: 98304 / 150% / 10 dB"), volume(""), volume("x%")], [Some(50), Some(100), None, None]);
     }
 
     /// Reads the devices of this computer and chooses the ones it already has: `cargo test -- --ignored real_audio --nocapture`.

@@ -1,15 +1,20 @@
 // SPDX-FileCopyrightText: 2015 Terri Cain and OpenRazer contributors
+// SPDX-FileCopyrightText: 2024 geezmolycos
 // SPDX-FileCopyrightText: 2026 Rz3 contributors
+// SPDX-FileCopyrightText: 2026 RazerMac contributors
+// SPDX-FileCopyrightText: 2026 edualb, opdude and DIRT8IKE (OpenRazer pull requests 2904, 2956 and 2959)
 // SPDX-FileCopyrightText: 2026 MatthewSaintbull
 // SPDX-FileCopyrightText: 2026 DhanwanthParameswar
+// SPDX-FileCopyrightText: 2026 Brian Floersch and OpenSnek contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
-// SPDX-License-Identifier: GPL-3.0-or-later AND MIT
+// SPDX-License-Identifier: GPL-3.0-or-later AND MIT AND Apache-2.0
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! Razer mice. Protocol per OpenRazer (GPL-2.0-or-later); onboard profiles and wheel levels per rz3, lift-off per freenapse and Basilisk V4 Pro per basilisk-v4-pro-macos (all MIT).
+//! Razer mice. Protocol per OpenRazer (GPL-2.0-or-later); onboard profiles and wheel levels per rz3, lift-off per freenapse, razerqdhid and RazerMac, and Basilisk V4 Pro per basilisk-v4-pro-macos (all MIT).
 
-use crate::{device::*, keyboards::Port, mice, razer, razer_buttons, razer_mice::MODELS};
+use crate::{device::*, keyboards::Port, mice, macros::Macro, razer, razer_buttons, razer_macros, razer_mice::MODELS};
 use hidapi::{DeviceInfo, HidApi};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 
 /// Transaction ids depend on the model; 0 means it lacks that feature.
 pub struct Model {
@@ -96,18 +101,18 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let model = find(d.product_id()).ok_or(Error::Offline)?;
     let hid = d.open_device(api).map_err(|e| Error::Io(e.to_string()))?;
-    Ok(vec![Box::new(Mouse { hid: Box::new(hid), model })])
+    Ok(vec![Box::new(Mouse { hid: Box::new(hid), model, macros: BTreeMap::new() })])
 }
 
 #[cfg(test)]
 pub fn fake(i: usize, hid: impl Port + 'static) -> Box<dyn Driver> {
-    Box::new(Mouse { hid: Box::new(hid), model: &MODELS[i] })
+    Box::new(Mouse { hid: Box::new(hid), model: &MODELS[i], macros: BTreeMap::new() })
 }
 
 #[cfg(test)]
 pub fn offers(m: &Model) -> Vec<&'static str> {
     let extra = [
-        (m.idle != 0, "sleep"), (m.battery != 0, "battery"), (m.low != 0, "low_battery"), (m.wheel, "wheel"), (m.tid == 0x1f, "profile buttons"), (m.lift().is_some(), "lod"),
+        (m.idle != 0, "sleep"), (m.battery != 0, "battery"), (m.low != 0, "low_battery"), (m.wheel, "wheel"), (m.tid == 0x1f, "profile buttons macros"), (m.lift().is_some(), "lod"),
         (!m.lights.is_empty() || m.dock != 0 || m.dock_bright != 0 || m.led_mode != 0 || m.led_modes != 0, "light"),
     ];
     ["dpi", "rate"].into_iter().chain(extra.into_iter().filter(|e| e.0).map(|e| e.1)).collect()
@@ -116,6 +121,7 @@ pub fn offers(m: &Model) -> Vec<&'static str> {
 struct Mouse {
     hid: Box<dyn Port>,
     model: &'static Model,
+    macros: BTreeMap<u8, Macro>,
 }
 
 /// How the sensor takes its lift-off distance.
@@ -123,14 +129,31 @@ struct Mouse {
 enum Lift {
     /// The same for lifting and landing. The byte comes before it, and depends on the model.
     Plain(u8),
+    /// The same for both, or one of three fixed pairs.
+    Pairs,
     /// Also one for each, which can be read back.
     Split,
 }
 
 impl Model {
-    /// The Basilisk V4 Pro sets the wheel mode with another command.
-    fn haptic(&self) -> bool {
+    fn basilisk_v4_pro(&self) -> bool {
         matches!(self.pid, 0x00e2 | 0x00e3)
+    }
+    /// The Basilisk V4 Pro and the Naga V3 Pro set the wheel mode with another command.
+    fn haptic(&self) -> bool {
+        self.basilisk_v4_pro() || matches!(self.pid, 0x00e7 | 0x00e8)
+    }
+    /// The Naga V2 Pro has a list of wheel feels to go through instead of modes.
+    fn feels(&self) -> bool {
+        matches!(self.pid, 0x00a7 | 0x00a8)
+    }
+    /// The Basilisk V4 HyperSpeed only knows the polling rate of each onboard profile.
+    fn rate_by_profile(&self) -> bool {
+        matches!(self.pid, 0x00ea | 0x00eb)
+    }
+    fn wheel_settings(&self) -> impl Iterator<Item = (&'static str, u8)> {
+        let (wheel, feels) = (self.wheel, self.feels());
+        WHEEL.into_iter().filter(move |(id, _)| wheel && (!feels || *id == "wheel_accel"))
     }
     /// Basilisk V3 Pro 35K, the one rz3 was tested on.
     fn basilisk_35k(&self) -> bool {
@@ -144,15 +167,28 @@ impl Model {
             _ => (cmd, 2),
         }
     }
-    fn wheel_levels(&self) -> bool {
+    fn fine_notches(&self) -> bool {
         self.haptic() || self.basilisk_35k()
+    }
+    fn wheel_levels(&self) -> impl Iterator<Item = (&'static str, u8)> {
+        let (all, smart) = (self.basilisk_v4_pro() || self.basilisk_35k(), self.pid == 0x00cb);
+        LEVELS.into_iter().filter(move |(id, _)| all || smart && *id == "wheel_smart_level")
     }
     fn lift(&self) -> Option<Lift> {
         match self.pid {
+            0x0099 => Some(Lift::Pairs),
             0x00c0 | 0x00c1 => Some(Lift::Plain(0)),
             0x00be | 0x00bf => Some(Lift::Split),
             0x00e2 | 0x00e3 => Some(Lift::Plain(1)),
             _ => None,
+        }
+    }
+    /// The Naga V2 HyperSpeed takes what is sent with another number too, but does not use it until it is turned off and on.
+    fn button_tid(&self, class: u8, cmd: u8, args: &[u8]) -> u8 {
+        const SIDE: [u8; 12] = [7, 0x1c, 0x1d, 0x1e, 0, 1, 2, 3, 8, 4, 5, 6];
+        match args {
+            [_, id @ 0x40..=0x4b, ..] if self.pid == 0x00b4 && (class, cmd) == (2, 0x0c) => SIDE[*id as usize - 0x40],
+            _ => 0x1f,
         }
     }
     fn rotates(&self) -> bool {
@@ -160,7 +196,7 @@ impl Model {
     }
     /// Models whose effects have been read back.
     fn tells_effect(&self) -> bool {
-        self.wheel_levels() || matches!(self.pid, 0x0085 | 0x00c7 | 0x00c8)
+        self.fine_notches() || matches!(self.pid, 0x0085 | 0x00a7 | 0x00a8 | 0x00c7 | 0x00c8 | 0x00ea | 0x00eb)
     }
     /// The receiver of the DeathAdder V4 Pro.
     fn dome(&self) -> bool {
@@ -187,7 +223,7 @@ fn fx_opt(fx: Fx, fam: Fam) -> EffectOpt {
         BreathOn => ("breathing", "Breathing", 0),
         Blink => ("blink", "Blink", 1),
     };
-    EffectOpt { value, label, colors, speed: fx == Reactive, direction: fx == Wave, keys: false }
+    EffectOpt { value, label, colors, speed: fx == Reactive, direction: fx == Wave, keys: false, exact: false }
 }
 
 fn effect(l: &Light, v: &Value) -> Result<Vec<Order>> {
@@ -341,9 +377,12 @@ const WHEEL: [(&str, u8); 3] = [("wheel_mode", 0x14), ("wheel_accel", 0x16), ("w
 const LEVELS: [(&str, u8); 2] = [("wheel_accel_level", 0x22), ("wheel_smart_level", 0x23)];
 /// Class and sensor number that every sensor command carries.
 const SENSOR: [u8; 2] = [0, 4];
-/// Sensor modes: one distance, or one for lifting and another for landing.
+/// Sensor modes: one distance, or one for lifting and another for landing. The rest use a surface calibration.
 const SMART: u8 = 1;
+const PAIRS: u8 = 2;
 const SPLIT: u8 = 4;
+/// Wheel feel drawn by the user.
+const CUSTOM: u8 = 6;
 const LEDS: [&str; 3] = ["dongle_led_1", "dongle_led_2", "dongle_led_3"];
 
 impl Mouse {
@@ -391,19 +430,25 @@ impl Mouse {
             }
             s("dpi_stage", "DPI stages", "Active stage", nth(st.dpi.len()), json!(st.active), "");
         }
-        if m.wheel {
-            for (id, cmd) in WHEEL {
-                let (cmd, size) = m.wheel_order(id, cmd);
-                let Ok(r) = self.ask(0x1f, 2, cmd | 0x80, size, &[1]) else { continue };
-                let modes = &[(0, "Notched"), (1, "Free spin"), (2, "Fine notches")][..if m.wheel_levels() { 3 } else { 2 }];
-                match id {
-                    "wheel_mode" => s(id, "Wheel", "Mode", list(modes), json!(r[1]), ""),
-                    "wheel_accel" => s(id, "Wheel", "Acceleration", Kind::Toggle, json!(r[1] != 0), ""),
-                    _ => s(id, "Wheel", "Automatic mode switching", Kind::Toggle, json!(r[1] != 0), "Switches to free spin when the wheel is spun fast."),
-                }
+        for (id, cmd) in m.wheel_settings() {
+            let (cmd, size) = m.wheel_order(id, cmd);
+            let Ok(r) = self.ask(0x1f, 2, cmd | 0x80, size, &[1]) else { continue };
+            let modes = &[(0, "Notched"), (1, "Free spin"), (2, "Fine notches")][..if m.fine_notches() { 3 } else { 2 }];
+            match id {
+                "wheel_mode" => s(id, "Wheel", "Mode", list(modes), json!(r[1]), ""),
+                "wheel_accel" => s(id, "Wheel", "Acceleration", Kind::Toggle, json!(r[1] != 0), ""),
+                _ => s(id, "Wheel", "Automatic mode switching", Kind::Toggle, json!(r[1] != 0), "Switches to free spin when the wheel is spun fast."),
             }
         }
-        for (id, cmd) in LEVELS.into_iter().filter(|_| m.wheel_levels()) {
+        if m.feels()
+            && let Ok((at, ids)) = self.feels()
+        {
+            let all = [(1, "Standard"), (2, "Distinct"), (3, "Precise"), (4, "Adaptive"), (5, "Smooth"), (CUSTOM, "Custom")];
+            // The custom one is drawn in Synapse; without it there would be nothing to turn on.
+            let known: Vec<_> = all.into_iter().filter(|(id, _)| *id != CUSTOM || ids.contains(id)).collect();
+            s("wheel_feel", "Wheel", "Feel", list(&known), json!(ids[at]), "Choosing one also adds it to those the mouse button goes through.");
+        }
+        for (id, cmd) in m.wheel_levels() {
             let Ok(r) = self.ask(0x1f, 2, cmd | 0x80, 2, &[1]) else { continue };
             let label = if id == "wheel_accel_level" { "Acceleration strength" } else { "Speed that switches the mode" };
             s(id, "Wheel", label, Kind::Range { min: 0.0, max: 4.0, step: 1.0, unit: "" }, json!(r[1]), "");
@@ -415,11 +460,14 @@ impl Mouse {
             if m.haptic() {
                 options = vec![(0, "Low"), (1, "Medium"), (2, "High")];
             }
-            if kind == Lift::Split {
-                options.push((3, "Separate for lifting and landing"));
+            match kind {
+                Lift::Split => options.push((3, "Separate for lifting and landing")),
+                Lift::Pairs => options.extend([(4, "1 mm lifting, 2 mm landing"), (5, "1 mm lifting, 3 mm landing"), (6, "2 mm lifting, 3 mm landing")]),
+                Lift::Plain(_) => {}
             }
             let now = match mode {
                 SMART if height < 3 => json!(height),
+                PAIRS if kind == Lift::Pairs && height < 3 => json!(4 + height),
                 SPLIT if kind == Lift::Split => json!(3),
                 _ => Value::Null,
             };
@@ -494,6 +542,14 @@ impl Mouse {
         }
     }
 
+    /// Position of the wheel feel in use, and those the mouse goes through.
+    fn feels(&self) -> Result<(usize, Vec<u8>)> {
+        let r = self.ask(0x1f, 0x15, 0x87, 9, &[1])?;
+        let ids: Vec<u8> = r[3..].iter().take(r[2] as usize).map(|id| id & 0x7f).collect();
+        let ok = (1..=6).contains(&r[2]) && (1..=r[2]).contains(&r[1]) && ids.iter().enumerate().all(|(i, id)| (1..=CUSTOM).contains(id) && !ids[..i].contains(id));
+        if ok { Ok((r[1] as usize - 1, ids)) } else { Err(Error::Rejected("the settings block does not have the expected format".into())) }
+    }
+
     /// Mode, height and, when they are in use and the model tells them, the lifting and landing levels.
     fn lifted(&self) -> Result<(u8, u8, Option<[u8; 2]>)> {
         let r = self.ask(0x1f, 0x0b, 0x8b, 4, &SENSOR)?;
@@ -523,6 +579,10 @@ impl Mouse {
                     order(3, 3, &[if let Lift::Plain(state) = kind { state } else { 0 }])?;
                     mode(&[SMART, n as u8])
                 }
+                (Some(n @ 4..=6), Lift::Pairs) => {
+                    order(3, 3, &[0])?;
+                    mode(&[PAIRS, n as u8 - 4])
+                }
                 (Some(3), Lift::Split) => {
                     order(3, 3, &[1])?;
                     mode(&[SPLIT, 0])?;
@@ -544,13 +604,13 @@ impl Mouse {
         let m = self.model;
         let pick = |max: u64| v.as_u64().filter(|n| *n <= max).map(|n| n as u8).ok_or(Error::Invalid("unknown option".into()));
         let level = || Ok::<_, Error>((number(v, 0.0, 100.0)? * 2.55).round() as u8);
-        if let Some((_, cmd)) = WHEEL.iter().find(|(w, _)| m.wheel && *w == id) {
-            let n = if id == "wheel_mode" { pick(1 + m.wheel_levels() as u64)? } else { v.as_bool().ok_or(Error::Invalid("expected true or false".into()))? as u8 };
-            let (cmd, size) = m.wheel_order(id, *cmd);
+        if let Some((_, cmd)) = m.wheel_settings().find(|w| w.0 == id) {
+            let n = if id == "wheel_mode" { pick(1 + m.fine_notches() as u64)? } else { v.as_bool().ok_or(Error::Invalid("expected true or false".into()))? as u8 };
+            let (cmd, size) = m.wheel_order(id, cmd);
             return self.ask(0x1f, 2, cmd, size, &[1, n]).map(drop);
         }
-        if let Some((_, cmd)) = LEVELS.iter().find(|(w, _)| m.wheel_levels() && *w == id) {
-            return self.send(vec![(0x1f, 2, *cmd, vec![1, pick(4)?])]);
+        if let Some((_, cmd)) = m.wheel_levels().find(|w| w.0 == id) {
+            return self.send(vec![(0x1f, 2, cmd, vec![1, pick(4)?])]);
         }
         if let Some(l) = m.lights.iter().find(|l| zone(l.led).0 == id) {
             let mut orders = effect(l, v)?;
@@ -569,6 +629,23 @@ impl Mouse {
                 let mut st = self.stages(slot)?;
                 st.change(id, v, m.max_dpi)?;
                 self.send(vec![(m.stages, 4, 6, st.encode(slot))])
+            }
+            "wheel_feel" if m.feels() => {
+                let (_, mut ids) = self.feels()?;
+                let id = pick(CUSTOM as u64)?;
+                if let Some(at) = ids.iter().position(|i| *i == id) {
+                    return self.send(vec![(0x1f, 0x15, 0, vec![1, at as u8 + 1])]);
+                }
+                if id == 0 || id == CUSTOM {
+                    return invalid("unknown option");
+                }
+                ids.push(id);
+                ids.sort();
+                let at = ids.iter().position(|i| *i == id).unwrap_or(0) as u8 + 1;
+                let mut args = vec![1, at, ids.len() as u8];
+                args.extend(ids.iter().map(|id| 0x80 | id));
+                args.resize(9, 0);
+                self.send(vec![(0x1f, 0x15, 7, args)])
             }
             "lod" | "lift" | "landing" => match m.lift() {
                 Some(kind) => self.write_lift(kind, id, v),
@@ -616,7 +693,7 @@ impl Driver for Mouse {
         "mouse"
     }
     fn stored(&self, id: &str) -> bool {
-        id == "profile" || razer_buttons::ours(id)
+        matches!(id, "profile" | "macros") || razer_buttons::ours(id)
     }
     fn reloads(&self, id: &str) -> bool {
         id == "profile"
@@ -629,7 +706,7 @@ impl Driver for Mouse {
         let m = self.model;
         let s = |id, group, label: &str, kind, value, help| Setting { id, group, label: label.into(), kind, value, help };
         let dpi = self.ask(m.tid, 4, 0x85, 7, &[0])?;
-        let rate = self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[0];
+        let rate = if m.rate_by_profile() { self.ask(m.poll_tid, 0, 0x8e, 2, &[1])?[1] } else { self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[0] };
         let options = m.rates.iter().map(|hz| opt(*hz, format!("{hz} Hz"))).collect();
         let hz = m.rates.iter().find(|hz| rate_code(**hz, m.fast) == rate);
         // If it does not say which one it uses, the rest is still shown; what goes to a profile is not written.
@@ -656,14 +733,20 @@ impl Driver for Mouse {
         if m.battery != 0
             && let Ok(r) = self.ask(m.battery, 7, 0x80, 2, &[])
         {
-            out.push(s("battery", "Information", "Battery", Kind::Info, json!(format!("{} %", r[1] as u16 * 100 / 255)), ""));
+            let charging = self.ask(m.battery, 7, 0x84, 2, &[]).is_ok_and(|c| c[1] == 1);
+            out.push(s("battery", "Information", "Battery", Kind::Info, json!(format!("{} %{}", r[1] as u16 * 100 / 255, if charging { ", charging" } else { "" })), ""));
         }
         self.extras(slot, &mut out);
         // Only the most recent mice have it.
-        if m.tid == 0x1f
-            && let Ok(b) = razer_buttons::read(&|c, n, a| self.ask(0x1f, c, n, a.len() as u8, a))
-        {
-            out.push(b);
+        if m.tid == 0x1f {
+            let taken = razer_macros::read(&*self.hid, &mut self.macros);
+            let list: Vec<_> = self.macros.values().cloned().collect();
+            if let Ok(b) = razer_buttons::read(&|c, n, a| self.ask(0x1f, c, n, a.len() as u8, a), &list) {
+                out.push(b);
+                if let Ok(taken) = taken {
+                    out.push(razer_macros::setting(&self.macros, taken));
+                }
+            }
         }
         Ok(out)
     }
@@ -685,7 +768,9 @@ impl Driver for Mouse {
             "rate" => {
                 let Some(hz) = m.rates.iter().find(|hz| v.as_u64() == Some(**hz as u64)) else { return invalid("unsupported rate") };
                 let code = rate_code(*hz, m.fast);
-                if m.fast {
+                if m.rate_by_profile() {
+                    self.ask(m.poll_tid, 0, 0x0e, 2, &[1, code])?;
+                } else if m.fast {
                     self.ask(m.poll_tid, 0, 0x40, 2, &[0, code])?;
                     self.ask(m.poll_tid, 0, 0x40, 2, &[1, code])?;
                 } else {
@@ -696,7 +781,22 @@ impl Driver for Mouse {
                 let secs = (number(v, 1.0, 15.0)?.round() * 60.0) as u16;
                 self.ask(m.idle, 7, 3, 2, &secs.to_be_bytes())?;
             }
-            _ if m.tid == 0x1f && razer_buttons::ours(id) => razer_buttons::write(&|c, n, a| self.ask(0x1f, c, n, a.len() as u8, a), id, v)?,
+            "macros" if m.tid == 0x1f => {
+                let mut known = std::mem::take(&mut self.macros);
+                let slots = Some(self.profiles()).filter(|s| !s.is_empty()).unwrap_or(vec![1]);
+                let used = |id| {
+                    for slot in &slots {
+                        if razer_buttons::plays(&|c, n, a| self.ask(0x1f, c, n, a.len() as u8, a), *slot, id)? {
+                            return Ok(true);
+                        }
+                    }
+                    Ok(false)
+                };
+                let r = razer_macros::write(&*self.hid, &mut known, v, &used);
+                self.macros = known;
+                r?
+            }
+            _ if m.tid == 0x1f && razer_buttons::ours(id) => razer_buttons::write(&|c, n, a| self.ask(m.button_tid(c, n, a), c, n, a.len() as u8, a), id, v)?,
             _ => return self.write_extra(id, v),
         }
         Ok(())
@@ -826,6 +926,7 @@ mod tests {
 
     fn keys(class: u8, cmd: u8) -> usize {
         match (class, cmd) {
+            (0x15, _) => 0,
             (0x0b, 0x14) | (4, 6) | (2, 0x10..) => 1,
             (0x0f | 0x0b, _) => 2,
             _ => 0,
@@ -981,6 +1082,60 @@ mod tests {
         let (s, mut d) = sim(0x00e2);
         d.write("lod", &json!(2)).unwrap();
         assert_eq!(s.sent(), [(0x0b, 3, vec![0, 4, 1]), (0x0b, 0x0b, vec![0, 4, 1, 2])]);
+    }
+
+    #[test]
+    fn fixed_pairs_of_distances() {
+        let (s, mut d) = sim(0x0099);
+        assert_eq!(value(&mut d, "lod"), Some(json!(1)));
+        d.write("lod", &json!(6)).unwrap();
+        assert_eq!((s.sent(), value(&mut d, "lod")), (vec![(0x0b, 3, vec![0, 4, 0]), (0x0b, 0x0b, vec![0, 4, 2, 2])], Some(json!(6))));
+        assert!(d.write("lod", &json!(3)).is_err() && d.write("lod", &json!(7)).is_err());
+        // Calibrated with Synapse: left as it is.
+        s.set(0x0b, 0x0b, &[0, 4, 5, 0]);
+        assert_eq!(value(&mut d, "lod"), None);
+    }
+
+    #[test]
+    fn wheel_feels() {
+        let (s, mut d) = sim(0x00a8);
+        assert_eq!(value(&mut d, "wheel_feel"), None);
+        // The example of the pull request: 1, 3, 4 and 5, with the second in use.
+        s.set(0x15, 7, &[1, 2, 4, 0x81, 0x83, 0x84, 0x85]);
+        s.set(0x15, 0, &[1, 2]);
+        s.set(2, 0x16, &[1, 1]);
+        s.set(2, 0x17, &[1, 1]);
+        assert_eq!(["wheel_feel", "wheel_accel", "wheel_smart"].map(|id| value(&mut d, id)), [Some(json!(3)), Some(json!(true)), None]);
+        d.write("wheel_feel", &json!(5)).unwrap();
+        d.write("wheel_feel", &json!(2)).unwrap();
+        assert_eq!(s.sent(), [(0x15, 0, vec![1, 4]), (0x15, 7, vec![1, 2, 5, 0x81, 0x82, 0x83, 0x84, 0x85, 0])]);
+        for v in [json!(0), json!(6), json!(7), json!(null)] {
+            assert!(d.write("wheel_feel", &v).is_err(), "{v}");
+        }
+        s.set(0x15, 7, &[1, 2, 2, 0x81, 0x81]);
+        assert_eq!(value(&mut d, "wheel_feel"), None);
+    }
+
+    #[test]
+    fn newer_models() {
+        let naga = find(0x00b4).unwrap();
+        assert_eq!([0x40, 0x44, 0x4b, 0x34].map(|id| naga.button_tid(2, 0x0c, &[1, id, 0])), [7, 0, 6, 0x1f]);
+        assert_eq!((naga.button_tid(2, 0x8c, &[1, 0x40, 0]), find(0x00a8).unwrap().button_tid(2, 0x0c, &[1, 0x40, 0])), (0x1f, 0x1f));
+        let (s, mut d) = sim(0x00ea);
+        s.set(0, 0x0e, &[1, 2]);
+        s.set(7, 0, &[0, 0x6c]);
+        s.set(7, 4, &[0, 1]);
+        assert_eq!((value(&mut d, "rate"), value(&mut d, "battery")), (Some(json!(500)), Some(json!("42 %, charging"))));
+        d.write("rate", &json!(125)).unwrap();
+        assert_eq!(s.sent(), [(0, 0x0e, vec![1, 8])]);
+        let (s, mut d) = sim(0x00e7);
+        s.set(2, 0x30, &[1, 0]);
+        d.write("wheel_mode", &json!(2)).unwrap();
+        assert_eq!((s.sent(), value(&mut d, "wheel_smart_level")), (vec![(2, 0x30, vec![1, 2])], None));
+        let (s, mut d) = sim(0x00cb);
+        s.set(2, 0x23, &[1, 3]);
+        s.set(2, 0x22, &[1, 3]);
+        assert_eq!((value(&mut d, "wheel_smart_level"), value(&mut d, "wheel_accel_level")), (Some(json!(3)), None));
     }
 
     #[test]

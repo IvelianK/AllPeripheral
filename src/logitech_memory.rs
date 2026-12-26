@@ -26,6 +26,9 @@ struct Ids {
     rate: &'static str,
     level: &'static str,
     levels: [&'static str; LEVELS],
+    /// Only where X, Y and lift-off distance are stored apart.
+    vertical: [&'static str; LEVELS],
+    lod: &'static str,
 }
 
 /// The ids live as long as the program: built once.
@@ -38,6 +41,8 @@ static IDS: LazyLock<Vec<Ids>> = LazyLock::new(|| {
             rate: s(format!("memory_{n}_rate")),
             level: s(format!("memory_{n}_level")),
             levels: std::array::from_fn(|i| s(format!("memory_{n}_dpi_{}", i + 1))),
+            vertical: std::array::from_fn(|i| s(format!("memory_{n}_dpi_y_{}", i + 1))),
+            lod: s(format!("memory_{n}_lod")),
         })
         .collect()
 });
@@ -209,7 +214,14 @@ impl Memory {
     }
 
     fn dpi(&self, p: &[u8], level: usize) -> u16 {
-        let i = self.layout.dpi + level * self.layout.step;
+        self.word(p, self.layout.dpi + level * self.layout.step)
+    }
+
+    fn vertical(&self, p: &[u8], level: usize) -> u16 {
+        self.word(p, self.layout.dpi + level * self.layout.step + 2)
+    }
+
+    fn word(&self, p: &[u8], i: usize) -> u16 {
         match u16::from_le_bytes([p[i], p[i + 1]]) {
             0xffff => 0,
             n => n,
@@ -270,6 +282,13 @@ impl Memory {
             for i in 0..LEVELS {
                 out.push(s(ids.levels[i], ids.group, format!("DPI, stage {}", i + 1), Kind::Range { min: 0.0, max, step: 50.0, unit: "" }, json!(self.dpi(p, i)), if i == 0 { "0 means the stage is not used." } else { "" }));
             }
+            if self.layout.step == 5 {
+                for i in (0..LEVELS).filter(|i| self.dpi(p, *i) > 0) {
+                    out.push(s(ids.vertical[i], ids.group, format!("Vertical DPI, stage {}", i + 1), Kind::Range { min: 50.0, max, step: 50.0, unit: "" }, json!(self.vertical(p, i)), "While it matches the DPI, it changes with it."));
+                }
+                let lod = p[self.layout.dpi + (p[self.layout.level] as usize).min(LEVELS - 1) * 5 + 4];
+                out.push(s(ids.lod, ids.group, "Lift-off distance".into(), Kind::Choice { options: vec![opt(0, "Low"), opt(1, "Medium"), opt(2, "High")] }, json!(lod), ""));
+            }
             let used = (0..LEVELS).filter(|i| self.dpi(p, *i) > 0).map(|i| opt(i, format!("Stage {}", i + 1))).collect();
             out.push(s(ids.level, ids.group, "DPI stage at power-on".into(), Kind::Choice { options: used }, json!(p[self.layout.level]), ""));
             if !rates.is_empty() {
@@ -289,7 +308,25 @@ impl Memory {
         if id == MACROS && self.macros.max() > 0 {
             return self.write_macros(l, &macros::parse(v, self.macros.max(), true)?).map(|()| true);
         }
-        let Some((n, ids)) = (1..).zip(IDS.iter()).find(|(_, i)| i.buttons == id || i.rate == id || i.level == id || i.levels.contains(&id)) else { return Ok(false) };
+        let Some((n, p, new)) = self.changed(l, link, rates, id, v, dpi_ok)? else { return Ok(false) };
+        self.replace(l, n, &p, new)?;
+        Ok(true)
+    }
+
+    /// Refuses what `write` would refuse, without sending anything.
+    pub fn check(&mut self, l: &Logitech, link: u8, rates: &[Opt], id: &str, v: &Value, dpi_ok: impl Fn(u16) -> bool) -> Result<()> {
+        if id == MACROS && self.macros.max() > 0 {
+            let want = macros::parse(v, self.macros.max(), true)?;
+            self.unused(l, &want)?;
+            return self.checked_plan(l, &want).map(drop);
+        }
+        self.changed(l, link, rates, id, v, dpi_ok).map(drop)
+    }
+
+    /// The profile a setting belongs to, as it is and as it would be.
+    #[allow(clippy::type_complexity)]
+    fn changed(&self, l: &Logitech, link: u8, rates: &[Opt], id: &str, v: &Value, dpi_ok: impl Fn(u16) -> bool) -> Result<Option<(u8, Vec<u8>, Vec<u8>)>> {
+        let Some((n, ids)) = (1..).zip(IDS.iter()).find(|(_, i)| i.buttons == id || i.rate == id || i.level == id || i.lod == id || i.levels.contains(&id) || i.vertical.contains(&id)) else { return Ok(None) };
         if !self.has(n) {
             return invalid("that onboard profile is not enabled");
         }
@@ -299,6 +336,32 @@ impl Memory {
             return Err(Error::Rejected("the onboard profile does not read correctly".into()));
         }
         let new = self.edit(p.clone(), ids, link, rates, id, v, dpi_ok)?;
+        Ok(Some((n, p, new)))
+    }
+
+    /// What the mouse was using while a program managed it goes to the stage it starts with.
+    pub fn adopt(&mut self, l: &Logitech, n: u8, link: u8, [x, y]: [u16; 2], lod: u8, rate: Option<u8>) -> Result<()> {
+        let p = self.sector(l, n)?;
+        if !sealed(&p) || p[self.layout.level] as usize >= LEVELS {
+            return Err(Error::Rejected("the onboard profile does not read correctly".into()));
+        }
+        let mut new = p.clone();
+        let at = self.layout.dpi + p[self.layout.level] as usize * self.layout.step;
+        // Zero is not a DPI: it would leave the stage unused.
+        if x > 0 {
+            new[at..at + 2].copy_from_slice(&x.to_le_bytes());
+        }
+        if x > 0 && self.layout.step == 5 {
+            new[at + 2..at + 4].copy_from_slice(&y.to_le_bytes());
+            new[at + 4] = lod;
+        }
+        if let Some(r) = rate {
+            new[self.rate(link)] = r;
+        }
+        self.replace(l, n, &p, new)
+    }
+
+    fn replace(&mut self, l: &Logitech, n: u8, p: &[u8], new: Vec<u8>) -> Result<()> {
         if new != p {
             let new = self.store(l, n, new)?;
             if let Some(p) = self.profiles.iter_mut().find(|p| p.0 == n) {
@@ -309,10 +372,11 @@ impl Memory {
                 l.ask(MEMORY, 3, &[0, n])?;
             }
         }
-        Ok(true)
+        Ok(())
     }
 
-    fn write_macros(&mut self, l: &Logitech, want: &[macros::Macro]) -> Result<()> {
+    /// Refuses to delete a macro that a button uses.
+    fn unused(&mut self, l: &Logitech, want: &[macros::Macro]) -> Result<()> {
         let gone: Vec<_> = self.macros.list().into_iter().filter(|(m, _)| want.iter().all(|w| w.id != m.id)).collect();
         if !gone.is_empty() {
             // Reread in case another program changed the buttons.
@@ -321,6 +385,11 @@ impl Memory {
         if let Some((m, _)) = gone.iter().find(|(_, used)| self.pressed().any(|b| b == pointer(used[0]))) {
             return invalid(&format!("\"{}\" is assigned to a button; change it before deleting the macro", m.name));
         }
+        Ok(())
+    }
+
+    fn write_macros(&mut self, l: &Logitech, want: &[macros::Macro]) -> Result<()> {
+        self.unused(l, want)?;
         for (n, data) in self.checked_plan(l, want)? {
             let data = self.store(l, n, data)?;
             if let Some(s) = self.macros.sectors.iter_mut().find(|s| s.0 == n) {
@@ -386,16 +455,31 @@ impl Memory {
                 return invalid("this stage is used at power-on; pick another before removing it");
             }
             let at = self.layout.dpi + i * self.layout.step;
-            let b = (n as u16).to_le_bytes();
-            p[at..at + 2].copy_from_slice(&b);
             if self.layout.step == 5 {
-                p[at + 2..at + 4].copy_from_slice(&b);
+                let y = if n == 0.0 { 0 } else { crate::mice::vertical(self.dpi(&p, i), self.vertical(&p, i), n as u16) };
+                p[at + 2..at + 4].copy_from_slice(&y.to_le_bytes());
             }
+            p[at..at + 2].copy_from_slice(&(n as u16).to_le_bytes());
+        } else if let Some(i) = ids.vertical.iter().position(|l| *l == id).filter(|_| self.layout.step == 5) {
+            let n = number(v, 1.0, 65534.0)?;
+            if self.dpi(&p, i) == 0 {
+                return invalid("that stage is not used");
+            }
+            if n.fract() != 0.0 || !dpi_ok(n as u16) {
+                return invalid("the sensor does not support that DPI");
+            }
+            let at = self.layout.dpi + i * 5 + 2;
+            p[at..at + 2].copy_from_slice(&(n as u16).to_le_bytes());
+        } else if id == ids.lod && self.layout.step == 5 {
+            let Some(n @ 0..=2) = v.as_u64() else { return invalid("unknown lift-off distance") };
+            (0..LEVELS).for_each(|i| p[self.layout.dpi + i * 5 + 4] = n as u8);
         } else if id == ids.level {
             match v.as_u64() {
                 Some(i) if i < LEVELS as u64 && self.dpi(&p, i as usize) > 0 => p[self.layout.level] = i as u8,
                 _ => return invalid("that stage is not used"),
             }
+        } else if id != ids.rate {
+            return invalid("unknown setting");
         } else {
             match rates.iter().find(|r| r.value == *v).and_then(|r| r.value.as_u64()) {
                 Some(r) => p[self.rate(link)] = r as u8,
@@ -405,17 +489,22 @@ impl Memory {
         Ok(p)
     }
 
+    /// There is always one: without enabled profiles there is no `Memory`.
+    pub fn first(&self) -> u8 {
+        self.profiles[0].0
+    }
+
     pub fn has(&self, n: u8) -> bool {
         self.profiles.iter().any(|p| p.0 == n)
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Profile 1 of a real PRO X SUPERLIGHT 2c.
-    fn real() -> Vec<u8> {
+    pub fn real() -> Vec<u8> {
         let hex = |s: &str| -> Vec<u8> { (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect() };
         let mut p = hex("0303000040064006020000000002000000000200000000020000000002000000");
         p.extend(hex("00ff00ffff00ffffffffffff3c002c0180010001800100028001000480010008"));
@@ -457,6 +546,10 @@ mod tests {
         assert_eq!(diff(edit(ids.buttons, json!({"5": {"n": "80020068"}})).unwrap()), [(65, 2), (67, 0x68)]);
         assert_eq!(diff(edit(ids.buttons, json!({"1": {"f": "900b0000"}})).unwrap()), [(112, 0x90), (113, 0x0b), (115, 0)]);
         assert_eq!(diff(edit(ids.levels[1], json!(800)).unwrap()), [(9, 0x20), (10, 3), (11, 0x20), (12, 3)]);
+        assert_eq!(diff(edit(ids.levels[0], json!(3200)).unwrap()), [(4, 0x80), (5, 0x0c), (6, 0x80), (7, 0x0c)]);
+        assert_eq!(diff(edit(ids.vertical[0], json!(800)).unwrap()), [(6, 0x20), (7, 3)]);
+        assert_eq!(diff(edit(ids.lod, json!(0)).unwrap()), [8, 13, 18, 23, 28].map(|i| (i, 0)));
+        assert!(edit(ids.vertical[1], json!(800)).is_err() && edit(ids.lod, json!(3)).is_err());
         assert_eq!(diff(edit(ids.rate, json!(5)).unwrap()), [(0, 5)]);
         assert_eq!(diff(edit(ids.level, json!(0)).unwrap()), []);
         for (id, v) in [

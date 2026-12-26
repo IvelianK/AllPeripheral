@@ -338,7 +338,7 @@ fn options(case: bool) -> Vec<Fx> {
 }
 
 fn menu(options: &[Fx]) -> Vec<EffectOpt> {
-    let shown = options.iter().map(|e| EffectOpt { value: e.id, label: e.label, colors: e.colors, speed: e.flags & SPEED != 0, direction: e.flags & DIR != 0, keys: e.flags & KEYS != 0 });
+    let shown = options.iter().map(|e| EffectOpt { value: e.id, label: e.label, colors: e.colors, speed: e.flags & SPEED != 0, direction: e.flags & DIR != 0, keys: e.flags & KEYS != 0, exact: false });
     std::iter::once(EffectOpt { value: "off", label: "Off", ..Default::default() }).chain(shown).collect()
 }
 

@@ -21,7 +21,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 **Versión alfa:** de momento hay dos aparatos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
 
 - Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, y [puedes comprobarlo](../verify.md).
-- Un solo ejecutable de 5 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y su uso de procesador durante 30 segundos ha sido demasiado bajo para medirlo (Windows 11).
+- Un solo ejecutable de 7 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
 - Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el aparato permite leerlo, para que puedas volver atrás.
 - Tus ajustes son un archivo que puedes exportar, y el código es software libre.
 
@@ -41,11 +41,16 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Ratones** | DPI y sus etapas, tasa de sondeo, altura de despegue, botones, rueda, sensor, iluminación, macros, perfiles internos, batería |
 | **Auriculares** | Ecualizador, retorno del micrófono, micrófono, mezcla de juego y chat, cancelación de ruido, apagado automático, iluminación, batería |
 
+Cada aparato tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus aparatos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus aparatos o apagarla con la pantalla bloqueada.
+
 Además: perfiles propios para cada aparato, exportar e importar, inicio con el equipo, tema claro y oscuro, y diez idiomas. En Windows, macros opcionales que ejecuta el programa para los aparatos que no tienen, desactivadas por defecto.
 
 El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada aparato y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Página de resumen: aparatos, audio, micrófono y escenas"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Página del ratón con DPI, altura de despegue y tasa de sondeo"></td>
     <td><img src="../images/headset-dark.png" alt="Página de los auriculares con el ecualizador"></td>
@@ -58,13 +63,13 @@ Estas capturas muestran aparatos de ejemplo, los mismos que la [demo en vivo](ht
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
-Más de 1150 modelos de más de 120 marcas:
+Más de 1200 modelos de más de 120 marcas:
 
 | | Marcas con más modelos |
 |---|---|
 | **Ratones** (más de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Teclados** (más de 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Auriculares y audio** (más de 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Teclados** (más de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Auriculares y audio** (más de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 

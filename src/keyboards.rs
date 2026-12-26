@@ -15,7 +15,10 @@ macro_rules! both {
 mod alloy_origins;
 mod apex_pro;
 mod asus;
+mod asus_ace;
+mod asus_azoth;
 mod aula;
+mod bragi;
 mod chilkey;
 mod cooler_master;
 mod corsair;
@@ -32,6 +35,7 @@ mod leds;
 mod macropad;
 mod models;
 mod nuphy;
+mod nuphy_io;
 mod others;
 mod plain;
 mod roccat;
@@ -360,6 +364,28 @@ fn whole(v: &Value, min: u8, max: u8) -> Result<u8> {
     if n.fract() == 0.0 { Ok(n as u8) } else { invalid("must be a whole number") }
 }
 
+fn same_pair(x: [usize; 2], y: [usize; 2]) -> bool {
+    x == y || [x[1], x[0]] == y
+}
+
+/// Keeps each pair of opposite keys in its place, also turned off, and adds those the keyboard has. The last one is always free, so
+/// what was chosen for a pair can be applied even with those before it off.
+fn remember_pairs(pairs: &mut Vec<[usize; 2]>, live: &[[usize; 2]], spare: [usize; 2], max: usize) {
+    let on = |x: [usize; 2]| live.iter().any(|l| same_pair(x, *l));
+    for l in live {
+        if pairs.iter().any(|x| same_pair(*x, *l)) {
+            continue;
+        }
+        match pairs.iter_mut().find(|x| !on(**x)) {
+            Some(free) => *free = *l,
+            None => pairs.push(*l),
+        }
+    }
+    if pairs.len() < max && pairs.last().is_none_or(|x| on(*x) || *x != spare) {
+        pairs.push(spare);
+    }
+}
+
 fn locate<'a>(all: &'a [DeviceInfo], m: &Model) -> Option<&'a DeviceInfo> {
     all.iter().find(|d| (d.vendor_id(), d.product_id()) == (m.vid, m.pid) && fits(m.at, (d.interface_number(), d.usage_page(), d.usage())))
 }
@@ -373,12 +399,12 @@ fn fits(at: (i32, u16, u16), d: (i32, u16, u16)) -> bool {
 /// Without that of the Redragon keyboards, which is already in `MODELS`.
 #[cfg(test)]
 pub(crate) fn ids() -> impl Iterator<Item = (u16, u16)> {
-    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).map(|l| (l.0, l.1)))
+    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).map(|l| (l.0, l.1)))
 }
 
 #[cfg(test)]
 pub(crate) fn count() -> usize {
-    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + redragon::count() + 5
+    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + redragon::count() + bragi::count() + 6
 }
 
 /// How many are in `MODELS`.
@@ -401,11 +427,13 @@ pub(crate) fn listed() -> Vec<(u16, u16, String, Vec<&'static str>)> {
         what.extend_from_slice(match apex_pro::family(m.vid, m.pid, apex_pro::FIRMWARE) {
             Some(apex_pro::Family::Full) => &["keymap", "travel", "rapid", "pair"],
             Some(apex_pro::Family::TklGen3) => &["keymap"],
+            None if asus_azoth::known(m) => &["profile", "keymap", "sleep", "saver", "low_battery", "battery"],
+            None if asus_ace::known(m) => &["travel"],
             None => sonix_aa::functions(m),
         });
         (m.vid, m.pid, m.name.to_string(), what)
     });
-    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).collect()
+    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).collect()
 }
 
 #[cfg(test)]
@@ -422,6 +450,8 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
         let Some(i) = i.checked_sub(1) else { return chilkey::fake(port) };
         let Some(i) = i.checked_sub(1) else { return dareu::fake(port) };
         let Some(i) = i.checked_sub(redragon::count()) else { return redragon::fake(i, port) };
+        let Some(i) = i.checked_sub(bragi::count()) else { return bragi::fake(i, port) };
+        let Some(i) = i.checked_sub(1) else { return nuphy_io::fake(port) };
         return if i < legion::count() { legion::fake(i, port) } else { wooting::fake(port) };
     };
     // The only version whose Apex Pro settings are known.
@@ -430,11 +460,17 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
     if let Some(b) = sonix_aa::board(model) {
         return Box::new(sonix_aa::SonixAa::new(lights, b));
     }
+    if asus_azoth::known(model) {
+        return Box::new(asus_azoth::Azoth::new(lights));
+    }
+    if asus_ace::known(model) {
+        return Box::new(asus_ace::Ace(lights));
+    }
     Box::new(lights)
 }
 
 pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
-    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| evision::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)))).chain(redragon::link(all))
+    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| nuphy_io::link(d)).or_else(|| evision::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)).or_else(|| bragi::link(d)))).chain(redragon::link(all))
 }
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
@@ -467,6 +503,12 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
         let k = sonix_aa::SonixAa::new(lights, b);
         // Its firmware checks no address: without an answer it is not known to be the one its tables were made for.
         return if k.answers() { Ok(vec![Box::new(k)]) } else { Err(Error::Offline) };
+    }
+    if asus_azoth::known(model) {
+        return Ok(vec![Box::new(asus_azoth::Azoth::new(lights))]);
+    }
+    if asus_ace::known(model) {
+        return Ok(vec![Box::new(asus_ace::Ace(lights))]);
     }
     Ok(vec![Box::new(lights)])
 }
@@ -613,7 +655,7 @@ impl<P: Port> Driver for Lights<P> {
     fn read(&mut self) -> Result<Vec<Setting>> {
         let fx = self.proto.effects();
         let keys = if fx.iter().any(|f| f.flags & KEYS != 0) { self.model.keys() } else { vec![] };
-        let options = fx.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0 }).collect();
+        let options = fx.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
         let s = |id, label: &str, kind, value, help| Setting { id, group: "Lighting", label: label.into(), kind, value, help };
         let mut out = vec![s("effect", "Effect", Kind::Effect { options, keys }, Value::Null, "The keyboard does not let you read the current effect.")];
         let (max, level, help) = match (self.proto, self.proto.brightness()) {

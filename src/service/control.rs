@@ -20,27 +20,96 @@ pub type Listener = Box<dyn Fn(Note) + Send + Sync>;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Click {
     Act(Action),
+    /// An equalizer, which is a setting like any other.
+    Set { device: Named, setting: &'static str, value: Value, label: String },
     Open(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Item {
     pub label: String,
+    /// The same in a few letters. Profiles only have it if none can be taken for another.
+    pub short: String,
+    /// What is chosen apart from the rest goes under its own heading.
+    pub group: String,
     pub on: bool,
     pub click: Click,
+}
+
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+pub enum Line {
+    #[default]
+    Notice,
+    Device,
+    Audio,
+    Microphone,
+    Scenes,
 }
 
 /// A line of the menu of the icon: with items it unfolds, with a click it does it.
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Section {
+    pub line: Line,
+    /// Two devices can have the same name.
+    pub id: String,
     pub title: String,
+    pub short: String,
     /// What is in use.
     pub now: String,
     /// Battery.
     pub detail: String,
     pub low: bool,
+    /// The device does not answer.
+    pub away: bool,
     pub items: Vec<Item>,
     pub click: Option<Click>,
+}
+
+impl Section {
+    /// Marks one as in use, before the device confirms it.
+    pub fn choose(&mut self, i: usize) {
+        let Some(group) = self.items.get(i).map(|i| i.group.clone()) else { return };
+        self.items.iter_mut().enumerate().filter(|(_, o)| o.group == group).for_each(|(n, o)| o.on = n == i);
+        self.settle();
+    }
+
+    /// What is in use, by the items.
+    fn settle(&mut self) {
+        if let Some(i) = self.items.iter().find(|i| i.on) {
+            self.now = if self.line == Line::Audio { i.short.clone() } else { i.label.clone() };
+        }
+    }
+}
+
+/// Each name without what the rest do not need to tell it apart.
+fn shorten<'a>(all: &[&'a str], short: impl Fn(&'a str) -> &'a str) -> Vec<String> {
+    all.iter().map(|n| {
+        let s = short(n);
+        let alone = all.iter().filter(|o| short(o) == s || **o == s).count() == 1;
+        if alone { s } else { n }.to_string()
+    }).collect()
+}
+
+/// `Headphones (2- PRO X)` is known by what is inside, and `MAG271QX (NVIDIA High Definition Audio)` by what is outside.
+fn endpoint(name: &str) -> &str {
+    // Windows numbers those with the same name.
+    let plain = |s: &str| s.split_once("- ").filter(|(n, _)| n.trim().bytes().all(|b| b.is_ascii_digit())).map_or(0, |(n, _)| n.len() + 2);
+    let Some((outside, inside)) = name.split_once(" (").and_then(|(o, i)| Some((o.trim(), i.strip_suffix(')')?))) else { return name };
+    let (outside, inside) = (outside[plain(outside)..].trim(), inside[plain(inside)..].trim());
+    let card = ["High Definition Audio", "HD Audio", "Realtek"].iter().any(|c| inside.contains(c));
+    match (outside, inside) {
+        ("", _) => name,
+        (_, "") => outside,
+        _ if card || outside.bytes().any(|b| b.is_ascii_digit()) => outside,
+        _ => inside,
+    }
+}
+
+/// The model, without the brand. Three letters can be the start of a model, such as PRO.
+fn model(name: &str) -> &str {
+    let Some((brand, rest)) = name.split_once(' ').filter(|(b, _)| b.len() > 3 && b.chars().all(char::is_alphabetic)) else { return name };
+    let rest = ["Shark ", "Master ", "Gaming ", "Gear ", "Esports ", "Beach "].iter().find_map(|w| rest.strip_prefix(w)).unwrap_or(rest).trim();
+    if rest.is_empty() || brand == "Keyboard" { name } else { rest }
 }
 
 #[derive(Default)]
@@ -53,6 +122,8 @@ pub(super) struct Control {
     /// The last profile asked of each device, since two can be the same, and whether it failed.
     last: Mutex<HashMap<String, (To, bool)>>,
     muted: Mutex<Option<bool>>,
+    /// Whether the lights are off because the screen is locked.
+    dark: Mutex<bool>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
     /// Which search for new versions counts: the others are over.
@@ -143,13 +214,6 @@ impl Service {
                 turn = turn.wrapping_add(1);
             }
         });
-    }
-
-    /// Does what was asked in another thread, in order.
-    pub fn act(&self, all: Vec<Action>) {
-        if let Some(q) = &*lock(&self.control.queue) {
-            let _ = q.send(all);
-        }
     }
 
     fn carry_out(&self, all: &[Action]) {
@@ -294,6 +358,10 @@ impl Service {
     }
 
     fn watch(&self, i: u32) {
+        let dark = self.ui().dark && extras::locked() == Some(true);
+        if std::mem::replace(&mut *lock(&self.control.dark), dark) != dark {
+            self.dim(dark);
+        }
         // Only for whoever uses it. On Linux each look starts a program.
         let used = self.muted() || lock(&self.store).config.shortcuts.iter().any(|s| s.action == Action::Mute);
         if used && (!cfg!(target_os = "linux") || i.is_multiple_of(5)) {
@@ -529,50 +597,155 @@ impl Service {
         })
     }
 
-    /// The lines of the panel or menu of the icon.
+    /// Does what a click says and waits for the result, which it tells.
+    pub fn click(&self, c: &Click) {
+        match c {
+            Click::Act(a) => self.carry_out(std::slice::from_ref(a)),
+            Click::Set { device, setting, value, label } => {
+                let r = self.request_set(&device.id, setting, value.clone());
+                let (text, bad) = r.map_or_else(|e| (self.explain(&e), true), |()| (label.clone(), false));
+                if self.ui().sign || bad {
+                    self.tell(Note::Sign { title: device.name.clone(), text, bad });
+                }
+            }
+            Click::Open(_) => {}
+        }
+    }
+
+    /// The lines of the menu of the icon. It asks the system for the audio.
     pub fn sections(&self) -> Vec<Section> {
+        self.lines(audio::read().ok().as_ref())
+    }
+
+    /// The same with the audio as it was, without waiting for anything.
+    pub fn lines(&self, audio: Option<&audio::Audio>) -> Vec<Section> {
         let mut out = vec![];
         if let Some(u) = self.update() {
             out.push(Section { title: self.tf("AllPeripheral {} is available", &u.version), click: Some(Click::Open(u.url)), ..Default::default() });
         }
+        let views = self.views();
+        let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset"].iter().position(|c| *c == v.category), id, v)).collect();
+        all.sort_by_key(|(place, ..)| *place);
+        let names = shorten(&all.iter().map(|(.., v)| &*v.name).collect::<Vec<_>>(), model);
+        for ((place, id, v), name) in all.iter().zip(names) {
+            // With only one mouse, "Mouse" is enough.
+            let kind = ["Mouse", "Keyboard", "Headset"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
+            out.push(Section { short: kind.map_or(name, |k| self.t(k)), ..self.device(id, v) });
+        }
+        if let Some(a) = audio {
+            out.extend(self.sound(a));
+        }
         let scenes = lock(&self.store).config.scenes.clone();
         if !scenes.is_empty() {
-            let items = scenes.into_iter().map(|s| Item { label: s.name.clone(), on: false, click: Click::Act(Action::Scene { name: s.name }) }).collect();
-            out.push(Section { title: self.t("Scenes"), items, ..Default::default() });
-        }
-        let limit = self.ui().battery.max(15);
-        for (id, v) in self.views() {
-            let mut list = profiles(&v);
-            if !v.profiles.is_empty() {
-                list.extend(onboard(&v));
-            }
-            let device = Named { id, name: v.name.clone() };
-            let items: Vec<Item> = list.into_iter().map(|(to, label, on)| {
-                let label = if matches!(to, To::Saved(_)) { label } else { self.option(&label) };
-                Item { label, on, click: Click::Act(Action::Profile { device: device.clone(), to }) }
-            }).collect();
-            let level = battery(&v);
-            let now = if v.offline { self.t("Not responding") } else { items.iter().find(|i| i.on).map_or_else(|| if items.is_empty() { self.t("No profiles") } else { String::new() }, |i| i.label.clone()) };
-            out.push(Section { now, detail: level.map_or_else(String::new, |(n, _)| format!("{n} %")), low: level.is_some_and(|(n, charging)| n <= limit && !charging), title: v.name, items, click: None });
-        }
-        if let Ok(a) = audio::read() {
-            for input in [false, true] {
-                for role in if a.calls { &[Role::Sound, Role::Calls][..] } else { &[Role::Both] } {
-                    let items: Vec<Item> = a.side(input).iter().map(|e| {
-                        let device = Named { id: e.id.clone(), name: e.name.clone() };
-                        Item { label: e.name.clone(), on: e.has(*role), click: Click::Act(Action::Audio { input, role: *role, step: Step::Next, devices: vec![device] }) }
-                    }).collect();
-                    if !items.is_empty() {
-                        out.push(Section { title: self.side(input, *role), now: items.iter().find(|i| i.on).map_or_else(String::new, |i| i.label.clone()), items, ..Default::default() });
-                    }
-                }
-            }
-            if let Some(m) = a.muted {
-                out.push(Section { title: self.t("Microphone"), now: self.t(if m { "Muted" } else { "Active" }), low: m, click: Some(Click::Act(Action::Mute)), ..Default::default() });
-            }
+            let items = scenes.into_iter().map(|s| Item { label: s.name.clone(), short: String::new(), group: String::new(), on: in_place(&s, &views, audio), click: Click::Act(Action::Scene { name: s.name }) }).collect();
+            let mut s = Section { line: Line::Scenes, id: "scenes".into(), title: self.t("Scenes"), short: self.t("Scene"), items, ..Default::default() };
+            s.settle();
+            out.push(s);
         }
         out
     }
+
+    fn device(&self, id: &str, v: &View) -> Section {
+        let device = Named { id: id.into(), name: v.name.clone() };
+        let mut items = if v.category == "headset" { self.equalizers(&device, v) } else { vec![] };
+        let list = if v.profiles.is_empty() { vec![] } else { profiles(v) }.into_iter().chain(onboard(v));
+        items.extend(list.map(|(to, label, on)| {
+            let saved = matches!(to, To::Saved(_));
+            let label = if saved { label } else { self.option(&label) };
+            let number = label.rsplit(' ').next().filter(|n| !saved && n.bytes().all(|b| b.is_ascii_digit()));
+            let group = self.t(if saved { "Profiles on this computer" } else { "Onboard profiles" });
+            Item { short: number.unwrap_or(&label).into(), label, group, on, click: Click::Act(Action::Profile { device: device.clone(), to }) }
+        }));
+        if items.iter().enumerate().any(|(n, i)| i.short.is_empty() || items[..n].iter().any(|o| o.short == i.short)) {
+            items.iter_mut().for_each(|i| i.short.clear());
+        }
+        if items.windows(2).all(|w| w[0].group == w[1].group) {
+            items.iter_mut().for_each(|i| i.group.clear());
+        }
+        let level = battery(v);
+        let limit = self.ui().battery.max(15);
+        let eq = v.settings.iter().find(|s| s.id == "eq" && v.category == "headset");
+        let now = self.t(match eq {
+            _ if items.is_empty() => "No profiles",
+            Some(s) if s.value.is_array() => "Custom",
+            Some(_) => "Equalizer",
+            None => "Profiles",
+        });
+        let mut s = Section { line: Line::Device, id: id.into(), title: v.name.clone(), now, detail: level.map_or_else(String::new, |(n, _)| format!("{n} %")), low: level.is_some_and(|(n, charging)| n <= limit && !charging), away: v.offline, items, ..Default::default() };
+        s.settle();
+        if v.offline {
+            s.now = self.t("Not responding");
+        }
+        s
+    }
+
+    /// The equalizers of a headset: the ones it brings, flat and those saved here. They have no short name, so they always unfold.
+    /// ponytail: the other ready-made curves are fitted to each device by the page; they fit here once that lives in the service.
+    fn equalizers(&self, device: &Named, v: &View) -> Vec<Item> {
+        let mut out = vec![];
+        for s in &v.settings {
+            let mut add = |label: String, group: &str, on, value| out.push(Item { short: String::new(), group: self.t(group), on, click: Click::Set { device: device.clone(), setting: s.id, value, label: label.clone() }, label });
+            match &s.kind {
+                Kind::Choice { options } if matches!(s.id, "eq_preset" | "preset") => for o in options {
+                    let number = !o.label.is_empty() && o.label.bytes().all(|b| b.is_ascii_digit());
+                    add(if number { self.tf("Preset {}", &o.label) } else { self.option(&o.label) }, "Equalizer", o.value == s.value, o.value.clone());
+                },
+                Kind::Bands { labels, .. } if s.id == "eq" => {
+                    // The page also writes them as whole numbers.
+                    let whole = |g: &f64| if g.fract() == 0.0 { json!(*g as i64) } else { json!(g) };
+                    let flat = (self.t("Flat"), vec![0.0; labels.len()]);
+                    let mut found = false;
+                    let mut all: Vec<_> = v.curves.iter().map(|(n, g)| (n.clone(), g.clone())).chain([flat]).filter(|(_, g)| g.len() == labels.len()).map(|(label, g)| {
+                        let value: Value = g.iter().map(whole).collect();
+                        // Of two equal ones, the saved one.
+                        let on = !found && s.value.is_array() && matches(&value, &s.value);
+                        found |= on;
+                        (label, on, value)
+                    }).collect();
+                    all.rotate_right(1);
+                    all.into_iter().for_each(|(label, on, value)| add(label, "Curves", on, value));
+                }
+                _ => {}
+            }
+        }
+        out.sort_by_key(|i| matches!(&i.click, Click::Set { setting: "eq", .. }));
+        out
+    }
+
+    /// A line for each side, or two while calls have a device of their own.
+    fn sound(&self, a: &audio::Audio) -> Vec<Section> {
+        let mut out = vec![];
+        for input in [false, true] {
+            let all = a.side(input);
+            let apart = a.calls && all.iter().any(|e| e.sound != e.calls);
+            let names = shorten(&all.iter().map(|e| &*e.name).collect::<Vec<_>>(), endpoint);
+            for role in if apart { &[Role::Sound, Role::Calls][..] } else { &[Role::Both] } {
+                let items: Vec<Item> = all.iter().zip(&names).map(|(e, short)| {
+                    let device = Named { id: e.id.clone(), name: e.name.clone() };
+                    Item { label: e.name.clone(), short: short.clone(), group: String::new(), on: e.has(*role), click: Click::Act(Action::Audio { input, role: *role, step: Step::Next, devices: vec![device] }) }
+                }).collect();
+                if !items.is_empty() {
+                    let title = self.side(input, *role);
+                    let short = if *role == Role::Calls { title.clone() } else { self.t(if input { "Input" } else { "Output" }) };
+                    let mut s = Section { line: Line::Audio, id: format!("{input} {role:?}"), title, short, items, ..Default::default() };
+                    s.settle();
+                    out.push(s);
+                }
+            }
+        }
+        if let Some(m) = a.muted {
+            out.push(Section { line: Line::Microphone, title: self.t("Microphone"), now: self.t(if m { "Muted" } else { "Active" }), low: m, click: Some(Click::Act(Action::Mute)), ..Default::default() });
+        }
+        out
+    }
+}
+
+/// Whether everything a scene asks for, of what is connected, is already so.
+fn in_place(s: &Scene, views: &BTreeMap<String, View>, audio: Option<&audio::Audio>) -> bool {
+    let profiles = s.profiles.iter().filter_map(|(id, to)| views.get(id).map(|v| profiles(v).into_iter().chain(onboard(v)).any(|p| p.2 && p.0 == *to)));
+    let sound = s.audio.iter().filter_map(|s| audio?.find(s.input, &s.device).map(|e| e.has(s.role)));
+    let all: Vec<bool> = profiles.chain(sound).collect();
+    !all.is_empty() && all.into_iter().all(|on| on)
 }
 
 /// From a file: only what makes sense, and nothing that replaces what is here.
@@ -589,4 +762,117 @@ pub(super) fn merge(config: &mut Config, shortcuts: Vec<Shortcut>, scenes: Vec<S
         config.shortcuts = shortcuts;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{device::Opt, store::Store};
+
+    fn setting(id: &'static str, kind: Kind, value: Value) -> Setting {
+        Setting { id, group: "", label: String::new(), kind, value, help: "" }
+    }
+
+    fn options(names: &[&str]) -> Kind {
+        Kind::Choice { options: names.iter().enumerate().map(|(i, n)| Opt { value: json!(i), label: n.to_string() }).collect() }
+    }
+
+    fn view(name: &str, category: &'static str, settings: Vec<Setting>) -> View {
+        View { name: name.into(), category, verified: false, settings, slots: Default::default(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: String::new(), offline: false, broken: false }
+    }
+
+    /// A service with those devices, in English.
+    fn with(name: &str, views: &[View], change: impl FnOnce(&mut Config)) -> Service {
+        let dir = std::env::temp_dir().join(format!("allperipheral-menu-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Service::new(Store::open(dir.join("config.json")).unwrap());
+        lock(&s.store).config.ui.lang = Some("en".into());
+        change(&mut lock(&s.store).config);
+        *lock(&s.views) = views.iter().enumerate().map(|(i, v)| (i.to_string(), v.clone())).collect();
+        std::fs::remove_dir_all(&dir).unwrap();
+        s
+    }
+
+    fn labels(s: &Section) -> Vec<(&str, &str, bool)> {
+        s.items.iter().map(|i| (&*i.label, &*i.short, i.on)).collect()
+    }
+
+    #[test]
+    fn names_are_cut_only_if_they_stay_apart() {
+        let cut = |all: &[&str]| shorten(all, endpoint);
+        assert_eq!(
+            cut(&["1 - MAG271QX OLED (NVIDIA High Definition Audio)", "Speakers (Realtek(R) Audio)", "Headphones (2- PRO X)", "Line", "Odd (", "(x)"]),
+            ["MAG271QX OLED", "Speakers", "PRO X", "Line", "Odd (", "(x)"]
+        );
+        assert_eq!(cut(&["Headphones (PRO X)", "Headset (PRO X)", "PRO X"]), ["Headphones (PRO X)", "Headset (PRO X)", "PRO X"]);
+        assert_eq!(shorten(&["Razer Viper V3 Pro", "PRO X 2", "Attack Shark X3", "Razer", "ASUS M", "Razer M"], model), ["Viper V3 Pro", "PRO X 2", "X3", "Razer", "ASUS M", "Razer M"]);
+    }
+
+    #[test]
+    fn a_line_for_each_device() {
+        let profile = || setting("profile", options(&["Profile 1", "Profile 2"]), json!(1));
+        let s = with("devices", &[view("Razer Huntsman", "keyboard", vec![]), view("Razer Viper", "mouse", vec![setting("battery", Kind::Info, json!("9 %")), profile()]), View { offline: true, ..view("Logitech G502", "mouse", vec![profile()]) }], |_| {});
+        let all = s.lines(None);
+        assert_eq!(all.iter().map(|s| (&*s.title, &*s.short, &*s.now, &*s.detail, s.low, s.away)).collect::<Vec<_>>(), [
+            ("Razer Viper", "Viper", "Profile 2", "9 %", true, false),
+            ("Logitech G502", "G502", "Not responding", "", false, true),
+            ("Razer Huntsman", "Keyboard", "No profiles", "", false, false),
+        ]);
+        assert_eq!(labels(&all[0]), [("Profile 1", "1", false), ("Profile 2", "2", true)]);
+        let mut one = all[0].clone();
+        one.choose(0);
+        assert_eq!((labels(&one), &*one.now), (vec![("Profile 1", "1", true), ("Profile 2", "2", false)], "Profile 1"));
+        one.choose(9);
+        assert_eq!(one.now, "Profile 1");
+        assert!(with("none", &[], |_| {}).lines(None).is_empty());
+    }
+
+    #[test]
+    fn a_saved_profile_called_as_a_number_is_not_taken_for_another() {
+        let v = view("Mouse", "mouse", vec![setting("profile", options(&["Profile 1"]), json!(0))]);
+        let saved = |name: &str| {
+            let name = name.to_string();
+            with(&format!("saved-{name}"), std::slice::from_ref(&v), |c| drop(c.devices.entry("0".into()).or_default().profiles.insert(name, Default::default()))).lines(None).remove(0)
+        };
+        assert_eq!(labels(&saved("Work")).iter().map(|l| l.1).collect::<Vec<_>>(), ["Work", "1"]);
+        let same = saved("1");
+        assert!(same.items.iter().all(|i| i.short.is_empty() && !i.group.is_empty()));
+    }
+
+    #[test]
+    fn a_headset_chooses_its_equalizer() {
+        let bands = |v| setting("eq", Kind::Bands { labels: vec!["1".into(), "2".into()], min: -6, max: 6 }, v);
+        let s = |value| with("curves", &[view("PRO X", "headset", vec![bands(value), setting("preset", options(&["1", "Game"]), json!(null))])], |c| {
+            let d = c.devices.entry("0".into()).or_default();
+            d.curves.insert("Mine".into(), vec![3.0, -1.5]);
+            d.curves.insert("Other device".into(), vec![1.0]);
+        }).lines(None).remove(0);
+        let mine = s(json!([3, -1.5]));
+        assert_eq!((labels(&mine), &*mine.now), (vec![("Preset 1", "", false), ("Game", "", false), ("Flat", "", false), ("Mine", "", true)], "Mine"));
+        let Click::Set { setting: "eq", value, .. } = &mine.items[3].click else { panic!() };
+        assert_eq!(*value, json!([3, -1.5]));
+        assert_eq!([&*s(json!([0, 0])).now, &*s(json!([1, 0])).now, &*s(json!(null)).now], ["Flat", "Custom", "Equalizer"]);
+        // What is chosen in one list does not touch the other.
+        let mut both = mine.clone();
+        both.choose(1);
+        assert_eq!((both.items[1].on, both.items[3].on, &*both.now), (true, true, "Game"));
+    }
+
+    #[test]
+    fn audio_and_scenes() {
+        let e = |id: &str, sound, calls| audio::Endpoint { id: id.into(), name: id.into(), sound, calls };
+        let mut a = audio::Audio { outputs: vec![e("a", true, true), e("b", false, false)], inputs: vec![], calls: true, muted: Some(true), ..Default::default() };
+        let named = |id: &str| Named { id: id.into(), name: id.into() };
+        let scene = |name: &str, device: &str| Scene { name: name.into(), profiles: Default::default(), audio: vec![actions::Sound { input: false, role: Role::Both, device: named(device) }] };
+        let s = with("audio", &[], |c| c.scenes = vec![scene("Gone", "z"), scene("Night", "b"), scene("Day", "a")]);
+        let look = |a: &audio::Audio| s.lines(Some(a)).iter().map(|s| (s.title.clone(), s.now.clone())).collect::<Vec<_>>();
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(look(&a), [pair("Audio output", "a"), pair("Microphone", "Muted"), pair("Scenes", "Day")]);
+        (a.outputs[0].calls, a.outputs[1].calls, a.muted) = (false, true, None);
+        assert_eq!(look(&a), [pair("Audio output", "a"), pair("Output for calls", "b"), pair("Scenes", "")]);
+        // Where the system does not tell them apart there is one line.
+        a.calls = false;
+        assert_eq!(look(&a).len(), 2);
+    }
 }

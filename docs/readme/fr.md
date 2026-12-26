@@ -21,7 +21,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 **Version alpha :** deux appareils testés sur du matériel réel à ce jour, tous deux sous Windows. La majeure partie du code a été écrite par des agents IA, et [voici comment](../how-ai-was-used.md).
 
 - Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, et [vous pouvez le vérifier](../verify.md).
-- Un seul exécutable de 5 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et son utilisation du processeur sur 30 secondes était trop faible pour être mesurée (Windows 11).
+- Un seul exécutable de 7 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
 - Il n'écrit jamais de firmware, seulement des réglages, des profils et des macros. Avant la première modification, il enregistre la valeur d'origine, si l'appareil permet de la lire, pour que vous puissiez revenir en arrière.
 - Vos réglages tiennent dans un fichier que vous pouvez exporter, et le code est un logiciel libre.
 
@@ -41,11 +41,16 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Souris** | DPI et niveaux de DPI, fréquence d'interrogation, distance de lift-off, boutons, molette, capteur, éclairage, macros, profils intégrés, batterie |
 | **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit, extinction automatique, éclairage, batterie |
 
+Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé.
+
 Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, un thème clair et un thème sombre, et dix langues. Sous Windows, des macros facultatives exécutées par le programme pour les appareils qui n'en ont pas, désactivées par défaut.
 
 L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Des raccourcis globaux changent de profil, changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux) et coupent le microphone, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Vue d'ensemble : appareils, audio, microphone et scènes"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Page de la souris avec les DPI, la distance de lift-off et la fréquence d'interrogation"></td>
     <td><img src="../images/headset-dark.png" alt="Page du casque avec l'égaliseur"></td>
@@ -58,13 +63,13 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1150 modèles de plus de 120 marques :
+Plus de 1200 modèles de plus de 120 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
 | **Souris** (plus de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Claviers** (plus de 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Casques et audio** (plus de 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Claviers** (plus de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Casques et audio** (plus de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 

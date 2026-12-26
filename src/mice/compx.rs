@@ -23,7 +23,7 @@
 //! Mice with a Compx receiver: Pulsar, Lamzu, VXE, ATK, Attack Shark and many more brands. Settings live in a memory where each value carries its checksum.
 
 use super::*;
-use crate::{macros::{Event, Macro}, usages};
+use crate::{macros::{Event, Macro, Repeat}, usages};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]
@@ -73,6 +73,8 @@ pub enum Buttons {
     Clicks,
     Keys,
     Macros,
+    /// Areson: macro names in UTF-16.
+    WideMacros,
 }
 
 /// How each stage is stored.
@@ -217,7 +219,7 @@ const fn whole(conf: Conf) -> Variant {
 pub const COMMON: Variant = Variant { id: Id::Common, ..whole(Conf { dpi: Dpi::Unknown, hz: 1000, stages: 8, fields: COMMON_FIELDS, buttons: Buttons::Clicks }) };
 pub const ATK: Variant = Variant { id: Id::Common, ..x1(1000) };
 /// Redragon M711 Pro and M901P-KS. Past the fifth button, each has its own order.
-pub const M711_PRO: Variant = Variant { feature: true, reply: 9, ..whole(Conf { dpi: Dpi::Listed, hz: 1000, stages: 8, fields: M711_FIELDS, buttons: Buttons::Keys }) };
+pub const M711_PRO: Variant = Variant { feature: true, reply: 9, ..whole(Conf { dpi: Dpi::Listed, hz: 1000, stages: 8, fields: M711_FIELDS, buttons: Buttons::Macros }) };
 /// Only the battery can be read.
 pub const BATTERY: Variant = Variant { id: Id::Any, feature: false, reply: 8, conf: None };
 pub const fn pulsar(hz: u16) -> Variant {
@@ -228,13 +230,13 @@ pub const fn crazylight(hz: u16) -> Variant {
 }
 pub const NOCTUA: Variant = whole(Conf { dpi: Dpi::Wide { max: 42000, step: 10 }, hz: 8000, stages: 6, fields: NOCTUA_FIELDS, buttons: Buttons::Keys });
 pub const fn lamzu(hz: u16) -> Variant {
-    whole(Conf { dpi: Dpi::Steps(26000), hz, stages: 8, fields: LAMZU_FIELDS, buttons: Buttons::Keys })
+    whole(Conf { dpi: Dpi::Steps(26000), hz, stages: 8, fields: LAMZU_FIELDS, buttons: Buttons::Macros })
 }
 pub const MAD_R: Variant = Variant { feature: true, ..whole(Conf { dpi: Dpi::Steps(30000), hz: 8000, stages: 8, fields: MADR_FIELDS, buttons: Buttons::None }) };
 /// VXE R1 and ATK mice from its time.
-pub const VXE: Variant = Variant { id: Id::Atk, ..whole(Conf { dpi: Dpi::Unknown, hz: 1000, stages: 8, fields: VXE_FIELDS, buttons: Buttons::Keys }) };
+pub const VXE: Variant = Variant { id: Id::Atk, ..whole(Conf { dpi: Dpi::Unknown, hz: 1000, stages: 8, fields: VXE_FIELDS, buttons: Buttons::Macros }) };
 pub const fn x1(hz: u16) -> Variant {
-    Variant { id: Id::Atk, ..whole(Conf { dpi: Dpi::Unknown, hz, stages: 8, fields: X1_FIELDS, buttons: Buttons::Keys }) }
+    Variant { id: Id::Atk, ..whole(Conf { dpi: Dpi::Unknown, hz, stages: 8, fields: X1_FIELDS, buttons: Buttons::Macros }) }
 }
 pub const VGN_F2: Variant = whole(Conf { dpi: Dpi::Steps(26000), hz: 8000, stages: 8, fields: F2_FIELDS, buttons: Buttons::Clicks });
 pub const A9_ULTRA: Variant = Variant {
@@ -255,7 +257,7 @@ pub const fn helios(hz: u16) -> Variant {
     Variant { id: Id::Locked([[0x28, 0x43, 0x48, 0x69], [0x35, 0x35, 0x69, 0x66]]), feature: true, ..whole(conf) }
 }
 pub const RUKH: Variant = whole(Conf { dpi: Dpi::Steps(30000), hz: 2000, stages: 8, fields: RUKH_FIELDS, buttons: Buttons::Keys });
-pub const HYPACE: Variant = Variant { id: Id::Connection, ..whole(Conf { dpi: Dpi::Steps(40000), hz: 8000, stages: 8, fields: HYPACE_FIELDS, buttons: Buttons::Keys }) };
+pub const HYPACE: Variant = Variant { id: Id::Connection, ..whole(Conf { dpi: Dpi::Steps(40000), hz: 8000, stages: 8, fields: HYPACE_FIELDS, buttons: Buttons::Macros }) };
 pub const ARESON: Variant = Variant { id: Id::Areson, feature: true, reply: 9, conf: None };
 
 /// A value and its checksum always add up to this.
@@ -425,16 +427,12 @@ impl Memory<'_> {
 
     fn put(&self, at: u16, b: &[u8]) -> Result<()> {
         for (i, part) in b.chunks(10).enumerate() {
-            let at = at + 10 * i as u16;
-            match self.ask(7, at, part.len(), part) {
+            match self.ask(7, at + 10 * i as u16, part.len(), part) {
                 Ok(_) | Err(Error::Offline) => {}
                 Err(e) => return Err(e),
             }
-            if self.fetch(at, part.len())? != part {
-                return rejected("the mouse did not store the change");
-            }
         }
-        Ok(())
+        if self.fetch(at, b.len())? == b { Ok(()) } else { rejected("the mouse did not store the change") }
     }
 
     /// Changes a record that already exists.
@@ -494,7 +492,7 @@ fn conf(m: &Memory, v: Variant) -> Result<Option<Conf>> {
                 (124, 13..=17 | 19..=23) => (Dpi::Wide { max: 42000, step: 50 }, SHARK_3955),
                 _ => return Ok(None),
             };
-            Some(Conf { dpi, hz, stages: 6, fields, buttons: Buttons::Keys })
+            Some(Conf { dpi, hz, stages: 6, fields, buttons: Buttons::Macros })
         }
         Id::Connection => {
             let hz = speed(&m.ask(1, 0, 8, &[0x5f, 0x5f, 0x32, 0x5d])?).unwrap_or(1000);
@@ -504,7 +502,7 @@ fn conf(m: &Memory, v: Variant) -> Result<Option<Conf>> {
             let aj199 = matches!(m.ask(1, 0, 8, &[0x5f, 0x5f, 0x32, 0x5d]), Ok(r) if r[10..12] == [0x40, 1]);
             // Above 10000 the format depends on the sensor.
             let (dpi, fields) = if aj199 { (Dpi::Steps(26000), AJ199_FIELDS) } else { (Dpi::Halves(10000), ARESON_FIELDS) };
-            Some(Conf { dpi, hz: 1000, stages: 8, fields, buttons: Buttons::Macros })
+            Some(Conf { dpi, hz: 1000, stages: 8, fields, buttons: Buttons::WideMacros })
         }
         Id::Locked(words) => {
             for w in words {
@@ -621,6 +619,8 @@ const MACROS_AT: u16 = 0x300;
 const MACRO_EVENTS: usize = 70;
 /// End of the space of a macro, free with fewer events: what its button did before.
 const BEFORE: u16 = 0x17c;
+/// The others want the whole macro at once and in order, so there it goes after the name.
+const BEFORE_NARROW: u16 = 27;
 /// The three clicks take no macro.
 const FIXED: usize = 3;
 const FACTORY: [[u8; 3]; 3] = [[1, 8, 0], [1, 0x10, 0], [2, 1, 0]];
@@ -630,10 +630,10 @@ fn macro_at(slot: usize) -> u16 {
 }
 
 /// Name, and events with their count in front.
-fn macro_encode(m: &Macro) -> Result<(Vec<u8>, Vec<u8>)> {
-    let name: Vec<u8> = m.name.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    if name.len() > 30 {
-        return invalid("the name does not fit in the mouse: 15 letters");
+fn macro_encode(m: &Macro, wide: bool) -> Result<(Vec<u8>, Vec<u8>)> {
+    let name: Vec<u8> = if wide { m.name.encode_utf16().flat_map(u16::to_le_bytes).collect() } else { m.name.as_bytes().to_vec() };
+    if name.len() > if wide { 30 } else { 26 } {
+        return invalid(if wide { "the name does not fit in the mouse: 15 letters" } else { "the name does not fit in the mouse: 26 letters" });
     }
     let mut b = vec![0];
     for e in &m.events {
@@ -669,9 +669,10 @@ fn macro_encode(m: &Macro) -> Result<(Vec<u8>, Vec<u8>)> {
 }
 
 /// `None` if it holds something that could not be written back.
-fn macro_decode(id: u8, b: &[u8]) -> Option<Macro> {
-    let units: Vec<u16> = b.get(1..1 + b[0] as usize)?.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
-    let name = String::from_utf16_lossy(&units).trim().to_string();
+fn macro_decode(id: u8, repeat: Repeat, wide: bool, b: &[u8]) -> Option<Macro> {
+    let name = b[..31].get(1..1 + b[0] as usize)?;
+    let units: Vec<u16> = name.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
+    let name = if wide { String::from_utf16_lossy(&units) } else { String::from_utf8_lossy(name).into() }.trim().to_string();
     let mut events = Vec::new();
     for e in b[32..].as_chunks::<5>().0.iter().take(b[31] as usize) {
         let down = e[0] & 0xc0 == 0x80;
@@ -692,11 +693,20 @@ fn macro_decode(id: u8, b: &[u8]) -> Option<Macro> {
             events.push(Event::Wait { ms: u16::from_be_bytes([e[3], e[4]]) as u32 });
         }
     }
-    Some(Macro { id, name: if name.is_empty() { format!("Macro {id}") } else { name }, repeat: Default::default(), events })
+    Some(Macro { id, name: if name.is_empty() { format!("Macro {id}") } else { name }, repeat, events })
+}
+
+/// Times it runs, or a special code.
+fn repeat_of(code: u32) -> Repeat {
+    match code as u8 {
+        0xfe => Repeat::Held,
+        0xfd => Repeat::Toggle,
+        _ => Repeat::Once,
+    }
 }
 
 /// Macros of the buttons that trigger them. One that does not read correctly is not listed, nor touched.
-fn macros_of(m: &Memory, now: &[u32]) -> Result<Vec<Macro>> {
+fn macros_of(m: &Memory, now: &[u32], wide: bool) -> Result<Vec<Macro>> {
     let mut out = vec![];
     for i in (FIXED..now.len()).filter(|i| now[*i] >> 8 == 0x600 | *i as u32) {
         let at = macro_at(i);
@@ -706,36 +716,53 @@ fn macros_of(m: &Memory, now: &[u32]) -> Result<Vec<Macro>> {
         }
         let b = m.get(at, 33 + 5 * n)?;
         if valid(&b[31..]) {
-            out.extend(macro_decode((i - FIXED + 1) as u8, &b));
+            out.extend(macro_decode((i - FIXED + 1) as u8, repeat_of(now[i]), wide, &b).filter(|m| macros::valid(m).is_ok()));
         }
     }
     Ok(out)
 }
 
-fn write_macros(m: &Memory, want: &[Macro]) -> Result<()> {
+fn write_macros(m: &Memory, want: &[Macro], wide: bool) -> Result<()> {
     let Some(codes) = codes(m)? else { return rejected("the memory does not hold the buttons there") };
-    let now = macros_of(m, &codes)?;
+    let now = macros_of(m, &codes, wide)?;
     let at = |id: u8| id as usize - 1 + FIXED;
-    let new: Vec<_> = want.iter().filter(|w| !now.contains(w)).map(|w| Ok((at(w.id), macro_encode(w)?))).collect::<Result<_>>()?;
+    let new: Vec<_> = want.iter().filter(|w| !now.contains(w)).map(|w| Ok((at(w.id), w.repeat, macro_encode(w, wide)?))).collect::<Result<_>>()?;
     let lost = |i: usize| codes[i] >> 16 == 6 && !now.iter().any(|n| at(n.id) == i);
-    if new.iter().any(|(i, _)| lost(*i)) {
+    // Its own program does not offer it.
+    if matches!(m.v.id, Id::Connection) && new.iter().any(|n| n.1 == Repeat::Toggle) {
+        return invalid("this mouse repeats a macro only while the button is held");
+    }
+    if new.iter().any(|(i, ..)| lost(*i)) {
         return invalid("that button has a macro that does not read correctly and could not be restored");
     }
-    for (i, (name, events)) in new {
-        if codes[i] >> 16 != 6 {
-            m.store(macro_at(i) + BEFORE, &m.get(BUTTONS_AT + 4 * i as u16, 3)?)?;
+    let old = if wide { BEFORE } else { BEFORE_NARROW };
+    for (i, repeat, (mut head, events)) in new {
+        let had = codes[i] >> 16 == 6;
+        if wide {
+            if !had {
+                m.store(macro_at(i) + old, &m.get(BUTTONS_AT + 4 * i as u16, 3)?)?;
+            }
+            m.put(macro_at(i), &head)?;
+            m.store(macro_at(i) + 31, &events)?;
+        } else {
+            let from = if had { macro_at(i) + old } else { BUTTONS_AT + 4 * i as u16 };
+            head[old as usize..].copy_from_slice(&m.get(from, 4)?);
+            m.put(macro_at(i), &[&head[..], &events, &[rest(&events)]].concat())?;
         }
-        m.put(macro_at(i), &name)?;
-        m.store(macro_at(i) + 31, &events)?;
-        // Times it runs, or a special code: while held or until pressed again.
-        let mode = if codes[i] >> 16 == 6 { codes[i] as u8 } else { 1 };
+        // Another number of times is kept.
+        let mode = match repeat {
+            r if had && r == repeat_of(codes[i]) => codes[i] as u8,
+            Repeat::Once => 1,
+            Repeat::Held => 0xfe,
+            Repeat::Toggle => 0xfd,
+        };
         m.change(BUTTONS_AT + 4 * i as u16, &[6, i as u8, mode])?;
     }
     for gone in now.iter().filter(|n| want.iter().all(|w| w.id != n.id)) {
         let i = at(gone.id);
-        let old = m.get(macro_at(i) + BEFORE, 4)?;
-        let ours = (m.get(macro_at(i) + 31, 1)?[0] as usize) < MACRO_EVENTS && valid(&old) && old[0] != 6;
-        m.change(BUTTONS_AT + 4 * i as u16, if ours { &old[..3] } else { &FACTORY[i - FIXED] })?;
+        let before = m.get(macro_at(i) + old, 4)?;
+        let ours = (!wide || (m.get(macro_at(i) + 31, 1)?[0] as usize) < MACRO_EVENTS) && valid(&before) && before[0] != 6;
+        m.change(BUTTONS_AT + 4 * i as u16, if ours { &before[..3] } else { &FACTORY[i - FIXED] })?;
     }
     Ok(())
 }
@@ -809,10 +836,14 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         } else {
             o.retain(|a| CLICKS.iter().any(|c| a.value == text(*c)));
         }
-        if c.buttons == Buttons::Macros {
-            let help = "Macro 1 goes on Back, macro 2 on Forward and macro 3 on the DPI button: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros.";
-            let kind = Kind::Macros { keys: usages::all(), max: (SLOTS.len() - FIXED) as u8, repeat: false, taken: vec![] };
-            s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(&m, &now)?)));
+        if matches!(c.buttons, Buttons::Macros | Buttons::WideMacros) {
+            let help = if now.len() == SLOTS.len() {
+                "Macro 1 goes on Back, macro 2 on Forward and macro 3 on the DPI button: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros."
+            } else {
+                "Macro 1 goes on Back and macro 2 on Forward: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros."
+            };
+            let kind = Kind::Macros { keys: usages::all(), max: (now.len() - FIXED) as u8, repeat: true, taken: vec![] };
+            s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(&m, &now, c.buttons == Buttons::WideMacros)?)));
         }
         s.push(buttons(&SLOTS[..now.len()], o, ALONE, if keys { COMBO } else { NO_COMBO }, &[now]));
     }
@@ -865,7 +896,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             return m.change(2, &[i.n as u8]);
         }
-        "macros" => return write_macros(&m, &i.macros),
+        "macros" => return write_macros(&m, &i.macros, c.buttons == Buttons::WideMacros),
         "light" | "brightness" => {
             let mut b = m.fetch(0xa0, 7)?;
             if !valid(&b) {
@@ -1267,9 +1298,9 @@ mod tests {
         assert_eq!(sent[5][3..16], [0x0a, 0x9f, 10, 4, 0x81, 0x2c, 0, 0, 8, 0x80, 1, 0, 0]);
         assert_eq!(sent.last().unwrap()[3..10], [0, 0x74, 4, 6, 5, 1, 0x49]);
         assert_eq!(m.val("macros"), list);
-        // Repeating while held is kept.
         m.sim.edit(|m| m.put(0x74, &[6, 5, 0xfe]));
-        let mut other = list.clone();
+        assert_eq!(m.val("macros")[0]["repeat"], "held");
+        let mut other = m.val("macros");
         other[0]["name"] = json!("other");
         assert_eq!(m.set("macros", other).unwrap().iter().rfind(|b| b[1] == 7).unwrap()[6..10], [6, 5, 0xfe, 0x4c]);
         stores(&mut m, "macros", json!([]), &[&[0, 0x74, 4, 1, 8, 0, 0x4c]]);
@@ -1282,7 +1313,28 @@ mod tests {
             m.map.insert(0xa9f, 71);
         });
         assert_eq!(m.val("macros"), json!([]));
+        assert!(m.set("macros", list.clone()).is_err());
+        // Nor one that leaves a key pressed, which does not get in the way of the rest.
+        m.sim.edit(|m| m.put(0xa9f, &[1, 0x81, 0x2c, 0, 0, 8]));
+        assert_eq!(m.val("macros"), json!([]));
         assert!(m.set("macros", list).is_err());
+        m.set("macros", json!([{"id": 1, "name": "x", "events": [{"t": "down", "key": 4}, {"t": "up", "key": 4}]}])).unwrap();
+        assert_eq!(m.val("macros")[0]["id"], 1);
+    }
+
+    #[test]
+    fn narrow_macros() {
+        // Slot layout and codes of lamzu-cfg, shark-deck and opendragon: name in bytes, 0xfd until pressed again.
+        let mut m = mouse(lamzu(1000), crazy());
+        let list = json!([{"id": 1, "name": "test", "repeat": "toggle", "events": [{"t": "down", "key": 4}, {"t": "wait", "ms": 300}, {"t": "up", "key": 4}, {"t": "press", "button": 1}, {"t": "release", "button": 1}]}]);
+        let sent: Vec<_> = m.set("macros", list.clone()).unwrap().into_iter().filter(|b| b[1] == 7).collect();
+        let slot: Vec<u8> = sent[..sent.len() - 1].iter().flat_map(|b| b[6..6 + b[5] as usize].to_vec()).collect();
+        assert_eq!(sent[0][3..5], [7, 0x80]);
+        assert_eq!(slot[..5], *b"\x04test");
+        assert_eq!(slot[27..], [1, 8, 0, 0x4c, 4, 0x81, 4, 0, 1, 0x2c, 0x41, 4, 0, 0, 0, 0x84, 1, 0, 0, 0, 0x44, 1, 0, 0, 0, rest(&slot[31..52])]);
+        assert_eq!(sent.last().unwrap()[3..10], [0, 0x6c, 4, 6, 3, 0xfd, 0x55u8.wrapping_sub(6 + 3).wrapping_sub(0xfd)]);
+        assert_eq!(m.val("macros"), list);
+        stores(&mut m, "macros", json!([]), &[&[0, 0x6c, 4, 1, 8, 0, 0x4c]]);
     }
 
     #[test]

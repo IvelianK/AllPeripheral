@@ -21,7 +21,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 **Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
 
 - Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, e [puoi verificarlo](../verify.md).
-- Un unico eseguibile da 5 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e l'uso del processore nell'arco di 30 secondi è stato troppo basso per essere misurato (Windows 11).
+- Un unico eseguibile da 7 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
 - Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
 - Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
 
@@ -41,11 +41,16 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Mouse** | DPI e relativi livelli, frequenza di polling, distanza di sollevamento, pulsanti, rotellina, sensore, illuminazione, macro, profili integrati, batteria |
 | **Cuffie** | Equalizzatore, sidetone, microfono, mix gioco/chat, cancellazione del rumore, spegnimento automatico, illuminazione, batteria |
 
+Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato.
+
 Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, tema chiaro e scuro, e dieci lingue. Su Windows, macro facoltative eseguite dal programma per i dispositivi che non ne hanno, disattivate per impostazione predefinita.
 
 L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Le scorciatoie globali cambiano profilo, cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi) e silenziano il microfono, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="Panoramica: dispositivi, audio, microfono e scene"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="Pagina del mouse con DPI, distanza di sollevamento e frequenza di polling"></td>
     <td><img src="../images/headset-dark.png" alt="Pagina delle cuffie con l'equalizzatore"></td>
@@ -58,13 +63,13 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1150 modelli di più di 120 marche:
+Oltre 1200 modelli di più di 120 marche:
 
 | | Marche con più modelli |
 |---|---|
 | **Mouse** (oltre 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Tastiere** (oltre 450) | Razer, Royal Kludge, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, Corsair, HATOR, ROCCAT, AULA |
-| **Cuffie e audio** (oltre 130) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
+| **Tastiere** (oltre 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
+| **Cuffie e audio** (oltre 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze |
 
 Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 

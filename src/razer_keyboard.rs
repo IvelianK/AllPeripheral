@@ -36,33 +36,47 @@ pub struct Model {
     /// Unless `razer_keys` has its matrix.
     board: Board,
     max_mm: f64,
+    /// Macro buttons next to the dial, or `None` without a dial, as in Razer's manuals.
+    dial: Option<usize>,
 }
 
-const fn model(pid: u16, name: &'static str, board: Board) -> Model {
-    Model { pid, name, board, max_mm: 4.0 }
+const fn model(pid: u16, name: &'static str, board: Board, dial: Option<usize>) -> Model {
+    Model { pid, name, board, max_mm: 4.0, dial }
 }
+
+/// Controls that are not keys. Read from a real Huntsman V3 Pro TKL: each one answers with the function its manual gives it.
+const DIAL: [(u8, &str); 8] = [
+    (0xce, "Knob, left"),
+    (0xc8, "Knob, press"),
+    (0xcc, "Knob, right"),
+    (0xcd, "Media button"),
+    (0xca, "Media button, twice"),
+    (0xc9, "Media button, three times"),
+    (0xd6, "Macro button 1"),
+    (0xd7, "Macro button 2"),
+];
 
 pub const MODELS: &[Model] = &[
-    model(0x02a7, "Razer Huntsman V3 Pro TKL", Board::ProTkl),
-    model(0x02b0, "Razer Huntsman V3 Pro Mini", Board::ProTkl),
-    model(0x02a6, "Razer Huntsman V3 Pro", Board::Full),
-    model(0x02cf, "Razer Huntsman V3 Pro 8KHz", Board::Full),
-    model(0x02d0, "Razer Huntsman V3 Pro TKL 8KHz", Board::ProTkl),
-    model(0x02d8, "Razer Huntsman Signature Edition", Board::ProTkl),
-    model(0x02e5, "Razer Huntsman V3 TKL 8KHz", Board::Tkl),
-    Model { max_mm: 2.8, ..model(0x02e6, "Razer Huntsman V3 Pro Low-profile TKL 8KHz", Board::ProTkl) },
+    model(0x02a7, "Razer Huntsman V3 Pro TKL", Board::ProTkl, Some(1)),
+    model(0x02b0, "Razer Huntsman V3 Pro Mini", Board::ProTkl, None),
+    model(0x02a6, "Razer Huntsman V3 Pro", Board::Full, Some(2)),
+    model(0x02cf, "Razer Huntsman V3 Pro 8KHz", Board::Full, Some(2)),
+    model(0x02d0, "Razer Huntsman V3 Pro TKL 8KHz", Board::ProTkl, Some(1)),
+    model(0x02d8, "Razer Huntsman Signature Edition", Board::ProTkl, None),
+    model(0x02e5, "Razer Huntsman V3 TKL 8KHz", Board::Tkl, None),
+    Model { max_mm: 2.8, ..model(0x02e6, "Razer Huntsman V3 Pro Low-profile TKL 8KHz", Board::ProTkl, Some(1)) },
 ];
 
 const EFFECTS: &[(u8, EffectOpt)] = &[
-    (0, EffectOpt { value: "off", label: "Off", colors: 0, speed: false, direction: false, keys: false }),
-    (1, EffectOpt { value: "static", label: "Static", colors: 1, speed: false, direction: false, keys: false }),
-    (2, EffectOpt { value: "breathing", label: "Breathing", colors: 2, speed: false, direction: false, keys: false }),
-    (3, EffectOpt { value: "spectrum", label: "Spectrum", colors: 0, speed: false, direction: false, keys: false }),
-    (4, EffectOpt { value: "wave", label: "Wave", colors: 0, speed: false, direction: true, keys: false }),
-    (5, EffectOpt { value: "reactive", label: "Reactive", colors: 1, speed: true, direction: false, keys: false }),
-    (6, EffectOpt { value: "ripple", label: "Reactive ripple", colors: 1, speed: true, direction: false, keys: false }),
-    (7, EffectOpt { value: "starlight", label: "Starlight", colors: 2, speed: true, direction: false, keys: false }),
-    (8, EffectOpt { value: "custom", label: "Per key", colors: 0, speed: false, direction: false, keys: true }),
+    (0, EffectOpt { value: "off", label: "Off", colors: 0, speed: false, direction: false, keys: false, exact: false }),
+    (1, EffectOpt { value: "static", label: "Static", colors: 1, speed: false, direction: false, keys: false, exact: false }),
+    (2, EffectOpt { value: "breathing", label: "Breathing", colors: 2, speed: false, direction: false, keys: false, exact: false }),
+    (3, EffectOpt { value: "spectrum", label: "Spectrum", colors: 0, speed: false, direction: false, keys: false, exact: false }),
+    (4, EffectOpt { value: "wave", label: "Wave", colors: 0, speed: false, direction: true, keys: false, exact: false }),
+    (5, EffectOpt { value: "reactive", label: "Reactive", colors: 1, speed: true, direction: false, keys: false, exact: false }),
+    (6, EffectOpt { value: "ripple", label: "Reactive ripple", colors: 1, speed: true, direction: false, keys: false, exact: false }),
+    (7, EffectOpt { value: "starlight", label: "Starlight", colors: 2, speed: true, direction: false, keys: false, exact: false }),
+    (8, EffectOpt { value: "custom", label: "Per key", colors: 0, speed: false, direction: false, keys: true, exact: false }),
 ];
 
 pub fn link(d: &DeviceInfo) -> Option<Link> {
@@ -205,8 +219,15 @@ impl<P: Port> Keyboard<P> {
         razer_keys::matrix(self.model.pid).map_or_else(|| keys::board(self.model.board), razer_keys::keys)
     }
 
+    /// The keys and the controls next to them.
+    fn assignable(&self) -> Vec<Key> {
+        let controls = self.model.dial.map_or(&[][..], |macros| &DIAL[..6 + macros]);
+        let controls = (0..).zip(controls).map(|(i, &(id, label))| Key { id, label, row: 6, x: 2.5 * i as f32, w: 2.5 });
+        self.keys().into_iter().chain(controls).collect()
+    }
+
     fn assignments(&self, slot: u8) -> Result<BTreeMap<u8, [keymap::Raw; 2]>> {
-        let ids: Vec<u8> = self.keys().iter().map(|k| k.id).filter(|id| *id != keys::FN).collect();
+        let ids: Vec<u8> = self.assignable().iter().map(|k| k.id).filter(|id| *id != keys::FN).collect();
         let mut out = BTreeMap::new();
         for ids in ids.chunks(8) {
             let query = |layer| {
@@ -304,7 +325,7 @@ impl<P: Port> Driver for Keyboard<P> {
             s("macros", "Macros", "Keyboard macros", Kind::Macros { keys: usages::all(), max: MACROS, repeat: false, taken: vec![] }, "They are stored unencrypted in the keyboard memory and work without any program. Do not record passwords. Many online games ban macros."),
             s("brightness", "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, ""),
             s("effect", "Lighting", "Effect", Kind::Effect { options: EFFECTS.iter().map(|(_, e)| e.clone()).collect(), keys: self.keys() }, ""),
-            s("keymap", "Keys", "Key assignments", Kind::KeyMap { keys: only(&assigned), actions, layers: vec!["Normal", "With Fn"], combo: "0202" }, ""),
+            s("keymap", "Keys", "Key assignments", Kind::KeyMap { keys: self.assignable().into_iter().filter(|k| assigned.contains_key(&k.id.to_string())).collect(), actions, layers: vec!["Normal", "With Fn"], combo: "0202" }, ""),
             s("travel", "Keys", "Actuation and Rapid Trigger", Kind::KeyTravel { keys: only(&traveled), max: self.model.max_mm }, ""),
             s("rt_continuous", "Keys", "Continuous Rapid Trigger", Kind::Toggle, "Stays active until the key is fully released."),
             s("snap_tap", "Keys", "Snap Tap", Kind::KeyPair { keys: only(&traveled) }, "Some games, such as Counter-Strike 2, kick you from the match for using it."),
@@ -576,6 +597,44 @@ mod tests {
         assert_eq!(decode_effect(&[4, 5, 1, 0, 0, 1, 0xff, 0xc0, 0xcb, 0, 0, 0]), json!({"effect": "static", "colors": ["#ffc0cb"]}));
         for v in [json!(null), json!({"effect": "static"}), json!({"effect": "off", "colors": ["#010203"]}), json!({"effect": "wave", "direction": 3})] {
             assert!(encode_effect(RAM, &v).is_err(), "{v}");
+        }
+    }
+
+    /// Answers every key asked with "Mute", as the firmware does even with keys it does not have.
+    struct Echo(std::cell::RefCell<[u8; 90]>);
+    impl Port for Echo {
+        fn write(&self, _: &[u8]) -> Result<()> {
+            Ok(())
+        }
+        fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+            Ok(0)
+        }
+        fn feature(&self, b: &[u8]) -> Result<()> {
+            self.0.borrow_mut().copy_from_slice(&b[1..]);
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            let mut r = *self.0.borrow();
+            r[0] = 2;
+            for k in r[9..88].as_chunks_mut::<9>().0.iter_mut().filter(|k| k[0] != 0) {
+                k[2..6].copy_from_slice(&[0x0a, 2, 0, 0xe2]);
+            }
+            r[88] = r[2..88].iter().fold(0, |a, b| a ^ b);
+            b[1..].copy_from_slice(&r);
+            Ok(91)
+        }
+    }
+
+    #[test]
+    fn dial_and_buttons() {
+        for (pid, extra) in [(0x02a7, 7), (0x02a6, 8), (0x02b0, 0)] {
+            let model = MODELS.iter().find(|m| m.pid == pid).unwrap();
+            let k = Keyboard { hid: Echo([0; 90].into()), model, colors: None, macros: BTreeMap::new() };
+            let all = k.assignable();
+            assert_eq!(all.len() - k.keys().len(), extra);
+            assert!(all.iter().enumerate().all(|(i, a)| all[..i].iter().all(|b| b.id != a.id)));
+            let now = k.assignments(RAM).unwrap();
+            assert_eq!((now.len(), now.contains_key(&0xcc)), (all.len() - 1, extra > 0));
         }
     }
 

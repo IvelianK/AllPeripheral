@@ -87,8 +87,11 @@ define_class!(
         fn pick(&self, item: &NSMenuItem) {
             let click = self.ivars().clicks.borrow().get(item.tag() as usize).cloned();
             match click {
-                Some(Click::Act(a)) => self.ivars().service.act(vec![a]),
                 Some(Click::Open(url)) => drop(open(&url)),
+                Some(c) => {
+                    let s = self.ivars().service.clone();
+                    thread::spawn(move || s.click(&c));
+                }
                 None => {}
             }
         }
@@ -137,7 +140,13 @@ impl Delegate {
             let line = self.item(&format!("{}{now}{detail}", s.title), s.click);
             if !s.items.is_empty() {
                 let sub = NSMenu::new(mtm);
+                let mut group = String::new();
                 for i in s.items {
+                    if i.group != group {
+                        // Without an action it is gray.
+                        sub.addItem(&self.item(&i.group, None));
+                        group = i.group;
+                    }
                     let item = self.item(&i.label, Some(i.click));
                     if i.on {
                         item.setState(NSControlStateValueOn);

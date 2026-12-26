@@ -65,13 +65,31 @@ pub fn parse(v: &Value, max: u8, repeat: bool) -> Result<Vec<Macro>> {
     if !repeat && list.iter().any(|m| !m.repeat.once()) {
         return invalid("this device cannot repeat a macro");
     }
-    for m in &list {
-        if m.name.trim().is_empty() || m.name.chars().count() > 40 || m.name.chars().any(char::is_control) {
-            return invalid("a macro name must be 1 to 40 characters");
-        }
-        check(&m.events)?;
-    }
+    list.iter().try_for_each(valid)?;
     Ok(list)
+}
+
+/// One read from a device that fails this could not be written back, nor any list with it.
+pub fn valid(m: &Macro) -> Result<()> {
+    if m.name.trim().is_empty() || m.name.chars().count() > 40 || m.name.chars().any(char::is_control) {
+        return invalid("a macro name must be 1 to 40 characters");
+    }
+    check(&m.events)
+}
+
+/// Waits in a row as a single one, for devices that keep one per step.
+pub fn join_waits(v: &Value) -> Value {
+    let Ok(mut list) = Vec::<Macro>::deserialize(v) else { return v.clone() };
+    for m in &mut list {
+        m.events.dedup_by(|next, e| match (e, next) {
+            (Event::Wait { ms }, Event::Wait { ms: more }) => {
+                *ms = ms.saturating_add(*more);
+                true
+            }
+            _ => false,
+        });
+    }
+    serde_json::json!(list)
 }
 
 /// Also tells whether a macro read from a device can be shown and edited.

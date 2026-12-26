@@ -4,6 +4,9 @@
 // SPDX-FileCopyrightText: 2022-2023 Morgan Guimard
 // SPDX-FileCopyrightText: 2024 Mola19
 // SPDX-FileCopyrightText: 2026 Julian
+// SPDX-FileCopyrightText: 2026 Sergey Gerasimov
+// SPDX-FileCopyrightText: 2026 Miguel Valencia
+// SPDX-FileCopyrightText: 2026 Kone XP Configurator contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -21,6 +24,8 @@ pub enum Variant {
     /// Lights only, stored in a block.
     Kova,
     KoneXp,
+    Aimo,
+    AimoRemastered,
     /// Lights only, not readable.
     BurstProAir,
 }
@@ -61,6 +66,7 @@ const BREATH: Mode = (BREATHING, 3);
 const HEART: Mode = (fx("heartbeat", "Heartbeat", 1, true, false), 4);
 const NONE: Mode = (OFF, 0);
 const SLOTS: usize = 5;
+const LAYERS: &[&str] = &["Normal", "With Easy-Shift held"];
 
 fn layout(v: Variant) -> Layout {
     let kone = Layout { len: 43, sum: true, x: 7, y: 13, current: 12, rate: 19, dpi: (200, 8200), lights: None, map_len: 77, buttons: 24 };
@@ -91,7 +97,7 @@ const KOVA_BITS: u8 = 0x03;
 const RATES: [u16; 4] = [125, 250, 500, 1000];
 const LEFT: u32 = 1;
 const ACTIONS: [Act; 26] = [
-    (LEFT, "Left click"), (2, "Right click"), (3, "Middle click"), (4, "Double click"), (7, "Back"), (8, "Forward"), (13, "Scroll up"), (14, "Scroll down"), (16, "Cycle profile"), (17, "Next profile"),
+    (LEFT, "Left click"), (2, "Right click"), (3, "Middle click"), (4, "Double click"), (7, "Forward"), (8, "Back"), (13, "Scroll up"), (14, "Scroll down"), (16, "Cycle profile"), (17, "Next profile"),
     (18, "Previous profile"), (20, "Cycle DPI"), (21, "DPI up"), (22, "DPI down"), (33, "Previous track"), (34, "Next track"), (35, "Play/pause"), (36, "Stop"), (37, "Mute"), (38, "Volume up"),
     (39, "Volume down"), (65, "Easy-Shift"), (9, "Scroll left"), (10, "Scroll right"), (26, "Windows key"), (6, "Disabled"),
 ];
@@ -246,6 +252,8 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     match v {
         BurstProAir => return Ok(light_settings(WHOLE, &AIR.map(|m| m.0), true)),
         KoneXp => return xp::read(d),
+        Aimo => return aimo::read(d, &aimo::FIRST),
+        AimoRemastered => return aimo::read(d, &aimo::REMASTERED),
         Kova => {
             let mut s = Vec::new();
             light_read(l.lights.as_ref().unwrap(), &kova(d, &l)?, &mut s);
@@ -266,10 +274,17 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         light_read(l, &b, &mut s);
     }
     let now = codes(v, &m, l.buttons);
-    let layers = if v == KoneEmp { &["Normal", "With Easy-Shift held"] } else { ALONE };
-    s.push(buttons(&NAMES[..now[0].len()], options(v), layers, NO_COMBO, &now));
+    let layers = if v == KoneEmp { LAYERS } else { ALONE };
+    let mut names = NAMES;
+    let known: &[&str] = match v {
+        KoneXtd => &["Left", "Right", "Wheel", "Forward", "Back", "Scroll left", "Scroll right", "DPI up", "DPI down"],
+        KonePure => &["Left", "Right", "Wheel", "Forward", "Back"],
+        _ => &["Left", "Right", "Wheel"],
+    };
+    names[..known.len()].copy_from_slice(known);
+    s.push(buttons(&names[..now[0].len()], options(v), layers, NO_COMBO, &now));
     if has_macros(v) {
-        let help = "Macro 1 goes on button 4, macro 2 on button 5 and so on: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros.";
+        let help = "Macro 1 goes on Forward, macro 2 on Back and so on, in the order of the buttons: saving it replaces that button's function. Macros are stored unencrypted in the mouse. Do not record passwords. Many online games ban macros.";
         let kind = Kind::Macros { keys: usages::all(), max: (l.buttons - FIXED_BUTTONS) as u8, repeat: false, taken: vec![] };
         s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(d, p, &now[0])?)));
     }
@@ -349,7 +364,7 @@ fn macros_of(d: &Dev, p: u8, now: &[u32]) -> Result<Vec<Macro>> {
         let b = d.get(8, MACRO_LEN, 0)?;
         d.port().pause(10);
         if b.len() == MACRO_LEN && b[3..5] == [p, i as u8] && b[MACRO_LEN - 2..] == sum(&b) {
-            out.push(macro_decode((i - FIXED_BUTTONS + 1) as u8, &b));
+            out.extend(Some(macro_decode((i - FIXED_BUTTONS + 1) as u8, &b)).filter(|m| macros::valid(m).is_ok()));
         }
     }
     Ok(out)
@@ -379,6 +394,8 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     match v {
         BurstProAir => return air(d, id, i),
         KoneXp => return xp::write(d, id, i),
+        Aimo => return aimo::write(d, &aimo::FIRST, id, i),
+        AimoRemastered => return aimo::write(d, &aimo::REMASTERED, id, i),
         Kova => {
             let mut b = kova(d, &l)?;
             light_write(l.lights.as_ref().unwrap(), &mut b, id, i)?;
@@ -441,6 +458,70 @@ mod xp {
     const SPEED: [u8; 3] = [0x0b, 6, 1];
     const COLORS: (usize, usize) = (0x26, 6);
 
+    const MAP: usize = 125;
+    /// As the mouse stores them.
+    const SLOTS: [&str; 15] =
+        ["Left", "Right", "Wheel", "Scroll left", "Scroll right", "Scroll up", "Scroll down", "DPI up", "DPI down", "Side 1", "Side 2", "Side 3", "Side 4", "Easy-Shift button", "Profile button"];
+    const LEFT: u32 = 0x0101;
+    const ACTIONS: [Act; 19] = [
+        (LEFT, "Left click"), (0x0201, "Right click"), (0x0301, "Middle click"), (0x0601, "Back"), (0x0501, "Forward"), (0x0701, "Scroll left"), (0x0801, "Scroll right"), (0x0901, "Scroll up"), (0x0a01, "Scroll down"), (0x0202, "DPI up"),
+        (0x0302, "DPI down"), (0x0403, "Play/pause"), (0x0203, "Previous track"), (0x0303, "Next track"), (0x0703, "Volume up"), (0x0803, "Volume down"), (0x0108, "Cycle profile"), (0x010a, "Easy-Shift"), (0, "Disabled"),
+    ];
+    /// Keys go in the second byte; in their code, in the last.
+    const KEYS: u32 = 0x0600;
+
+    fn code(b: &[u8; 4]) -> u32 {
+        match *b {
+            [0, key @ usages::MODIFIERS..=0xe7, 0, 6] => KEYS << 16 | 0x100 << (key - usages::MODIFIERS),
+            [0, key, 0, 6] => KEYS << 16 | key as u32,
+            b => u32::from_be_bytes(b),
+        }
+    }
+
+    fn raw(code: u32) -> [u8; 4] {
+        match code.to_be_bytes() {
+            [6, 0, 0, key] => [0, key, 0, 6],
+            [6, 0, mods, 0] => [0, usages::MODIFIERS + mods.trailing_zeros() as u8, 0, 6],
+            b => b,
+        }
+    }
+
+    /// Here the second byte of the status is a length.
+    fn done(d: &Dev) -> Result<()> {
+        d.port().pause(160);
+        match d.get(4, 4, 4)?[1..] {
+            [1..=3, 0, 0] => Ok(()),
+            _ => rejected("the mouse rejected the command"),
+        }
+    }
+
+    fn map(d: &Dev, p: u8) -> Result<Vec<u8>> {
+        d.set(&[4, p, 0x90, 0], 4)?;
+        done(d)?;
+        let b = super::block(d, 7, MAP, p, true)?;
+        if b[1] == MAP as u8 { Ok(b) } else { rejected("configuration of unknown size") }
+    }
+
+    fn codes(b: &[u8]) -> Vec<Vec<u32>> {
+        let all: Vec<u32> = b[3..123].as_chunks::<4>().0.iter().map(code).collect();
+        all.chunks(15).map(<[u32]>::to_vec).collect()
+    }
+
+    fn assign(d: &Dev, i: &Input) -> Result<()> {
+        let mut b = map(d, active(d, 4)?)?;
+        remap(&mut codes(&b), i, LEFT)?;
+        for (layer, at, code) in &i.buttons {
+            let at = 3 + 4 * (15 * layer + at);
+            b[at..at + 4].copy_from_slice(&raw(*code));
+        }
+        let s = sum(&b);
+        b[MAP - 2..].copy_from_slice(&s);
+        d.set(&b, MAP)?;
+        done(d)?;
+        d.set(&[0x0e, 6, 1, 0, 0, 0xff], 6)?;
+        done(d)
+    }
+
     fn block(d: &Dev) -> Result<Vec<u8>> {
         let p = active(d, 4)?;
         d.set(&[4, p, 0x80, 0xff], 4)?;
@@ -466,10 +547,24 @@ mod xp {
             }
             _ => Value::Null,
         };
-        Ok(vec![info("profile", "Active profile", (b[2] + 1).to_string()), with(effect("light", "Effect", &MODES.map(|m| m.0)), v), known(brightness(255), b[0x20])])
+        let mut s = vec![profile(5, b[2] + 1), with(effect("light", "Effect", &MODES.map(|m| m.0)), v), known(brightness(255), b[0x20])];
+        if let Ok(m) = map(d, b[2]) {
+            let mut o = actions(&ACTIONS);
+            o.extend(key_actions(KEYS as u16));
+            s.push(buttons(&SLOTS, o, LAYERS, NO_COMBO, &codes(&m)));
+        }
+        Ok(s)
     }
 
     pub fn write(d: &Dev, id: &str, i: &Input) -> Result<()> {
+        match id {
+            "profile" => {
+                d.set(&[5, 4, i.n as u8 - 1, 5], 4)?;
+                return done(d);
+            }
+            BUTTONS => return assign(d, i),
+            _ => {}
+        }
         let mut b = block(d)?;
         if id == "brightness" {
             b[0x20] = i.n as u8;
@@ -492,6 +587,194 @@ mod xp {
         let s = sum(&b);
         b[LEN - 2..].copy_from_slice(&s);
         d.set(&b, LEN)
+    }
+}
+
+mod aimo {
+    use super::*;
+
+    const MAP: usize = 75;
+    const LEDS: usize = 11;
+    const NAMES: [&str; 12] = ["Left", "Right", "Wheel", "Scroll left", "Scroll right", "Scroll up", "Scroll down", "Forward", "Back", "Easy-Shift button", "DPI up", "DPI down"];
+    const LEFT: u32 = 0x0100_0000;
+    /// Function, nothing, modifiers and key.
+    const COMBO: &str = "0500";
+    const KEY: u8 = 5;
+
+    pub struct Map {
+        len: usize,
+        stage: usize,
+        dpi: usize,
+        max: u16,
+        effect: usize,
+        bright: usize,
+        leds: usize,
+        modes: &'static [Mode],
+    }
+    const AIMO: EffectOpt = fx("aimo", "AIMO", 0, false, false);
+    pub const FIRST: Map = Map {
+        len: 105, stage: 10, dpi: 5, max: 12000, effect: 18, bright: 20, leds: 46,
+        modes: &[FIXED, (fx("blink", "Blink", 1, false, false), 2), (fx("breathing", "Breathing", 1, false, false), 3), (AIMO, 9)],
+    };
+    pub const REMASTERED: Map = Map { len: 126, stage: 5, dpi: 6, max: 16000, effect: 33, bright: 35, leds: 61, modes: &[NONE, FIXED, BLINK, BREATH, HEART, (WAVE, 7)] };
+    const RATE: usize = 26;
+    const SNAP: usize = 27;
+    const SPEED: usize = 34;
+    const THEME: usize = 116;
+
+    impl Map {
+        fn remastered(&self) -> bool {
+            self.len == REMASTERED.len
+        }
+
+        fn dpi(&self, b: &[u8], i: usize) -> u16 {
+            if self.remastered() { word(b, self.dpi + 2 * i).saturating_mul(50) } else { b[self.dpi + i] as u16 * 50 }
+        }
+
+        /// The first one always returns the profile in use.
+        fn get(&self, d: &Dev, id: u8) -> Result<Vec<u8>> {
+            let p = active(d, if self.remastered() { 3 } else { 4 })?;
+            if self.remastered() {
+                select(d, p, if id == 6 { 0x80 } else { 0x90 })?;
+            }
+            let len = if id == 6 { self.len } else { MAP };
+            let b = block(d, id, len, p, id == 6)?;
+            if b[1] == len as u8 { Ok(b) } else { rejected("configuration of unknown size") }
+        }
+
+        fn put(&self, d: &Dev, mut b: Vec<u8>) -> Result<()> {
+            let (id, len) = (b[0], b.len());
+            if id == 6 {
+                let s = sum(&b);
+                b[len - 2..].copy_from_slice(&s);
+            }
+            if self.remastered() {
+                select(d, b[2], if id == 6 { 0x80 } else { 0x90 })?;
+            }
+            d.set(&b, len)?;
+            ready(d, 3, 40, 50)?;
+            if self.remastered() {
+                // Puts what was written into use.
+                d.set(&[0x0e, id, 1, 0, 0, 0xff], 6)?;
+                ready(d, 3, 40, 50)?;
+            }
+            Ok(())
+        }
+
+        /// The first one has its own order of modifiers.
+        fn code(&self, b: &[u8; 3]) -> u32 {
+            let mods = match (b[0], self.remastered()) {
+                (KEY, true) => b[1],
+                (KEY, false) if b[1] & !0x1e == 0 => b[1] & 2 | (b[1] & 4) >> 2 | (b[1] & 0x18) >> 1,
+                (KEY, false) => return u32::from_be_bytes([KEY, 0xff, b[1], b[2]]),
+                _ => return (b[0] as u32) << 24,
+            };
+            u32::from_be_bytes([KEY, 0, mods, b[2]])
+        }
+
+        fn raw(&self, code: u32) -> Result<[u8; 3]> {
+            match (code.to_be_bytes(), self.remastered()) {
+                ([_, _, mods, _], false) if mods > 0x0f => invalid("this mouse only stores the modifiers of the left side"),
+                ([KEY, _, mods, key], false) => Ok([KEY, mods & 2 | (mods & 1) << 2 | (mods & 0x0c) << 1, key]),
+                ([f, _, mods, key], _) => Ok([f, mods, key]),
+            }
+        }
+
+        fn codes(&self, b: &[u8]) -> Vec<Vec<u32>> {
+            let all: Vec<u32> = b[3..].as_chunks::<3>().0.iter().map(|b| self.code(b)).collect();
+            all.chunks(NAMES.len()).map(<[u32]>::to_vec).collect()
+        }
+    }
+
+    pub fn read(d: &Dev, m: &Map) -> Result<Vec<Setting>> {
+        let b = m.get(d, 6)?;
+        let mut s = vec![];
+        if m.remastered() {
+            s.push(profile(5, b[2] + 1));
+            s.push(known(rate(&RATES), RATES.get(b[RATE] as usize).copied().unwrap_or(0)));
+            s.push(with(unread("angle_snap", PERFORMANCE, "Angle snapping", Kind::Toggle, "Straightens nearly straight strokes."), b[SNAP] != 0));
+        } else {
+            s.push(info("profile", "Active profile", (b[2] + 1).to_string()));
+        }
+        let on: Vec<usize> = (0..super::SLOTS).filter(|i| b[4] & (1 << i) != 0).collect();
+        s.push(known(unread("dpi_stage", STAGES, "Active stage", Kind::Choice { options: on.iter().map(|i| opt(i + 1, (i + 1).to_string())).collect() }, ""), b[m.stage] as u16 + 1));
+        s.extend(on.into_iter().map(|i| known(stage(i, 100, m.max, 50), m.dpi(&b, i))));
+        let c = colors(&b, (m.leds + 1, 5), LEDS);
+        let light = effect("light", "Effect", &m.modes.iter().map(|m| m.0.clone()).collect::<Vec<_>>());
+        s.push(match m.modes.iter().find(|e| e.1 == b[m.effect]) {
+            Some((e, _)) if e.colors == 0 || c.iter().all(|x| *x == c[0]) => {
+                let mut v = json!({"effect": e.value, "colors": c.iter().take(e.colors as usize).map(|c| hex(c)).collect::<Vec<_>>()});
+                if e.speed {
+                    v["speed"] = json!(b[SPEED]);
+                }
+                known(light, v)
+            }
+            // Each light has its own color: a single one cannot describe it.
+            _ => light,
+        });
+        s.push(known(brightness(255), b[m.bright]));
+        let map = m.get(d, 7)?;
+        let mut o = actions(&ACTIONS.iter().filter(|a| !matches!(a.0, 6 | 26)).map(|a| (a.0 << 24, a.1)).chain([(0, "Disabled")]).collect::<Vec<_>>());
+        o.extend(key_actions(0x0500));
+        s.push(buttons(&NAMES, o, LAYERS, COMBO, &m.codes(&map)));
+        Ok(s)
+    }
+
+    pub fn write(d: &Dev, m: &Map, id: &str, i: &Input) -> Result<()> {
+        if id == "profile" {
+            d.set(&[5, 3, i.n as u8 - 1], 3)?;
+            return ready(d, 3, 40, 50);
+        }
+        if id == BUTTONS {
+            let mut b = m.get(d, 7)?;
+            remap(&mut m.codes(&b), i, LEFT)?;
+            for (layer, at, code) in &i.buttons {
+                if m.remastered() && (3..7).contains(at) && *code == 0 {
+                    return invalid("the wheel stops working if it is disabled");
+                }
+                let to = 3 + 3 * (NAMES.len() * layer + at);
+                b[to..to + 3].copy_from_slice(&m.raw(*code)?);
+            }
+            return m.put(d, b);
+        }
+        let mut b = m.get(d, 6)?;
+        match id {
+            "rate" => b[RATE] = RATES.iter().position(|r| *r == i.n).unwrap_or(3) as u8,
+            "angle_snap" => b[SNAP] = i.n as u8,
+            "dpi_stage" => b[m.stage] = i.n as u8 - 1,
+            "brightness" => b[m.bright] = i.n as u8,
+            "light" => {
+                let Some((e, code)) = m.modes.iter().find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
+                b[m.effect] = *code;
+                if e.speed {
+                    b[SPEED] = i.speed;
+                }
+                if e.colors == 1 {
+                    for led in b[m.leds..m.leds + 5 * LEDS].as_chunks_mut::<5>().0 {
+                        led[1..4].copy_from_slice(&i.color);
+                        if m.remastered() {
+                            (led[0], led[4]) = (0xff, 0);
+                        }
+                    }
+                    if m.remastered() {
+                        // Its own colors rather than those of a theme.
+                        b[THEME] &= 0x7f;
+                    }
+                }
+            }
+            _ => match place(&DPI[..super::SLOTS], id) {
+                Some(at) if m.remastered() => {
+                    let (x, y) = (m.dpi + 2 * at, m.dpi + 10 + 2 * at);
+                    let new = i.n / 50;
+                    let across = vertical(word(&b, x), word(&b, y), new);
+                    b[x..x + 2].copy_from_slice(&new.to_le_bytes());
+                    b[y..y + 2].copy_from_slice(&across.to_le_bytes());
+                }
+                Some(at) => b[m.dpi + at] = (i.n / 50) as u8,
+                None => return invalid("unknown setting"),
+            },
+        }
+        m.put(d, b)
     }
 }
 
@@ -575,6 +858,11 @@ mod tests {
         ok(&t, "macros", list.clone(), &[(&[4, 1, 0x90], 3), (&blob, MACRO_LEN), (&[4, 1, 0x90], 3), (&want, 77)]);
         let t = Test::new(Proto::Roccat(KoneXtd), [P2, OK, &b, OK, &want, OK, OK, &blob]);
         assert_eq!(val(&t, "macros"), list);
+        // One that leaves a key pressed could not be written back.
+        let mut stuck = blob.clone();
+        stuck[78] = 1;
+        let stuck = sealed(stuck);
+        assert_eq!(val(&Test::new(Proto::Roccat(KoneXtd), [P2, OK, &b, OK, &want, OK, OK, &stuck]), "macros"), json!([]));
         // Deleting it leaves the button with no function.
         let mut empty = m.clone();
         empty[12] = 6;
@@ -639,5 +927,104 @@ mod tests {
             (&[6, 1, 0x4c, 6, 6, 1, 0, 0xff, 0x0f], 30),
             (&[6, 1, 0x4c, 6, 0x14, 1, 0xff, 1, 2, 3, 2, 0xff, 1, 2, 3, 3, 0xff, 1, 2, 3, 4, 0xff, 1, 2, 3], 30),
         ]);
+    }
+
+    #[test]
+    fn kone_xp_buttons() {
+        let mut light = vec![0; 0xae];
+        (light[0], light[1], light[2], light[0x1e]) = (6, 0xae, 1, 0x0a);
+        let light = sealed(light);
+        let mut b = vec![0; 125];
+        (b[0], b[1], b[2]) = (7, 125, 1);
+        b[3..7].copy_from_slice(&[0, 0, 1, 1]);
+        b[3 + 4 * 9..7 + 4 * 9].copy_from_slice(&[0, 0x3a, 0, 6]);
+        b[3 + 4 * 15..7 + 4 * 15].copy_from_slice(&[0, 0, 7, 3]);
+        let b = sealed(b);
+        let (p, one, three): (&[u8], &[u8], &[u8]) = (&[5, 4, 1, 5], &[4, 1, 0, 0], &[4, 3, 0, 0]);
+        let t = Test::new(Proto::Roccat(KoneXp), [p, one, &light, one, &b]);
+        let now = val(&t, BUTTONS);
+        assert_eq!([&now["1"]["n"], &now["10"]["n"], &now["1"]["f"]], ["00000101", "0600003a", "00000703"]);
+        let mut want = b.clone();
+        want[7..11].copy_from_slice(&[0, 0xe1, 0, 6]);
+        want[3 + 4 * 28..7 + 4 * 28].copy_from_slice(&[0, 0, 2, 2]);
+        let want = sealed(want);
+        t.replies([p, one, &b, three, one]);
+        ok(&t, BUTTONS, json!({"2": {"n": "06000200"}, "14": {"f": "00000202"}}), &[(&[4, 1, 0x90, 0], 4), (&want, 125), (&[0x0e, 6, 1, 0, 0, 0xff], 6)]);
+        t.replies([p, &[4, 1, 1, 0]]);
+        t.refuses(BUTTONS, json!({"2": {"n": "00000101"}}), 125);
+        t.replies([one]);
+        ok(&t, "profile", json!(3), &[(&[5, 4, 2, 5], 4)]);
+    }
+
+    #[test]
+    fn kone_aimo() {
+        let mut b = vec![0; 105];
+        (b[0], b[1], b[2], b[4], b[10], b[18], b[19], b[20], b[101]) = (6, 0x69, 1, 3, 1, 1, 6, 0xff, 0x80);
+        b[5..10].copy_from_slice(&[8, 0x16, 24, 32, 64]);
+        for led in 0..11 {
+            b[46 + 5 * led..51 + 5 * led].copy_from_slice(&[0xff, 1, 2, 3, 0]);
+        }
+        let b = sealed(b);
+        let mut m = vec![0; 75];
+        (m[0], m[1], m[2], m[3]) = (7, 0x4b, 1, 1);
+        // Shift and J, as documented by roccat-mouse.
+        m[30..33].copy_from_slice(&[5, 2, 0x0d]);
+        m[33..36].copy_from_slice(&[5, 0x1c, 0x0e]);
+        let p: &[u8] = &[5, 4, 1, 0];
+        let t = Test::new(Proto::Roccat(Aimo), [p, &b, p, &m]);
+        for (id, v) in [("dpi_stage", json!(2)), ("dpi_2", json!(1100)), ("light", json!({"effect": "static", "colors": ["#010203"]})), ("brightness", json!(255))] {
+            assert_eq!(val(&t, id), v, "{id}");
+        }
+        let now = val(&t, BUTTONS);
+        assert_eq!([&now["1"]["n"], &now["10"]["n"], &now["11"]["n"]], ["01000000", "0500020d", "05000d0e"]);
+        let mut want = m.clone();
+        want[27..30].copy_from_slice(&[5, 0x1e, 0x04]);
+        want[39..42].copy_from_slice(&[0x23, 0, 0]);
+        t.replies([p, &m, OK]);
+        ok(&t, BUTTONS, json!({"9": {"n": "05000f04"}, "1": {"f": "23000000"}}), &[(&want, 75)]);
+        t.replies([p, &m, OK]);
+        t.refuses(BUTTONS, json!({"9": {"n": "05001004"}}), 75);
+        let mut want = b.clone();
+        want[6] = 240;
+        let want = sealed(want);
+        t.replies([p, &b, OK]);
+        ok(&t, "dpi_2", json!(12000), &[(&want, 105)]);
+    }
+
+    #[test]
+    fn kone_aimo_remastered() {
+        let mut b = vec![0; 126];
+        (b[0], b[1], b[2], b[4], b[5], b[26], b[33], b[34], b[35], b[116]) = (6, 126, 1, 0x1f, 2, 3, 3, 2, 0xff, 0x81);
+        for i in 0..5 {
+            (b[6 + 2 * i], b[16 + 2 * i]) = (8 << i, 8 << i);
+        }
+        let b = sealed(b);
+        let mut m = vec![0; 75];
+        (m[0], m[1], m[2], m[3], m[18], m[24], m[27]) = (7, 75, 1, 1, 13, 7, 8);
+        let t = Test::new(Proto::Roccat(AimoRemastered), [P2, OK, &b, P2, OK, &m]);
+        for (id, v) in [("profile", json!(2)), ("rate", json!(1000)), ("dpi_stage", json!(3)), ("dpi_5", json!(6400)), ("angle_snap", json!(false)), ("light", json!({"effect": "breathing", "colors": ["#000000"], "speed": 2}))] {
+            assert_eq!(val(&t, id), v, "{id}");
+        }
+        assert_eq!(val(&t, BUTTONS)["8"]["n"], "07000000");
+        let mut want = b.clone();
+        (want[33], want[116]) = (1, 1);
+        for led in 0..11 {
+            want[61 + 5 * led..66 + 5 * led].copy_from_slice(&[0xff, 1, 2, 3, 0]);
+        }
+        let want = sealed(want);
+        t.replies([P2, OK, &b, OK, &[4, 3, 0], OK, OK]);
+        ok(&t, "light", json!({"effect": "static", "colors": ["#010203"]}), &[(&[4, 1, 0x80], 3), (&[4, 1, 0x80], 3), (&want, 126), (&[0x0e, 6, 1, 0, 0, 0xff], 6)]);
+        let mut want = b.clone();
+        want[14..16].copy_from_slice(&[0x40, 1]);
+        want[24..26].copy_from_slice(&[0x40, 1]);
+        let want = sealed(want);
+        t.replies([P2, OK, &b, OK, OK, OK]);
+        ok(&t, "dpi_5", json!(16000), &[(&[4, 1, 0x80], 3), (&[4, 1, 0x80], 3), (&want, 126), (&[0x0e, 6, 1, 0, 0, 0xff], 6)]);
+        let mut want = m.clone();
+        want[30..33].copy_from_slice(&[5, 0x20, 0x04]);
+        t.replies([P2, OK, &m, OK, OK, OK]);
+        ok(&t, BUTTONS, json!({"10": {"n": "05002004"}}), &[(&[4, 1, 0x90], 3), (&[4, 1, 0x90], 3), (&want, 75), (&[0x0e, 7, 1, 0, 0, 0xff], 6)]);
+        t.replies([P2, OK, &m]);
+        t.refuses(BUTTONS, json!({"6": {"n": "00000000"}}), 75);
     }
 }

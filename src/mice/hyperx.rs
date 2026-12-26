@@ -1,24 +1,32 @@
 // SPDX-FileCopyrightText: 2026 Ole Kristian Mørch-Storstein
 // SPDX-FileCopyrightText: 2026 Plamen Marinov
 // SPDX-FileCopyrightText: 2026 haste2-control contributors
+// SPDX-FileCopyrightText: 2026 meitetu
+// SPDX-FileCopyrightText: 2025 Radoslav Chobanov
+// SPDX-FileCopyrightText: 2026 alex
+// SPDX-FileCopyrightText: 2026 HyperX Saga Control contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! HyperX Pulsefire Haste Wireless and Haste 2 Wireless. Each has its own protocol.
+//! HyperX Pulsefire mice. The Haste Wireless and the Dart share one protocol, the Haste 2 Wireless and the Saga Pro another.
 
-use super::{compx::battery, *};
+use super::{compx::battery, lights, *};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Variant {
     Haste,
     /// Protocol of the mice configured by NGENUITY 3.
     Haste2,
+    Dart,
+    /// Whether it goes through the receiver.
+    SagaPro(bool),
 }
 use Variant::*;
 
 const NAMES6: [&str; 6] = ["Left", "Right", "Wheel", "Back", "Forward", "DPI button"];
 const HASTE_HZ: [u16; 4] = [125, 250, 500, 1000];
-const HASTE2_HZ: [(u16, u8); 4] = [(125, 0x40), (250, 0x20), (500, 0x10), (1000, 8)];
+/// The last two, only the receiver of the Saga Pro.
+const HASTE2_HZ: [(u16, u8); 6] = [(125, 0x40), (250, 0x20), (500, 0x10), (1000, 8), (2000, 4), (4000, 2)];
 
 /// Type and code.
 const HASTE_ACTIONS: [Act; 14] = [
@@ -32,21 +40,34 @@ const HASTE2_ACTIONS: [Act; 21] = [
     (0x4_0000, "Disabled"),
 ];
 
+/// With what they do from the factory.
+const DART_SLOTS: [(&str, u32); 6] = [("Left", 0x1_0001), ("Right", 0x1_0002), ("Wheel", 0x1_0003), ("Forward", 0x1_0005), ("Back", 0x1_0004), ("DPI button", 0x7_0008)];
+
 fn functions(v: Variant, now: &[u32; 6]) -> Setting {
-    let mut o = actions(if v == Haste { &HASTE_ACTIONS } else { &HASTE2_ACTIONS });
+    let mut o = actions(if v == Haste2 { &HASTE2_ACTIONS } else { &HASTE_ACTIONS });
     o.extend(usages::all().into_iter().map(|u| Action { group: u.group, label: u.label, value: text(0x2_0000 | u.key as u32) }));
-    buttons(&NAMES6, o, ALONE, NO_COMBO, &[now.to_vec()])
+    buttons(&if v == Dart { DART_SLOTS.map(|s| s.0) } else { NAMES6 }, o, ALONE, NO_COMBO, &[now.to_vec()])
 }
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
-    if v == Haste { haste(d) } else { haste2(d) }
+    match v {
+        Haste => haste(d),
+        Haste2 => haste2(d),
+        Dart => dart(d),
+        SagaPro(radio) => saga(d, radio),
+    }
 }
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
-    if v == Haste { set_haste(d, id, i) } else { set_haste2(d, id, i) }
+    match v {
+        Haste => set_haste(d, id, i),
+        Haste2 => set_haste2(d, id, i),
+        Dart => set_dart(d, id, i),
+        SagaPro(_) => set_saga(d, id, i),
+    }
 }
 
-fn stages(s: &mut Vec<Setting>, mask: u8, active: u8, max: u16, step: u16, stage_at: impl Fn(usize) -> (u32, [u8; 3])) {
+fn stages(s: &mut Vec<Setting>, mask: u8, active: u8, max: u16, step: u16, stage_at: impl Fn(usize) -> (u32, Option<[u8; 3]>)) {
     let n = 8 - (mask & 31).leading_zeros() as u8;
     // Only consecutive stages from the first one.
     if n > 0 && mask & 31 == (31 >> (5 - n)) {
@@ -56,7 +77,8 @@ fn stages(s: &mut Vec<Setting>, mask: u8, active: u8, max: u16, step: u16, stage
     for i in (0..5).filter(|i| mask >> i & 1 != 0) {
         let (dpi, color) = stage_at(i);
         s.push(known(stage(i, 200, max, step), dpi));
-        s.push(stage_color(i, color));
+        let shown = stage_color(i, color.unwrap_or_default());
+        s.push(if color.is_some() { shown } else { Setting { value: Value::Null, ..shown } });
     }
 }
 
@@ -145,7 +167,7 @@ fn haste(d: &Dev) -> Result<Vec<Setting>> {
     if all[3] == 0x31 {
         s.push(HASTE_HZ.get(all[53] as usize).map_or(rate(&HASTE_HZ), |h| known(rate(&HASTE_HZ), *h)));
     }
-    stages(&mut s, b[5], b[4], 16000, 100, |i| (word(&b, 12 + 2 * i) as u32 * 100, [b[22 + 3 * i], b[23 + 3 * i], b[24 + 3 * i]]));
+    stages(&mut s, b[5], b[4], 16000, 100, |i| (word(&b, 12 + 2 * i) as u32 * 100, Some([b[22 + 3 * i], b[23 + 3 * i], b[24 + 3 * i]])));
     s.push(known(lift(), b[37]));
     s.push(haste_light(d)?);
     s.push(functions(Haste, &haste_buttons(d)?));
@@ -216,6 +238,111 @@ fn set_haste(d: &Dev, id: &str, i: &Input) -> Result<()> {
     put(&[0xde, 0xff])
 }
 
+/// Effect in two halves, speed, brightness and two colors, for each light.
+fn dart_lamps(d: &Dev) -> Result<[[u8; 10]; 2]> {
+    let r = ask(d, &[0x52, 0, 0])?;
+    Ok(std::array::from_fn(|z| std::array::from_fn(|i| r[4 + 10 * z + i])))
+}
+
+fn dart_buttons(d: &Dev) -> Result<[u32; 6]> {
+    let r = ask(d, &[0x54, 0, 0])?;
+    // Until it is assigned, a button shows this and does its factory function.
+    Ok(std::array::from_fn(|i| if r[4 + 3 * i..7 + 3 * i] == [1, 1, 1] { DART_SLOTS[i].1 } else { (r[4 + 3 * i] as u32) << 16 | r[5 + 3 * i] as u32 }))
+}
+
+/// The receiver answers on its own while the mouse sleeps.
+fn awake(d: &Dev) -> Result<()> {
+    if ask(d, &[0x46])?[3..5] == [1, 0] { Err(Error::Offline) } else { Ok(()) }
+}
+
+fn dart(d: &Dev) -> Result<Vec<Setting>> {
+    awake(d)?;
+    let b = dpi_block(d)?;
+    let mut s = vec![rate(&HASTE_HZ)];
+    stages(&mut s, b[5], b[4], 16000, 50, |i| (word(&b, 12 + 2 * i) as u32 * 50, None));
+    let lamps = dart_lamps(d)?;
+    let mut lights = lights::read(lights::Variant::PulsefireDart);
+    for (z, s) in lamps.iter().zip(&mut lights) {
+        let speed = match z[2] {
+            0..=0x19 => 3,
+            0x1a..=0x4b => 2,
+            _ => 1,
+        };
+        let effect = match z[0] << 4 | z[1] {
+            0 => "static",
+            0x12 => "spectrum",
+            0x20 => "breathing",
+            0x30 => "reactive",
+            _ => continue,
+        };
+        let colors = if effect == "spectrum" { vec![] } else { vec![hex(&z[4..7])] };
+        *s = known(s.clone(), json!({"effect": effect, "colors": colors, "speed": speed}));
+    }
+    s.extend(lights.into_iter().map(|s| if s.id == "brightness" { known(s, lamps[0][3]) } else { s }));
+    s.push(functions(Dart, &dart_buttons(d)?));
+    let p = ask(d, &[0x51, 0, 0])?;
+    s.push(battery(p[4], p[5] == 1));
+    Ok(s)
+}
+
+fn set_dart(d: &Dev, id: &str, i: &Input) -> Result<()> {
+    awake(d)?;
+    let n = i.n as u8;
+    let put = |x: &[u8]| {
+        d.io.send(&[&[0], x].concat(), 65)?;
+        d.port().pause(2);
+        Ok(())
+    };
+    let color = |at: usize, c: [u8; 3]| put(&[0xd3, 3, at as u8, 3, c[0], c[1], c[2]]);
+    let dpi = |at: usize, raw: u16| put(&[0xd3, 2, at as u8, 2, raw as u8, (raw >> 8) as u8]);
+    if let Some(at) = place(&DPI[..5], id) {
+        dpi(at, i.n / 50)?;
+    } else if let Some(at) = place(&COLORS[..5], id) {
+        color(at, i.color)?;
+    } else {
+        match id {
+            "rate" => {
+                let Some(r) = HASTE_HZ.iter().position(|h| *h == i.n) else { return invalid("unknown rate") };
+                put(&[0xd0, 0, 0, 1, r as u8])?;
+            }
+            "dpi_stage" => put(&[0xd3, 0, 0, 1, n - 1])?,
+            "stages" => {
+                let b = dpi_block(d)?;
+                let used = 8 - (b[5] & 31).leading_zeros() as usize;
+                if b[4] >= n {
+                    put(&[0xd3, 0, 0, 1, 0])?;
+                }
+                put(&[0xd3, 1, 0, 1, 31 >> (5 - n)])?;
+                // It only takes the value of an enabled stage, and an empty one gets the last good one.
+                let now = dpi_block(d)?;
+                let raw = |b: &[u8], i: usize| word(b, 12 + 2 * i);
+                let good = |raw: u16| (4..=320).contains(&raw);
+                if let Some(last) = (0..used).rev().map(|i| raw(&b, i)).find(|r| good(*r)) {
+                    for new in (used..n as usize).filter(|i| !good(raw(&now, *i))) {
+                        dpi(new, last)?;
+                    }
+                }
+            }
+            BUTTONS => {
+                let order = remap(&mut [dart_buttons(d)?.to_vec()], i, DART_SLOTS[0].1)?;
+                for (_, at, code) in &order {
+                    put(&[0xd4, *at as u8, (code >> 16) as u8, 2, *code as u8, 4])?;
+                }
+            }
+            "brightness" => {
+                for (z, now) in dart_lamps(d)?.iter().enumerate() {
+                    put(&[&[0xd2, 0x10 * z as u8, now[0] << 4 | now[1], 8], &now[4..], &[n, now[2]]].concat())?;
+                }
+            }
+            _ => {
+                let bright = dart_lamps(d)?[0][3].min(100);
+                return lights::dart(d, id, i, bright);
+            }
+        }
+    }
+    put(&[0xde, 0xff])
+}
+
 /// The answer comes in the next report number. Rejections come in the acknowledgement.
 fn query(d: &Dev, data: &[u8]) -> Result<Vec<u8>> {
     let r = d.io.ask(data, 64, 17, |r| r.starts_with(&[data[0] + 1, data[1]]) || ack(r, data) && r[16] != 0)?;
@@ -272,9 +399,7 @@ fn haste2(d: &Dev) -> Result<Vec<Setting>> {
         return Err(Error::Offline);
     }
     let b = table(d, 0)?;
-    let hz = HASTE2_HZ.map(|r| r.0);
-    let mut s = vec![HASTE2_HZ.iter().find(|r| r.1 == b[2]).map_or(rate(&hz), |r| known(rate(&hz), r.0))];
-    stages(&mut s, b[3], b[4], 26000, 50, |i| ((word(&b, 5 + 5 * i) as u32 + 1) * 50, [b[7 + 5 * i], b[8 + 5 * i], b[9 + 5 * i]]));
+    let mut s = sensor(&b, 4);
     let x = query(d, &[0x36, 2, 0])?;
     s.push(if matches!(x[5], 0 | 2) { with(lift(), x[5] / 2 + 1) } else { lift() });
     let x = query(d, &[0x42, 3, 0])?;
@@ -295,6 +420,15 @@ fn haste2(d: &Dev) -> Result<Vec<Setting>> {
     let p = query(d, &[0x50, 2])?;
     s.push(battery(p[2], p[3] == 1));
     Ok(s)
+}
+
+/// `rates`: how many it offers.
+fn sensor(b: &[u8], rates: usize) -> Vec<Setting> {
+    let hz = HASTE2_HZ.map(|r| r.0);
+    let hz = rate(&hz[..rates]);
+    let mut s = vec![HASTE2_HZ.iter().find(|r| r.1 == b[2]).map_or(hz.clone(), |r| known(hz, r.0))];
+    stages(&mut s, b[3], b[4], 26000, 50, |i| ((word(b, 5 + 5 * i) as u32 + 1) * 50, Some([b[7 + 5 * i], b[8 + 5 * i], b[9 + 5 * i]])));
+    s
 }
 
 fn table(d: &Dev, slot: u8) -> Result<Vec<u8>> {
@@ -399,6 +533,88 @@ fn set_haste2(d: &Dev, id: &str, i: &Input) -> Result<()> {
         assign(d, slot, &keys)?;
         if !packet.is_empty() {
             send(d, &packet, false)?;
+        }
+    }
+    Ok(())
+}
+
+/// Speeds of the lights of the Saga Pro.
+const PACES: [u8; 3] = [20, 50, 80];
+
+fn saga(d: &Dev, radio: bool) -> Result<Vec<Setting>> {
+    if radio && query(d, &[0x52, 1])?[2] != 1 {
+        return Err(Error::Offline);
+    }
+    let mut s = sensor(&table(d, 0)?, if radio { 6 } else { 4 });
+    // Unlike the Haste 2, it answers with the number of the brightness.
+    let x = d.io.ask(&[0x42, 3, 0], 64, 17, |r| matches!(r[..2], [0x41 | 0x43, 3]))?;
+    let speed = match x[3] {
+        0..35 => 1,
+        35..65 => 2,
+        _ => 3,
+    };
+    let light = effect("light", "Effect", &HASTE_EFFECTS);
+    s.push(match x[2] {
+        0 => with(light, json!({"effect": "off"})),
+        4 => with(light, json!({"effect": "spectrum", "colors": [], "speed": speed})),
+        // It does not return the colors it was given.
+        _ => light,
+    });
+    s.push(known(brightness(100), (query(d, &[0x40, 2, 0])?[2] as u32 * 100 + 127) / 255));
+    let p = query(d, &[0x50, 2])?;
+    s.push(battery(p[2], p[3] == 1));
+    Ok(s)
+}
+
+/// In the saved profile, the confirmation of a light names an earlier command.
+fn lit(d: &Dev, data: &[u8]) -> Result<()> {
+    let r = d.io.ask(data, 64, 17, |r| [[0x40, 1], [0x42, 2], [0x44, 3], [0x44, 4]].iter().any(|c| ack(r, c)))?;
+    if r[16] == 0 { Ok(()) } else { rejected("the mouse rejected the command") }
+}
+
+/// Now and then the mouse does not say that it took a color. Then the receiver has the last word.
+fn frame(d: &Dev, at: u8, c: [u8; 3]) -> Result<()> {
+    lit(d, &[0x44, 4, at, 0, c[0], c[1], c[2]])?;
+    match d.io.receive(120, |r| r.starts_with(&[0x45, 4, at, 0])) {
+        Ok(_) | Err(Error::Offline) => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+fn set_saga(d: &Dev, id: &str, i: &Input) -> Result<()> {
+    // First the one in use and then the saved one.
+    const SLOTS: [u8; 2] = [0, 1];
+    match id {
+        "light" => {
+            let speed = pace(i, PACES);
+            for slot in SLOTS {
+                let mode = match i.effect {
+                    "static" | "breathing" => {
+                        let n = if i.effect == "static" { 1 } else { 80 };
+                        lit(d, &[0x44, 3, n, n, 0, slot, 0, 0])?;
+                        for at in 0..n {
+                            let k = if n == 1 { 1.0 } else { (std::f64::consts::PI * at as f64 / n as f64).sin().powi(2) };
+                            frame(d, at, i.color.map(|c| (c as f64 * k) as u8))?;
+                        }
+                        6
+                    }
+                    "spectrum" => 4,
+                    _ => 0,
+                };
+                lit(d, &[0x42, 2, slot, 0, mode, if mode == 0 { 0 } else { speed }])?;
+            }
+        }
+        "brightness" => {
+            for slot in SLOTS {
+                lit(d, &[0x40, 1, slot, 0, scale(i.n as u8, 255)])?;
+            }
+        }
+        _ => {
+            // Both are read before writing anything.
+            let plan = SLOTS.map(|slot| edit(d, slot, &mut vec![], id, i));
+            for packet in plan {
+                send(d, &packet?, false)?;
+            }
         }
     }
     Ok(())
@@ -590,6 +806,127 @@ mod tests {
             m.set("light", v.clone()).unwrap();
             assert_eq!(m.val("light"), v);
         }
+        m.round(&["light", "dpi_color_1", "dpi_color_2", "dpi_color_3", "dpi_color_4", "dpi_color_5"]);
+    }
+
+    /// Replies documented by dartctl.
+    fn three(m: &mut Mem, b: &[u8]) -> Vec<Vec<u8>> {
+        let x = &b[1..];
+        let at = x[2] as usize;
+        let r = match (x[0], x[1]) {
+            (0x46, _) => vec![0x46, 0, 0, 1, m.awake as u8],
+            (0x51, _) => vec![0x51, 0, 0, 3, 0x45, 0, 0x0f],
+            (0x52, _) => [&[0x52, 0, 0, 0x11], &m.frames[..]].concat(),
+            (0x53, _) => {
+                let mut r = m.dpi.clone();
+                let mask = r[5];
+                for i in (0..5).filter(|i| mask >> i & 1 == 0) {
+                    r[12 + 2 * i..14 + 2 * i].fill(0);
+                }
+                r
+            }
+            (0x54, _) => [&[0x54, 0, 0, 12], &m.buttons[..]].concat(),
+            (op, sub) => {
+                match (op, sub) {
+                    (0xd0, 0) => m.rate = x[4],
+                    (0xd2, z) => m.frames[(z >> 4) as usize * 10..][..10].copy_from_slice(&[&[x[2] >> 4, x[2] & 15, x[11], x[10]], &x[4..10]].concat()),
+                    (0xd3, 0) => m.dpi[4] = x[4],
+                    (0xd3, 1) => m.dpi[5] = x[4],
+                    (0xd3, 2) if m.dpi[5] >> at & 1 != 0 => m.dpi[12 + 2 * at..14 + 2 * at].copy_from_slice(&x[4..6]),
+                    (0xd3, 2 | 3) => {}
+                    (0xd4, n) => m.buttons[3 * n as usize..][..3].copy_from_slice(&[x[2], x[4], x[5]]),
+                    (0xde, 0xff) => m.saved = true,
+                    c => panic!("command {c:02x?}"),
+                }
+                return vec![];
+            }
+        };
+        vec![padded(&[0xff, 3], 64), padded(&r, 64)]
+    }
+
+    #[test]
+    fn dart() {
+        let dpi = padded(&[0x53, 0, 0, 0x21, 2, 0x0f, 2, 0, 0, 0x40, 1, 0, 0x10, 0, 0x20, 0, 0x40, 0, 0x40, 1], 64);
+        let lamps = vec![2, 0, 0x32, 0x1e, 0, 0, 0xff, 0, 0, 0xff, 0, 0, 0x32, 0x1e, 0, 0, 0xff, 0, 0, 0xff];
+        let mem = Mem { awake: true, dpi, buttons: vec![1; 18], rate: 0, warn: 0, frames: lamps, count: 0, saved: false };
+        let mut m = Sim::new(mem, three).mouse(Proto::HyperX(Dart));
+        for (id, v) in [("dpi_stage", json!(3)), ("stages", json!(4)), ("dpi_1", json!(800)), ("dpi_4", json!(16000)), ("dpi_color_1", Value::Null), ("rate", Value::Null), ("brightness", json!(30)), ("light_logo", json!({"effect": "breathing", "colors": ["#0000ff"], "speed": 2})), ("battery", json!("69 %"))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        assert_eq!((&m.val(BUTTONS)["1"]["n"], &m.val(BUTTONS)["4"]["n"]), (&json!("00010001"), &json!("00010005")));
+        let sent = m.set(BUTTONS, json!({"5": {"n": "00030000"}})).unwrap();
+        assert_eq!((&sent[sent.len() - 2][1..7], &sent[sent.len() - 1][1..3]), (&[0xd4, 4, 3, 2, 0, 4][..], &[0xde, 0xff][..]));
+        m.set("brightness", json!(70)).unwrap();
+        m.sim.edit(|m| assert_eq!(m.frames[10..], [0, 0, 0x32, 70, 0, 0, 0xff, 0, 0, 0xff]));
+        // A new stage takes the last good one, once enabled.
+        m.set("stages", json!(5)).unwrap();
+        assert_eq!(m.val("dpi_5"), json!(16000));
+        m.set("light_wheel", json!({"effect": "static", "colors": ["#010203"]})).unwrap();
+        m.sim.edit(|m| assert_eq!((&m.frames[10..17], m.saved), (&[0, 0, 0, 70, 1, 2, 3][..], true)));
+        m.round(&["light_logo", "light_wheel", "rate", "dpi_color_1", "dpi_color_2", "dpi_color_3", "dpi_color_4", "dpi_color_5"]);
+        m.sim.edit(|m| m.awake = false);
+        assert!(m.fails());
+    }
+
+    /// Slot tables, brightness, light mode, and colors received.
+    type Saga = ([Vec<u8>; 2], [u8; 2], [Vec<u8>; 2], Vec<[u8; 3]>);
+
+    fn four(m: &mut Saga, b: &[u8]) -> Vec<Vec<u8>> {
+        assert_eq!(b.len(), 64);
+        let slot = (b[2] & 1) as usize;
+        let mut says = [b[0], b[1]];
+        let r = match says {
+            [0x52, 1] => vec![0x53, 1, 1],
+            // Captured by pulsefire-saga-pro-control.
+            [0x50, 2] => vec![0x51, 2, 0x64, 2, 0x17, 0, 0xd3, 0x10, 1, 0, 0x0a],
+            [0x32, 2] => [&[0x33, 2], &m.0[slot][..]].concat(),
+            [0x40, 2] => vec![0x41, 2, m.1[0]],
+            [0x42, 3] => [&[0x41, 3], &m.2[0][..]].concat(),
+            [0x32, 1] => {
+                m.0[slot] = b[4..32].to_vec();
+                vec![]
+            }
+            [0x40, 1] => {
+                m.1[slot] = b[4];
+                vec![]
+            }
+            [0x42, 2] => {
+                m.2[slot] = b[4..6].to_vec();
+                says = [0x44, 4];
+                vec![]
+            }
+            [0x44, 3] => {
+                assert_eq!(b[2..4], [b[3], b[2]]);
+                m.3.clear();
+                vec![]
+            }
+            [0x44, 4] => {
+                assert_eq!(b[2] as usize, m.3.len());
+                m.3.push([b[4], b[5], b[6]]);
+                vec![0x45, 4, b[2], 0]
+            }
+            c => panic!("command {c:02x?}"),
+        };
+        vec![padded(&[&[0xff, 1], &[7; 12][..], &says].concat(), 64), padded(&r, 64)]
+    }
+
+    #[test]
+    fn saga_pro() {
+        let table = vec![8, 0x0f, 1, 7, 0, 0xff, 0, 0, 0x0f, 0, 0, 0, 0xff, 0x1f, 0, 0xff, 0xff, 0, 0x3f, 0, 0, 0xff, 0, 0x7f, 0, 0xff, 0xff, 0xff];
+        let mut saved = table.clone();
+        saved[3] = 0x1f;
+        let mut m = Sim::new(([table, saved], [255; 2], [vec![4, 50], vec![4, 50]], vec![]), four).mouse(Proto::HyperX(SagaPro(true)));
+        for (id, v) in [("rate", json!(1000)), ("stages", json!(4)), ("dpi_stage", json!(2)), ("dpi_2", json!(800)), ("dpi_color_2", json!({"effect": "static", "colors": ["#0000ff"]})), ("brightness", json!(100)), ("battery", json!("100 %")), ("light", json!({"effect": "spectrum", "colors": [], "speed": 2}))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        m.set("rate", json!(4000)).unwrap();
+        // The saved profile keeps its own stages.
+        m.sim.edit(|m| assert_eq!((m.0[0][0], m.0[0][3], m.0[1][0], m.0[1][3]), (2, 7, 2, 0x1f)));
+        m.set("light", json!({"effect": "breathing", "colors": ["#ff8000"], "speed": 3})).unwrap();
+        m.sim.edit(|m| assert_eq!((&m.2, m.3.len(), m.3[0], m.3[40]), (&[vec![6, 80], vec![6, 80]], 80, [0; 3], [255, 128, 0])));
+        assert_eq!(m.val("light"), Value::Null);
+        m.set("light", json!({"effect": "off", "colors": []})).unwrap();
+        assert_eq!(m.val("light")["effect"], "off");
         m.round(&["light", "dpi_color_1", "dpi_color_2", "dpi_color_3", "dpi_color_4", "dpi_color_5"]);
     }
 }

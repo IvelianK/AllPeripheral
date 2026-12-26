@@ -21,7 +21,7 @@
 **Alpha 版本**：到目前为止，只有两款设备在实机上测试过，且都是在 Windows 上。大部分代码由 AI 智能体编写，[具体做法见这里](../how-ai-was-used.md)。
 
 - 无需账号，没有云服务，也没有遥测。只有在你启用新版本检查时它才会联网（默认关闭），[你可以自行验证](../verify.md)。
-- 只有一个 5 MB 的可执行文件，用 Rust 编写，不内置浏览器。空闲时占用 3 MB 专用内存，30 秒内的处理器占用低到无法测出（Windows 11）。
+- 只有一个 7 MB 的可执行文件，用 Rust 编写，不内置浏览器。空闲时占用 3 MB 专用内存，30 秒内仅使用 0.03 秒处理器时间（Windows 11）。
 - 它从不写入固件，只写入设置、配置文件和宏。只要设备允许读取，首次更改前就会保存原始值，方便你恢复。
 - 你的设置就是一个可以导出的文件，代码则是自由软件。
 
@@ -41,11 +41,16 @@
 | **鼠标** | DPI 及其档位、回报率、抬起距离、按键、滚轮、传感器、灯光、宏、板载配置文件、电池 |
 | **耳机** | 均衡器、侧音、麦克风、游戏/聊天混音、降噪、自动关机、灯光、电池 |
 
+每台设备都有带示意图的页面：点击按键、键位或滚轮即可更改其功能。其他设置放在卡片中，可以移动、调整大小和隐藏；概览页汇集了设备、音频和场景。你可以搜索任意设置（Ctrl+K）、撤销更改、测试按键，还可以让所有设备使用相同灯光，或在锁屏时关闭灯光。
+
 此外还有：每台设备的自定义配置文件、导出和导入、开机自启、浅色和深色主题，以及十种语言。在 Windows 上，对于不带宏功能的设备，还可以选用由程序运行的宏，默认关闭。
 
 点击时钟旁的图标会打开一个小面板，显示每台设备的配置文件和电量，以及系统的音频设备。全局快捷键可以切换配置文件，切换默认的音频输出或输入（用于声音、通话或两者），还能静音麦克风；场景则可以一次更改多项内容。在 Linux 和 macOS 上，面板就是图标的菜单。均衡器自带六条现成曲线，也能保存你自己的曲线。
 
 <table>
+  <tr>
+    <td colspan="2"><img src="../images/overview-dark.png" alt="概览页面：设备、音频、麦克风和场景"></td>
+  </tr>
   <tr>
     <td><img src="../images/mouse-dark.png" alt="鼠标页面，包含 DPI、抬起距离和回报率"></td>
     <td><img src="../images/headset-dark.png" alt="耳机页面，包含均衡器"></td>
@@ -58,13 +63,13 @@
 
 **[在完整列表中搜索你的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
 
-支持来自 120 多个品牌的 1150 多款型号：
+支持来自 120 多个品牌的 1200 多款型号：
 
 | | 型号最多的品牌 |
 |---|---|
 | **鼠标**（550 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、Keychron |
-| **键盘**（450 多款） | Razer、Royal Kludge、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、Corsair、HATOR、ROCCAT、AULA |
-| **耳机和音频设备**（130 多款） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze |
+| **键盘**（450 多款） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、HATOR、ROCCAT、AULA |
+| **耳机和音频设备**（150 多款） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze |
 
 不同型号可更改的内容差别很大。其中约 300 款只支持灯光或电池电量，安装前请先查一下你的型号。
 

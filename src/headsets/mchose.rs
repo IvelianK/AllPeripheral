@@ -78,11 +78,6 @@ fn prompt() -> Setting {
 }
 
 /// What the device says, if the setting offers it.
-fn known(s: Setting, v: impl Into<Value>) -> Setting {
-    let v = v.into();
-    if check(&s.kind, &v).is_ok() { with(s, v) } else { s }
-}
-
 fn dock(io: &Io) -> Result<Vec<u8>> {
     let r = io.ask(&[0, 0xaa, 7], 64, 36, |r| r.starts_with(&[0xaa, 7]))?;
     if r[5] < 14 || r[7] > 4 || r[9] > 4 || r[10] > 4 { rejected("the settings block does not have the expected format") } else { Ok(r[6..].to_vec()) }

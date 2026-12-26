@@ -432,7 +432,7 @@ impl<P: Port> Driver for Dareu<P> {
         }
 
         let l = self.light()?;
-        let options = effects().iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: false, keys: f.flags & KEYS != 0 }).collect();
+        let options = effects().iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: false, keys: f.flags & KEYS != 0, exact: false }).collect();
         out.push(s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys: list }, self.effect(&l)?));
         out.push(s(BRIGHTNESS, "Lighting", "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 5.0, unit: "%" }, json!(l[5].min(BRIGHTEST as u8) * 5)));
 

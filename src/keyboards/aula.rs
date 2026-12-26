@@ -807,7 +807,7 @@ impl<P: Port> Driver for Aula<P> {
         let mut s = |id, group, label: &str, kind, value, help| out.push(Setting { id, group, label: label.into(), kind, value, help });
         let range = |max: u8, step: u8, unit| Kind::Range { min: 0.0, max: max as f64 * step as f64, step: step as f64, unit };
         let fx = self.effects();
-        let options = fx.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: false, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0 }).collect();
+        let options = fx.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: false, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
         s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys: self.keys.iter().map(|k| k.0.clone()).collect() }, self.effect_value(&c)?, "");
         if let Some(at) = self.level(&c) {
             let level = c[at] & self.mask();

@@ -42,6 +42,11 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
     long(d).map(|_| Link { key: d.path().to_string_lossy().into_owned(), open })
 }
 
+trait Wire {
+    fn request(&self, addr: u8, index: u8, func: u8, args: &[u8], idempotent: bool) -> std::result::Result<Vec<u8>, hidpp::Error>;
+    fn reconnected(&self) -> bool;
+}
+
 struct Port {
     out: HidDevice,
     short: Option<HidDevice>,
@@ -49,7 +54,13 @@ struct Port {
     wide: Option<HidDevice>,
 }
 
-impl Port {
+impl Wire for Port {
+    fn request(&self, addr: u8, index: u8, func: u8, args: &[u8], idempotent: bool) -> std::result::Result<Vec<u8>, hidpp::Error> {
+        let replies: Vec<&HidDevice> = std::iter::once(&self.out).chain(&self.short).chain(&self.wide).collect();
+        let out = self.wide.as_ref().filter(|_| args.len() > hidpp::LEN - 4).unwrap_or(&self.out);
+        hidpp::request(out, &replies, addr, index, func, args, idempotent)
+    }
+
     fn reconnected(&self) -> bool {
         let mut found = false;
         for d in std::iter::once(&self.out).chain(&self.short).chain(&self.wide) {
@@ -111,7 +122,7 @@ impl Paired {
             2 => "mouse",
             _ => return None,
         };
-        let name = read(0x40 + addr - 1).and_then(|r| Some(String::from_utf8_lossy(r.get(2..2 + *r.get(1)? as usize)?).into_owned()));
+        let name = read(0x40 + addr - 1).and_then(|r| Some(String::from_utf8_lossy(r.get(2..2 + *r.get(1)? as usize)?).trim_end_matches('\0').to_string()));
         Some(Paired { port: port.clone(), id: format!("046d-{pid:04x}-{addr:02x}"), name: name.unwrap_or_else(|| "paired device".into()), kind })
     }
 }
@@ -139,13 +150,15 @@ impl Driver for Paired {
 }
 
 pub struct Logitech {
-    port: Rc<Port>,
+    port: Rc<dyn Wire>,
     addr: u8,
     pid: u16,
     name: String,
     kind: &'static str,
     features: HashMap<u16, u8>,
     memory: Option<Memory>,
+    /// It works from its own memory, and that memory can be read.
+    onboard: bool,
 }
 
 impl From<hidpp::Error> for Error {
@@ -213,8 +226,8 @@ fn old_battery(r: &[u8]) -> Option<String> {
 }
 
 impl Logitech {
-    fn new(port: Rc<Port>, addr: u8, pid: u16) -> Result<Self> {
-        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None };
+    fn new(port: Rc<dyn Wire>, addr: u8, pid: u16) -> Result<Self> {
+        let mut l = Logitech { port, addr, pid, name: String::new(), kind: "mouse", features: HashMap::new(), memory: None, onboard: false };
         let set = l.raw(0, 0, &[0, 1], true)?[0];
         if set == 0 {
             return Err(Error::Offline);
@@ -240,10 +253,7 @@ impl Logitech {
     }
 
     fn raw(&self, index: u8, func: u8, args: &[u8], idempotent: bool) -> Result<Vec<u8>> {
-        let p = &self.port;
-        let replies: Vec<&HidDevice> = std::iter::once(&p.out).chain(&p.short).chain(&p.wide).collect();
-        let out = p.wide.as_ref().filter(|_| args.len() > hidpp::LEN - 4).unwrap_or(&p.out);
-        let mut r = hidpp::request(out, &replies, self.addr, index, func, args, idempotent)?;
+        let mut r = self.port.request(self.addr, index, func, args, idempotent)?;
         // Short replies carry 3 data bytes; this keeps every fixed index in bounds.
         r.resize(16.max(r.len()), 0);
         Ok(r)
@@ -322,6 +332,70 @@ impl Logitech {
     }
 }
 
+impl Logitech {
+    /// Leaves the mouse working from its own memory, with the DPI and polling rate it was using.
+    fn settle(&mut self) -> Result<()> {
+        if !self.has(MODE) || !self.managed()? {
+            return Ok(());
+        }
+        let used = self.in_use()?;
+        let Some(mut m) = self.memory.take() else { return Ok(()) };
+        let r = self.move_in(&mut m);
+        self.memory = Some(m);
+        if r.is_err() && self.ask(MODE, 1, &[2]).is_ok() {
+            for (f, func, args) in used {
+                let _ = self.ask(f, func, &args);
+            }
+        }
+        r
+    }
+
+    /// Commands that set the DPI and polling rate in use: switching modes makes the mouse load other values.
+    fn in_use(&self) -> Result<Vec<(u16, u8, Vec<u8>)>> {
+        let mut out = vec![];
+        if self.has(DPI) {
+            let r = self.ask(DPI, 5, &[0])?;
+            out.push((DPI, 6, vec![0, r[1], r[2], r[5], r[6], r[9]]));
+        } else if self.has(OLD_DPI) {
+            let r = self.ask(OLD_DPI, 2, &[0])?;
+            if r[1..3] != [0; 2] {
+                out.push((OLD_DPI, 3, vec![0, r[1], r[2]]));
+            }
+        }
+        if self.has(RATE) {
+            out.push((RATE, 3, vec![self.ask(RATE, 2, &[self.link()])?[0]]));
+        } else if self.has(OLD_RATE) {
+            out.push((OLD_RATE, 2, vec![self.ask(OLD_RATE, 1, &[])?[0]]));
+        }
+        Ok(out)
+    }
+
+    fn move_in(&self, m: &mut Memory) -> Result<()> {
+        let word = |r: &[u8]| u16::from_be_bytes([r[0], r[1]]);
+        let (xy, lod) = if self.has(DPI) {
+            let r = self.ask(DPI, 5, &[0])?;
+            let x = word(&r[1..]);
+            ([x, if self.ask(DPI, 1, &[0])?[2] & 1 != 0 { word(&r[5..]) } else { x }], r[9])
+        } else {
+            ([word(&self.ask(OLD_DPI, 2, &[0])?[1..]); 2], 0)
+        };
+        let rate = match (self.has(RATE), self.has(OLD_RATE)) {
+            (true, _) => Some(self.ask(RATE, 2, &[self.link()])?[0]),
+            (_, true) => Some(self.ask(OLD_RATE, 1, &[])?[0]),
+            _ => None,
+        };
+        self.ask(MODE, 1, &[1])?;
+        let now = self.ask(MODE, 4, &[])?;
+        let mut active = now[1];
+        // With a one in front it is a factory profile, which cannot be written.
+        if now[0] != 0 || !m.has(active) {
+            active = m.first();
+            self.ask(MODE, 3, &[0, active])?;
+        }
+        m.adopt(self, active, self.link(), xy, lod, rate)
+    }
+}
+
 impl Driver for Logitech {
     fn id(&self) -> String {
         format!("046d-{:04x}-{:02x}-{}", self.pid, self.addr, self.name.to_lowercase().replace(|c: char| !c.is_ascii_alphanumeric(), "-"))
@@ -336,10 +410,21 @@ impl Driver for Logitech {
     fn read(&mut self) -> Result<Vec<Setting>> {
         let mut out = Vec::new();
         let mut add = |id, group, label: &str, kind, value, help| out.push(Setting { id, group, label: label.into(), kind, value, help });
-        if self.has(MODE) {
-            add("managed", "Performance", "Managed by AllPeripheral", Kind::Toggle, json!(self.managed()?), "When on, its DPI and polling rate are changed here. Turn it off for the mouse to use its own memory, and to change the buttons, macros and DPI stages in it.");
+        // Reading it all is slow: done once per connection.
+        if self.memory.is_none() && self.has(MODE) && self.has(crate::logitech_memory::MEMORY) && (self.has(DPI) || self.has(OLD_DPI)) {
+            self.memory = match Memory::read(self) {
+                // The rest works without it.
+                Err(Error::Rejected(_)) => None,
+                r => r?,
+            };
         }
-        if self.has(DPI) {
+        self.onboard = self.has(MODE) && !self.managed()? && self.memory.is_some();
+        // On its own, the mouse takes these from its memory.
+        let direct = !self.onboard;
+        if self.has(MODE) {
+            add("managed", "Performance", "Managed by AllPeripheral", Kind::Toggle, json!(!self.onboard && self.managed()?), "When on, the mouse ignores what its memory has. Turn it off to keep everything in the mouse: it then works without this program and on other computers.");
+        }
+        if direct && self.has(DPI) {
             let r = self.ask(DPI, 5, &[0])?;
             let ranges = self.dpi_ranges()?;
             if let (Some(a), Some(b)) = (ranges.first(), ranges.last()) {
@@ -355,18 +440,18 @@ impl Driver for Logitech {
                 add("lod", "Performance", "Lift-off distance", Kind::Choice { options: vec![opt(0, "Low"), opt(1, "Medium"), opt(2, "High")] }, json!(r[9]), "");
             }
         }
-        if self.has(RATE) {
+        if direct && self.has(RATE) {
             let options = self.rates()?;
             add("rate", "Performance", "Polling rate", Kind::Choice { options }, json!(self.ask(RATE, 2, &[self.link()])?[0]), "A higher rate uses more battery.");
         }
-        if !self.has(DPI) && self.has(OLD_DPI) {
+        if direct && !self.has(DPI) && self.has(OLD_DPI) {
             let r = self.ask(OLD_DPI, 2, &[0])?;
             let ranges = self.old_dpi_ranges()?;
             if let (Some(a), Some(b)) = (ranges.first(), ranges.last()) {
                 add("dpi", "Performance", "DPI", Kind::Range { min: a.0 as f64, max: b.2 as f64, step: a.1.max(50) as f64, unit: "" }, json!(u16::from_be_bytes([r[1], r[2]])), "");
             }
         }
-        if !self.has(RATE) && self.has(OLD_RATE) {
+        if direct && !self.has(RATE) && self.has(OLD_RATE) {
             let options = self.rates()?;
             add("rate", "Performance", "Polling rate", Kind::Choice { options }, json!(self.ask(OLD_RATE, 1, &[])?[0]), "");
         }
@@ -377,7 +462,7 @@ impl Driver for Logitech {
                 let r = self.ask(EQ, 1, &[labels.len() as u8])?;
                 labels.extend(r[1..15].chunks(2).take(n - labels.len()).map(|c| format!("{} Hz", u16::from_be_bytes([c[0], c[1]]))));
             }
-            let gains: Vec<i8> = self.ask(EQ, 2, &[0])?[1..=n].iter().map(|b| *b as i8).collect();
+            let gains: Vec<i8> = self.ask(EQ, 2, &[0])?[..n].iter().map(|b| *b as i8).collect();
             add("eq", "Sound", "Equalizer", Kind::Bands { labels, min, max }, json!(gains), "");
         }
         if self.has(SIDETONE) {
@@ -395,12 +480,6 @@ impl Driver for Logitech {
             add("battery", "Information", "Battery", Kind::Info, json!(format!("{} % approx.{}", volts_to_percent(u16::from_be_bytes([r[0], r[1]])), if r[2] & charging != 0 { ", charging" } else { "" })), "");
         }
         out.extend(crate::logitech_extra::read(&|f, n, a| self.ask(f, n, a), &self.features));
-        // While the app manages it, the mouse ignores its memory. Reading it all is slow: done once per connection.
-        if !self.has(MODE) || self.managed()? || !(self.has(DPI) || self.has(OLD_DPI)) {
-            self.memory = None;
-        } else if self.memory.is_none() {
-            self.memory = Memory::read(self)?;
-        }
         if let Some(m) = &self.memory {
             let active = self.ask(MODE, 4, &[])?;
             let max = self.sensor()?.last().map_or(0, |r| r.2) as f64;
@@ -414,7 +493,7 @@ impl Driver for Logitech {
     }
 
     fn stored(&self, id: &str) -> bool {
-        id == "profile" || id.starts_with("memory_")
+        matches!(id, "profile" | "assign") || id.starts_with("memory_") || id.starts_with("boot_") || id == "managed" && self.onboard
     }
 
     fn fit(&self, id: &str, v: &Value) -> Value {
@@ -429,14 +508,24 @@ impl Driver for Logitech {
         if let Some(m) = self.memory.as_ref().filter(|_| id == "profile") {
             let n = v.as_u64().and_then(|n| u8::try_from(n).ok()).filter(|n| m.has(*n));
             let Some(n) = n else { return invalid("unknown profile") };
+            self.settle()?;
             return self.ask(MODE, 3, &[0, n]).map(drop);
         }
-        if id.starts_with("memory_")
-            && let Some(mut m) = self.memory.take()
-        {
-            let ranges = self.sensor()?;
-            m.write(self, self.link(), &self.rates()?, id, v, |n| dpi_valid(&ranges, n))?;
-            self.memory = Some(m);
+        if id.starts_with("memory_") && self.memory.is_some() {
+            let (ranges, rates) = (self.sensor()?, self.rates()?);
+            let dpi_ok = |n| dpi_valid(&ranges, n);
+            if self.managed()?
+                && let Some(mut m) = self.memory.take()
+            {
+                let r = m.check(self, self.link(), &rates, id, v, dpi_ok);
+                self.memory = Some(m);
+                r?;
+                self.settle()?;
+            }
+            if let Some(mut m) = self.memory.take() {
+                m.write(self, self.link(), &rates, id, v, dpi_ok)?;
+                self.memory = Some(m);
+            }
             return Ok(());
         }
         if matches!(id, "dpi" | "dpi_y" | "lod" | "rate") && !self.managed()? {
@@ -448,17 +537,13 @@ impl Driver for Logitech {
                 if on == self.managed()? {
                     return Ok(());
                 }
-                // Switching modes makes the mouse load other values: keep the ones it was using.
-                let dpi = self.has(DPI).then(|| self.ask(DPI, 5, &[0])).transpose()?;
-                let rate = self.has(RATE).then(|| self.ask(RATE, 2, &[self.link()])).transpose()?;
+                if !on && self.memory.is_some() {
+                    return self.settle();
+                }
+                let used = if on { self.in_use()? } else { vec![] };
                 self.ask(MODE, 1, &[if on { 2 } else { 1 }])?;
-                if on {
-                    if let Some(r) = dpi {
-                        self.ask(DPI, 6, &[0, r[1], r[2], r[5], r[6], r[9]])?;
-                    }
-                    if let Some(r) = rate {
-                        self.ask(RATE, 3, &[r[0]])?;
-                    }
+                for (f, func, args) in used {
+                    self.ask(f, func, &args)?;
                 }
             }
             "dpi" if !self.has(DPI) => {
@@ -529,6 +614,151 @@ impl Driver for Logitech {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{logitech_memory::{seal, tests::real}, service::tests::Bench};
+    use std::cell::RefCell;
+
+    /// Mouse with one onboard profile and room for two macros. Changing modes makes it load 800 DPI and 1000 Hz.
+    struct Fake {
+        mode: u8,
+        active: [u8; 2],
+        dpi: u16,
+        rate: u8,
+        sectors: Vec<Vec<u8>>,
+        writing: (usize, Vec<u8>),
+        /// Feature and function it rejects.
+        fails: Option<(u16, u8)>,
+    }
+
+    const FEATURES: [u16; 5] = [0, MODE, DPI, RATE, OLD_DPI];
+
+    impl Wire for RefCell<Fake> {
+        fn request(&self, _: u8, index: u8, func: u8, a: &[u8], _: bool) -> std::result::Result<Vec<u8>, hidpp::Error> {
+            let mut m = self.borrow_mut();
+            let f = FEATURES[index as usize];
+            if m.fails == Some((f, func)) {
+                return Err(hidpp::Error::Device(5));
+            }
+            let [hi, lo] = m.dpi.to_be_bytes();
+            Ok(match (f, func) {
+                (MODE, 0) => vec![1, 7, 1, 5, 0, 5, 8, 0, 255, 2],
+                (MODE, 1) => {
+                    (m.mode, m.dpi, m.rate) = (a[0], 800, 3);
+                    vec![]
+                }
+                (MODE, 2) => vec![m.mode],
+                (MODE, 3) => {
+                    m.active = [a[0], a[1]];
+                    vec![]
+                }
+                (MODE, 4) => m.active.to_vec(),
+                (MODE, 5) => m.sectors[a[1] as usize][u16::from_be_bytes([a[2], a[3]]) as usize..][..16].to_vec(),
+                (MODE, 6) => {
+                    m.writing = (a[1] as usize, vec![]);
+                    vec![]
+                }
+                (MODE, 7) => {
+                    m.writing.1.extend(a);
+                    vec![]
+                }
+                (MODE, 8) => {
+                    let (n, data) = m.writing.clone();
+                    m.sectors[n] = data[..255].to_vec();
+                    vec![]
+                }
+                (DPI, 1) => vec![0, 0, 3],
+                (DPI, 2) => vec![0, 0, 0, 0, 100, 0xe0, 50, 0x7d, 0, 0, 0],
+                (DPI, 5) => vec![0, hi, lo, 0, 0, hi, lo, 0, 0, 1],
+                (OLD_DPI, 1) => vec![0, 0, 100, 0xe0, 50, 0x7d, 0, 0, 0],
+                (OLD_DPI, 2) => vec![0, hi, lo],
+                (DPI, 6) | (OLD_DPI, 3) => {
+                    m.dpi = u16::from_be_bytes([a[1], a[2]]);
+                    vec![]
+                }
+                (RATE, 1) => vec![0, 0x7f],
+                (RATE, 2) => vec![m.rate],
+                (RATE, 3) => {
+                    m.rate = a[0];
+                    vec![]
+                }
+                c => panic!("command {c:04x?} {a:02x?}"),
+            })
+        }
+        fn reconnected(&self) -> bool {
+            false
+        }
+    }
+
+    fn mouse(dpi: u16) -> (Rc<RefCell<Fake>>, Logitech) {
+        let mut sectors = vec![vec![0xff; 255]; 8];
+        sectors[0][..4].copy_from_slice(&[0, 1, 1, 0xff]);
+        seal(&mut sectors[0]);
+        sectors[1] = real();
+        let fake = Rc::new(RefCell::new(Fake { mode: 2, active: [0, 1], dpi: 1200, rate: 5, sectors, writing: Default::default(), fails: None }));
+        let features = (0..).zip(FEATURES).filter(|(_, f)| [MODE, RATE, dpi].contains(f)).map(|(i, f)| (f, i)).collect();
+        (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false })
+    }
+
+    fn stage(m: &RefCell<Fake>) -> u16 {
+        u16::from_le_bytes([m.borrow().sectors[1][4], m.borrow().sectors[1][5]])
+    }
+
+    #[test]
+    fn a_refused_change_leaves_the_mouse_managed() {
+        let (m, mut l) = mouse(DPI);
+        let b = Bench::new("logitech_refused");
+        b.set(&mut l, "memory_macros", json!([{"id": 1, "name": "One", "events": [{"t": "wheel", "up": true}]}])).unwrap();
+        b.set(&mut l, "memory_1_buttons", json!({"5": {"n": "00060000"}})).unwrap();
+        b.set(&mut l, "managed", json!(true)).unwrap();
+        b.set(&mut l, "dpi", json!(2000)).unwrap();
+        let was = m.borrow().sectors.clone();
+        for (id, v) in [("memory_1_buttons", json!({"1": {"n": "80010002"}})), ("memory_1_dpi_1", json!(0)), ("memory_1_rate", json!(9)), ("memory_macros", json!([])), ("memory_macros", json!(1)), ("profile", json!(4))] {
+            assert!(matches!(b.set(&mut l, id, v), Err(Error::Invalid(_))), "{id}");
+            assert_eq!((m.borrow().mode, m.borrow().dpi, m.borrow().sectors == was), (2, 2000, true), "{id}");
+        }
+    }
+
+    #[test]
+    fn an_edited_memory_stays_in_use() {
+        let (m, mut l) = mouse(DPI);
+        let b = Bench::new("logitech_memory");
+        b.set(&mut l, "managed", json!(false)).unwrap();
+        b.set(&mut l, "managed", json!(true)).unwrap();
+        b.set(&mut l, "memory_1_dpi_2", json!(3200)).unwrap();
+        assert_eq!(m.borrow().mode, 1);
+        b.reconnect(&mut l);
+        assert_eq!(m.borrow().mode, 1);
+        // What it had at first was the other mode.
+        b.reset(&mut l).unwrap();
+        assert_eq!(m.borrow().mode, 2);
+    }
+
+    #[test]
+    fn failures_of_the_memory() {
+        let (m, mut l) = mouse(DPI);
+        m.borrow_mut().fails = Some((MODE, 5));
+        let s = l.read().unwrap();
+        assert!(s.iter().any(|s| s.id == "dpi" && s.value == 1200) && s.iter().all(|s| s.id != "profile"));
+        m.borrow_mut().fails = None;
+        assert!(l.read().unwrap().iter().any(|s| s.id == "profile"));
+        // It cannot be written: everything goes on as it was.
+        m.borrow_mut().fails = Some((MODE, 6));
+        assert!(l.write("managed", &json!(false)).is_err());
+        assert_eq!((m.borrow().mode, m.borrow().dpi, m.borrow().rate, stage(&m)), (2, 1200, 5, 1600));
+    }
+
+    #[test]
+    fn what_goes_to_the_memory() {
+        // A mouse that says 0 has not chosen a DPI.
+        for (dpi, now, want) in [(DPI, 1200, 1200), (OLD_DPI, 1200, 1200), (OLD_DPI, 0, 1600)] {
+            let (m, mut l) = mouse(dpi);
+            m.borrow_mut().dpi = now;
+            // A factory profile cannot take it.
+            m.borrow_mut().active = [1, 1];
+            l.read().unwrap();
+            l.write("managed", &json!(false)).unwrap();
+            assert_eq!((stage(&m), m.borrow().sectors[1][0], m.borrow().active, m.borrow().mode), (want, 5, [0, 1], 1));
+        }
+    }
 
     #[test]
     fn dpi_list() {

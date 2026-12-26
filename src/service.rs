@@ -4,12 +4,13 @@
 
 use crate::{device::*, hotplug, soft::{self, Runner, Soft}, store::{Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
-pub use control::{Click, Item, Note, Section};
+pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGuard, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, thread, time::{Duration, Instant, SystemTime}};
 
 mod control;
+mod extras;
 
 #[derive(Serialize, Clone)]
 pub struct View {
@@ -23,6 +24,8 @@ pub struct View {
     pub profiles: BTreeMap<String, bool>,
     /// Equalizer curves saved on this computer.
     pub curves: BTreeMap<String, Vec<f64>>,
+    /// Changes that can be undone, the last one first.
+    pub steps: Vec<extras::Step>,
     /// Settings the device does not let us read: their value is the last one sent, or none.
     pub unread: Vec<&'static str>,
     /// The last failure, if anything failed.
@@ -41,6 +44,9 @@ enum Job {
     Set { device: String, id: String, value: Value, reply: Sender<Result<()>> },
     Reset { device: String, reply: Sender<Result<()>> },
     Profile { device: String, op: ProfileOp, reply: Sender<Result<()>> },
+    Undo { device: String, reply: Sender<Result<()>> },
+    /// Turns the lights off, or brings them back.
+    Dark(bool),
     Refresh,
     /// Reads again and applies the saved settings, after an import.
     Apply,
@@ -72,6 +78,7 @@ pub struct Service {
     /// Whether this user is the one in front of the computer.
     here: fn() -> bool,
     control: control::Control,
+    past: Mutex<HashMap<String, Vec<extras::Past>>>,
 }
 
 /// A panic on another thread must not bring the service down: each lock protects data that stays consistent.
@@ -98,6 +105,18 @@ fn value(settings: &[Setting], id: &str) -> Option<Value> {
     settings.iter().find(|s| s.id == id && !matches!(s.kind, Kind::Info)).map(|s| s.value.clone())
 }
 
+/// Key or button functions that the device does not let be read.
+fn blind_keys(now: &[Setting], id: &str) -> bool {
+    now.iter().any(|s| s.id == id && s.value.is_null() && matches!(s.kind, Kind::KeyMap { .. }))
+}
+
+fn merge(into: &mut Value, from: &Value) {
+    match (into, from) {
+        (Value::Object(a), Value::Object(b)) => b.iter().for_each(|(k, v)| merge(a.entry(k).or_insert(Value::Null), v)),
+        (a, b) => *a = b.clone(),
+    }
+}
+
 /// The setting that chooses the onboard profile, on devices that have one.
 fn loader(d: &dyn Driver, now: &[Setting]) -> Option<(&'static str, Value)> {
     now.iter().find(|s| d.reloads(s.id) && !s.value.is_null()).map(|s| (s.id, s.value.clone()))
@@ -115,7 +134,13 @@ fn originals(s: &mut Saved, d: &dyn Driver, now: &[Setting]) {
             Some(p) if d.per_profile(x.id) && !d.reloads(x.id) => s.onboard.entry(p.clone()).or_default(),
             _ => &mut s.original,
         };
-        kept.entry(x.id).or_insert_with(|| x.value.clone());
+        let kept = kept.entry(x.id).or_insert_with(|| x.value.clone());
+        // Keys that an earlier version did not show.
+        if let (Kind::KeyMap { .. } | Kind::KeyTravel { .. }, Value::Object(kept), Value::Object(now)) = (&x.kind, kept, &x.value) {
+            for (key, v) in now {
+                kept.entry(key).or_insert_with(|| v.clone());
+            }
+        }
     }
 }
 
@@ -148,7 +173,7 @@ fn enter(s: &mut Saved, d: &dyn Driver, now: &[Setting]) {
 }
 
 /// Writes, reads back and compares.
-fn change(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Result<Vec<Setting>> {
+pub(crate) fn change(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Result<Vec<Setting>> {
     let v = &d.fit(id, v);
     d.write(id, v)?;
     let now = d.read()?;
@@ -172,7 +197,7 @@ fn go_on(d: &mut dyn Driver, now: &mut Vec<Setting>, e: &Error) -> Result<()> {
 }
 
 /// Brings the device to the given values, in the order it declares them. What already matches is not written.
-fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -> Result<Vec<Setting>> {
+pub(crate) fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -> Result<Vec<Setting>> {
     let mut done = vec![];
     let mut failed = None;
     // A change can bring in new settings, so what comes next is looked up each time.
@@ -196,7 +221,7 @@ fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -
 }
 
 /// Writes the original values back and forgets them, or keeps them all and returns what failed.
-fn undo(d: &mut dyn Driver, now: &mut Vec<Setting>, original: &mut Map<String, Value>) -> Result<Option<Error>> {
+pub(crate) fn undo(d: &mut dyn Driver, now: &mut Vec<Setting>, original: &mut Map<String, Value>) -> Result<Option<Error>> {
     let mut failed = None;
     // What was right at some point: going back can hide a setting that was only in view because of another.
     let mut seen = BTreeSet::new();
@@ -278,7 +303,7 @@ fn run(s: &Soft) -> Option<Result<Runner>> {
 impl Service {
     fn new(store: Store) -> Self {
         let runner = Mutex::new(run(&store.config.soft));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default() }
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, denied: Default::default(), here, control: Default::default(), past: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
@@ -335,6 +360,7 @@ impl Service {
         let mut retries = 5;
         let (mut idle, mut tried) = (0u32, false);
         let (mut pending, mut away) = (None, false);
+        let mut dark = extras::Dark::new();
         loop {
             // With several sessions open, each user has a copy running: the devices follow whoever is in front.
             match ((self.here)(), away) {
@@ -379,6 +405,7 @@ impl Service {
                 }
                 Err(RecvTimeoutError::Disconnected) | Ok(Job::Gone) => return,
                 Ok(Job::Stop { reply }) => {
+                    self.relight(&mut devices, &mut dark, l);
                     let _ = reply.send(());
                     return;
                 }
@@ -391,7 +418,26 @@ impl Service {
                         }
                     }
                 }
-                Ok(Job::Apply) => devices.iter_mut().for_each(|d| self.restore(d.as_mut(), l)),
+                Ok(Job::Apply) => {
+                    for d in &mut devices {
+                        self.forget(&d.id());
+                        self.restore(d.as_mut(), l);
+                    }
+                }
+                Ok(Job::Dark(false)) => self.relight(&mut devices, &mut dark, l),
+                Ok(Job::Dark(true)) => {
+                    for d in &mut devices {
+                        if !dark.contains_key(&d.id())
+                            && let Ok(was) = self.darken(d.as_mut())
+                        {
+                            dark.insert(d.id(), was);
+                        }
+                    }
+                }
+                Ok(Job::Undo { device, reply }) => {
+                    let r = devices.iter_mut().find(|d| d.id() == device).map_or(Err(Error::Offline), |d| self.step_back(d.as_mut(), l));
+                    let _ = reply.send(r);
+                }
                 Ok(Job::Set { device, id, value, reply }) => {
                     let r = match devices.iter_mut().find(|d| d.id() == device) {
                         Some(d) => {
@@ -425,7 +471,7 @@ impl Service {
 
     fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
         let mut views = lock(&self.views);
-        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
         v.offline = matches!(r, Err(Error::Offline));
         v.broken = matches!(r, Err(Error::Io(_)));
         v.link = l.key.clone();
@@ -502,7 +548,36 @@ impl Service {
         offline
     }
 
+    fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link) {
+        for d in devices {
+            let Some(was) = dark.remove(&d.id()).filter(|w| !w.is_empty()) else { continue };
+            for (id, v) in was {
+                let _ = d.write(id, &v);
+            }
+            let r = d.read();
+            self.publish(d.as_ref(), l, r);
+        }
+    }
+
     fn set(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
+        let before = d.read()?;
+        let was = value(&before, id).filter(|v| !v.is_null()).or_else(|| self.saved(d).settings.get(id).cloned()).unwrap_or_default();
+        let what = before.iter().find(|s| s.id == id).map_or_else(String::new, |s| s.label.clone());
+        if blind_keys(&before, id) {
+            // It is written whole, so the changes from before go too.
+            let mut all = self.saved(d).settings.get(id).cloned().unwrap_or_else(|| json!({}));
+            merge(&mut all, v);
+            self.put(d, l, id, &all)?;
+        } else {
+            self.put(d, l, id, v)?;
+        }
+        let was = if was.is_null() && blind_keys(&before, id) { json!({}) } else { was };
+        let now = lock(&self.views).get(&d.id()).map(|v| v.settings.clone()).unwrap_or_default();
+        self.remember(d, &what, id, Map::from_iter([(id.into(), was)]), &now);
+        Ok(())
+    }
+
+    fn put(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
         let before = d.read()?;
         if value(&before, id).is_none() {
             return invalid("unknown setting");
@@ -512,6 +587,10 @@ impl Service {
         self.save(d, |s| {
             enter(s, d, &before);
             originals(s, d, &before);
+            // Going back to the factory functions is the closest to the original there is.
+            if blind_keys(&before, id) {
+                s.original.insert(id.into(), json!({}));
+            }
         })?;
         let mut r = change(d, &before, id, v);
         if matches!(r, Err(Error::Invalid(_))) {
@@ -522,6 +601,12 @@ impl Service {
             let got = value(now, id).filter(|g| !g.is_null()).unwrap_or_else(|| v.clone());
             out = self.save(d, |s| {
                 s.settings.insert(id.into(), got);
+                // Editing the memory of a mouse puts it in use: the next connection must not take it out.
+                if let (Some(kept), Some(got)) = (s.settings.get_mut("managed"), value(now, "managed"))
+                    && value(&before, "managed").as_ref() != Some(&got)
+                {
+                    *kept = got;
+                }
                 enter(s, d, now);
             });
             // The profile loads what it has stored; what was chosen here for it may not be there.
@@ -539,6 +624,7 @@ impl Service {
     }
 
     fn reset(&self, d: &mut dyn Driver, l: &Link) -> Result<()> {
+        self.forget(&d.id());
         match self.undo_all(d) {
             Ok((now, failed)) => {
                 self.publish(d, l, Ok(now));
@@ -637,7 +723,11 @@ impl Service {
                     originals(s, d, &before);
                     s.settings.extend(p.clone());
                 })?;
+                let was = p.keys().filter_map(|id| Some((id.clone(), value(&before, id)?))).collect();
                 let mut r = apply(d, before, &p);
+                if let Ok(now) = &r {
+                    self.remember(d, &name, "", was, now);
+                }
                 if let Ok(now) = &r
                     && loader(d, now).is_some()
                     && p.keys().any(|id| value(now, id).is_none())
@@ -744,9 +834,11 @@ impl Service {
                 let sent = saved.and_then(|m| m.get(s.id)).cloned();
                 s.value = match &s.kind {
                     Kind::Bands { labels, .. } => sent.filter(|v| v.as_array().is_some_and(|a| a.len() == labels.len())).unwrap_or_default(),
+                    Kind::KeyMap { .. } => sent.unwrap_or_else(|| json!({})),
                     _ => sent.unwrap_or_default(),
                 };
             }
+            v.steps = self.steps(id);
             v.curves = store.config.devices.get(id).map(|s| s.curves.clone()).unwrap_or_default();
             let all = store.config.devices.get(id).map(|s| &s.profiles);
             v.profiles = all.into_iter().flatten().map(|(name, p)| (name.clone(), p.iter().all(|(id, want)| value(&v.settings, id).is_some_and(|got| matches(want, &got))))).collect();
@@ -862,6 +954,7 @@ impl Service {
         soft::parse(&soft)?;
         self.alter(|config| {
             control::merge(config, c.shortcuts, c.scenes)?;
+            config.layout.extend(c.layout);
             for (id, new) in c.devices {
                 let s = config.devices.entry(id).or_default();
                 s.name = new.name;
@@ -900,9 +993,37 @@ impl Service {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use hidapi::HidApi;
+
+    /// For the tests of the drivers: what the page asks for, with a folder of its own.
+    pub(crate) struct Bench(Service, std::path::PathBuf);
+
+    impl Bench {
+        pub fn new(name: &str) -> Self {
+            let (s, dir) = service(name);
+            Bench(s, dir)
+        }
+        pub fn set(&self, d: &mut dyn Driver, id: &str, v: Value) -> Result<()> {
+            self.0.set(d, &link(), id, &v)
+        }
+        pub fn undo(&self, d: &mut dyn Driver) -> Result<()> {
+            self.0.step_back(d, &link())
+        }
+        pub fn reset(&self, d: &mut dyn Driver) -> Result<()> {
+            self.0.reset(d, &link())
+        }
+        pub fn reconnect(&self, d: &mut dyn Driver) {
+            self.0.restore(d, &link());
+        }
+    }
+
+    impl Drop for Bench {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.1);
+        }
+    }
 
     /// Simulated device: "b" can only be written while "a" is on.
     struct Fake {
@@ -955,6 +1076,15 @@ mod tests {
     }
 
     #[test]
+    fn keys_seen_later_keep_their_original() {
+        let map = |value| [Setting { id: "keymap", group: "", label: "".into(), kind: Kind::KeyMap { keys: vec![], actions: vec![], layers: vec![], combo: "" }, value, help: "" }];
+        let (mut s, f) = (Saved::default(), Fake { a: false, b: 0, writes: vec![] });
+        originals(&mut s, &f, &map(json!({"1": {"n": "x"}})));
+        originals(&mut s, &f, &map(json!({"1": {"n": "y"}, "2": {"n": "z"}})));
+        assert_eq!(s.original["keymap"], json!({"1": {"n": "x"}, "2": {"n": "z"}}));
+    }
+
+    #[test]
     fn software_macros() {
         let dir = std::env::temp_dir().join(format!("allperipheral-soft-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -984,6 +1114,141 @@ mod tests {
         let mut f = Fake { a: true, b: 1, writes: vec![] };
         s.set(&mut f, &link(), "b", &json!(8)).unwrap();
         assert_eq!((f.b, &lock(&s.store).config.devices["fake"].settings["b"]), (9, &json!(9)));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Buttons that cannot be read, written whole each time.
+    struct Unread(Value);
+    impl Driver for Unread {
+        fn id(&self) -> String {
+            "unread".into()
+        }
+        fn name(&self) -> String {
+            "Unread".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let kind = Kind::KeyMap { keys: vec![], actions: vec![], layers: vec![], combo: "" };
+            Ok(vec![Setting { id: "buttons", group: "", label: "".into(), kind, value: Value::Null, help: "" }])
+        }
+        fn write(&mut self, _: &str, v: &Value) -> Result<()> {
+            self.0 = v.clone();
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn unread_buttons_keep_the_changes_from_before() {
+        let (s, dir) = service("unread");
+        let (mut d, l) = (Unread(Value::Null), link());
+        s.restore(&mut d, &l);
+        assert_eq!((&d.0, &s.views()["unread"].settings[0].value), (&Value::Null, &json!({})));
+        s.set(&mut d, &l, "buttons", &json!({"4": {"n": "x"}})).unwrap();
+        s.set(&mut d, &l, "buttons", &json!({"5": {"n": "y"}, "4": {"f": "z"}})).unwrap();
+        let all = json!({"4": {"n": "x", "f": "z"}, "5": {"n": "y"}});
+        assert_eq!((&d.0, &s.views()["unread"].settings[0].value), (&all, &all));
+        s.step_back(&mut d, &l).unwrap();
+        assert_eq!(d.0, json!({}));
+        s.set(&mut d, &l, "buttons", &json!({"4": {"n": "x"}})).unwrap();
+        s.reset(&mut d, &l).unwrap();
+        assert_eq!((&d.0, &s.views()["unread"].settings[0].value), (&json!({}), &json!({})));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn undo_goes_back_one_change_at_a_time() {
+        let (s, dir) = service("undo");
+        let mut f = Fake { a: true, b: 1, writes: vec![] };
+        let l = link();
+        assert!(s.step_back(&mut f, &l).is_err());
+        s.set(&mut f, &l, "b", &json!(3)).unwrap();
+        // Two changes in a row to the same setting are one.
+        s.set(&mut f, &l, "b", &json!(5)).unwrap();
+        s.set(&mut f, &l, "a", &json!(false)).unwrap();
+        // Nothing changes: nothing to undo.
+        s.set(&mut f, &l, "a", &json!(false)).unwrap();
+        assert_eq!(s.steps("fake").len(), 2);
+        s.step_back(&mut f, &l).unwrap();
+        assert_eq!((f.a, f.b), (true, 5));
+        s.step_back(&mut f, &l).unwrap();
+        assert_eq!((f.a, f.b, s.steps("fake").len()), (true, 1, 0));
+        assert_eq!(lock(&s.store).config.devices["fake"].settings["b"], 1);
+        // One that fails can be tried again.
+        s.set(&mut f, &l, "b", &json!(3)).unwrap();
+        f.a = false;
+        assert!(s.step_back(&mut f, &l).is_err() && s.steps("fake").len() == 1);
+        f.a = true;
+        s.profile(&mut f, &l, ProfileOp::Save("p".into())).unwrap();
+        s.set(&mut f, &l, "b", &json!(5)).unwrap();
+        s.profile(&mut f, &l, ProfileOp::Load("p".into())).unwrap();
+        assert_eq!(f.b, 3);
+        s.step_back(&mut f, &l).unwrap();
+        assert_eq!(f.b, 5);
+        s.reset(&mut f, &l).unwrap();
+        assert!(s.steps("fake").is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn one_light_for_all_fills_every_color() {
+        let options = [(1, false), (2, false), (2, true)].map(|(colors, exact)| EffectOpt { value: "static", colors, exact, ..Default::default() });
+        assert_eq!(options.each_ref().map(|o| extras::plain(o, "#112233")["colors"].as_array().unwrap().len()), [1, 1, 2]);
+        let kind = Kind::Effect { options: options[2..].to_vec(), keys: vec![] };
+        crate::headsets::check(&kind, &extras::plain(&options[2], "#112233")).unwrap();
+    }
+
+    /// A light that says what it has.
+    struct Lamp(Value);
+    impl Driver for Lamp {
+        fn id(&self) -> String {
+            "lamp".into()
+        }
+        fn name(&self) -> String {
+            "Lamp".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let options = ["off", "static"].map(|value| EffectOpt { value, ..Default::default() }).to_vec();
+            Ok(vec![Setting { id: "effect", group: "", label: "".into(), kind: Kind::Effect { options, keys: vec![] }, value: self.0.clone(), help: "" }])
+        }
+        fn write(&mut self, _: &str, v: &Value) -> Result<()> {
+            self.0 = v.clone();
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn lights_come_back_after_the_dark() {
+        let (s, dir) = service("dark");
+        let red = json!({"effect": "static", "colors": ["#ff0000"]});
+        let mut lamp = Lamp(red.clone());
+        let was = s.darken(&mut lamp).unwrap();
+        assert_eq!((&lamp.0["effect"], &was[0].1), (&json!("off"), &red));
+        // If it ended here, the next start would bring them back.
+        assert_eq!(s.bring(&mut lamp).unwrap()[0].value, red);
+        let mut all: Devices = vec![Box::new(Lamp(json!({"effect": "off"})))];
+        assert!(s.darken(all[0].as_mut()).unwrap().is_empty());
+        s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), was)]), &link());
+        assert_eq!(all[0].read().unwrap()[0].value, red);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn layout_is_kept_until_reset() {
+        let (s, dir) = service("layout");
+        let card = |id: &str, width| crate::store::Card { id: id.into(), width, hidden: true };
+        s.set_layout("home", Some(vec![card("audio", 2)])).unwrap();
+        assert_eq!(Store::open(dir.join("config.json")).unwrap().config.layout["home"], [card("audio", 2)]);
+        for bad in [vec![card("", 1)], vec![card("x", 0)], vec![card("x", 5)], vec![card("x", 1); 201]] {
+            assert!(s.set_layout("home", Some(bad)).is_err());
+        }
+        assert!(s.set_layout("", None).is_err());
+        s.set_layout("home", None).unwrap();
+        assert!(s.layout().is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

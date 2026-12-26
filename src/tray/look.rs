@@ -15,8 +15,10 @@ pub struct Look {
     pub accent: COLORREF,
     pub tint: COLORREF,
     pub bad: COLORREF,
+    /// Colors chosen in Windows, where a fill does not stand out by itself.
+    pub contrast: bool,
     dpi: u32,
-    fonts: [HFONT; 3],
+    fonts: [HFONT; 4],
 }
 
 #[derive(Clone, Copy)]
@@ -24,11 +26,24 @@ pub enum Font {
     Small,
     Normal,
     Big,
+    /// The signs of Windows.
+    Icon,
+}
+
+impl Font {
+    pub const LEFT: &str = "\u{e76b}";
+    pub const RIGHT: &str = "\u{e76c}";
+    pub const DOWN: &str = "\u{e70d}";
+    pub const UP: &str = "\u{e70e}";
 }
 
 /// Windows writes them as blue, green, red.
 const fn rgb(c: u32) -> COLORREF {
     (c & 0xff) << 16 | c & 0xff00 | c >> 16
+}
+
+fn mix(below: COLORREF, above: COLORREF, much: f32) -> COLORREF {
+    [0, 8, 16].iter().map(|s| (((below >> s & 0xff) as f32 * (1.0 - much) + (above >> s & 0xff) as f32 * much).round() as u32) << s).sum()
 }
 
 /// The theme of the page or, if automatic, that of Windows.
@@ -53,17 +68,22 @@ impl Look {
         let (mut dpi, mut same) = (96, 96);
         // SAFETY: both numbers live through the call; on failure they keep theirs.
         unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut same) };
-        let font = |px: i32, weight: u32| {
+        Self::sized(theme, dpi)
+    }
+
+    pub(super) fn sized(theme: Option<&str>, dpi: u32) -> Self {
+        let font = |px: i32, name: &str, quality: u8| {
             // SAFETY: plain data struct; the name fits and stays terminated.
             unsafe {
                 let mut f: LOGFONTW = mem::zeroed();
-                (f.lfHeight, f.lfWeight, f.lfQuality) = (-(px * dpi as i32 / 96), weight as i32, CLEARTYPE_QUALITY);
-                f.lfFaceName.iter_mut().zip(wide("Bahnschrift")).for_each(|(to, c)| *to = c);
+                (f.lfHeight, f.lfWeight, f.lfQuality) = (-(px * dpi as i32 / 96), FW_NORMAL as i32, quality);
+                f.lfFaceName.iter_mut().zip(wide(name)).for_each(|(to, c)| *to = c);
                 CreateFontIndirectW(&f)
             }
         };
-        let fonts = [font(13, FW_NORMAL), font(15, FW_NORMAL), font(18, FW_NORMAL)];
-        let [panel, raised, line, text, soft, accent, tint, bad] = if high_contrast() {
+        let fonts = [font(13, "Bahnschrift", CLEARTYPE_QUALITY), font(15, "Bahnschrift", CLEARTYPE_QUALITY), font(18, "Bahnschrift", CLEARTYPE_QUALITY), font(10, "Segoe MDL2 Assets", ANTIALIASED_QUALITY)];
+        let contrast = high_contrast();
+        let [panel, raised, line, text, soft, accent, tint, bad] = if contrast {
             // SAFETY: no pointers.
             [COLOR_WINDOW, COLOR_WINDOW, COLOR_WINDOWTEXT, COLOR_WINDOWTEXT, COLOR_WINDOWTEXT, COLOR_HOTLIGHT, COLOR_WINDOW, COLOR_WINDOWTEXT].map(|c| unsafe { GetSysColor(c) })
         } else if dark(theme) {
@@ -71,7 +91,7 @@ impl Look {
         } else {
             [0xf8f7f3, 0xeceae4, 0xd3cfc4, 0x1b1c1e, 0x5c5a53, 0xb83c00, 0xf3ddd1, 0xa3123a].map(rgb)
         };
-        Look { panel, raised, line, text, soft, accent, tint, bad, dpi, fonts }
+        Look { panel, raised, line, text, soft, accent, tint, bad, contrast, dpi, fonts }
     }
 
     /// From the pixels of the design to those of the screen.
@@ -85,6 +105,39 @@ impl Look {
             SetDCBrushColor(dc, color);
             FillRect(dc, &r, GetStockObject(DC_BRUSH) as HBRUSH);
         }
+    }
+
+    /// With round corners, which are smoothed against what is below.
+    pub fn round(&self, dc: HDC, r: RECT, radius: i32, color: COLORREF) {
+        let n = radius.min((r.bottom - r.top) / 2).min((r.right - r.left) / 2).max(0);
+        self.fill(dc, RECT { top: r.top + n, bottom: r.bottom - n, ..r }, color);
+        for row in 0..n {
+            let mut from = n;
+            for x in 0..n {
+                let far = |i: i32| (n - i) as f32 - 0.5;
+                let cover = (n as f32 + 0.5 - far(x).hypot(far(row))).clamp(0.0, 1.0);
+                if cover >= 1.0 {
+                    from = x;
+                    break;
+                }
+                if cover > 0.0 {
+                    for (x, y) in [(r.left + x, r.top + row), (r.right - 1 - x, r.top + row), (r.left + x, r.bottom - 1 - row), (r.right - 1 - x, r.bottom - 1 - row)] {
+                        // SAFETY: no pointers; outside the bitmap it does nothing.
+                        unsafe { SetPixelV(dc, x, y, mix(GetPixel(dc, x, y), color, cover)) };
+                    }
+                }
+            }
+            for top in [r.top + row, r.bottom - 1 - row] {
+                self.fill(dc, RECT { left: r.left + from, right: r.right - from, top, bottom: top + 1 }, color);
+            }
+        }
+    }
+
+    /// The same with an edge.
+    pub fn frame(&self, dc: HDC, r: RECT, radius: i32, edge: (i32, COLORREF), color: COLORREF) {
+        let e = edge.0;
+        self.round(dc, r, radius, edge.1);
+        self.round(dc, RECT { left: r.left + e, top: r.top + e, right: r.right - e, bottom: r.bottom - e }, radius - e, color);
     }
 
     /// One line, cut with an ellipsis if it does not fit.
@@ -172,5 +225,15 @@ pub fn popup(class: &str, style: WINDOW_EX_STYLE, message: WNDPROC) -> HWND {
         let c = WNDCLASSW { lpfnWndProc: message, hInstance: instance, lpszClassName: class.as_ptr(), hCursor: LoadCursorW(ptr::null_mut(), IDC_ARROW), ..mem::zeroed() };
         RegisterClassW(&c);
         CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | style, class.as_ptr(), wide("AllPeripheral").as_ptr(), WS_POPUP, 0, 0, 0, 0, ptr::null_mut(), ptr::null_mut(), instance, ptr::null())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mix_of_two_colors() {
+        assert_eq!([mix(0x102030, 0xffffff, 0.0), mix(0x102030, 0xa0b0c0, 1.0), mix(0, 0xfe8040, 0.5)], [0x102030, 0xa0b0c0, 0x7f4020]);
     }
 }

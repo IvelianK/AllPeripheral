@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
 // SPDX-FileCopyrightText: 2020-2026 Bartholomew Ho and OpenRGB contributors
+// SPDX-FileCopyrightText: 2026 Holorigg
 // SPDX-FileCopyrightText: 2026 mstfemre
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-only AND MIT
@@ -16,6 +17,7 @@ pub enum Variant {
     Poly { bt600: bool },
     Lenovo,
     Fifine,
+    FifineMic(Mic),
     Atk,
     RoccatEloAir,
     RoccatEloUsb,
@@ -27,6 +29,24 @@ pub enum Variant {
     EdifierHalo,
 }
 use Variant::*;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mic {
+    Am8Pro,
+    Am9,
+    A9,
+    Am68,
+}
+
+/// Where a setting is in the report of the microphone. The lights and the equalizer in the middle change length.
+#[derive(Clone, Copy)]
+enum Place {
+    At(usize),
+    AfterEq(usize),
+    /// With its 12 lights in the report.
+    AfterLeds(usize),
+}
+use Place::*;
 
 const JABRA_DB: [i8; 6] = [-9, -6, -3, 0, 3, 6];
 const ATK_IDLE: [(u16, u8); 5] = [(0, 0xff), (15, 1), (20, 2), (30, 4), (60, 9)];
@@ -76,6 +96,21 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             }
             vec![battery(Ok((Some(r[2] as u32), r[3] == 3)))?, idle(90, 1), effects(&[("off", "Off", 0, false), ("static", "Static", 1, false), ("breathing", "Breathing", 1, false), ("rhythm", "Music rhythm", 1, false)])]
         }
+        FifineMic(m) => {
+            let r = fifine_mic_state(io)?;
+            let leds = [15, 11, 13, 15][m as usize];
+            let end = leds + 1 + 3 * r[leds] as usize + 1 + 100;
+            let at = |p| match p {
+                At(i) => r.get(i),
+                AfterEq(i) => r.get(end + i),
+                AfterLeds(i) => r.get(if r[leds] == 0 { i - 36 } else { i }),
+            };
+            // Each one takes only its own kind of value.
+            fifine_mic(m).into_iter().map(|(_, p, s)| {
+                let v = at(p).copied();
+                known(known(s, v.map(|v| v != 0)), v)
+            }).collect()
+        }
         Atk => {
             let r = io.ask(&[0x55, 0x65, 1], 64, 5, |r| r.len() >= 5 && r[..2] == [0x55, 0x65] && matches!(r[3], 2 | 3))?;
             let level = if r[2] > 100 { rejected("battery level out of range") } else { Ok((Some(r[2] as u32), r[3] == 3)) };
@@ -111,7 +146,7 @@ const HALO: [(Fx, u8); 7] = [
 ];
 
 pub(super) fn effects(o: &[Fx]) -> Setting {
-    let options = o.iter().map(|&(value, label, colors, speed)| EffectOpt { value, label, colors, speed, ..Default::default() }).collect();
+    let options = o.iter().map(|&(value, label, colors, speed)| EffectOpt { value, label, colors, speed, exact: true, ..Default::default() }).collect();
     unread("effect", LIGHT, "Effect", Kind::Effect { options, keys: vec![] }, "")
 }
 
@@ -173,6 +208,19 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         (Fifine, "idle") => io.send(&[0x55, 0x23, 1, if n == 0 { 0xff } else { n }], 64),
         (Fifine, "effect") => fifine_effect(io, i),
+        (FifineMic(m), _) => {
+            let Some((code, ..)) = fifine_mic(m).into_iter().find(|s| s.2.id == id) else { return invalid("unknown setting") };
+            // The three levels first say which one it is.
+            if let 0x0d..=0x0f = code {
+                fifine_mic_set(io, 0x0c, code - 0x0d)?;
+            }
+            fifine_mic_set(io, code, n)?;
+            if id == "mic_voice" {
+                io.main.pause(100);
+                fifine_mic_set(io, 5, 1)?;
+            }
+            Ok(())
+        }
         (Atk, "sidetone") => io.send(&[0x55, 7, 1, on, n], 64),
         (Atk, "eq_preset") => io.send(&[0x55, 0x21, 1, n], 64),
         (Atk, "idle") => {
@@ -236,6 +284,58 @@ fn paced(io: &Io, reports: &[&[u8]], len: usize, ms: u64) -> Result<()> {
         io.main.pause(ms);
         Ok(())
     })
+}
+
+fn fifine_mic(m: Mic) -> Vec<(u8, Place, Setting)> {
+    let mute = (1, At(5), toggle("mic_mute", MIC, "Microphone muted"));
+    let levels = [
+        (0x0d, At(12), range("mic_volume", MIC, "Microphone volume", 27)),
+        (0x0e, At(13), range("volume", SOUND, "Volume", 27)),
+        (0x0f, At(14), range("mic_mix", MIC, "Monitor mix", 24)),
+    ];
+    if m == Mic::Am68 {
+        let noise = choice("mic_noise", MIC, "Microphone noise reduction", &["Off", "Low", "Medium", "High"]);
+        return [mute, (0x12, AfterLeds(154), noise)].into_iter().chain(levels).chain([(0, At(4), toggle("lights", LIGHT, "Lights"))]).collect();
+    }
+    let voices = [(0, "Off"), (2, "Old man"), (3, "Monster"), (4, "Robot"), (5, "Megaphone"), (6, "Child"), (7, "Female"), (8, "Male")];
+    let voice = Kind::Choice { options: voices.map(|(v, l)| opt(v, l)).to_vec() };
+    let patterns = Kind::Choice { options: (1..=[15, 12, 11][m as usize]).map(|p| opt(p, p.to_string())).collect() };
+    let mut s = vec![
+        mute,
+        (2, At(8), toggle("mic_noise", MIC, "Microphone noise reduction")),
+        (4, At(if m == Mic::A9 { 10 } else { 9 }), unread("mic_voice", MIC, "Voice effect", voice, "")),
+        (0x11, AfterEq(0), toggle("lights", LIGHT, "Lights")),
+        (0, At(4), unread("light_effect", LIGHT, "Effect", patterns, "")),
+    ];
+    if m == Mic::Am8Pro {
+        s.extend(levels);
+    }
+    if m == Mic::A9 {
+        let pickup = ["Cardioid", "Bidirectional", "Stereo", "Omnidirectional"];
+        let pickup = Kind::Choice { options: (1..).zip(pickup).map(|(v, l)| opt(v, l)).collect() };
+        s.push((0x12, AfterEq(1), unread("mic_pattern", MIC, "Pickup pattern", pickup, "")));
+    }
+    s
+}
+
+fn fifine_mic_state(io: &Io) -> Result<Vec<u8>> {
+    let state = |r: &[u8]| {
+        let r = r.strip_prefix(&[0]).unwrap_or(r);
+        (r.len() >= 118 && r.starts_with(&[0xa5, 0x5a, 0xfe])).then(|| r.to_vec())
+    };
+    io.drain(0)?;
+    io.send(&[0, 0xa5, 0x5a, 0xfe, 0, 0x16], 257)?;
+    let mut b = [0; 257];
+    if let Some(r) = io.main.input(&mut b).ok().and_then(|n| state(&b[..n])) {
+        return Ok(r);
+    }
+    // Some send it on their own instead.
+    let r = io.receive(500, |r| state(r).is_some())?;
+    state(&r).ok_or(Error::Offline)
+}
+
+fn fifine_mic_set(io: &Io, code: u8, value: u8) -> Result<()> {
+    io.send(&[0, 0xa5, 0x5a, 0xfe, 2, code, value, 0x16], 257)
 }
 
 fn fifine_effect(io: &Io, i: &Input) -> Result<()> {
@@ -490,6 +590,37 @@ mod tests {
         assert!(matches!(write(&f.io(), Moondrop, "lights", &n(0)), Err(Error::Rejected(_))));
         assert_eq!(read(&Fake::new([&[0x4b, 0x80, 0x31, 1, 0]]).io(), Moondrop).unwrap_err(), Error::Offline);
         assert!(read(&Fake::new([&link[..], &[0x4b, 0x80, 0x27, 9, 0, 0, 0, 0, 0, 0]]).io(), Moondrop).is_err());
+    }
+
+    #[test]
+    fn fifine_microphones() {
+        // The report and offsets of the source.
+        let state = |m, bytes: &[(usize, u8)]| {
+            let mut r = vec![0; 257];
+            r[1..5].copy_from_slice(&[0xa5, 0x5a, 0xfe, 0x96]);
+            bytes.iter().for_each(|(i, b)| r[i + 1] = *b);
+            read(&Fake::new([&r]).io(), FifineMic(m)).unwrap()
+        };
+        let s = state(Mic::Am8Pro, &[(4, 5), (5, 1), (12, 27), (14, 12), (15, 12), (52, 1), (153, 1)]);
+        assert_eq!(["light_effect", "mic_mute", "mic_volume", "mic_mix", "lights", "mic_voice"].map(|id| text(&s, id)), [json!(5), json!(true), json!(27), json!(12), json!(true), json!(0)]);
+        writable(&s, |id, i| write(&Fake::default().io(), FifineMic(Mic::Am8Pro), id, i));
+        assert_eq!(text(&state(Mic::Am8Pro, &[(15, 2), (123, 1)]), "lights"), json!(true));
+        let s = state(Mic::A9, &[(13, 9), (10, 3), (142, 1), (143, 4)]);
+        assert_eq!(["mic_voice", "lights", "mic_pattern"].map(|id| text(&s, id)), [json!(3), json!(true), json!(4)]);
+        writable(&s, |id, i| write(&Fake::default().io(), FifineMic(Mic::A9), id, i));
+        assert_eq!(text(&state(Mic::Am68, &[(15, 12), (154, 2)]), "mic_noise"), json!(2));
+        assert_eq!(text(&state(Mic::Am68, &[(118, 3)]), "mic_noise"), json!(3));
+        // A color sent by the computer, and more lights than fit.
+        let s = state(Mic::Am8Pro, &[(4, 16), (15, 255)]);
+        assert_eq!(["light_effect", "lights"].map(|id| text(&s, id)), [Value::Null, Value::Null]);
+        assert_eq!(read(&Fake::new([&[0, 0xa5, 0x5a, 0xfe]]).io(), FifineMic(Mic::Am9)).unwrap_err(), Error::Offline);
+
+        let f = Fake::default();
+        write(&f.io(), FifineMic(Mic::Am8Pro), "mic_noise", &n(1)).unwrap();
+        write(&f.io(), FifineMic(Mic::Am8Pro), "volume", &n(9)).unwrap();
+        write(&f.io(), FifineMic(Mic::Am9), "mic_voice", &n(4)).unwrap();
+        let command = |code, v| (vec![0, 0xa5, 0x5a, 0xfe, 2, code, v, 0x16], 257);
+        assert_eq!(f.sent(), [command(2, 1), command(0x0c, 1), command(0x0e, 9), command(4, 4), command(5, 1)]);
     }
 
     #[test]

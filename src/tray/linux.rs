@@ -27,8 +27,11 @@ impl Menu {
 
     fn click(&self, c: &Click) {
         match c {
-            Click::Act(a) => self.service.act(vec![a.clone()]),
             Click::Open(url) => drop(open(url)),
+            c => {
+                let (s, c) = (self.service.clone(), c.clone());
+                thread::spawn(move || s.click(&c));
+            }
         }
     }
 }
@@ -47,11 +50,15 @@ fn section(s: &Section) -> MenuItem<Menu> {
         });
         return StandardItem { label, enabled, activate, ..Default::default() }.into();
     }
-    let items = s.items.iter().map(|i| {
+    let mut submenu = vec![];
+    for (n, i) in s.items.iter().enumerate() {
+        if !i.group.is_empty() && (n == 0 || s.items[n - 1].group != i.group) {
+            submenu.push(StandardItem { label: plain(&i.group), enabled: false, ..Default::default() }.into());
+        }
         let click = i.click.clone();
-        CheckmarkItem { label: plain(&i.label), checked: i.on, activate: Box::new(move |m: &mut Menu, _| m.click(&click)), ..Default::default() }.into()
-    });
-    Submenu { label, submenu: items.collect(), ..Default::default() }.into()
+        submenu.push(CheckmarkItem { label: plain(&i.label), checked: i.on, activate: Box::new(move |m: &mut Menu, _| m.click(&click)), ..Default::default() }.into());
+    }
+    Submenu { label, submenu, ..Default::default() }.into()
 }
 
 impl Tray for Menu {

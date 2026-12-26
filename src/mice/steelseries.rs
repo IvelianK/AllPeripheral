@@ -5,13 +5,13 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! SteelSeries Rival, Sensei and Kinzu, four protocol generations. From libratbag and OpenRGB.
 
-use super::*;
+use super::{steel_buttons::{self as table, Table}, *};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Variant {
     V1(Dpi, Old),
-    /// `false`: only the lights.
-    V2(bool),
+    /// `None`: only the lights.
+    V2(Option<&'static Table>),
     V3(bool),
     /// The 700, whose lights are in `lights`, and the 500, without them.
     V3Extra(Option<lights::Variant>),
@@ -58,10 +58,22 @@ fn zones(v: Variant) -> &'static [Zone] {
     }
 }
 
+fn functions(v: Variant) -> Option<&'static Table> {
+    match v {
+        V1(_, Old::Rival300) => Some(&table::RIVAL_300),
+        V1(_, Old::SenseiRaw) => Some(&table::SENSEI_RAW),
+        V2(t) => t,
+        V3(true) => Some(&table::RIVAL_600),
+        V3Extra(None) => Some(&table::RIVAL_500),
+        V4 => Some(&table::RIVAL_650),
+        _ => None,
+    }
+}
+
 fn dpi(v: Variant) -> Dpi {
     match v {
         V1(d, _) => d,
-        V2(true) | V3(true) | V3Extra(_) | V4 => Dpi::Steps(100, 12000),
+        V2(Some(_)) | V3(true) | V3Extra(_) | V4 => Dpi::Steps(100, 12000),
         _ => Dpi::No,
     }
 }
@@ -74,7 +86,7 @@ fn send(d: &Dev, data: &[u8], len: usize) -> Result<()> {
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let now = match v {
         // The size filters out movement notices.
-        V2(true) => Some(d.io.ask(&[0, 0x92], LONG, 12, |r| r.len() >= SHORT)?),
+        V2(Some(_)) => Some(d.io.ask(&[0, 0x92], LONG, 12, |r| r.len() >= SHORT)?),
         V3(true) => Some(d.io.ask(&[0, 0x16], LONG, 1, |r| r.len() >= SHORT)?),
         _ => None,
     };
@@ -83,7 +95,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         s.push(rate(&RATES));
     }
     if let Some(r) = &now {
-        s.push(info("dpi_stage", "Active DPI stage", r[(v == V2(true)) as usize].to_string()));
+        s.push(info("dpi_stage", "Active DPI stage", r[matches!(v, V2(_)) as usize].to_string()));
     }
     for i in 0..2 {
         match dpi(v) {
@@ -93,12 +105,13 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
             Dpi::Steps(step, max) => {
                 let s2 = stage(i, step, max, step);
                 s.push(match &now {
-                    Some(r) if v == V2(true) => known(s2, (r[2 + 2 * i] as u16 + 1) * 100),
+                    Some(r) if matches!(v, V2(_)) => known(s2, (r[2 + 2 * i] as u16 + 1) * 100),
                     _ => s2,
                 });
             }
         }
     }
+    s.extend(functions(v).map(|t| t.setting(None)));
     let effects: &[EffectOpt] = match v {
         V1(_, Old::SenseiRaw) => &[fx("static", "Static", 0, false, false), fx("breathing", "Breathing", 0, true, false)],
         V1(..) => &[STATIC, BREATHING],
@@ -161,7 +174,8 @@ fn light(d: &Dev, v: Variant, zone: u8, i: &Input) -> Result<()> {
             let mut m = cycle_message(5, zone, i, [8, 24, 29, 30]);
             m[7] = zone;
             d.port().pause(10);
-            d.set(&m, 63)
+            // The report has no number, and Windows checks it.
+            d.set(&[&[0], &m[..]].concat(), 64)
         }
         V4 => {
             let mut m = [0; 61];
@@ -215,6 +229,16 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         send(d, &[0, cmd, 0, n], if matches!(v, V1(..) | V4) { SHORT } else { LONG })?;
     } else if id == "brightness" {
         send(d, &[0, 5, 1, i.n as u8], SHORT)?;
+    } else if let (BUTTONS, Some(t)) = (id, functions(v)) {
+        for r in t.reports(i)? {
+            let r = [&[0], &r[..]].concat();
+            d.port().pause(10);
+            match v {
+                V3(_) | V3Extra(_) => d.set(&r, r.len())?,
+                V1(..) => d.io.send(&r, SHORT)?,
+                _ => d.io.send(&r, LONG)?,
+            }
+        }
     } else if let Some(zone) = zones(v).iter().position(|z| z.0 == id) {
         light(d, v, zone as u8, i)?;
         if v == V4 {
@@ -257,7 +281,7 @@ mod tests {
     fn second_and_later() {
         let mut r = vec![0x92, 2, 7, 0, 15];
         r.resize(64, 0);
-        let t = Test::new(Proto::SteelSeries(V2(true)), [&r]);
+        let t = Test::new(Proto::SteelSeries(V2(Some(&table::SENSEI))), [&r]);
         assert_eq!((val(&t, "dpi_1"), val(&t, "dpi_2"), val(&t, "dpi_stage")), (json!(800), json!(1600), json!("2")));
         ok(&t, "dpi_2", json!(12000), &[(&[0, 0x53, 0, 2, 119, 0, 0, 0x42], 64), (&[0, 0x59], 64)]);
         let mut m = vec![0, 0x5b, 0, 1, 0x88, 0x13];
@@ -273,15 +297,15 @@ mod tests {
 
         let t = Test::new(Proto::SteelSeries(V3(true)), [&[1; 64]]);
         ok(&t, "dpi_1", json!(100), &[(&[0, 3, 0, 1, 0, 0, 0x42], 64), (&[0, 9], 64)]);
-        let mut m = vec![5, 0, 7, 0, 0, 0, 0, 7, 0x88, 0x13];
-        m.resize(24, 0);
+        let mut m = vec![0, 5, 0, 7, 0, 0, 0, 0, 7, 0x88, 0x13];
+        m.resize(25, 0);
         m.push(1);
-        m.resize(29, 0);
+        m.resize(30, 0);
         m.extend([1, 1, 2, 3, 1, 2, 3]);
-        ok(&t, "light_right_3", json!({"effect": "static", "colors": ["#010203"]}), &[(&m, 63), (&[0, 9], 64)]);
+        ok(&t, "light_right_3", json!({"effect": "static", "colors": ["#010203"]}), &[(&m, 64), (&[0, 9], 64)]);
 
         ok(&t, "rate", json!(125), &[(&[0, 4, 0, 4], 64), (&[0, 9], 64)]);
-        let t = Test::new(Proto::SteelSeries(V2(true)), [&[1; 64]]);
+        let t = Test::new(Proto::SteelSeries(V2(Some(&table::SENSEI))), [&[1; 64]]);
         ok(&t, "rate", json!(500), &[(&[0, 0x54, 0, 2], 64), (&[0, 0x59], 64)]);
         let t = Test::new(Proto::SteelSeries(V1(Dpi::Core, Old::Rival100)), []);
         ok(&t, "dpi_2", json!(7200), &[(&[0, 3, 2, 167], 32), (&[0, 9], 32)]);

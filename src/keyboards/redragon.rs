@@ -340,8 +340,8 @@ impl<P: Port> Driver for Redragon<P> {
             None if b[at::EFFECT] == self.model.off => json!({ "effect": "off" }),
             None => Value::Null,
         };
-        let off = EffectOpt { value: "off", label: "Off", colors: 0, speed: false, direction: false, keys: false };
-        let options = std::iter::once(off).chain(EFFECTS.iter().filter(|f| f.code <= self.model.last).map(|f| EffectOpt { value: f.id, label: f.label, colors: 0, speed: f.flags & SPEED != 0, direction: false, keys: false })).collect();
+        let off = EffectOpt { value: "off", label: "Off", colors: 0, speed: false, direction: false, keys: false, exact: false };
+        let options = std::iter::once(off).chain(EFFECTS.iter().filter(|f| f.code <= self.model.last).map(|f| EffectOpt { value: f.id, label: f.label, colors: 0, speed: f.flags & SPEED != 0, direction: false, keys: false, exact: false })).collect();
         out.push(Setting { id: EFFECT, group: "Lighting", label: "Effect".into(), kind: Kind::Effect { options, keys: vec![] }, value, help: "The effects keep the colors they had: this keyboard does not let them be read." });
         if let Some(f) = running {
             let kind = Kind::Range { min: 0.0, max: TOP as f64, step: 1.0, unit: "" };

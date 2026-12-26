@@ -7,6 +7,7 @@
 //! Rapoo VT3 and VT2: each memory block is read, the requested change applied and the block read again.
 
 use super::{compx::battery, *};
+use crate::macros::{Event, Macro};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Variant {
@@ -149,9 +150,8 @@ fn record(code: u32) -> [u8; 4] {
 }
 
 /// The answer replaces the request, and on some systems also the number of the report.
-fn exchange(d: &Dev, v: Variant, cmd: u8, at: u16, len: usize, data: &[u8]) -> Result<Vec<u8>> {
-    let [lo, hi] = at.to_le_bytes();
-    d.io.send(&[&[6, 0xa5, cmd, len as u8, lo, hi, 0, 0], data].concat(), 33)?;
+fn exchange(d: &Dev, v: Variant, cmd: u8, at: u32, len: usize, data: &[u8]) -> Result<Vec<u8>> {
+    d.io.send(&[&[6, 0xa5, cmd, len as u8], &at.to_le_bytes()[..], data].concat(), 33)?;
     for _ in 0..50 {
         d.port().pause(10);
         let mut b = [0; 33];
@@ -170,19 +170,197 @@ fn exchange(d: &Dev, v: Variant, cmd: u8, at: u16, len: usize, data: &[u8]) -> R
     Err(Error::Offline)
 }
 
-fn peek(d: &Dev, v: Variant, at: u16, len: usize) -> Result<Vec<u8>> {
-    Ok(exchange(d, v, READ, at, len, &[])?[4..4 + len].to_vec())
+fn peek(d: &Dev, v: Variant, at: impl Into<u32>, len: usize) -> Result<Vec<u8>> {
+    Ok(exchange(d, v, READ, at.into(), len, &[])?[4..4 + len].to_vec())
 }
 
-fn poke(d: &Dev, v: Variant, at: u16, data: &[u8]) -> Result<()> {
+fn poke(d: &Dev, v: Variant, at: impl Into<u32>, data: &[u8]) -> Result<()> {
+    let at = at.into();
     exchange(d, v, WRITE, at, data.len(), data)?;
     if peek(d, v, at, data.len())? == data { Ok(()) } else { rejected("the mouse did not store the change") }
+}
+
+/// Macros of the 2nd generation, shared by the eight profiles.
+const MACROS: u8 = 12;
+const MACRO_LEN: usize = 4096;
+const PACKET: usize = 24;
+/// In place of a key: buttons and wheel.
+const MOUSE: u8 = 248;
+
+fn macro_name(id: u8) -> u32 {
+    64768 + 16 * (id as u32 - 1)
+}
+
+fn macro_at(id: u8) -> u32 {
+    65536 + MACRO_LEN as u32 * (id as u32 - 1)
+}
+
+/// Its size and times it runs, and then the wait before each event, whether it goes down, and the key.
+fn macro_encode(m: &Macro) -> Result<Vec<u8>> {
+    let mut b = vec![0, 0, 1, 0];
+    let mut wait = 0;
+    for e in &m.events {
+        let (down, key, rest): (_, _, &[u8]) = match *e {
+            Event::Wait { ms } => {
+                wait += ms;
+                continue;
+            }
+            Event::Down { key } => (true, key, &[]),
+            Event::Up { key } => (false, key, &[]),
+            Event::Press { button } => (true, MOUSE, &[1 << (button - 1), 0, 0, 0, 0, 0, 0]),
+            Event::Release { button } => (false, MOUSE, &[1 << (button - 1), 0, 0, 0, 0, 0, 0]),
+            Event::Wheel { up } => (false, MOUSE, if up { &[0, 0, 0, 0, 0, 1, 0] } else { &[0, 0, 0, 0, 0, 0xff, 0] }),
+        };
+        if wait > 0x7fff {
+            return invalid("a delay must last less than 32 seconds");
+        }
+        b.extend(((wait as u16) << 1 | down as u16).to_le_bytes());
+        b.push(key);
+        b.extend(rest);
+        wait = 0;
+    }
+    if wait > 0 {
+        return invalid("this mouse does not store a delay at the end of a macro");
+    }
+    if b.len() > MACRO_LEN {
+        return invalid("the macro does not fit in the mouse");
+    }
+    let len = b.len() as u16;
+    b[..2].copy_from_slice(&len.to_le_bytes());
+    Ok(b)
+}
+
+/// `None` if it holds something that could not be written back.
+fn macro_decode(b: &[u8]) -> Option<Vec<Event>> {
+    let mut events = vec![];
+    let mut rest = b.get(4..).filter(|_| b[2..4] == [1, 0])?;
+    while let [lo, hi, key, more @ ..] = rest {
+        let (wait, down) = (u16::from_le_bytes([*lo, *hi]) >> 1, lo & 1 != 0);
+        if wait > 0 {
+            events.push(Event::Wait { ms: wait as u32 });
+        }
+        rest = more;
+        events.push(match (*key, more) {
+            (MOUSE, [mask, 0, 0, 0, 0, wheel, 0, after @ ..]) => {
+                rest = after;
+                match (mask, wheel, down) {
+                    (1 | 2 | 4 | 8 | 16, 0, true) => Event::Press { button: mask.trailing_zeros() as u8 + 1 },
+                    (1 | 2 | 4 | 8 | 16, 0, false) => Event::Release { button: mask.trailing_zeros() as u8 + 1 },
+                    (0, 1 | 0xff, false) => Event::Wheel { up: *wheel == 1 },
+                    _ => return None,
+                }
+            }
+            (1..=0xe7, _) if down => Event::Down { key: *key },
+            (1..=0xe7, _) => Event::Up { key: *key },
+            _ => return None,
+        });
+    }
+    rest.is_empty().then_some(events)
+}
+
+fn macro_load(d: &Dev, v: Variant, id: u8, len: usize) -> Result<Vec<u8>> {
+    let mut b = vec![];
+    while b.len() < len {
+        b.extend(peek(d, v, macro_at(id) + b.len() as u32, PACKET.min(len - b.len()))?);
+    }
+    Ok(b)
+}
+
+/// Those that can be shown, and the numbers of the others.
+fn macros_of(d: &Dev, v: Variant) -> Result<(Vec<Macro>, Vec<u8>)> {
+    let (mut shown, mut taken) = (vec![], vec![]);
+    for id in 1..=MACROS {
+        let len = word(&peek(d, v, macro_at(id), 8)?, 0) as usize;
+        if !(5..=MACRO_LEN).contains(&len) {
+            continue;
+        }
+        let name = peek(d, v, macro_name(id), 16)?;
+        let name = name.split(|c| matches!(c, 0 | 0xff)).next().map(String::from_utf8_lossy).unwrap_or_default().trim().to_string();
+        let name = if name.is_empty() { format!("Macro {id}") } else { name };
+        match macro_decode(&macro_load(d, v, id, len)?).map(|events| Macro { id, name, repeat: Default::default(), events }).filter(|m| macros::valid(m).is_ok()) {
+            Some(m) => shown.push(m),
+            None => taken.push(id),
+        }
+    }
+    Ok((shown, taken))
+}
+
+/// Functions of the buttons this mouse has, in all the profiles.
+fn pressed(d: &Dev, v: Variant) -> Result<Vec<u32>> {
+    let mut out = vec![];
+    for at in (0..PROFILES).flat_map(|n| (0..60).step_by(12).map(move |at| base(n) + at)) {
+        out.extend(peek(d, v, at, 12)?.as_chunks::<4>().0.iter().map(|b| code(b)));
+    }
+    Ok(out.chunks(SLOTS.len()).flat_map(|p| p.iter().zip(SLOTS)).filter(|(_, name)| !name.is_empty()).map(|(c, _)| *c).collect())
+}
+
+fn play(id: u8) -> u32 {
+    0x0500_0000 | (id as u32 - 1) << 8
+}
+
+/// It is stored on receiving nothing one byte later.
+fn macro_store(d: &Dev, v: Variant, at: u32, data: &[u8]) -> Result<()> {
+    for (i, part) in data.chunks(PACKET).enumerate() {
+        exchange(d, v, WRITE, at + (PACKET * i) as u32, part.len(), part)?;
+    }
+    exchange(d, v, WRITE, at + 1, 0, &[])?;
+    d.port().pause(300);
+    Ok(())
+}
+
+fn write_macros(d: &Dev, v: Variant, want: &[Macro]) -> Result<()> {
+    let (now, taken) = macros_of(d, v)?;
+    let gone: Vec<&Macro> = now.iter().filter(|n| want.iter().all(|w| w.id != n.id)).collect();
+    if !gone.is_empty() {
+        let used = pressed(d, v)?;
+        if let Some(m) = gone.iter().find(|m| used.contains(&play(m.id))) {
+            return invalid(&format!("\"{}\" is assigned to a button; change it before deleting the macro", m.name));
+        }
+    }
+    let mut new = vec![];
+    for id in 1..=MACROS {
+        match (want.iter().find(|m| m.id == id), now.iter().find(|m| m.id == id)) {
+            (Some(_), _) if taken.contains(&id) => return invalid("that number has a macro that does not read correctly and could not be restored"),
+            (Some(m), old) if Some(m) != old => {
+                if m.name.len() > 16 {
+                    return invalid("the name does not fit in the mouse: 16 letters, and accented ones count double");
+                }
+                new.push((id, macro_encode(m)?, padded(m.name.as_bytes(), 16)));
+            }
+            (None, Some(_)) => new.push((id, vec![4, 0, 0, 0], vec![0; 16])),
+            _ => {}
+        }
+    }
+    for (id, data, name) in new {
+        // The first write after a while can be lost.
+        let mut tries = 0..3;
+        loop {
+            if tries.next().is_none() {
+                return rejected("the mouse did not store the change");
+            }
+            macro_store(d, v, macro_at(id), &data)?;
+            if macro_load(d, v, id, data.len())? == data {
+                break;
+            }
+        }
+        macro_store(d, v, macro_name(id), &name)?;
+        if peek(d, v, macro_name(id), 16)? != name {
+            return rejected("the mouse did not store the change");
+        }
+    }
+    Ok(())
+}
+
+const PROFILES: u8 = 8;
+
+fn base(n: u8) -> u16 {
+    0x600 + 0x400 * n as u16
 }
 
 /// Active profile and where it starts.
 fn active(d: &Dev, v: Variant) -> Result<(u8, u16)> {
     let n = peek(d, v, PROFILE_AT, 1)?[0];
-    if n < 8 { Ok((n, 0x600 + 0x400 * n as u16)) } else { rejected("unknown profile") }
+    if n < PROFILES { Ok((n, base(n))) } else { rejected("unknown profile") }
 }
 
 fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
@@ -190,7 +368,7 @@ fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let get = |at: u16, len| peek(d, v, base + at, len);
     let mut s = vec![];
     if v == Gen2 {
-        s.push(profile(8, now + 1));
+        s.push(profile(PROFILES, now + 1));
     }
     let (perf, timing, radio, modes) = (get(640, 8)?, get(704, 8)?, get(728, 4)?, get(732, 8)?);
     let hz = HZ.iter().position(|h| h.0 == perf[0]);
@@ -231,8 +409,12 @@ fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
             keys.extend(get(at, 12)?.as_chunks::<4>().0.iter().map(|b| code(b)));
         }
         let mut o = actions(&ACTIONS);
+        o.extend((1..=MACROS).map(|n| Action { group: "Macros", label: format!("Macro {n}"), value: text(play(n)) }));
         o.extend(key_actions(2));
         s.push(buttons(&SLOTS, o, ALONE, COMBO, &[keys]));
+        let (list, taken) = macros_of(d, v)?;
+        let help = "Stored unencrypted in the mouse memory; they work without any software. Then assign them to a button in an onboard profile. Do not record passwords. Many online games ban macros.";
+        s.push(with(unread("macros", "Macros", "Mouse macros", Kind::Macros { keys: usages::all(), max: MACROS, repeat: false, taken }, help), json!(list)));
     }
     if v == Vt2Rt {
         for (id, label, at, switch) in CLICKS {
@@ -254,6 +436,9 @@ fn write_slots(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     if id == "profile" {
         return poke(d, v, PROFILE_AT, &[n - 1]);
+    }
+    if id == "macros" {
+        return write_macros(d, v, &i.macros);
     }
     let base = active(d, v)?.1;
     let put = |at: u16, n: u8| poke(d, v, base + at, &[n]);
@@ -377,7 +562,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mice::tests::{Sim, SimMouse};
+    use crate::{mice::tests::{Sim, SimMouse}, service::tests::Bench};
 
     #[derive(Clone)]
     struct Rapoo {
@@ -446,8 +631,8 @@ mod tests {
     type Slots = (Vec<u8>, u8);
 
     fn slots(m: &mut Slots, b: &[u8]) -> Vec<Vec<u8>> {
-        assert!(b.len() == 33 && b[..2] == [6, 0xa5] && b[6..8] == [0, 0]);
-        let (len, at) = (b[3] as usize, word(b, 4) as usize);
+        assert!(b.len() == 33 && b[..2] == [6, 0xa5] && b[7] == 0);
+        let (len, at) = (b[3] as usize, u32::from_le_bytes([b[4], b[5], b[6], b[7]]) as usize);
         let mut r = vec![1, 0, 0, 0];
         match b[2] {
             0xa4 => r.extend(&m.0[at..at + len]),
@@ -462,7 +647,7 @@ mod tests {
     }
 
     fn other(v: Variant) -> SimMouse<Slots> {
-        let mut mem = vec![0; 0x2600];
+        let mut mem = vec![0; 0x20000];
         mem[0x10c] = 1;
         let mut put = |at: usize, b: &[u8]| mem[0xa00 + at..][..b.len()].copy_from_slice(b);
         put(640, &[0x81, 6, 0, 0, 1, 1]);
@@ -517,6 +702,57 @@ mod tests {
         assert_eq!((m.val("profile"), m.val("dpi_1"), m.val("rate")), (json!(1), Value::Null, Value::Null));
         m.set("dpi_1", json!(800)).unwrap();
         m.sim.edit(|m| assert_eq!((m.0[0x600 + 662], m.0[0x600 + 712..][..2].to_vec()), (0, 800u16.to_le_bytes().to_vec())));
+    }
+
+    #[test]
+    fn macros() {
+        let mut m = other(Gen2);
+        // What open-ahub works out by hand.
+        let list = json!([{"id": 2, "name": "Go", "events": [{"t": "wait", "ms": 10}, {"t": "down", "key": 0x2c}, {"t": "up", "key": 0x2c}]}]);
+        m.set("macros", list.clone()).unwrap();
+        m.sim.edit(|m| assert_eq!((&m.0[0x11000..0x1100b], &m.0[0xfd10..0xfd13]), (&[10, 0, 1, 0, 0x15, 0, 0x2c, 0, 0, 0x2c, 0][..], &b"Go\0"[..])));
+        assert_eq!(m.val("macros"), list);
+        let events: Vec<Value> = (0..40).flat_map(|_| [json!({"t": "press", "button": 5}), json!({"t": "wait", "ms": 8000}), json!({"t": "release", "button": 5}), json!({"t": "wheel", "up": false})]).collect();
+        let long = json!([list[0], {"id": 12, "name": "Wheel", "events": events}]);
+        m.set("macros", long.clone()).unwrap();
+        assert_eq!(m.val("macros"), long);
+        m.set(BUTTONS, json!({"4": {"n": "05000b00"}})).unwrap();
+        m.sim.edit(|m| assert_eq!(m.0[0xa00 + 12..0xa00 + 16], [5, 0, 11, 0]));
+        // Not while a button uses it, in this profile or in another.
+        m.set("profile", json!(5)).unwrap();
+        assert!(m.set("macros", json!([])).is_err() && m.val("macros") == long);
+        m.set("profile", json!(2)).unwrap();
+        m.set(BUTTONS, json!({"4": {"n": "08000500"}})).unwrap();
+        m.set("macros", json!([])).unwrap();
+        assert_eq!(m.val("macros"), json!([]));
+        for e in [json!([{"t": "down", "key": 4}, {"t": "up", "key": 4}, {"t": "wait", "ms": 5}]), json!([{"t": "wait", "ms": 40000}, {"t": "down", "key": 4}, {"t": "up", "key": 4}])] {
+            assert!(m.set("macros", json!([{"id": 1, "name": "x", "events": e}])).is_err());
+        }
+        // One that moves the pointer or repeats is neither shown nor replaced.
+        m.sim.edit(|m| m.0[0x10000..0x1000a].copy_from_slice(&[10, 0, 1, 0, 0x3c, 0, 247, 0xe0, 0xd4, 0x96]));
+        assert!(m.all().iter().any(|s| matches!(&s.kind, Kind::Macros { taken, .. } if taken[..] == [1])));
+        assert!(m.set("macros", json!([{"id": 1, "name": "x", "events": [{"t": "down", "key": 4}, {"t": "up", "key": 4}]}])).is_err());
+    }
+
+    #[test]
+    fn macros_from_others_and_waits_in_a_row() {
+        let mut m = other(Gen2);
+        // One that leaves a key pressed.
+        m.sim.edit(|m| m.0[0x10000..0x10007].copy_from_slice(&[7, 0, 1, 0, 1, 0, 4]));
+        assert_eq!(m.val("macros"), json!([]));
+        assert!(m.all().iter().any(|s| matches!(&s.kind, Kind::Macros { taken, .. } if taken[..] == [1])));
+        let b = Bench::new("rapoo_macros");
+        let of = |waits: &[u32]| {
+            let mut events = vec![json!({"t": "down", "key": 4})];
+            events.extend(waits.iter().map(|ms| json!({"t": "wait", "ms": ms})));
+            events.push(json!({"t": "up", "key": 4}));
+            json!([{"id": 2, "name": "Go", "events": events}])
+        };
+        b.set(m.driver(), "macros", of(&[10, 20, 5])).unwrap();
+        assert_eq!(m.val("macros"), of(&[35]));
+        assert!(b.set(m.driver(), "macros", of(&[u32::MAX, 1])).is_err());
+        b.reset(m.driver()).unwrap();
+        assert_eq!(m.val("macros"), json!([]));
     }
 
     #[test]

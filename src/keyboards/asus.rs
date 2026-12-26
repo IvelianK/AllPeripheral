@@ -10,6 +10,8 @@ use super::{*, Step::*};
 pub enum Kind {
     Classic,
     Modern,
+    /// Falchion Ace 75 HE: one color per effect.
+    Ace,
     /// The wave takes three packets.
     ScopeII,
     K1,
@@ -18,19 +20,22 @@ pub enum Kind {
 
 pub fn effects(k: Kind) -> Vec<Fx> {
     let zones = matches!(k, Kind::K1 | Kind::K5);
-    let mut out = vec![fx("static", "Static", 0, 1, 0), fx("breathing", "Breathing", 1, if zones { 1 } else { 2 }, SPEED), fx("spectrum", "Spectrum", 2, 0, SPEED)];
+    let two = if k == Kind::Ace { 1 } else { 2 };
+    let mut out = vec![fx("static", "Static", 0, 1, 0), fx("breathing", "Breathing", 1, if zones { 1 } else { two }, SPEED), fx("spectrum", "Spectrum", 2, 0, SPEED)];
     if k != Kind::K1 {
         out.push(fx("wave", "Wave", 4, 0, SPEED | DIR));
     }
     if !zones {
         out.extend([
-            fx("reactive", "Reactive", 3, 2, SPEED),
+            fx("reactive", "Reactive", 3, two, SPEED),
             fx("ripple", "Reactive ripple", 5, 0, SPEED),
             fx("ripple-color", "Reactive ripple, one color", 5, 1, SPEED),
-            fx("starlight", "Starlight", 6, 2, SPEED),
-            fx("current", "Stream", 8, 2, SPEED),
-            fx("rain", "Rain", 9, 2, SPEED),
+            fx("starlight", "Starlight", 6, two, SPEED),
+            fx("rain", "Rain", 9, two, SPEED),
         ]);
+    }
+    if !zones && k != Kind::Ace {
+        out.push(fx("current", "Stream", 8, 2, SPEED));
     }
     if matches!(k, Kind::Classic | Kind::Modern) {
         out.push(fx("quicksand", "Quicksand", 7, 0, SPEED | DIR));
@@ -49,6 +54,8 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
     let speeds = match k {
         Kind::K1 => [0, 1, 2],
         Kind::Classic => [15, 8, 0],
+        // It counts as a duration: more crawls and less is too fast.
+        Kind::Ace => [90, 27, 8],
         _ => [255, 30, 0],
     };
     let path = matches!(mode, 4 | 5);

@@ -17,6 +17,7 @@ pub mod fusion;
 pub mod gseries;
 pub mod hyperx;
 pub mod keychron;
+mod kone_air;
 pub mod lights;
 pub mod mchose;
 pub mod models;
@@ -27,6 +28,7 @@ pub mod roccat;
 pub mod royuan;
 pub mod shark;
 pub mod sinowealth;
+pub(crate) mod steel_buttons;
 pub mod steelseries;
 mod xctech;
 pub mod yjx;
@@ -71,6 +73,7 @@ pub enum Proto {
     SteelSeries(steelseries::Variant),
     SinoWealth,
     Roccat(roccat::Variant),
+    KoneAir,
     Other(others::Variant),
     Compx(compx::Variant),
     Corsair(corsair::Variant),
@@ -304,7 +307,7 @@ fn effect(id: &'static str, label: &str, effects: &[EffectOpt]) -> Setting {
 }
 
 const fn fx(value: &'static str, label: &'static str, colors: u8, speed: bool, direction: bool) -> EffectOpt {
-    EffectOpt { value, label, colors, speed, direction, keys: false }
+    EffectOpt { value, label, colors, speed, direction, keys: false, exact: true }
 }
 
 const OFF: EffectOpt = fx("off", "Off", 0, false, false);
@@ -437,7 +440,7 @@ fn changes(s: &Setting, v: &Value) -> Result<Vec<(usize, usize, u32)>> {
                 continue;
             }
             let Some(code) = code.as_str().filter(|c| offered(actions, combo, c)) else { return invalid("unknown function") };
-            if !old.as_str().is_some_and(|o| offered(actions, combo, o)) {
+            if !s.value.is_null() && !old.as_str().is_some_and(|o| offered(actions, combo, o)) {
                 return invalid("that button has a function from another program that could not be restored");
             }
             out.push((l, i - 1, u32::from_str_radix(code, 16).map_err(|_| Error::Invalid("unknown function".into()))?));
@@ -515,6 +518,7 @@ impl Driver for Mouse {
             Proto::SteelSeries(v) => steelseries::read(d, v),
             Proto::SinoWealth => sinowealth::read(d, self.model.pid),
             Proto::Roccat(v) => roccat::read(d, v),
+            Proto::KoneAir => kone_air::read(d),
             Proto::Other(v) => others::read(d, v),
             Proto::Compx(v) => compx::read(d, v),
             Proto::BitMouse(v) => bitmouse::read(d, v),
@@ -553,11 +557,16 @@ impl Driver for Mouse {
             Proto::Compx(_) => id == "long_range",
             Proto::Fusion(_) => fusion::common(id),
             Proto::Royuan(_) => royuan::common(id),
+            Proto::KoneAir => id == "light_dim",
+            Proto::Rapoo(_) => id == "macros",
             Proto::SinoWealth => id == "debounce",
             _ => false,
         }
     }
     fn fit(&self, id: &str, v: &Value) -> Value {
+        if id == "macros" && matches!(self.model.proto, Proto::Rapoo(_)) {
+            return macros::join_waits(v);
+        }
         let Some(n) = v.as_f64().filter(|n| place(&DPI, id).is_some() && n.fract() == 0.0 && (0.0..=65535.0).contains(n)) else { return v.clone() };
         match self.model.proto {
             Proto::Compx(c) => {
@@ -579,10 +588,11 @@ impl Driver for Mouse {
         let Some(s) = self.seen.iter().find(|s| s.id == id) else { return invalid("unknown setting") };
         let i = match &s.kind {
             Kind::KeyMap { .. } => Input { buttons: changes(s, v)?, ..Default::default() },
-            Kind::Macros { max, .. } => Input { macros: macros::parse(v, *max, false)?, ..Default::default() },
+            Kind::Macros { max, repeat, .. } => Input { macros: macros::parse(v, *max, *repeat)?, ..Default::default() },
             k => check(k, v)?,
         };
-        if id == BUTTONS && i.buttons.is_empty() {
+        // Where they cannot be read, no changes means the factory functions.
+        if id == BUTTONS && i.buttons.is_empty() && !s.value.is_null() {
             return Ok(());
         }
         let d = &self.dev;
@@ -593,6 +603,7 @@ impl Driver for Mouse {
             Proto::SteelSeries(v) => steelseries::write(d, v, id, &i),
             Proto::SinoWealth => sinowealth::write(d, self.model.pid, id, &i),
             Proto::Roccat(v) => roccat::write(d, v, id, &i),
+            Proto::KoneAir => kone_air::write(d, id, &i),
             Proto::Other(v) => others::write(d, v, id, &i),
             Proto::Compx(v) => compx::write(d, v, id, &i),
             Proto::BitMouse(v) => bitmouse::write(d, v, id, &i),
@@ -758,6 +769,9 @@ pub(crate) mod tests {
         #[track_caller]
         pub fn all(&mut self) -> Vec<Setting> {
             self.mouse.read().unwrap()
+        }
+        pub fn driver(&mut self) -> &mut dyn Driver {
+            &mut self.mouse
         }
         /// What is really stored when asked for a DPI.
         pub fn fit(&self, id: &str, n: u16) -> u16 {

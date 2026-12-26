@@ -441,7 +441,7 @@ impl<P: Port> Driver for EVision<P> {
             let options = (0..PROFILES).map(|n| opt(n, format!("Profile {}", n + 1))).collect();
             s(PROFILE, "Profile", "Profile", Kind::Choice { options }, json!(base / PROFILE_SIZE), "Everything else is saved to the selected profile.");
         }
-        let options = effects(self.ajazz()).iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: false, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0 }).collect();
+        let options = effects(self.ajazz()).iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: false, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
         let mut keys: Vec<Key> = self.keys.iter().map(|k| k.0.clone()).collect();
         keys.dedup_by_key(|k| k.id);
         s(EFFECT, "Lighting", "Effect", Kind::Effect { options, keys }, self.effect_value(&c)?, "");

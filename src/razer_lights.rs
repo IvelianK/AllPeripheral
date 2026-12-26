@@ -23,9 +23,13 @@ const GAME: u8 = 8;
 /// `bright_led` of laptops: their brightness has its own command.
 pub const LAPTOP: u8 = 0xff;
 /// Highest rate of those that allow changing it.
-const RATES: &[(u16, u16)] = &[(0x026b, 8000), (0x026c, 8000), (0x0287, 8000), (0x028d, 8000), (0x02a5, 8000), (0x02d2, 1000), (0x02d4, 1000), (0x02d5, 1000), (0x02d7, 1000)];
+const RATES: &[(u16, u16)] = &[(0x026b, 8000), (0x026c, 8000), (0x0287, 8000), (0x028d, 8000), (0x02a5, 8000), (0x02b3, 8000), (0x02c2, 1000), (0x02c4, 1000), (0x02c9, 1000), (0x02cc, 1000), (0x02d2, 1000), (0x02d4, 1000), (0x02d5, 1000), (0x02d7, 1000)];
 /// They light the colors per key but, according to OpenRazer, do not answer those commands.
 const MUTE: [u16; 4] = [0x0287, 0x028d, 0x02a5, 0x02cd];
+/// The Pro Type Ultra only breathes with one color, and OpenRazer knows no game mode for it.
+const WHITE: [u16; 2] = [0x0277, 0x027b];
+/// Only what is stored in the profile in use is seen.
+const TARTARUS_V2_PRO: u16 = 0x02eb;
 /// Huntsman V2 and V2 Tenkeyless.
 const OPTICAL: [u16; 2] = [0x026b, 0x026c];
 
@@ -83,11 +87,11 @@ fn effects(m: &Model) -> Vec<EffectOpt> {
     if m.wave {
         out.push(EffectOpt { direction: true, ..e("wave", "Wave", 0) });
     }
-    if matches!(m.pid, 0x0287 | 0x028d | 0x0293 | 0x02a5) {
+    if matches!(m.pid, 0x0287 | 0x028d | 0x0293 | 0x02a5 | 0x02b3) {
         out.push(EffectOpt { direction: true, ..e("wheel", "Wheel", 0) });
     }
     if m.pid != 0x0256 {
-        out.push(e("breathing", "Breathing", 2));
+        out.push(e("breathing", "Breathing", if WHITE.contains(&m.pid) { 1 } else { 2 }));
     }
     if m.wave && !matches!(m.pid, 0x0204 | 0x0207) {
         out.push(EffectOpt { speed: true, ..e("reactive", "Reactive", 1) });
@@ -109,7 +113,7 @@ fn encode(m: &Model, v: &Value) -> Result<Command> {
         Value::Array(a) if a.len() <= e.colors as usize => a.iter().map(color).collect::<Result<Vec<_>>>()?,
         _ => return invalid("too many colors for this effect"),
     };
-    if matches!(e.value, "static" | "reactive") && colors.is_empty() {
+    if (matches!(e.value, "static" | "reactive") || e.value == "breathing" && WHITE.contains(&m.pid)) && colors.is_empty() {
         return invalid("this effect needs a color");
     }
     let dir = if e.direction { number(v.get("direction").unwrap_or(&json!(1)), 1.0, 2.0)? as u8 } else { 0 };
@@ -180,7 +184,7 @@ fn brightness(m: &Model, set: Option<u8>) -> Command {
 }
 
 fn game(m: &Model, set: Option<bool>) -> Option<Command> {
-    if m.bright_led == LAPTOP || matches!(m.pid, 0x0207 | 0x0208 | 0x0244) {
+    if m.bright_led == LAPTOP || matches!(m.pid, 0x0207 | 0x0208 | 0x0244 | TARTARUS_V2_PRO) || WHITE.contains(&m.pid) {
         return None;
     }
     let (tid, store) = if OPTICAL.contains(&m.pid) { (0x1f, 0) } else { (0xff, STORE) };
@@ -196,15 +200,18 @@ pub fn offers(m: &Model) -> Vec<&'static str> {
 
 fn battery_tid(m: &Model) -> Option<u8> {
     match m.pid {
-        0x025c | 0x0271 | 0x0290 | 0x0296 | 0x02ba | 0x02d2 | 0x02d5 => Some(0x9f),
-        0x0258 | 0x0292 | 0x0298 | 0x02b9 | 0x02cd | 0x02d4 | 0x02d7 => Some(0x1f),
+        0x025c | 0x0271 | 0x0290 | 0x0296 | 0x027b | 0x02ba | 0x02c2 | 0x02c9 | 0x02d2 | 0x02d5 => Some(0x9f),
+        0x0258 | 0x0292 | 0x0277 | 0x0298 | 0x02b9 | 0x02c4 | 0x02cc | 0x02cd | 0x02d4 | 0x02d7 => Some(0x1f),
         0x025a => Some(0x3f),
         _ => None,
     }
 }
 
 impl<P: Port> Lights<P> {
-    fn ask(&self, (tid, class, id, args): Command) -> Result<Vec<u8>> {
+    fn ask(&self, (tid, class, id, mut args): Command) -> Result<Vec<u8>> {
+        if self.model.pid == TARTARUS_V2_PRO && class == 0x0f && args[0] == STORE {
+            args[0] = razer::request(&self.hid, tid, 5, 0x84, 1, &[])?[0];
+        }
         Ok(razer::request(&self.hid, tid, class, id, size(self.model, class, &args), &args)?)
     }
 }
@@ -339,6 +346,8 @@ mod tests {
         assert_eq!(args(0x0227, json!({"effect": "starlight", "speed": 3, "colors": ["#ff0000", "#00ff00"]})), Ok((0x3f, vec![1, 5, 7, 0, 3, 2, 0xff, 0, 0, 0, 0xff, 0])));
         assert_eq!(args(0x0227, json!({"effect": "breathing"})), Ok((0x3f, vec![1, 5, 2, 0, 0, 0])));
         assert_eq!(args(0x028d, json!({"effect": "wheel", "direction": 2})), Ok((0x1f, vec![1, 5, 10, 2, 0x28, 0])));
+        assert_eq!(args(0x027b, json!({"effect": "breathing", "colors": ["#ffffff"]})), Ok((0x9f, vec![1, 5, 2, 1, 0, 1, 0xff, 0xff, 0xff])));
+        assert!(args(0x027b, json!({"effect": "breathing"})).is_err());
         assert_eq!(args(0x0203, json!({"effect": "breathing", "colors": ["#010203"]})), Ok((0xff, vec![3, 1, 1, 2, 3])));
         assert_eq!(args(0x0221, json!({"effect": "starlight"})), Ok((0x3f, vec![0x19, 3, 2])));
         for (pid, v) in [(0x0227, "wheel"), (0x02a1, "starlight"), (0x0204, "reactive"), (0x0256, "breathing"), (0x0252, "wave")] {
@@ -398,7 +407,12 @@ mod tests {
         fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
             let last = self.0.borrow().last().unwrap().clone();
             b.copy_from_slice(&last);
-            b[1] = if last[7..9] == [0x0f, 0x84] { 2 } else { 0 };
+            b[1] = if last[8] == 0x84 { 2 } else { 0 };
+            if last[7] == 5 {
+                // The third profile, and the checksum that goes with it.
+                b[9] = 3;
+                b[89] ^= 3;
+            }
             Ok(b.len())
         }
         fn pause(&self, _: u64) {}
@@ -413,6 +427,15 @@ mod tests {
             assert_eq!(Lights { hid: &f, model }.write("effect", &v).is_ok(), ok);
             assert_eq!(f.0.borrow().len(), if ok { 8 } else { 1 });
         }
+    }
+
+    #[test]
+    fn profile_of_the_tartarus() {
+        let f = Mute::default();
+        let model = MODELS.iter().find(|m| m.pid == TARTARUS_V2_PRO).unwrap();
+        assert!(Lights { hid: &f, model }.write("effect", &json!({"effect": "spectrum"})).is_err());
+        let sent: Vec<_> = f.0.borrow().iter().map(|r| r[6..12].to_vec()).collect();
+        assert_eq!(sent, [[1, 5, 0x84, 0, 0, 0], [6, 0x0f, 2, 3, 5, 3]]);
     }
 
     #[test]

@@ -6,7 +6,7 @@
 //! "option,choice" in the fourth. The tenth marks knobs: "e0" in VIA; "e" in Vial, with "knob,direction" in the first.
 
 use serde_json::{Map, Value};
-use crate::{device::{self, Error, invalid}, store, via_menus::{self, Item}};
+use crate::{device::{self, Error, invalid}, store, via_keymap, via_menus::{self, Item}};
 use std::{collections::{BTreeMap, BTreeSet}, fs, path::Path};
 
 const MAX_FILE: u64 = 2 << 20;
@@ -18,6 +18,8 @@ pub struct Place {
     pub x: f32,
     pub y: f32,
     pub w: f32,
+    /// Number of the knob that presses it, if the definition says so.
+    pub knob: Option<u8>,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -34,6 +36,11 @@ impl Layout {
     /// Key number for the UI, from 1. `parse` checks that it fits.
     pub fn id(&self, p: &Place) -> u8 {
         p.row * self.cols + p.col + 1
+    }
+
+    /// Its name, after what it does on the first layer.
+    pub fn label(&self, p: &Place, code: u16) -> &'static str {
+        p.knob.map_or_else(|| via_keymap::label(code), |n| device::intern(&format!("Knob {}, press", n + 1)))
     }
 }
 
@@ -120,7 +127,8 @@ pub fn parse(v: &Value) -> Result<Layout, String> {
                     let legends: Vec<&str> = s.split('\n').collect();
                     let turn = legends.get(9).and_then(|l| l.strip_prefix('e'));
                     let vial = turn == Some("");
-                    if let Some(n) = if vial { pair(legends[0]).map(|(n, _)| n) } else { turn.and_then(|n| n.parse().ok()) } {
+                    let knob: Option<u8> = if vial { pair(legends[0]).map(|(n, _)| n) } else { turn.and_then(|n| n.parse().ok()) };
+                    if let Some(n) = knob {
                         // The UI numbers each knob's two directions from 1.
                         if n > 126 {
                             return Err(format!("knob {n} is out of range"));
@@ -137,7 +145,7 @@ pub fn parse(v: &Value) -> Result<Layout, String> {
                         // The UI does not rotate keys: place the center where it belongs.
                         let (sin, cos) = angle.to_radians().sin_cos();
                         let (dx, dy) = (x + w / 2.0 - origin.0, y + h / 2.0 - origin.1);
-                        let place = Place { row, col, x: (origin.0 + dx * cos - dy * sin - w / 2.0) as f32, y: (origin.1 + dx * sin + dy * cos - h / 2.0) as f32, w: w as f32 };
+                        let place = Place { row, col, x: (origin.0 + dx * cos - dy * sin - w / 2.0) as f32, y: (origin.1 + dx * sin + dy * cos - h / 2.0) as f32, w: w as f32, knob };
                         // The first variant wins; from the others, only keys it lacks.
                         let main = legends.get(3).and_then(|l| pair(l)).is_none_or(|(_, choice)| choice == 0);
                         let old = found.get(&(row, col));
@@ -203,6 +211,7 @@ mod tests {
         assert_eq!((at(1, 0), at(1, 1)), (Some((0.0, 1.25, 1.0)), Some((2.0, 1.25, 1.0))));
         assert_eq!(at(1, 2), Some((4.0, 1.0, 1.0)), "rotated");
         assert_eq!(l.encoders, [0]);
+        assert_eq!(l.keys.iter().map(|k| l.label(k, 4)).collect::<Vec<_>>(), ["A", "A", "A", "A", "Knob 1, press", "A"]);
         let mut ids: Vec<u8> = l.keys.iter().map(|k| l.id(k)).collect();
         ids.sort();
         assert_eq!(ids, [1, 2, 3, 5, 6, 7]);

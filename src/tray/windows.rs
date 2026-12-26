@@ -53,6 +53,7 @@ pub fn run(url: String, service: Arc<Service>) -> ! {
         if !window.is_null() {
             WINDOW.store(window, Ordering::SeqCst);
             add(window);
+            panel::warm();
             me.listen(Box::new(|n| {
                 let n = Box::into_raw(Box::new(n));
                 if PostMessageW(WINDOW.load(Ordering::SeqCst), NOTE, 0, n as LPARAM) == 0 {

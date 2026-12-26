@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
 // SPDX-FileCopyrightText: 2021-2025 Matt Silva, Morgan Guimard, Logan Phillips and OpenRGB contributors
 // SPDX-FileCopyrightText: 2025 SunstriderEx
+// SPDX-FileCopyrightText: 2026 omarafifi-1
+// SPDX-FileCopyrightText: 2026 Just-Haze
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -11,6 +13,7 @@ pub enum Variant {
     Cloud2,
     Cloud2Kingston,
     Cloud3,
+    Cloud3Wireless,
     Cloud3S,
     CloudAlpha,
     CloudAlpha2,
@@ -19,17 +22,63 @@ pub enum Variant {
     /// Microphones: lighting only.
     QuadCastS,
     QuadCast2,
+    /// The other half of the QuadCast 2, without its lighting.
+    QuadCast2Mic,
     QuadCast2S,
 }
 use Variant::*;
 
+const PATTERNS: [&str; 4] = ["Cardioid", "Omnidirectional", "Stereo", "Bidirectional"];
+
+fn sidetone_level(min: i8, max: i8, unit: &'static str) -> Setting {
+    unread("sidetone_level", SOUND, "Sidetone level", Kind::Range { min: min as f64, max: max as f64, step: 1.0, unit }, "")
+}
+
 pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     Ok(match v {
         Cloud2 => vec![battery(cloud2_battery(|cmd| cloud2(io, cmd, 0)))?, idle(90, 1)],
-        Cloud2Kingston => vec![battery(cloud2_battery(|cmd| kingston(io, cmd, 0)))?, sidetone_toggle(), idle(30, 1)],
-        Cloud3 => vec![sidetone_toggle()],
-        Cloud3S => vec![battery(cloud3s_battery(io))?, sidetone_toggle(), eq(octaves(), 12), idle(90, 1)],
-        CloudAlpha => vec![battery(alpha_battery(io))?, sidetone(128), idle(90, 1), toggle("voice", SOUND, "Voice prompts")],
+        Cloud2Kingston => vec![battery(cloud2_battery(|cmd| kingston(io, cmd, 0)))?, sidetone_toggle(), known(idle(30, 1), kingston(io, 0x1a, 0).ok().map(|r| r[4]))],
+        Cloud3 => vec![
+            with(sidetone_toggle(), cloud3(io, 6)?.map(|v| v != 0)),
+            known(sidetone_level(-60, -6, "dB"), cloud3(io, 5)?.map(|v| v as i8)),
+        ],
+        Cloud3Wireless => {
+            if cloud3w(io, 0x82)?[2] != 1 {
+                return Err(Error::Offline);
+            }
+            let level = cloud3w(io, 0x89)?[4];
+            let charging = cloud3w(io, 0x8a)?[2] == 1;
+            let get = |cmd| cloud3w(io, cmd).ok().map(|r| r[2]);
+            // The receiver answers with what it knew and only then asks the headset.
+            get(0x88);
+            vec![
+                battery(if level <= 100 { Ok((Some(level as u32), charging)) } else { rejected("battery level out of range") })?,
+                with(sidetone_toggle(), get(0x84).map(|v| v == 1)),
+                known(sidetone_level(0, 5, ""), get(0x88)),
+                known(idle(90, 1), get(0x85)),
+            ].into_iter().chain(get(0x86).map(|v| mic_state(v == 1))).collect()
+        }
+        Cloud3S => {
+            let mut s = vec![battery(cloud3s_battery(io))?];
+            let get = |op| cloud3s(io, op, 1).ok().map(|r| r[6]).filter(|v| *v != 0xff);
+            let seconds = cloud3s(io, 0x4b, 2).ok().map(|r| u16::from_be_bytes([r[6], r[7]]));
+            s.push(with(sidetone_toggle(), get(0x16).map(|v| v == 1)));
+            // Here 0xff is -1 dB.
+            s.push(known(sidetone_level(-6, 6, "dB"), cloud3s(io, 0x45, 1).ok().map(|r| r[6] as i8)));
+            s.push(eq(octaves(), 12));
+            s.push(known(idle(90, 1), seconds.map(|s| if s == NEVER { 0 } else { s / 60 })));
+            s.push(with(toggle("voice", SOUND, "Voice prompts"), get(0x14).map(|v| v == 1)));
+            s.extend(get(4).map(|v| mic_state(v == 1)));
+            s
+        }
+        CloudAlpha => {
+            let mut s = vec![battery(alpha_battery(io))?, sidetone(128)];
+            let get = |cmd| io.ask(&[0x21, 0xbb, cmd], 31, 4, |r| r.starts_with(&[0x21, 0xbb, cmd])).ok().map(|r| r[3]);
+            s.push(known(idle(90, 1), get(7)));
+            s.push(with(toggle("voice", SOUND, "Voice prompts"), get(9).filter(|v| *v < 2).map(|v| v == 1)));
+            s.extend(get(5).filter(|v| *v < 2).map(|v| mic_state(v == 1)));
+            s
+        }
         CloudAlpha2 => {
             let mut s = vec![battery(alpha2_battery(io))?];
             match alpha2_audio(io) {
@@ -52,6 +101,12 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             vec![with(sidetone_toggle(), r[14] & 1 != 0), chatmix(side(16), side(20)), mic_state(r[14] & 2 != 0)]
         }
         CloudFlight => vec![battery(flight_battery(io))?],
+        QuadCast2Mic => vec![
+            known(choice("mic_pattern", MIC, "Pickup pattern", &PATTERNS), quadcast2(io, 0x85)?),
+            with(toggle("mic_mute", MIC, "Microphone muted"), quadcast2(io, 0x86)? != 0),
+            with(toggle("mic_low_cut", MIC, "Low-cut filter"), quadcast2(io, 0x87)? != 0),
+            info("mic_level", "Microphone gain", format!("{} %", quadcast2(io, 0x88)?.min(100))),
+        ],
         QuadCastS => vec![effects(&[("off", "Off", 0, false), ("static", "Static, top and bottom", 2, false)])],
         QuadCast2S => vec![effects(&[("off", "Off", 0, false), ("static", "Static", 1, false)])],
         QuadCast2 => vec![unread("brightness", LIGHT, "Brightness", Kind::Range { min: 0.0, max: 100.0, step: 1.0, unit: "%" }, "")],
@@ -68,9 +123,15 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         (Cloud2Kingston, "idle") => kingston(io, 0x18, n).map(drop),
         (Cloud2Kingston, "sidetone") => kingston_send(io, 0x19, n),
         (Cloud3, "sidetone") => io.main.feature(&padded(&[0x20, 0x86, n], 62)),
+        (Cloud3, "sidetone_level") => io.main.feature(&padded(&[0x20, 0x85, n], 62)),
+        (Cloud3Wireless, "sidetone") => cloud3w_send(io, 1, n),
+        (Cloud3Wireless, "sidetone_level") => cloud3w_send(io, 5, n),
+        (Cloud3Wireless, "idle") => cloud3w_send(io, 2, n),
+        (Cloud3S, "sidetone_level") => cloud3s_send(io, 0x44, &[n]),
+        (Cloud3S, "voice") => cloud3s_send(io, 0x0b, &[n]),
         (Cloud3S, "sidetone") => cloud3s_send(io, 0x0d, &[n]),
         (Cloud3S, "idle") => {
-            let seconds = if n == 0 { 0x7ac0 } else { i.n * 60 };
+            let seconds = if n == 0 { NEVER } else { i.n * 60 };
             cloud3s_send(io, 0x4a, &seconds.to_be_bytes())
         }
         (Cloud3S, "eq") => i.bands.iter().enumerate().try_for_each(|(b, g)| {
@@ -103,6 +164,16 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             Ok(())
         }
+        (QuadCast2Mic, "mic_pattern" | "mic_mute" | "mic_low_cut") => {
+            let cmd = match id {
+                "mic_pattern" => 5,
+                "mic_mute" => 6,
+                _ => 7,
+            };
+            io.send(&[0x77, cmd, n], 64)?;
+            io.main.pause(10);
+            if quadcast2(io, cmd | 0x80)? == n { Ok(()) } else { rejected("it answered with a different value") }
+        }
         (QuadCastS, "effect") => quadcast(io, i.color, i.color2),
         (QuadCast2S, "effect") => quadcast2s(io, i.color),
         (QuadCast2, "brightness") => {
@@ -111,6 +182,27 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         _ => invalid("unknown setting"),
     }
+}
+
+fn quadcast2(io: &Io, cmd: u8) -> Result<u8> {
+    Ok(io.ask(&[0x77, cmd], 64, 3, |r| r.starts_with(&[0x77, cmd]))?[2])
+}
+
+/// Not every version answers.
+fn cloud3(io: &Io, cmd: u8) -> Result<Option<u8>> {
+    io.main.feature(&padded(&[0x20, cmd], 62))?;
+    io.main.pause(500);
+    let mut b = [0; 62];
+    b[0] = 0x20;
+    Ok(io.main.get_feature(&mut b).ok().filter(|n| *n > 2 && b[..2] == [0x20, cmd]).map(|_| b[2]))
+}
+
+fn cloud3w_send(io: &Io, cmd: u8, value: u8) -> Result<()> {
+    io.send(&[0x66, cmd, value], 62)
+}
+
+fn cloud3w(io: &Io, cmd: u8) -> Result<Vec<u8>> {
+    io.ask(&[0x66, cmd], 62, 5, |r| r.starts_with(&[0x66, cmd]))
 }
 
 /// Stored in the microphone. With the light off, both colors arrive as black.
@@ -170,6 +262,9 @@ fn kingston(io: &Io, cmd: u8, value: u8) -> Result<Vec<u8>> {
     let r = io.receive(WAIT, |r| r.len() >= 4 && r[0] == 0x0b && r[2..4] == [0xbb, cmd])?;
     if r.len() < 8 { rejected("incomplete response") } else { Ok(r) }
 }
+
+/// Seconds the vendor's software sends to never power off.
+const NEVER: u16 = 0x7ac0;
 
 fn cloud3s_send(io: &Io, op: u8, params: &[u8]) -> Result<()> {
     io.send(&[&[0x0c, 2, 3, 0, 0, op], params].concat(), 64)
@@ -321,11 +416,11 @@ mod tests {
     #[test]
     fn cloud_2_kingston() {
         let head = [6, 0, 2, 0, 0x9a, 0, 0, 0x68, 0x4a, 0x8e, 0x0a, 0, 0, 0, 0xbb];
-        let f = Fake::new([&[], &[0x0b, 0, 0xbb, 2, 0, 0, 0, 55], &[], &[0x0b, 0, 0xbb, 3, 0, 0, 0, 0]]);
+        let f = Fake::new([&[], &[0x0b, 0, 0xbb, 2, 0, 0, 0, 55], &[], &[0x0b, 0, 0xbb, 3, 0, 0, 0, 0], &[], &[0x0b, 0, 0xbb, 0x1a, 20, 0, 0, 0]]);
         let s = read(&f.io(), Cloud2Kingston).unwrap();
-        assert_eq!(text(&s, "battery"), "55 %");
+        assert_eq!((text(&s, "battery"), text(&s, "idle")), (json!("55 %"), json!(20)));
         writable(&s, |id, i| write(&Fake::default().io(), Cloud2Kingston, id, i));
-        assert_eq!(f.sent(), [([&head[..], &[2]].concat(), 62), ([&head[..], &[3]].concat(), 62)]);
+        assert_eq!(f.sent(), [([&head[..], &[2]].concat(), 62), ([&head[..], &[3]].concat(), 62), ([&head[..], &[0x1a]].concat(), 62)]);
         write(&f.io(), Cloud2Kingston, "sidetone", &n(1)).unwrap();
         assert_eq!(f.sent(), [([&head[..], &[0x19, 1]].concat(), 62)]);
     }
@@ -335,7 +430,41 @@ mod tests {
         writable(&read(&Fake::default().io(), Cloud3).unwrap(), |id, i| write(&Fake::default().io(), Cloud3, id, i));
         let f = Fake::default();
         write(&f.io(), Cloud3, "sidetone", &n(1)).unwrap();
-        assert_eq!(f.sent(), [(vec![0x20, 0x86, 1], 62)]);
+        write(&f.io(), Cloud3, "sidetone_level", &n(-6i16 as u16)).unwrap();
+        assert_eq!(f.sent(), [(vec![0x20, 0x86, 1], 62), (vec![0x20, 0x85, 0xfa], 62)]);
+        let s = read(&Fake::new([&[0x20, 6, 1], &[0x20, 5, 0xc4]]).io(), Cloud3).unwrap();
+        assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level")), (json!(true), json!(-60)));
+        // The answer to another question.
+        let s = read(&Fake::new([&[0x20, 5, 0xc4], &[0x20, 6, 1]]).io(), Cloud3).unwrap();
+        assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level")), (Value::Null, Value::Null));
+    }
+
+    #[test]
+    fn cloud_3_wireless() {
+        let f = Fake::new([&[0x66, 0x82, 1, 0, 0], &[0x66, 0x0d, 0, 0, 9], &[0x66, 0x89, 0, 0, 71], &[0x66, 0x8a, 2, 0, 0], &[0x66, 0x88, 0, 0, 0], &[0x66, 0x84, 1, 0, 0], &[0x66, 0x88, 4, 0, 0], &[0x66, 0x85, 20, 0, 0], &[0x66, 0x86, 1, 0, 0]]);
+        let s = read(&f.io(), Cloud3Wireless).unwrap();
+        writable(&s, |id, i| write(&Fake::default().io(), Cloud3Wireless, id, i));
+        assert_eq!((text(&s, "battery"), text(&s, "mic_state")), (json!("71 %"), json!("Muted")));
+        assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level"), text(&s, "idle")), (json!(true), json!(4), json!(20)));
+        f.sent();
+        for (id, v) in [("sidetone", 1), ("sidetone_level", 5), ("idle", 30)] {
+            write(&f.io(), Cloud3Wireless, id, &n(v)).unwrap();
+        }
+        assert_eq!(f.sent(), [(vec![0x66, 1, 1], 62), (vec![0x66, 5, 5], 62), (vec![0x66, 2, 30], 62)]);
+        assert_eq!(read(&Fake::new([&[0x66, 0x82, 0, 0, 0]]).io(), Cloud3Wireless).unwrap_err(), Error::Offline);
+    }
+
+    #[test]
+    fn quadcast_2_controls() {
+        let f = Fake::new([&[0x77, 0x85, 2], &[0x77, 0x86, 0], &[0x77, 0x87, 1], &[0x77, 0x88, 28]]);
+        let s = read(&f.io(), QuadCast2Mic).unwrap();
+        writable(&s, |id, i| write(&Fake::default().io(), QuadCast2Mic, id, i));
+        assert_eq!((text(&s, "mic_pattern"), text(&s, "mic_mute"), text(&s, "mic_low_cut"), text(&s, "mic_level")), (json!(2), json!(false), json!(true), json!("28 %")));
+        // The echo of the change comes before the answer.
+        let f = Fake::new([&[0x77, 5, 3], &[0x77, 0x85, 3]]);
+        write(&f.io(), QuadCast2Mic, "mic_pattern", &n(3)).unwrap();
+        assert_eq!(f.sent(), [(vec![0x77, 5, 3], 64), (vec![0x77, 0x85], 64)]);
+        assert!(matches!(write(&Fake::new([&[0x77, 0x86, 0]]).io(), QuadCast2Mic, "mic_mute", &n(1)), Err(Error::Rejected(_))));
     }
 
     #[test]
@@ -345,6 +474,15 @@ mod tests {
         assert_eq!(text(&s, "battery"), "80 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), Cloud3S, id, i));
         assert_eq!(f.sent()[0], (vec![0x0c, 2, 3, 1, 0, 2], 64));
+        write(&f.io(), Cloud3S, "sidetone_level", &n(-6i16 as u16)).unwrap();
+        write(&f.io(), Cloud3S, "voice", &n(1)).unwrap();
+        let sent = f.sent();
+        assert_eq!(sent[sent.len() - 2..], [(vec![0x0c, 2, 3, 0, 0, 0x44, 0xfa], 64), (vec![0x0c, 2, 3, 0, 0, 0x0b, 1], 64)]);
+        let r = |op, a, b| vec![0x0c, 2, 3, 1, 0, op, a, b, 0];
+        f.0.borrow_mut().replies = vec![r(2, 2, 0), r(6, 80, 0x0f), r(0x48, 0, 0), r(0x4b, 4, 0xb0), r(0x16, 1, 0), r(0x45, 0xff, 0), r(0x14, 0, 0), r(4, 1, 0)].into();
+        let s = read(&f.io(), Cloud3S).unwrap();
+        assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level"), text(&s, "idle")), (json!(true), json!(-1), json!(20)));
+        assert_eq!((text(&s, "voice"), text(&s, "mic_state")), (json!(false), json!("Muted")));
         let f = Fake::new([&[0x0c, 2, 3, 1, 0, 2, 1]]);
         assert_eq!(read(&f.io(), Cloud3S).unwrap_err(), Error::Offline);
         f.sent();
@@ -361,11 +499,11 @@ mod tests {
 
     #[test]
     fn cloud_alpha() {
-        let f = Fake::new([&[0x21, 0xbb, 3, 0], &[0x21, 0xbb, 0x0c, 0], &[0x21, 0xbb, 0x0b, 64]]);
+        let f = Fake::new([&[0x21, 0xbb, 3, 0], &[0x21, 0xbb, 0x0c, 0], &[0x21, 0xbb, 0x0b, 64], &[0x21, 0xbb, 7, 30], &[0x21, 0xbb, 9, 1], &[0x21, 0xbb, 5, 0]]);
         let s = read(&f.io(), CloudAlpha).unwrap();
-        assert_eq!(text(&s, "battery"), "64 %");
+        assert_eq!((text(&s, "battery"), text(&s, "idle"), text(&s, "voice"), text(&s, "mic_state")), (json!("64 %"), json!(30), json!(true), json!("Active")));
         writable(&s, |id, i| write(&Fake::default().io(), CloudAlpha, id, i));
-        assert_eq!(f.sent(), [(vec![0x21, 0xbb, 3], 31), (vec![0x21, 0xbb, 0x0c], 31), (vec![0x21, 0xbb, 0x0b], 31)]);
+        assert_eq!(f.sent()[..3], [(vec![0x21, 0xbb, 3], 31), (vec![0x21, 0xbb, 0x0c], 31), (vec![0x21, 0xbb, 0x0b], 31)]);
         write(&f.io(), CloudAlpha, "sidetone", &n(128)).unwrap();
         write(&f.io(), CloudAlpha, "sidetone", &n(0)).unwrap();
         write(&f.io(), CloudAlpha, "idle", &n(20)).unwrap();

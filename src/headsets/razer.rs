@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2026 Christoffer Hallas
 // SPDX-FileCopyrightText: 2026 Nikita Miroshnichenko
+// SPDX-FileCopyrightText: 2026 edisonthedev
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -19,19 +20,23 @@ pub enum Variant {
     Seiren,
     /// Uses the 90-byte report of keyboards and mice.
     Kitty,
+    /// BlackShark V2 Pro of 2020.
+    V2Pro,
 }
 use Variant::*;
 
-fn effect(options: &[EffectOpt]) -> Setting {
+pub(super) fn effect(options: &[EffectOpt]) -> Setting {
     unread("effect", LIGHT, "Effect", Kind::Effect { options: options.to_vec(), keys: vec![] }, "")
 }
 
-const NONE: EffectOpt = EffectOpt { value: "", label: "", colors: 0, speed: false, direction: false, keys: false };
-const OFF: EffectOpt = EffectOpt { value: "off", label: "Off", ..NONE };
-const STATIC: EffectOpt = EffectOpt { value: "static", label: "Static", colors: 1, ..NONE };
-const BREATHING: EffectOpt = EffectOpt { value: "breathing", label: "Breathing", colors: 1, ..NONE };
+const NONE: EffectOpt = EffectOpt { value: "", label: "", colors: 0, speed: false, direction: false, keys: false, exact: false };
+pub(super) const OFF: EffectOpt = EffectOpt { value: "off", label: "Off", ..NONE };
+pub(super) const STATIC: EffectOpt = EffectOpt { value: "static", label: "Static", colors: 1, ..NONE };
+pub(super) const BREATHING: EffectOpt = EffectOpt { value: "breathing", label: "Breathing", colors: 1, ..NONE };
 const SPECTRUM: EffectOpt = EffectOpt { value: "spectrum", label: "Spectrum", ..NONE };
 const WAVE: EffectOpt = EffectOpt { value: "wave", label: "Wave", ..NONE };
+
+const POWER_OFF: u8 = 0x41;
 
 pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     let brightness = range("brightness", LIGHT, "Brightness", 255);
@@ -58,10 +63,25 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             }
             s
         }
+        V2Pro => {
+            let r = register(io, 5)?;
+            if r[12..14] == [0, 0] {
+                return Err(Error::Offline);
+            }
+            let level = match r[11] {
+                // While charging the percentage is not reliable.
+                9 => Ok((None, true)),
+                _ if r[14] <= 100 => Ok((Some(r[14] as u32), false)),
+                _ => rejected("battery level out of range"),
+            };
+            let r = register(io, POWER_OFF)?;
+            let minutes = if r[9] == 1 { u16::from_le_bytes([r[10], r[11]]) / 60 } else { 0 };
+            vec![battery(level)?, sidetone(100), known(idle_choice(&[0, 15, 30, 45, 60]), minutes)]
+        }
         Seiren => {
             let level = seiren(io, 0x84, &[1, 0, 0])?;
             let Some(level) = level.get(2) else { return rejected("incomplete response") };
-            let two = EffectOpt { value: "breathing2", label: "Breathing, two colors", colors: 2, ..NONE };
+            let two = EffectOpt { value: "breathing2", label: "Breathing, two colors", colors: 2, exact: true, ..NONE };
             let muted = unread("mute_light", LIGHT, "Color while muted", Kind::Effect { options: vec![STATIC], keys: vec![] }, "");
             vec![with(brightness, *level), effect(&[OFF, STATIC, BREATHING, two, SPECTRUM, EffectOpt { direction: true, ..WAVE }]), muted]
         }
@@ -84,6 +104,16 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
                 "breathing" => 0x0b,
                 _ => 0,
             }])
+        }
+        (V2Pro, "sidetone", _) => v2pro(io, 0xff, 0x0e, &[1, 4, 0, 192 + ((i.n * 46 + 50) / 100) as u8]),
+        (V2Pro, "idle", _) => {
+            let r = register(io, POWER_OFF)?;
+            // Turning it off keeps the time.
+            let [lo, hi] = if n > 0 { (i.n * 60).to_le_bytes() } else { [r[10], r[11]] };
+            let want = [POWER_OFF, (n > 0) as u8, lo, hi];
+            v2pro(io, 0xff, 0x12, &want)?;
+            io.main.pause(300);
+            if register(io, POWER_OFF)?[8..12] == want { Ok(()) } else { rejected("the headset does not confirm the change") }
         }
         (V3 { .. }, "brightness", _) => io.send(&[0x40, 2, 0, 0, n], 15),
         (V3 { .. }, "effect", "wave") => io.send(&[0x40, 1, 0, 0x0f, 3], 15),
@@ -125,6 +155,24 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         _ => invalid("unknown setting"),
     }
+}
+
+fn v2pro(io: &Io, kind: u8, module: u8, body: &[u8]) -> Result<()> {
+    io.main.feature(&padded(&[&[0xff, 0x0a, 0, kind, 4, module, 0xf1, body.len() as u8 + 1], body].concat(), 64))
+}
+
+fn register(io: &Io, reg: u8) -> Result<[u8; 64]> {
+    v2pro(io, 0xfd, 0x12, &[reg])?;
+    for _ in 0..12 {
+        io.main.pause(100);
+        let mut r = [0; 64];
+        r[0] = 0xff;
+        // With a 1 it is repeating the previous one.
+        if io.main.get_feature(&mut r)? == 64 && r[1] != 1 && r[3..7] == [0xfe, 0x12, 4, 0x1f] && r[8] == reg {
+            return Ok(r);
+        }
+    }
+    Err(Error::Offline)
 }
 
 /// Lighting command; returns the data of the response.
@@ -182,6 +230,26 @@ mod tests {
 
     fn paint(effect: &'static str) -> Input {
         Input { effect, color: [1, 2, 3], ..Default::default() }
+    }
+
+    #[test]
+    fn blackshark_v2_pro() {
+        let r = |fresh, reg: &[u8]| padded(&[&[0xff, fresh, 5, 0xfe, 0x12, 4, 0x1f, 0], reg].concat(), 64);
+        let f = Fake::default();
+        let load = |all: Vec<Vec<u8>>| f.0.borrow_mut().replies = all.into();
+        load(vec![r(1, &[5, 0, 0, 1, 0x0f, 0xa0, 80]), r(9, &[5, 0, 0, 1, 0x0f, 0xa0, 64]), r(9, &[POWER_OFF, 1, 0x84, 3])]);
+        let s = read(&f.io(), V2Pro).unwrap();
+        assert_eq!((text(&s, "battery"), text(&s, "idle")), (json!("64 %"), json!(15)));
+        assert_eq!(f.sent()[0], (vec![0xff, 0x0a, 0, 0xfd, 4, 0x12, 0xf1, 2, 5], 64));
+        write(&f.io(), V2Pro, "sidetone", &n(100)).unwrap();
+        assert_eq!(f.sent(), [(vec![0xff, 0x0a, 0, 0xff, 4, 0x0e, 0xf1, 5, 1, 4, 0, 238], 64)]);
+        load(vec![r(9, &[POWER_OFF, 1, 0x84, 3]), r(9, &[POWER_OFF, 0, 0x84, 3])]);
+        write(&f.io(), V2Pro, "idle", &n(0)).unwrap();
+        assert_eq!(f.sent()[1], (vec![0xff, 0x0a, 0, 0xff, 4, 0x12, 0xf1, 5, 0x41, 0, 0x84, 3], 64));
+        load(vec![r(9, &[POWER_OFF, 0, 0x84, 3]); 2]);
+        assert!(matches!(write(&f.io(), V2Pro, "idle", &n(30)), Err(Error::Rejected(_))));
+        load(vec![r(9, &[5, 0, 0, 0, 0, 0, 0])]);
+        assert_eq!(read(&f.io(), V2Pro).err(), Some(Error::Offline));
     }
 
     #[test]

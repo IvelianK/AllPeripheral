@@ -23,6 +23,11 @@ const RIGHT: u8 = 0x10;
 const TO: u16 = 0x5200;
 const MOMENTARY: u16 = 0x5220;
 const TOGGLE: u16 = 0x5260;
+const ONE_SHOT_LAYER: u16 = 0x5280;
+const ONE_SHOT_MODS: u16 = 0x52a0;
+/// Toggle, then the rest in the order of `actions`. Older firmware uses the first ones for both kinds of light.
+const UNDERGLOW: u16 = 0x7820;
+const RGB_MATRIX: u16 = 0x7842;
 const MACRO: u16 = 0x7700;
 const TAP_DANCE: u16 = 0x5700;
 
@@ -74,21 +79,31 @@ pub fn actions(version: u16, layers: u8, macros: u8, tap_dances: u8) -> Vec<Acti
     for u in KEYS.iter() {
         add(u.group, u.label.clone(), u.key as u16);
     }
-    for (c, l) in [(0xa9, "Volume up"), (0xaa, "Volume down"), (0xa8, "Mute"), (0xae, "Play/pause"), (0xab, "Next track"), (0xac, "Previous track"), (0xad, "Stop")] {
+    for (c, l) in [(0xa9, "Volume up"), (0xaa, "Volume down"), (0xa8, "Mute"), (0xae, "Play/pause"), (0xab, "Next track"), (0xac, "Previous track"), (0xad, "Stop"), (0xaf, "Media player"), (0xb1, "Mail"), (0xb2, "Calculator"), (0xb3, "My computer"), (0xb4, "Search"), (0xb5, "Home page"), (0xb6, "Browser back"), (0xb7, "Browser forward"), (0xb9, "Refresh page"), (0xbd, "Screen brightness up"), (0xbe, "Screen brightness down")] {
         add("Media", l.into(), c);
     }
+    add("Special", "Sleep computer".into(), 0xa6);
     if version < NEW {
         return out;
     }
-    for (c, l) in (0xd1..).zip(["Left click", "Right click", "Middle click", "Back", "Forward"]).chain([(0xd9, "Scroll up"), (0xda, "Scroll down")]) {
+    for (c, l) in (0xd1..).zip(["Left click", "Right click", "Middle click", "Back", "Forward"]).chain([(0xd9, "Scroll up"), (0xda, "Scroll down"), (0xdb, "Scroll left"), (0xdc, "Scroll right")]) {
         add("Mouse, if the firmware supports it", l.into(), c);
     }
     for n in 0..layers.min(32) as u16 {
         if n > 0 {
             add("Layers", format!("Layer {n} while held"), MOMENTARY | n);
             add("Layers", format!("Toggle layer {n}"), TOGGLE | n);
+            add("Layers", format!("Layer {n} for the next key"), ONE_SHOT_LAYER | n);
         }
         add("Layers", format!("Switch to layer {n}"), TO | n);
+    }
+    for (mods, l) in [(1, "Ctrl"), (2, "Shift"), (4, "Alt"), (8, "Win"), (0x14, "AltGr")] {
+        add("Special", format!("{l} for the next key"), ONE_SHOT_MODS | mods);
+    }
+    let lights = ["Toggle light", "Next effect", "Previous effect", "Next color", "Previous color", "More saturation", "Less saturation", "Brightness up", "Brightness down", "Faster effect", "Slower effect"];
+    for (c, l) in (0..).zip(lights) {
+        add("Lighting, if the firmware supports it", l.into(), UNDERGLOW + c);
+        add("Lighting, if the firmware supports it", format!("{l} (RGB matrix)"), RGB_MATRIX + c);
     }
     for n in 0..macros.min(128) as u16 {
         add("Keyboard macros", format!("Macro {}", n + 1), MACRO | n);
@@ -127,6 +142,7 @@ mod tests {
         }
         let code = |l: &str| all.iter().find(|a| a.label == l).map(|a| a.value.as_str());
         assert_eq!([code("Layer 1 while held"), code("Macro 16"), code("Volume up"), code("Layer 0 while held")], [Some("00015221"), Some("0001770f"), Some("000100a9"), None]);
+        assert_eq!([code("Calculator"), code("Shift for the next key"), code("Layer 3 for the next key"), code("Brightness up"), code("Slower effect"), code("Next effect (RGB matrix)"), code("Slower effect (RGB matrix)")], [Some("000100b2"), Some("000152a2"), Some("00015283"), Some("00017827"), Some("0001782a"), Some("00017843"), Some("0001784c")]);
         assert!(actions(11, 4, 16, 2).iter().all(|a| !matches!(parse(&json!(a.value)), Ok(0xd0..=0xdf | 0x5000..))));
     }
 }

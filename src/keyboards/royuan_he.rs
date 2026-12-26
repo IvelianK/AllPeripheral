@@ -7,7 +7,7 @@
 //!
 //! Older ROYUAN boards give the same command numbers other meanings, so only boards whose identifier is known are used.
 
-use super::royuan_boards::BOARDS;
+use super::royuan_boards::{BOARDS, controls};
 use super::{drunkdeer::changes, *};
 use crate::keys::{Board as Shape, board};
 use crate::macros::{self, Event, Macro};
@@ -126,14 +126,19 @@ fn actions() -> Vec<Action> {
     let mut out = vec![];
     let mut add = |group, label: String, e: [u8; 4]| out.push(Action { group, label, value: text(&e) });
     add("Special", "Off".into(), [0; 4]);
-    for (l, e) in [("Fn", [10, 1, 0, 0]), ("Next profile", [8, 0, 1, 0]), ("Previous profile", [8, 0, 2, 0]), ("Lock the Windows key", [10, 3, 0, 0])] {
+    for (l, e) in [("Fn", [10, 1, 0, 0]), ("Next profile", [8, 0, 1, 0]), ("Previous profile", [8, 0, 2, 0]), ("Lock the Windows key", [10, 3, 0, 0]), ("Knob: volume or brightness", [10, 14, 0, 0]), ("Show battery", [10, 8, 0, 0]), ("Sleep computer", [2, 130, 0, 0])] {
         add("Special", l.into(), e);
+    }
+    let lights = [("Toggle light", 0, 0), ("Next effect", 1, 1), ("Previous effect", 1, 2), ("Brightness up", 2, 1), ("Brightness down", 2, 2), ("Effect speed up", 3, 1), ("Effect speed down", 3, 2)];
+    for (l, what, n) in lights {
+        add("Lighting", l.into(), [13, what, n, 0]);
     }
     for u in names::all() {
         add(u.group, u.label, [0, 0, u.key, 0]);
     }
-    for (u, l) in [(0xe9, "Volume up"), (0xea, "Volume down"), (0xe2, "Mute"), (0xcd, "Play/pause"), (0xb5, "Next track"), (0xb6, "Previous track"), (0xb7, "Stop")] {
-        add("Media", l.into(), [3, 0, u, 0]);
+    for (u, l) in [(0xe9, "Volume up"), (0xea, "Volume down"), (0xe2, "Mute"), (0xcd, "Play/pause"), (0xb5, "Next track"), (0xb6, "Previous track"), (0xb7, "Stop"), (0x183, "Media player"), (0x18a, "Mail"), (0x192, "Calculator"), (0x194, "My computer"), (0x6f, "Screen brightness up"), (0x70, "Screen brightness down"), (0x221, "Search"), (0x223, "Home page")] {
+        let [lo, hi] = u16::to_le_bytes(u);
+        add("Media", l.into(), [3, 0, lo, hi]);
     }
     for (b, l) in [(0xf0, "Left click"), (0xf1, "Right click"), (0xf2, "Middle click"), (0xf3, "Back"), (0xf4, "Forward")] {
         add("Mouse", l.into(), [1, 0, b, 0]);
@@ -241,6 +246,8 @@ struct HallEffect<P: Port> {
     io: P,
     board: &'static Board,
     keys: Vec<(Key, usize)>,
+    /// Wheel and special buttons, which can only be assigned.
+    controls: Vec<(Key, usize)>,
     /// Counts per millimeter.
     scale: f64,
     /// Names of the macros, which the keyboard does not store.
@@ -267,7 +274,8 @@ impl<P: Port> HallEffect<P> {
     }
 
     fn with(io: P, board: &'static Board, scale: f64) -> Self {
-        HallEffect { io, board, keys: place(board.keys), scale, macros: BTreeMap::new(), pairs: vec![] }
+        let controls = (0..).zip(controls(board.id)).map(|(n, (label, slot))| (Key { id: 201 + n, label, row: 6, x: n as f32 * 3.0, w: 3.0 }, slot)).collect();
+        HallEffect { io, board, keys: place(board.keys), controls, scale, macros: BTreeMap::new(), pairs: vec![] }
     }
 
     /// `data` starts with the command; whatever does not fit before the checksum starts at byte 8.
@@ -488,21 +496,9 @@ impl<P: Port> HallEffect<P> {
     }
 
     fn read_pairs(&mut self, p: u8, modes: &[u16], partners: &[u16], out: &mut Vec<Setting>) {
-        let same = |x: &[usize; 2], y: &[usize; 2]| x == y || [x[1], x[0]] == *y;
         let live = self.live(modes, partners);
-        for l in &live {
-            if self.pairs.iter().any(|x| same(x, l)) {
-                continue;
-            }
-            match self.pairs.iter_mut().find(|x| live.iter().all(|l| !same(x, l))) {
-                Some(free) => *free = *l,
-                None => self.pairs.push(*l),
-            }
-        }
-        let on = |x: &[usize; 2]| live.iter().any(|l| same(x, l));
-        if self.pairs.iter().all(on) && self.pairs.len() < PAIRS {
-            self.pairs.push([self.keys[0].1, self.keys[1].1]);
-        }
+        remember_pairs(&mut self.pairs, &live, [self.keys[0].1, self.keys[1].1], PAIRS);
+        let on = |x: &[usize; 2]| live.iter().any(|l| same_pair(*x, *l));
         let id = |slot: usize| self.keys.iter().find(|k| k.1 == slot).map(|k| k.0.id);
         let keys: Vec<Key> = self.keys.iter().filter(|k| matches!(modes[k.1] as u8 & !RAPID, 0 | PAIRED)).map(|k| k.0.clone()).collect();
         for (n, pair) in (1..).zip(&self.pairs) {
@@ -520,7 +516,7 @@ impl<P: Port> HallEffect<P> {
         let modes = self.column(column::MODE)?;
         let live = self.live(&modes, &self.column(column::PARTNER)?);
         let Some(old) = n.checked_sub(1).and_then(|n| self.pairs.get(n)).copied() else { return invalid("unknown setting") };
-        let was = live.iter().any(|l| *l == old || [l[1], l[0]] == old);
+        let was = live.iter().any(|l| same_pair(*l, old));
         let mut out = vec![];
         if on && [a, b].iter().any(|s| modes[*s] as u8 & !RAPID != 0 && !(was && old.contains(s))) {
             return invalid("one of the keys already has another function");
@@ -559,11 +555,15 @@ impl<P: Port> HallEffect<P> {
         self.put_columns(&out)
     }
 
+    fn assignable(&self) -> Vec<(Key, usize)> {
+        [&self.keys[..], &self.controls].concat()
+    }
+
     fn put_keys(&self, p: u8, v: &Value) -> Result<()> {
         let now = self.entries(p)?;
         let known = actions();
         let mut out = vec![];
-        for (slot, layers) in changes(&self.keys, v)? {
+        for (slot, layers) in changes(&self.assignable(), v)? {
             for (layer, v) in layers {
                 let Some(l) = ["n", "f"].iter().position(|n| n == layer) else { return invalid("unknown layer") };
                 if *v != text(&now[l][4 * slot..][..4]) {
@@ -602,7 +602,7 @@ impl<P: Port> Driver for HallEffect<P> {
 
         let light = self.light()?;
         if let Some(swapped) = self.board.swapped {
-            let options = self.effects().iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: false }).collect();
+            let options = self.effects().iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: false, exact: false }).collect();
             out.push(Setting { id: EFFECT, group: "Lighting", label: "Effect".into(), kind: Kind::Effect { options, keys: vec![] }, value: self.effect_value(swapped, light), help: "" });
         }
         out.push(Setting { id: BRIGHTNESS, group: "Lighting", label: "Brightness".into(), kind: Kind::Range { min: 0.0, max: 100.0, step: 25.0, unit: "%" }, value: json!(light[2].min(4) as u32 * 25), help: "" });
@@ -625,8 +625,9 @@ impl<P: Port> Driver for HallEffect<P> {
         self.read_pairs(p, &modes, &partners, &mut out);
 
         let [normal, held] = self.entries(p)?;
-        let value: Map<_, _> = self.keys.iter().map(|(k, s)| (k.id.to_string(), json!({ "n": text(&normal[4 * s..][..4]), "f": text(&held[4 * s..][..4]) }))).collect();
-        let kind = Kind::KeyMap { keys: self.keys.iter().map(|k| k.0.clone()).collect(), actions: actions(), layers: vec!["Normal", "With Fn"], combo: COMBO };
+        let all = self.assignable();
+        let value: Map<_, _> = all.iter().map(|(k, s)| (k.id.to_string(), json!({ "n": text(&normal[4 * s..][..4]), "f": text(&held[4 * s..][..4]) }))).collect();
+        let kind = Kind::KeyMap { keys: all.iter().map(|k| k.0.clone()).collect(), actions: actions(), layers: vec!["Normal", "With Fn"], combo: COMBO };
         out.push(Setting { id: intern(&format!("{KEYMAP}{p}")), group: "Keys", label: "Key assignments".into(), kind, value: value.into(), help: "With Fn, a key set to Off does the same as without Fn." });
 
         if self.board.sleep {
@@ -864,6 +865,32 @@ mod tests {
         assert!(f.0.borrow().macros[256..512].iter().all(|b| *b == 0) && f.0.borrow().macros[512] == 3);
         let long: Vec<_> = (0..60).flat_map(|_| [Event::Down { key: 4 }, Event::Up { key: 4 }]).collect();
         assert!(encode(&long).is_err() && encode(&[Event::Wait { ms: 1 }]).is_err());
+    }
+
+    #[test]
+    fn wheel() {
+        for b in BOARDS {
+            let mut slots: Vec<usize> = controls(b.id).iter().map(|c| c.1).chain(place(b.keys).iter().map(|k| k.1)).collect();
+            let all = slots.len();
+            slots.sort();
+            slots.dedup();
+            assert!(slots.len() == all && slots.iter().all(|s| *s < SLOTS), "{}", b.name);
+        }
+        let f = fake();
+        {
+            // The three slots after the keys in the firmware of the MonsGeek M1 V5 TMR.
+            let s = &mut *f.0.borrow_mut();
+            s.id = 2949;
+            s.keys[0][360..372].copy_from_slice(&[3, 0, 0xe9, 0, 3, 0, 0xea, 0, 10, 14, 0, 0]);
+        }
+        let mut k = HallEffect::new(&f).unwrap();
+        let shown = value(&mut k, "he_keymap_1");
+        assert_eq!([&shown["201"]["n"], &shown["202"]["n"], &shown["203"]["n"]], ["0300ea00", "0a0e0000", "0300e900"]);
+        assert!(value(&mut k, "he_travel_1").get("201").is_none());
+        k.write("he_keymap_1", &json!({ "202": { "n": "0300e200" }, "203": { "f": "03009201" } })).unwrap();
+        assert_eq!(f.0.borrow().writes, [vec![0x0a, 1, 92, 0, 0, 1, 0, 0x97, 3, 0, 0xe2, 0], vec![0x10, 0, 1, 90, 0, 0, 0, 0x94, 3, 0, 0x92, 1]]);
+        k.write("he_keymap_1", &json!({ "202": { "n": "0a0e0000" } })).unwrap();
+        assert_eq!(value(&mut k, "he_keymap_1")["202"]["n"], "0a0e0000");
     }
 
     #[test]
