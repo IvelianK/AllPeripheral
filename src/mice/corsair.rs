@@ -6,13 +6,18 @@
 //! Corsair "Bragi" mice: each setting is a property read and written on its own. The mouse stays in hardware mode, so it keeps its buttons and lights.
 
 use super::{compx::battery, *};
+use std::hash::{BuildHasher, Hasher, RandomState};
 
 #[derive(Clone, Copy)]
 pub struct Variant {
     /// `None`: shared receiver, the paired mouse decides.
     pub spec: Option<Spec>,
-    /// 8 the device itself, 9 the mouse behind the receiver.
+    /// 8 the device itself, 9 the mouse behind the receiver; 0 and 1 in the `newer` ones.
     pub to: u8,
+    /// Two more bytes in front, and a login before anything else.
+    pub newer: bool,
+    /// Bytes of each packet.
+    pub size: usize,
 }
 
 #[derive(Clone, Copy)]
@@ -34,6 +39,7 @@ const GET: u8 = 2;
 const RATE: u8 = 1;
 const LIFT_HEIGHT: u8 = 6;
 const ANGLE: u8 = 7;
+const LOGIN: u8 = 0x1b;
 const BATTERY: u8 = 0x0f;
 const CHARGING: u8 = 0x10;
 const PID: u8 = 0x12;
@@ -45,34 +51,47 @@ const FLAGS: [(&str, &str, u8); 2] = [("angle_snap", "Angle snapping", ANGLE), (
 /// The code is the position, from 1.
 const RATES: [u16; 7] = [125, 250, 500, 1000, 2000, 4000, 8000];
 
+/// Position of the command, and the packet up to it.
+fn head(v: Variant, to: u8) -> (usize, Vec<u8>) {
+    if v.newer { (3, vec![0, to, 1, 1]) } else { (1, vec![0, to]) }
+}
+
 /// `None` if the mouse does not have that property.
-fn call(d: &Dev, to: u8, cmd: u8, prop: u8, value: u16) -> Result<Option<u32>> {
+fn call(d: &Dev, v: Variant, cmd: u8, prop: u8, value: u16) -> Result<Option<u32>> {
     let [a, b] = value.to_le_bytes();
-    let r = d.io.ask(&[0, to, cmd, prop, 0, a, b], 65, 3, |r| r.get(1) == Some(&cmd))?;
-    match (r[2], r.get(3..7)) {
+    let (at, head) = head(v, v.to);
+    let r = d.io.ask(&[&head[..], &[cmd, prop, 0, a, b]].concat(), v.size + 1, at + 2, |r| r.get(at) == Some(&cmd))?;
+    match (r[at + 1], r.get(at + 2..at + 6)) {
         (0, Some(v)) => Ok(Some(u32::from_le_bytes([v[0], v[1], v[2], v[3]]))),
         (0, None) => rejected("incomplete response"),
         _ => Ok(None),
     }
 }
 
-fn get(d: &Dev, to: u8, prop: u8) -> Result<Option<u32>> {
-    call(d, to, GET, prop, 0)
+fn get(d: &Dev, v: Variant, prop: u8) -> Result<Option<u32>> {
+    call(d, v, GET, prop, 0)
 }
 
-fn put(d: &Dev, to: u8, prop: u8, value: u16) -> Result<()> {
-    match call(d, to, SET, prop, value)? {
+fn put(d: &Dev, v: Variant, prop: u8, value: u16) -> Result<()> {
+    match call(d, v, SET, prop, value)? {
         Some(_) => Ok(()),
         None => rejected("the mouse does not support the change"),
     }
 }
 
 fn spec(d: &Dev, v: Variant) -> Result<Spec> {
+    if v.newer {
+        // The receiver first, with any number.
+        for to in 0..=v.to {
+            let token = RandomState::new().build_hasher().finish().to_le_bytes();
+            d.io.ask(&[&head(v, to).1, &[LOGIN, 1][..], &token[..4]].concat(), v.size + 1, 1, |_| true)?;
+        }
+    }
     if let Some(s) = v.spec {
         return Ok(s);
     }
     // The receiver also pairs with keyboards.
-    let pid = get(d, v.to, PID)?.ok_or(Error::Offline)?;
+    let pid = get(d, v, PID)?.ok_or(Error::Offline)?;
     let paired = MODELS.iter().find(|m| (m.vid as u32, m.pid as u32) == (0x1b1c, pid));
     match paired.map(|m| m.proto) {
         Some(Proto::Corsair(Variant { spec: Some(s), .. })) => Ok(s),
@@ -87,23 +106,23 @@ fn value(now: Option<u32>) -> Value {
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let spec = spec(d, v)?;
     let mut s = vec![];
-    if let Some(now) = get(d, v.to, if spec.xy { DPI_X } else { DPI_BOTH })? {
+    if let Some(now) = get(d, v, if spec.xy { DPI_X } else { DPI_BOTH })? {
         s.push(Setting { help: "Applies to the active stage.", ..known(span("dpi", PERFORMANCE, "DPI", 100, spec.max, 50, ""), now) });
     }
-    if let Some(code) = get(d, v.to, RATE)? {
+    if let Some(code) = get(d, v, RATE)? {
         let hz: Vec<u16> = RATES.into_iter().filter(|r| *r <= spec.hz).collect();
         s.push(known(rate(&hz), value(hz.get((code as usize).wrapping_sub(1)).map(|r| *r as u32))));
     }
     for (id, label, prop) in FLAGS {
-        if let Some(now) = get(d, v.to, prop)? {
+        if let Some(now) = get(d, v, prop)? {
             s.push(known(unread(id, PERFORMANCE, label, Kind::Toggle, ""), match now { 0 => json!(false), 1 => json!(true), _ => Value::Null }));
         }
     }
-    if !spec.lift.is_empty() && let Some(now) = get(d, v.to, LIFT_HEIGHT)? {
+    if !spec.lift.is_empty() && let Some(now) = get(d, v, LIFT_HEIGHT)? {
         s.push(known(unread("lod", PERFORMANCE, "Lift-off distance", Kind::Choice { options: spec.lift.iter().map(|o| opt(o.0, o.1)).collect() }, ""), now));
     }
-    if let Some(level) = get(d, v.to, BATTERY)? {
-        s.push(battery(if level > 1000 { 255 } else { ((level + 5) / 10) as u8 }, get(d, v.to, CHARGING)? == Some(1)));
+    if let Some(level) = get(d, v, BATTERY)? {
+        s.push(battery(if level > 1000 { 255 } else { ((level + 5) / 10) as u8 }, get(d, v, CHARGING)? == Some(1)));
     }
     if s.is_empty() { rejected("the mouse does not answer any known property") } else { Ok(s) }
 }
@@ -111,19 +130,19 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let spec = spec(d, v)?;
     if let Some(f) = FLAGS.iter().find(|f| f.0 == id) {
-        return put(d, v.to, f.2, i.n);
+        return put(d, v, f.2, i.n);
     }
     match id {
         "dpi" if spec.xy => {
-            put(d, v.to, DPI_X, i.n)?;
-            put(d, v.to, DPI_Y, i.n)
+            put(d, v, DPI_X, i.n)?;
+            put(d, v, DPI_Y, i.n)
         }
-        "dpi" => put(d, v.to, DPI_BOTH, i.n),
+        "dpi" => put(d, v, DPI_BOTH, i.n),
         "rate" => match RATES.iter().position(|r| *r == i.n) {
-            Some(at) => put(d, v.to, RATE, at as u16 + 1),
+            Some(at) => put(d, v, RATE, at as u16 + 1),
             None => invalid("unknown rate"),
         },
-        "lod" => put(d, v.to, LIFT_HEIGHT, i.n),
+        "lod" => put(d, v, LIFT_HEIGHT, i.n),
         _ => invalid("unknown setting"),
     }
 }
@@ -136,7 +155,7 @@ mod tests {
 
     type Props = BTreeMap<u8, u32>;
 
-    fn answer(m: &mut Props, b: &[u8]) -> Vec<Vec<u8>> {
+    fn old_answer(m: &mut Props, b: &[u8]) -> Vec<Vec<u8>> {
         assert!(b.len() == 65 && b[0] == 0 && matches!(b[1], 8 | 9) && b[4] == 0);
         let r = |status: u8, v: u32| padded(&[&[0, b[2], status], &v.to_le_bytes()[..]].concat(), 64);
         vec![vec![1, 0], match (b[2], m.get_mut(&b[3])) {
@@ -151,13 +170,13 @@ mod tests {
     }
 
     fn mouse(v: Variant, props: &[(u8, u32)]) -> SimMouse<Props> {
-        Sim::new(props.iter().copied().collect(), answer).mouse(Proto::Corsair(v))
+        Sim::new(props.iter().copied().collect(), old_answer).mouse(Proto::Corsair(v))
     }
 
     #[test]
     fn wired() {
         let spec = Spec { max: 26000, hz: 8000, xy: true, lift: LIFT };
-        let mut m = mouse(Variant { spec: Some(spec), to: 8 }, &[(1, 4), (6, 3), (7, 0), (0xb0, 1), (0x21, 800), (0x22, 800), (0x0f, 850), (0x10, 1)]);
+        let mut m = mouse(Variant { spec: Some(spec), to: 8, newer: false, size: 64 }, &[(1, 4), (6, 3), (7, 0), (0xb0, 1), (0x21, 800), (0x22, 800), (0x0f, 850), (0x10, 1)]);
         for (id, v) in [("dpi", json!(800)), ("rate", json!(1000)), ("lod", json!(3)), ("angle_snap", json!(false)), ("button_response", json!(true)), ("battery", json!("85 %, charging"))] {
             assert_eq!(m.val(id), v, "{id}");
         }
@@ -166,22 +185,43 @@ mod tests {
         assert_eq!(head(m.set("dpi", json!(800)).unwrap()), [[0, 8, 1, 0x21, 0, 0x20, 3], [0, 8, 1, 0x22, 0, 0x20, 3]]);
         assert_eq!(head(m.set("rate", json!(8000)).unwrap()), [[0, 8, 1, 1, 0, 7, 0]]);
         // What the mouse lacks is not shown, and a foreign value stays unknown.
-        let mut m = mouse(Variant { spec: Some(Spec { hz: 1000, xy: false, lift: &[], ..spec }), to: 8 }, &[(1, 7), (6, 3), (0x20, 5), (0x0f, 5000)]);
+        let mut m = mouse(Variant { spec: Some(Spec { hz: 1000, xy: false, lift: &[], ..spec }), to: 8, newer: false, size: 64 }, &[(1, 7), (6, 3), (0x20, 5), (0x0f, 5000)]);
         assert_eq!(m.all().iter().map(|s| s.id).collect::<Vec<_>>(), ["dpi", "rate", "battery"]);
         assert_eq!((m.val("dpi"), m.val("rate"), m.val("battery")), (Value::Null, Value::Null, json!("Unknown")));
         m.round(&[]);
-        assert!(read(&mouse(Variant { spec: Some(spec), to: 8 }, &[]).sim.dev(), Variant { spec: Some(spec), to: 8 }).is_err());
+        assert!(read(&mouse(Variant { spec: Some(spec), to: 8, newer: false, size: 64 }, &[]).sim.dev(), Variant { spec: Some(spec), to: 8, newer: false, size: 64 }).is_err());
     }
 
     #[test]
     fn receiver() {
-        let shared = Variant { spec: None, to: 9 };
+        let shared = Variant { spec: None, to: 9, newer: false, size: 64 };
         let mut m = mouse(shared, &[(0x12, 0x1b80), (1, 4), (0x21, 1600), (0x22, 1600)]);
         assert_eq!(m.val("dpi"), json!(1600));
         assert_eq!(m.set("dpi", json!(18000)).unwrap()[1][..7], [0, 9, 1, 0x21, 0, 0x50, 0x46]);
         // A keyboard, another receiver or a number that does not fit.
         for pid in [0x1b62, 0x1b65, 0x1_1b80] {
             assert!(read(&mouse(shared, &[(0x12, pid), (0x21, 1600)]).sim.dev(), shared).is_err(), "{pid:x}");
+        }
+    }
+
+    /// Per OpenLinkHub: two more bytes in front, and the login first.
+    #[test]
+    fn newer_ones() {
+        fn answer(m: &mut Props, b: &[u8]) -> Vec<Vec<u8>> {
+            assert_eq!(b[2..4], [1, 1]);
+            let old = [&[0, 8], &b[4..], &[0, 0]].concat();
+            let r = if b[4] == LOGIN { vec![0; 64] } else { old_answer(m, &old[..65]).remove(1) };
+            vec![[&[b[1], 1, 1], &r[1..]].concat()]
+        }
+        for (pid, size, logins) in [(0x2b43, 65, vec![0]), (0x2b1c, 513, vec![0]), (0x2b42, 65, vec![0, 1])] {
+            let proto = MODELS.iter().find(|m| (m.vid, m.pid) == (0x1b1c, pid)).unwrap().proto;
+            let mut m = Sim::new([(1, 4), (6, 3), (0x20, 800), (0x0f, 850), (0x10, 0)].into(), answer).mouse(proto);
+            assert_eq!((m.val("dpi"), m.val("lod"), m.val("battery")), (json!(800), json!(3), json!("85 %")));
+            let sent = m.set("dpi", json!(1600)).unwrap();
+            assert!(sent.iter().all(|b| b.len() == size));
+            let (login, rest) = sent.split_at(logins.len());
+            assert_eq!(login.iter().map(|b| (b[1], [b[4], b[5]])).collect::<Vec<_>>(), logins.iter().map(|to| (*to, [0x1b, 1])).collect::<Vec<_>>());
+            assert_eq!(rest.iter().map(|b| &b[..9]).collect::<Vec<_>>(), [[0, *logins.last().unwrap(), 1, 1, 1, 0x20, 0, 0x40, 6]]);
         }
     }
 }

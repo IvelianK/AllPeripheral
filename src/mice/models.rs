@@ -98,8 +98,12 @@ const fn bit(pid: u16, name: &'static str, target: u8) -> Model {
     m(0x373b, pid, name, Usage(0xff05, 1), Proto::BitMouse(target))
 }
 const fn bragi(pid: u16, name: &'static str, max: u16, hz: u16, xy: bool, lift: Lift) -> Model {
-    m(0x1b1c, pid, name, Page(1, 0xff42), Proto::Corsair(corsair::Variant { spec: Some(corsair::Spec { max, hz, xy, lift }), to: 8 }))
+    bragi_as(pid, name, corsair::Variant { spec: Some(corsair::Spec { max, hz, xy, lift }), to: 8, newer: false, size: 64 })
 }
+const fn bragi_as(pid: u16, name: &'static str, v: corsair::Variant) -> Model {
+    m(0x1b1c, pid, name, Page(1, 0xff42), Proto::Corsair(v))
+}
+const SABRE_V3: corsair::Variant = corsair::Variant { spec: Some(corsair::Spec { max: 42000, hz: 8000, xy: false, lift: LIFT_PLAIN }), to: 0, newer: true, size: 64 };
 type Lamps = &'static [(u8, &'static str)];
 const M65: Lamps = &[(1, "Front"), (2, "Logo"), (3, "DPI light")];
 const SCIMITAR: Lamps = &[(1, "Front"), (2, "Logo"), (4, "Wheel"), (5, "Side"), (3, "DPI light")];
@@ -110,7 +114,7 @@ const fn legacy(pid: u16, name: &'static str, max: u16, zones: &'static [(u8, &'
 }
 /// Receiver that pairs with any of the above.
 const fn slipstream(pid: u16, name: &'static str) -> Model {
-    m(0x1b1c, pid, name, Page(1, 0xff42), Proto::Corsair(corsair::Variant { spec: None, to: 9 }))
+    bragi_as(pid, name, corsair::Variant { spec: None, to: 9, newer: false, size: 64 })
 }
 const fn egg(pid: u16, name: &'static str, v: Egg) -> Model {
     m(0x3367, pid, name, Usage(0xff01, 2), Proto::Endgame(v))
@@ -607,7 +611,7 @@ pub const MODELS: &[Model] = &[
     bragi(0x1b80, "Corsair Dark Core RGB Pro", 18000, 1000, true, &[]),
     bragi(0x1b7e, "Corsair Dark Core RGB Pro SE", 18000, 1000, true, &[]),
     bragi(0x1bb2, "Corsair Darkstar RGB Wireless", 26000, 1000, false, LIFT_LOW),
-    bragi(0x2b03, "Corsair M55", 16000, 1000, false, &[]),
+    bragi_as(0x2b03, "Corsair M55", corsair::Variant { spec: Some(corsair::Spec { max: 16000, hz: 1000, xy: false, lift: &[] }), to: 8, newer: false, size: 128 }),
     bragi(0x1bfb, "Corsair M55 Wireless", 16000, 1000, false, &[]),
     bragi(0x1b70, "Corsair M55 RGB Pro", 12400, 1000, false, &[]),
     bragi(0x1b9e, "Corsair M65 RGB Ultra", 26000, 8000, true, LIFT_LOW),
@@ -624,21 +628,21 @@ pub const MODELS: &[Model] = &[
     bragi(0x2b32, "Corsair Ironclaw RGB Wireless SE", 18000, 1000, true, LIFT),
     bragi(0x1b5e, "Corsair Harpoon RGB Wireless", 10000, 1000, false, &[]),
     bragi(0x2b2e, "Corsair Harpoon V2 Wireless", 26000, 1000, false, LIFT_PLAIN),
-    bragi(0x1be3, "Corsair Scimitar RGB Elite", 18000, 1000, true, &[]),
+    bragi_as(0x1be3, "Corsair Scimitar RGB Elite", corsair::Variant { spec: Some(corsair::Spec { max: 18000, hz: 1000, xy: true, lift: &[] }), to: 8, newer: false, size: 128 }),
     bragi(0x1bdb, "Corsair Scimitar RGB Elite Wireless", 26000, 1000, false, LIFT),
     bragi(0x2b22, "Corsair Scimitar Elite Wireless SE", 33000, 1000, false, LIFT),
     bragi(0x1b79, "Corsair Sabre RGB Pro", 18000, 8000, true, &[]),
     bragi(0x1b7a, "Corsair Sabre Pro CS", 18000, 8000, true, &[]),
     bragi(0x1b98, "Corsair Sabre RGB Pro Wireless", 26000, 1000, false, LIFT),
-    bragi(0x2b43, "Corsair Sabre V3 Pro", 42000, 8000, false, LIFT_PLAIN),
+    bragi_as(0x2b43, "Corsair Sabre V3 Pro", SABRE_V3),
     bragi(0x1bb8, "Corsair Nightsabre Wireless", 26000, 1000, false, LIFT),
-    bragi(0x2b1c, "Corsair Nightsword V2", 26000, 8000, false, LIFT),
-    m(0x1b1c, 0x1b94, "Corsair Katar Pro Wireless", Page(1, 0xff42), Proto::Corsair(corsair::Variant { spec: Some(corsair::Spec { max: 10000, hz: 2000, xy: false, lift: &[] }), to: 9 })),
+    bragi_as(0x2b1c, "Corsair Nightsword V2", corsair::Variant { spec: Some(corsair::Spec { max: 26000, hz: 8000, xy: false, lift: LIFT }), size: 512, ..SABRE_V3 }),
+    bragi_as(0x1b94, "Corsair Katar Pro Wireless", corsair::Variant { spec: Some(corsair::Spec { max: 10000, hz: 2000, xy: false, lift: &[] }), to: 9, newer: false, size: 64 }),
     slipstream(0x1b81, "Corsair Dark Core RGB Pro, receiver"),
     slipstream(0x1b7f, "Corsair Dark Core RGB Pro SE, receiver"),
     slipstream(0x2b00, "Corsair Ironclaw RGB Wireless SE, receiver"),
     slipstream(0x1bdc, "Corsair M75 Wireless, receiver"),
-    slipstream(0x2b42, "Corsair Slipstream V2, receiver"),
+    bragi_as(0x2b42, "Corsair Slipstream V2, receiver", corsair::Variant { to: 1, ..SABRE_V3 }),
     slipstream(0x1b65, "Corsair Slipstream, receiver"),
     slipstream(0x1b66, "Corsair Slipstream, receiver"),
     slipstream(0x1ba6, "Corsair Slipstream, receiver"),
