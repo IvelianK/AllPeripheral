@@ -1569,6 +1569,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Rapoo ESM612 ACE | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:464d` | No |
+| Rapoo ESM612 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4681` | No |
+| Rapoo ESM612 PRO | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4631` | No |
+| Rapoo ESM622 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4637` | No |
+| Rapoo ESM622 PRO | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4632` | No |
+| Rapoo ESM652 PRO | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4633` | No |
+| Rapoo ESM672 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4640` | No |
+| Rapoo ESM672 PRO | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4635` | No |
 | Rapoo VT0 Air MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a1` `24ae:14a1` | No |
 | Rapoo VT0 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4620` `24ae:1420` | No |
 | Rapoo VT0 MAX MASTER | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:464a` `24ae:144a` | No |
