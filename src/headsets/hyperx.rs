@@ -65,7 +65,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             s.push(with(sidetone_toggle(), get(0x16).map(|v| v == 1)));
             // Here 0xff is -1 dB.
             s.push(known(sidetone_level(-6, 6, "dB"), cloud3s(io, 0x45, 1).ok().map(|r| r[6] as i8)));
-            s.push(eq(octaves(), 12));
+            s.push(eq(octaves(), 8));
             s.push(known(idle(90, 1), seconds.map(|s| if s == NEVER { 0 } else { s / 60 })));
             s.push(with(toggle("voice", SOUND, "Voice prompts"), get(0x14).map(|v| v == 1)));
             s.extend(get(4).map(|v| mic_state(v == 1)));
@@ -483,6 +483,7 @@ mod tests {
         let s = read_all(&f, |io| read(io, Cloud3S));
         assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level"), text(&s, "idle")), (json!(true), json!(-1), json!(20)));
         assert_eq!((text(&s, "voice"), text(&s, "mic_state")), (json!(false), json!("Muted")));
+        assert!(s.iter().any(|s| matches!(s.kind, Kind::Bands { min: -8, max: 8, .. })));
         let f = Fake::new([&[0x0c, 2, 3, 1, 0, 2, 1]]);
         assert_eq!(read(&f.io(), Cloud3S).unwrap_err(), Error::Offline);
         f.sent();
@@ -490,11 +491,11 @@ mod tests {
         write(&f.io(), Cloud3S, "idle", &n(90)).unwrap();
         assert_eq!(f.sent(), [(vec![0x0c, 2, 3, 0, 0, 0x4a, 0x7a, 0xc0], 64), (vec![0x0c, 2, 3, 0, 0, 0x4a, 0x15, 0x18], 64)]);
         let mut g = vec![0.0; 10];
-        (g[0], g[9]) = (-12.0, 12.0);
+        (g[0], g[9]) = (-8.0, 8.0);
         write(&f.io(), Cloud3S, "eq", &gains(g)).unwrap();
         let sent = f.sent();
-        assert_eq!(sent[0], (vec![0x0c, 2, 3, 0, 0, 0x5f, 0, 0xfb, 0x50], 64));
-        assert_eq!(sent[9], (vec![0x0c, 2, 3, 0, 0, 0x5f, 9, 4, 0xb0, 1], 64));
+        assert_eq!(sent[0], (vec![0x0c, 2, 3, 0, 0, 0x5f, 0, 0xfc, 0xe0], 64));
+        assert_eq!(sent[9], (vec![0x0c, 2, 3, 0, 0, 0x5f, 9, 3, 0x20, 1], 64));
     }
 
     #[test]
