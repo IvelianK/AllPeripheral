@@ -5,7 +5,7 @@
 
 use crate::{catalog::{Hostile, Say, tables}, device::*, macros, razer_lights, razer_mouse, service, soft, store, via, via_layout, via_macros, web::{self, Web}};
 use serde_json::{Value, json};
-use std::{alloc::{GlobalAlloc, Layout, System}, cell::Cell, collections::{BTreeMap, BTreeSet}, fs, io::{Read, Write}, net::{Shutdown, TcpStream}, panic::{AssertUnwindSafe, catch_unwind}, time::{Duration, Instant}};
+use std::{alloc::{GlobalAlloc, Layout, System}, cell::{Cell, RefCell}, collections::{BTreeMap, BTreeSet, VecDeque}, fs, io::{Read, Write}, net::{Shutdown, TcpStream}, panic::{AssertUnwindSafe, catch_unwind}, rc::Rc, time::{Duration, Instant}};
 
 /// Counts what each thread holds, to notice what reserves without a limit.
 struct Counting;
@@ -239,8 +239,8 @@ pub(crate) fn contract(d: &mut dyn Driver, skip: &[&str]) {
                         wrong.push(format!("{id}: {} reads back as {}", short(&v), short(&got.unwrap())));
                     }
                 }
-                // Refused on purpose: a mouse without a left click, a function that nobody could put back or one that needs a place.
-                Err(Error::Invalid(why)) if why.contains("left click") || ["from another program", "Easy-Shift", "only for the layers"].iter().any(|w| why.contains(w)) => {}
+                // Refused on purpose: a mouse without a left click, a function that nobody could put back, one that needs a place or half of a pair that does not fit the other.
+                Err(Error::Invalid(why)) if why.contains("left click") || ["from another program", "Easy-Shift", "only for the layers", "start must be below the end", "or a least output, not both", "this curve has no adjustment"].iter().any(|w| why.contains(w)) => {}
                 Err(e) if !skip.contains(&id) => wrong.push(format!("{id}: {} is offered, but {e}", short(&v))),
                 Err(_) => {}
             }
@@ -263,6 +263,294 @@ pub(crate) fn contract(d: &mut dyn Driver, skip: &[&str]) {
     }
     assert!(matches!(d.write("made_up", &json!(1)), Err(Error::Invalid(_))));
     assert!(wrong.is_empty(), "{}:\n{}", d.name(), wrong.join("\n"));
+}
+
+/// What goes wrong on the way to a device that is right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Trouble {
+    /// The order does not arrive.
+    Lost,
+    /// Its answer comes with that of the next one.
+    Late,
+    Twice,
+    /// Before its answer comes that of another one.
+    Other,
+    /// Half of the answer is missing.
+    Short,
+    /// From this order on, it says nothing.
+    Asleep,
+}
+use Trouble::*;
+
+/// The cable to a simulator, which spoils one order. The simulator says at once all it has to say.
+pub(crate) struct Shaky<P> {
+    port: P,
+    cable: Rc<Cable>,
+}
+
+#[derive(Default)]
+pub(crate) struct Cable {
+    plan: Cell<Option<(Trouble, usize)>>,
+    orders: Cell<usize>,
+    coming: RefCell<VecDeque<Vec<u8>>>,
+    late: RefCell<Vec<Vec<u8>>>,
+    /// The answers to the last order, and those to the last one that was different.
+    before: RefCell<[(Vec<u8>, Vec<Vec<u8>>); 2]>,
+    /// What the next reading of a feature report gets.
+    next: Cell<Option<Trouble>>,
+    feature: RefCell<Vec<u8>>,
+}
+
+impl Cable {
+    fn plan(&self, plan: Option<(Trouble, usize)>) {
+        self.plan.set(plan);
+        self.orders.set(0);
+    }
+
+    fn asleep(&self) -> bool {
+        self.plan.get().is_some_and(|(t, at)| t == Asleep && self.orders.get() > at)
+    }
+
+    /// The trouble of this order.
+    fn order(&self) -> Option<Trouble> {
+        let n = self.orders.replace(self.orders.get() + 1);
+        self.plan.get().filter(|(t, at)| if *t == Asleep { n >= *at } else { n == *at }).map(|p| p.0)
+    }
+}
+
+impl<P> Shaky<P> {
+    pub(crate) fn new(port: P) -> Self {
+        Shaky { port, cable: Rc::default() }
+    }
+
+    fn send(&self, data: &[u8], go: impl FnOnce() -> Result<()>, read: impl Fn(&mut [u8]) -> Result<usize>) -> Result<()> {
+        let c = &*self.cable;
+        let take = || -> Result<Vec<Vec<u8>>> {
+            let mut out = vec![];
+            loop {
+                let mut b = vec![0; 2048];
+                match read(&mut b)? {
+                    0 => return Ok(out),
+                    n => out.push(b[..n].to_vec()),
+                }
+            }
+        };
+        c.coming.borrow_mut().extend(take()?);
+        let trouble = c.order();
+        if let Some(Lost | Asleep) = trouble {
+            return Ok(());
+        }
+        c.coming.borrow_mut().extend(c.late.take());
+        go()?;
+        let mut new = take()?;
+        let kept = new.clone();
+        match trouble {
+            Some(Late) => c.late.replace(std::mem::take(&mut new)).clear(),
+            Some(Twice) => new.extend(new.clone()),
+            Some(Other) => drop(new.splice(..0, c.before.borrow()[(c.before.borrow()[0].0 == data) as usize].1.clone())),
+            Some(Short) => {
+                if let Some(b) = new.last_mut() {
+                    b.truncate(b.len() / 2);
+                }
+            }
+            _ => {}
+        }
+        c.coming.borrow_mut().extend(new);
+        let mut before = c.before.borrow_mut();
+        if before[0].0 != data {
+            before.swap(0, 1);
+        }
+        before[0] = (data.to_vec(), kept);
+        Ok(())
+    }
+
+    fn take(&self, buf: &mut [u8]) -> usize {
+        let Some(r) = self.cable.coming.borrow_mut().pop_front().filter(|_| !self.cable.asleep()) else { return 0 };
+        let n = r.len().min(buf.len());
+        buf[..n].copy_from_slice(&r[..n]);
+        n
+    }
+
+    fn set(&self, go: impl FnOnce() -> Result<()>) -> Result<()> {
+        let trouble = self.cable.order();
+        self.cable.next.set(trouble);
+        if let Some(Lost | Asleep) = trouble { Ok(()) } else { go() }
+    }
+
+    fn ask(&self, buf: &mut [u8], go: impl FnOnce(&mut [u8]) -> Result<usize>) -> Result<usize> {
+        if self.cable.asleep() {
+            return Err(Error::Io("asleep".into()));
+        }
+        let n = go(buf)?;
+        let old = self.cable.feature.replace(buf[..n].to_vec());
+        match self.cable.next.take() {
+            Some(Late | Other) if !old.is_empty() => {
+                let n = old.len().min(buf.len());
+                buf[..n].copy_from_slice(&old[..n]);
+                Ok(n)
+            }
+            Some(Short) => {
+                buf[n / 2..].fill(0);
+                Ok(n / 2)
+            }
+            _ => Ok(n),
+        }
+    }
+}
+
+macro_rules! shaky {
+    ($port:path, $($input:tt)*) => {
+        impl<P: $port> $port for Shaky<P> {
+            fn write(&self, data: &[u8]) -> Result<()> {
+                self.send(data, || self.port.write(data), |b| self.port.read(b, 0))
+            }
+            fn read(&self, buf: &mut [u8], _: i32) -> Result<usize> {
+                match self.take(buf) {
+                    0 if !self.cable.asleep() && self.cable.late.borrow().is_empty() => self.port.read(buf, 0),
+                    n => Ok(n),
+                }
+            }
+            fn feature(&self, data: &[u8]) -> Result<()> {
+                self.set(|| self.port.feature(data))
+            }
+            fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
+                self.ask(buf, |b| self.port.get_feature(b))
+            }
+            fn pause(&self, _: u64) {}
+            $($input)*
+        }
+    };
+}
+shaky!(crate::keyboards::Port,);
+shaky!(crate::headsets::Port, fn input(&self, buf: &mut [u8]) -> Result<usize> { self.ask(buf, |b| self.port.input(b)) });
+
+/// One value of each setting that is not the one it has.
+fn another(s: &Setting) -> Option<Value> {
+    good(s).into_iter().rev().find(|v| !s.value.is_null() && !service::matches(v, &s.value))
+}
+
+/// The orders of a change, one by one, going wrong in each way. Then each byte of the memory has what it had or what was asked for,
+/// a change that says it is done is whole, and the next time it is read and changed as if nothing had happened.
+/// `memory`: what the device keeps. `skip`: settings whose change nothing confirms, or with `~` that go through others on the way,
+/// and why is said where it is called.
+#[track_caller]
+pub(crate) fn ordeal<F>(make: impl Fn() -> F, open: impl for<'a> Fn(Shaky<&'a F>) -> Box<dyn Driver + 'a>, memory: impl Fn(&F) -> Vec<u8>, skip: &[&str]) {
+    let first = make();
+    let settings = open(Shaky::new(&first)).read().unwrap();
+    let mut wrong = BTreeSet::new();
+    for s in &settings {
+        let Some(v) = another(s) else { continue };
+        let id = s.id;
+        let f = make();
+        let port = Shaky::new(&f);
+        let cable = port.cable.clone();
+        let mut d = open(port);
+        d.read().unwrap();
+        let v = d.fit(id, &v);
+        let before = memory(&f);
+        cable.plan(None);
+        // One that does not go with the rest.
+        if d.write(id, &v).is_err() {
+            assert_eq!(memory(&f), before, "{id}");
+            continue;
+        }
+        let (orders, clean) = (cable.orders.get(), memory(&f));
+        for trouble in [Lost, Late, Twice, Other, Short, Asleep] {
+            for at in (0..orders).filter(|at| *at < 12 || at + 12 >= orders || at % 17 == 0) {
+                let f = make();
+                let port = Shaky::new(&f);
+                let cable = port.cable.clone();
+                let mut d = open(port);
+                d.read().unwrap();
+                cable.plan(Some((trouble, at)));
+                let r = d.write(id, &v);
+                cable.plan(None);
+                let after = memory(&f);
+                let mut bad = |what: String| _ = wrong.insert(format!("{id} {}, {trouble:?}: {what}", short(&v)));
+                let whole = after.len() == before.len() && after.len() == clean.len();
+                let through = skip.iter().any(|s| s.strip_prefix('~') == Some(id));
+                if !through && if whole { (0..after.len()).any(|i| after[i] != before[i] && after[i] != clean[i]) } else { after != before && after != clean } {
+                    bad("it leaves something nobody asked for".into());
+                }
+                if r.is_ok() && after != clean && !(skip.contains(&id) && after == before) {
+                    bad("it says that it is done".into());
+                }
+                if matches!(r, Err(Error::Invalid(_))) && after != before {
+                    bad(format!("{r:?} after changing it"));
+                }
+                // The first one can still find what was left on the way.
+                let read = (0..2).map(|_| d.read()).find_map(|r| r.ok());
+                if read.is_none_or(|r| r.iter().any(|n| n.value.is_null() && settings.iter().any(|s| s.id == n.id && !s.value.is_null()))) {
+                    bad(format!("then it cannot be read, from {r:?}"));
+                }
+                let again = (0..2).map(|_| d.write(id, &v)).last();
+                if memory(&f) != clean || !matches!(again, Some(Ok(()))) {
+                    bad(format!("then it cannot be changed, from {r:?} to {again:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{:#?}", wrong);
+}
+
+/// Other bytes in the memory, one by one, that this program does not know: they are still there after every change, or nothing changes.
+/// `poke`: puts one, with the sum that goes with it. `seals`: whether a byte is a sum, or the time of the change.
+#[track_caller]
+pub(crate) fn strangers<F>(make: impl Fn() -> F, open: impl for<'a> Fn(&'a F) -> Box<dyn Driver + 'a>, memory: impl Fn(&F) -> Vec<u8>, poke: impl Fn(&F, usize, u8), seals: impl Fn(usize) -> bool) {
+    let first = make();
+    let settings = open(&first).read().unwrap();
+    let mut wrong = BTreeSet::new();
+    for (n, s) in settings.iter().enumerate() {
+        let Some(v) = another(s) else { continue };
+        let f = make();
+        let before = memory(&f);
+        let mut d = open(&f);
+        let v = d.fit(s.id, &v);
+        if d.write(s.id, &v).is_err() {
+            continue;
+        }
+        let clean = memory(&f);
+        // In a large memory they take turns.
+        let turns = before.len() / 250 + 1;
+        for at in (0..before.len()).filter(|at| (at + n) % turns == 0 && !seals(*at) && clean.get(*at) == Some(&before[*at])) {
+            for new in [0xff, before[at] ^ 0x15] {
+                let f = make();
+                poke(&f, at, new);
+                let was = memory(&f);
+                let mut d = open(&f);
+                // What was written before is not always there to be read.
+                let _ = d.read();
+                let r = d.write(s.id, &v);
+                let now = memory(&f);
+                if r.is_err() && now.iter().zip(&was).enumerate().any(|(i, (a, b))| a != b && !seals(i)) {
+                    wrong.insert(format!("{} with {new:02x} in {at:#x}: {r:?}, and it changes", s.id));
+                }
+                if now.get(at) != Some(&new) {
+                    wrong.insert(format!("{} with {new:02x} in {at:#x}: it is lost, {:02x?}", s.id, now.get(at)));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} {:#?}", wrong.len(), wrong.iter().take(40).collect::<Vec<_>>());
+}
+
+/// With its memory erased, a device is not one to write on. `skip`: what can be all zeros.
+#[track_caller]
+pub(crate) fn erased<F>(make: impl Fn() -> F, open: impl for<'a> Fn(&'a F) -> Box<dyn Driver + 'a>, memory: impl Fn(&F) -> Vec<u8>, wipe: impl Fn(&F, u8), skip: &[&str]) {
+    let first = make();
+    let settings = open(&first).read().unwrap();
+    for with in [0, 0xff] {
+        for s in settings.iter().filter(|s| with != 0 || !skip.contains(&s.id)) {
+            let Some(v) = another(s) else { continue };
+            let f = make();
+            wipe(&f, with);
+            let before = memory(&f);
+            let mut d = open(&f);
+            let _ = d.read();
+            let r = d.write(s.id, &v);
+            assert!(memory(&f) == before, "{} {} on {with:02x}: {r:?}", s.id, short(&v));
+        }
+    }
 }
 
 /// Mute, cut short, of a single byte or without an end: a driver gives up, soon and with little memory.

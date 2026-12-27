@@ -321,6 +321,8 @@ impl<P: Port> Pad<P> {
         let mut b = [&[0x0f], command].concat();
         b.resize(REPORT, 0);
         for _ in 0..4 {
+            // One that came late would pass for this one, and the profile could be another by now.
+            drain(&self.io)?;
             self.io.write(&b)?;
             for _ in 0..500 {
                 let mut r = [0; REPORT + 1];
@@ -354,6 +356,26 @@ impl<P: Port> Pad<P> {
             out.extend(data);
         }
         Ok(out)
+    }
+
+    /// With its memory erased, no stick or trigger ends after it starts.
+    fn check(&self, p: u8) -> Result<()> {
+        let zones = self.map.zones();
+        let from = zones.into_iter().min().unwrap_or(0);
+        let b = self.get(p, from, 104)?;
+        let fits = |at: usize| match &b[at - from..] {
+            z if self.map.wide() => (u16::from_be_bytes([z[0], z[1]])..1001).contains(&u16::from_be_bytes([z[2], z[3]])) && z[..2] != z[2..4],
+            z => z[0] < z[1] && z[1] <= 100,
+        };
+        if zones.into_iter().any(fits) { Ok(()) } else { Err(Error::Rejected("unknown response".into())) }
+    }
+
+    fn lights(&self) -> Result<Vec<u8>> {
+        let l = self.get(LIGHTS, 0, self.map.light_size())?;
+        match self.light_places(&l) {
+            Some((bright, _)) if l[bright] <= 100 && l.iter().any(|b| *b != 0) => Ok(l),
+            _ => Err(Error::Rejected("unknown response".into())),
+        }
     }
 
     /// It saves it at once. It says that it has it, but it is surer to read it.
@@ -429,9 +451,12 @@ impl<P: Port> Pad<P> {
     }
 
     fn set_light(&self, v: &Value) -> Result<()> {
-        let lights = self.get(LIGHTS, 0, self.map.light_size())?;
+        let lights = self.lights()?;
         if self.map == Map::G7 {
             let (id, colors) = look(&RING, v)?;
+            if self.light(&lights).is_none() {
+                return invalid("those lights come from another program and could not be restored");
+            }
             if id == "static" {
                 let quarters: Vec<u8> = colors.iter().flat_map(|c| {
                     let (h, s, v) = hue(*c);
@@ -455,7 +480,13 @@ impl<P: Port> Pad<P> {
         };
         let speed = if EFFECTS.iter().any(|e| e.value == id && e.speed) { speed } else { a[2] };
         let data = [&[list.len() as u8, a[1], speed, a[3]][..], &frames(list)].concat();
-        self.put(LIGHTS, 1 + lights[0] as usize * ANIMATION, &data)
+        let at = 1 + lights[0] as usize * ANIMATION;
+        // Off until the whole of it is there: with half of it, it would be one that this program does not know.
+        if 4 + 15 * list.len() > CHUNK {
+            self.put(LIGHTS, at, &[&[1, a[1], a[2], a[3]][..], &[0; 15]].concat())?;
+            self.put(LIGHTS, at + CHUNK, &data[CHUNK..])?;
+        }
+        self.put(LIGHTS, at, if 4 + 15 * list.len() > CHUNK { &data[..CHUNK] } else { &data })
     }
 
     /// Where the brightness and the time to sleep are.
@@ -467,8 +498,6 @@ impl<P: Port> Pad<P> {
         }
     }
 }
-
-
 
 /// The one in use, of the four that can be chosen with the controller.
 fn animation(lights: &[u8]) -> Option<&[u8]> {
@@ -488,6 +517,15 @@ impl<P: Port> Driver for Pad<P> {
     }
     fn stored(&self, _: &str) -> bool {
         true
+    }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        if id != "effect" || self.map != Map::G7 {
+            return v.clone();
+        }
+        tinted(v, |c| {
+            let (h, s, v) = hue(c);
+            rgb(h, s, v)
+        })
     }
     fn reloads(&self, id: &str) -> bool {
         id == PROFILE
@@ -551,6 +589,9 @@ impl<P: Port> Driver for Pad<P> {
             }
             return Err(Error::Rejected("it did not save the change".into()));
         }
+        if !matches!(id, "effect" | "brightness" | "sleep") {
+            self.check(p)?;
+        }
         if id == "rate" {
             let Some(code) = self.map.rates().iter().position(|r| *v == json!(r)) else { return invalid("unknown polling rate") };
             // Some connect again when it changes, before saying anything.
@@ -583,7 +624,6 @@ impl<P: Port> Driver for Pad<P> {
             return self.put(p, *at, &[chosen(v, HAIR.iter().map(|h| h.1))?]);
         }
         let [when, button, target, switch] = self.map.gyro();
-        let lights = || self.get(LIGHTS, 0, self.map.light_size());
         match id {
             BUTTONS => {
                 let image = self.get(p, 0, self.map.size())?;
@@ -601,11 +641,12 @@ impl<P: Port> Driver for Pad<P> {
             "effect" if self.map != Map::Tarantula => self.set_light(v),
             "brightness" if self.map != Map::Tarantula => {
                 let new = number(v, 0.0, 100.0)?.round() as u8;
-                let (at, _) = self.light_places(&lights()?).ok_or(Error::Rejected("unknown response".into()))?;
+                let (at, _) = self.light_places(&self.lights()?).ok_or(Error::Rejected("unknown response".into()))?;
                 self.put(LIGHTS, at, &[new])
             }
             "sleep" if self.map != Map::Tarantula => {
                 let new = chosen(v, SLEEPS.into_iter())?;
+                self.lights()?;
                 let at = if self.map == Map::G7 { 0xa1 } else { 627 };
                 self.put(LIGHTS, at, &[new])
             }
@@ -796,26 +837,30 @@ mod tests {
     }
 
     /// Addresses and values that the source gives for the G7 Pro 8K, and the Tarantula further on.
+    fn wide(shift: usize) -> Fake {
+        let mut p = vec![0; 0x780];
+        p[0x20..0x22].copy_from_slice(&[75, 75]);
+        p[RATE] = 5;
+        for (at, own) in [(0xb2, 0x11), (0x15b, 0x12), (0x204, 0x1f), (0x2ad, 0x20)] {
+            p[at..at + 2].copy_from_slice(&[1, own]);
+        }
+        for (at, v) in [(0x357, 50u16), (0x359, 950), (0x377, 50), (0x379, 950), (0x397, 50), (0x399, 1000), (0x3bb, 50), (0x3bd, 1000)] {
+            p[at + shift..at + shift + 2].copy_from_slice(&v.to_be_bytes());
+        }
+        let mut l = vec![0; 0xa4];
+        l[0] = 1;
+        l[1] = 75;
+        for q in 0..4 {
+            l[QUARTERS + 4 * q..][..4].copy_from_slice(&[0, 0x3c, 100, 100]);
+        }
+        l[0xa1] = 10;
+        fake([(1, p), (LIGHTS, l)].into())
+    }
+
     #[test]
     fn eight_thousand() {
         for (pid, shift) in [(0x10c8u16, 0usize), (0x103d, 0x34d)] {
-            let mut p = vec![0; 0x780];
-            p[0x20..0x22].copy_from_slice(&[75, 75]);
-            p[RATE] = 5;
-            for (at, own) in [(0xb2, 0x11), (0x15b, 0x12), (0x204, 0x1f), (0x2ad, 0x20)] {
-                p[at..at + 2].copy_from_slice(&[1, own]);
-            }
-            for (at, v) in [(0x357, 50u16), (0x359, 950), (0x377, 50), (0x379, 950), (0x397, 50), (0x399, 1000), (0x3bb, 50), (0x3bd, 1000)] {
-                p[at + shift..at + shift + 2].copy_from_slice(&v.to_be_bytes());
-            }
-            let mut l = vec![0; 0xa4];
-            l[0] = 1;
-            l[1] = 75;
-            for q in 0..4 {
-                l[QUARTERS + 4 * q..][..4].copy_from_slice(&[0, 0x3c, 100, 100]);
-            }
-            l[0xa1] = 10;
-            let f = fake([(1, p), (LIGHTS, l)].into());
+            let f = wide(shift);
             let d = &mut pad(&f, pid);
             let now = all(d);
             assert_eq!((&now["rate"], &now["stick_left_start"], &now["trigger_right_end"], &now["gyro_button"]), (&json!(8000), &json!(5.0), &json!(95.0), &json!(0xff)));
@@ -836,6 +881,40 @@ mod tests {
             let r = sent(&f, d, "effect", json!({ "effect": "static", "colors": ["#ff0000", "#0000ff", "#ff0004", "#ffffff"] }));
             assert_eq!(r[0], [0x20, 0, 0x0c, 16, 0, 0, 100, 100, 0, 240, 100, 100, 1, 0x67, 100, 100, 0, 0, 0, 100]);
             assert_eq!(sent(&f, d, "effect", json!({ "effect": "spectrum" })), [[0x20, 0, 0, 1, 3]]);
+        }
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            let s = f.0.borrow();
+            s.banks.values().flatten().copied().chain([s.profile]).collect()
+        }
+        for (pid, make) in [(0x1053, cyclone as fn() -> Fake), (0x10c8, || wide(0)), (0x103d, || wide(0x34d))] {
+            // There is nothing on the others.
+            let make = || {
+                let f = make();
+                let p = f.0.borrow().banks[&1].clone();
+                f.0.borrow_mut().banks.extend((2..5).map(|n| (n, p.clone())));
+                f
+            };
+            crate::fuzz::contract(&mut pad(&make(), pid), &[]);
+            let m = MODELS.iter().find(|m| m.0 == pid).unwrap();
+            // An animation is changed whole, with what is left of it.
+            let animation = 4 * 680 + 1 + ANIMATION + 4..4 * 680 + 1 + 2 * ANIMATION;
+            // Some connect again when the rate changes. The long lights go through off.
+            crate::fuzz::ordeal(make, |io| Box::new(Pad { io, pid, name: m.1, map: m.2 }), memory, &["rate", "~effect"]);
+            crate::fuzz::strangers(make, |f| Box::new(pad(f, pid)), memory, |f, at, b| {
+                let mut s = f.0.borrow_mut();
+                let mut n = at;
+                for bank in s.banks.values_mut() {
+                    if n < bank.len() {
+                        return bank[n] = b;
+                    }
+                    n -= bank.len();
+                }
+            }, |at| at + 1 == memory(&make()).len() || pid == 0x1053 && animation.contains(&at));
+            crate::fuzz::erased(make, |f| Box::new(pad(f, pid)), |f| memory(f)[..memory(f).len() - 1].to_vec(), |f, b| f.0.borrow_mut().banks.values_mut().for_each(|bank| bank.fill(b)), &[]);
         }
     }
 

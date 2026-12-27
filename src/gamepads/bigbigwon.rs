@@ -137,6 +137,7 @@ impl<P: Port> Pad<P> {
     /// What comes after the command, which is at least that long.
     fn ask(&self, command: u8, data: &[u8], least: usize) -> Result<Vec<u8>> {
         for _ in 0..3 {
+            drain(&self.io)?;
             self.io.write(&frame(0xa5, command, data))?;
             if let Some(r) = self.next(command)?.filter(|r| r[0] == 0xa5 && r.len() >= 3 + least) {
                 return Ok(r[3..].to_vec());
@@ -153,6 +154,8 @@ impl<P: Port> Pad<P> {
 
     fn block(&self) -> Result<Vec<u8>> {
         for _ in 0..3 {
+            // Pieces of one before would get mixed in.
+            drain(&self.io)?;
             self.io.write(&frame(0xa5, READ, &[]))?;
             let mut b = Vec::new();
             for n in 1..=5 {
@@ -433,6 +436,30 @@ mod tests {
 
     fn fake() -> Fake {
         Fake(RefCell::new(State { mark: MARK.to_vec(), block: factory(), coming: vec![], logo: vec![0; 9], level: 255, rate: 0, out: VecDeque::new(), sent: vec![], deaf: false, lost: 0, asleep: false }))
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            let s = f.0.borrow();
+            [&s.block[2..], &s.logo, &[s.level, s.rate]].concat()
+        }
+        fn poke(f: &Fake, at: usize, b: u8) {
+            let s = &mut *f.0.borrow_mut();
+            match at + 2 {
+                n if n < BLOCK => s.block[n] = b,
+                n if n < BLOCK + 9 => s.logo[n - BLOCK] = b,
+                n if n == BLOCK + 9 => s.level = b,
+                _ => s.rate = b,
+            }
+            let sum = crc(&s.block[2..]).to_be_bytes();
+            s.block[..2].copy_from_slice(&sum);
+        }
+        crate::fuzz::contract(&mut Pad { io: &fake() }, &[]);
+        // The logo is a single color for its three lights.
+        crate::fuzz::ordeal(fake, |io| Box::new(Pad { io }), memory, &[]);
+        crate::fuzz::strangers(fake, |f| Box::new(Pad { io: f }), memory, poke, |at| at + 2 >= BLOCK);
+        crate::fuzz::erased(fake, |f| Box::new(Pad { io: f }), |f| f.0.borrow().block.clone(), |f, b| f.0.borrow_mut().block.fill(b), &[]);
     }
 
     fn all(d: &mut dyn Driver) -> BTreeMap<&'static str, Value> {

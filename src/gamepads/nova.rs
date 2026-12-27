@@ -51,6 +51,8 @@ pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 
 fn answer(io: &impl Port, frame: &[u8], is: impl Fn(&[u8]) -> bool) -> Result<[u8; 65]> {
     for _ in 0..3 {
+        // One that came late would pass for this one.
+        drain(io)?;
         io.write(frame)?;
         // Between answers it says how the buttons are.
         for _ in 0..500 {
@@ -68,6 +70,10 @@ fn answer(io: &impl Port, frame: &[u8], is: impl Fn(&[u8]) -> bool) -> Result<[u
 
 fn unsaved() -> Error {
     Error::Rejected("it did not save the change".into())
+}
+
+fn unknown() -> Error {
+    Error::Rejected("unknown response".into())
 }
 
 fn charge(level: u8) -> Option<Setting> {
@@ -180,6 +186,9 @@ impl<P: Port> Driver for Lite<P> {
     fn stored(&self, _: &str) -> bool {
         true
     }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        if id == BUTTONS { itself(v) } else { v.clone() }
+    }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
         // The question does not carry the sum.
@@ -222,6 +231,9 @@ impl<P: Port> Driver for Lite<P> {
             let new = number(v, 0.0, 100.0)?.round() as u8;
             if zone < 2 {
                 let mut s = self.stick(zone)?;
+                if s[0] >= s[8] || s[..10].iter().any(|v| *v > 100) {
+                    return Err(unknown());
+                }
                 s[[0, 8, 1][n]] = new;
                 if s[0] >= s[8] {
                     return invalid("the start must be below the end");
@@ -233,18 +245,28 @@ impl<P: Port> Driver for Lite<P> {
             if n > 1 {
                 return invalid("unknown setting");
             }
-            let other = self.value(7, subs[1 - n])?;
+            let (old, other) = (self.value(7, subs[n])?, self.value(7, subs[1 - n])?);
+            if old == other || old.max(other) > 100 {
+                return Err(unknown());
+            }
             if n == 0 && new >= other || n == 1 && new <= other {
                 return invalid("the start must be below the end");
             }
             return self.set_value(7, subs[n], new);
         }
         if let Some((.., sub)) = LITE_ROUND.iter().find(|r| r.0 == id) {
-            return self.set_value(0x23, *sub, (toggle(v)? == (*sub == 4)) as u8);
+            let new = toggle(v)? == (*sub == 4);
+            if self.value(0x23, *sub)? > 1 {
+                return Err(unknown());
+            }
+            return self.set_value(0x23, *sub, new as u8);
         }
         if let Some(i) = LITE_HAIR.iter().position(|h| h.0 == id) {
             let on = toggle(v)?;
             let mut hair = self.hair()?;
+            if hair.iter().any(|h| !(1..=2).contains(h)) {
+                return Err(unknown());
+            }
             hair[i] = if on { 1 } else { 2 };
             self.put(&[0x21, 1, hair[0], hair[1]])?;
             return if self.hair()? == hair { Ok(()) } else { Err(unsaved()) };
@@ -252,6 +274,9 @@ impl<P: Port> Driver for Lite<P> {
         if let Some(i) = MOTORS.iter().position(|m| m.0 == id) {
             let new = (number(v, 0.0, 100.0)? / STEP).round() * STEP;
             let mut both = self.vibration()?;
+            if both.iter().any(|v| *v > 100) {
+                return Err(unknown());
+            }
             both[i] = new as u8;
             self.put(&[0x25, 1, 13, 1, both[0], 3, 0, 0, both[1], 3, 0, 0])?;
             return if self.vibration()? == both { Ok(()) } else { Err(unsaved()) };
@@ -314,6 +339,11 @@ const INVERT: [(&str, &str, u8, usize); 4] = [
 const ROUND: [(&str, &str); 2] = [("stick_left_round", "Left stick: circular range"), ("stick_right_round", "Right stick: circular range")];
 const HAIRS: [(&str, &str); 2] = [("trigger_left_hair", "Left trigger: hair trigger"), ("trigger_right_hair", "Right trigger: hair trigger")];
 
+/// The brightness is that of the whole controller.
+fn panel(h: u8, s: u8) -> [u8; 3] {
+    rgb(((h as u32 * 360 + 127) / 255) as u16, s, 100)
+}
+
 fn known(button: u8, b: &[u8]) -> u32 {
     match (b[10], b[11], &b[12..16]) {
         (0, 0, _) => NOTHING,
@@ -338,12 +368,15 @@ fn become_of(button: u8, code: u32) -> [u8; 6] {
 
 /// Start, least output, three points, end and most output. The points move with the ends, as in the manufacturer's program.
 fn moved(p: &mut [u8], n: usize, new: u8) -> Result<()> {
+    if p[0] >= p[8] || p.iter().any(|v| *v > 100) {
+        return Err(unknown());
+    }
     let (start, end) = (p[0] as f64, p[8] as f64);
     p[[0, 8, 1][n]] = new;
     if p[0] >= p[8] {
         return invalid("the start must be below the end");
     }
-    if n < 2 && start < end {
+    if n < 2 {
         let (from, to) = (p[0] as f64, p[8] as f64);
         for i in [2, 4, 6] {
             p[i] = (from + (p[i] as f64 - start) * (to - from) / (end - start) + 0.5).clamp(0.0, 100.0) as u8;
@@ -374,17 +407,22 @@ impl<P: Port> Super<P> {
     fn change(&self, [group, op]: [u8; 2], which: &[u8], own: &[u8], size: usize, f: impl FnOnce(&mut [u8]) -> Result<()>) -> Result<()> {
         self.info()?;
         let old = self.ask([group, op], which, own, size)?;
+        let blank = |with: u8| old[own.len()..].iter().all(|b| *b == with);
+        if blank(0xff) || blank(0) && matches!(group, 2 | 3) {
+            return Err(unknown());
+        }
         let mut new = old.clone();
         f(&mut new)?;
         if new == old {
             return Ok(());
         }
-        self.set([group, op - 1], &new)?;
-        if self.ask([group, op], which, own, size)? != new {
-            self.set([group, op - 1], &old)?;
-            return Err(unsaved());
+        let there = self.set([group, op - 1], &new).and_then(|()| if self.ask([group, op], which, own, size)? == new { Ok(()) } else { Err(unsaved()) });
+        let done = there.clone().and_then(|()| self.set([8, 3], &[]));
+        // Even if it did not say so, it can have it, and the next change would save it.
+        if done.is_err() && self.set([group, op - 1], &old).is_ok() && there.is_ok() {
+            let _ = self.set([8, 3], &[]);
         }
-        self.set([8, 3], &[])
+        done
     }
 
     fn button(&self, b: u8) -> Result<Vec<u8>> {
@@ -420,6 +458,16 @@ impl<P: Port> Driver for Super<P> {
     fn stored(&self, _: &str) -> bool {
         true
     }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        match id {
+            BUTTONS => itself(v),
+            "light_panel" => tinted(v, |c| {
+                let (h, s, _) = hue(c);
+                panel((h * 255 / 360) as u8, s)
+            }),
+            _ => v.clone(),
+        }
+    }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
         let info = self.info()?;
@@ -454,7 +502,7 @@ impl<P: Port> Driver for Super<P> {
         out.push(setting("effect", "Lighting", "Effect", Kind::Effect { options: EFFECTS.to_vec(), keys: vec![] }, now));
         out.push(percent("brightness", "Lighting", "Brightness", json!(l[0].min(100))));
         let c = self.ask(COLOR, &[PANEL], &[PANEL], 13)?;
-        let color = hex(&rgb((c[1] as u16 * 360 + 127) / 255, c[2], 100));
+        let color = hex(&panel(c[1], c[2]));
         out.push(setting("light_panel", "Lighting", "Color of the front", Kind::Effect { options: PANEL_COLOR.to_vec(), keys: vec![] }, json!({ "effect": "static", "colors": [color] })));
         Ok(out)
     }
@@ -499,6 +547,9 @@ impl<P: Port> Driver for Super<P> {
                 let speed = pace(v, SPEEDS)?;
                 let i = EFFECTS.iter().position(|e| e.value == id).unwrap_or(0);
                 self.change(LIGHT, &[], &[], 3, |b| {
+                    if b[2] as usize >= EFFECTS.len() {
+                        return invalid(super::OTHERS);
+                    }
                     b[2] = i as u8;
                     if EFFECTS[i].speed {
                         b[1] = speed;
@@ -626,8 +677,7 @@ mod tests {
         std::mem::take(&mut f.0.borrow_mut().sent)
     }
 
-    #[test]
-    fn nova_2_lite() {
+    fn a_lite() -> Fake {
         let f = Fake(RefCell::default());
         {
             let b = &mut f.0.borrow_mut().blocks;
@@ -646,6 +696,12 @@ mod tests {
                 b.insert(vec![0xf1, *id], vec![0xf1, 0, 9, *id, 1, if *id == 0xcb { 0xb4 } else { *id }, 0, 0]);
             }
         }
+        f
+    }
+
+    #[test]
+    fn nova_2_lite() {
+        let f = a_lite();
         let d = &mut Lite { io: &f, pid: 0x100f, name: MODELS[0].2 };
         let now = all(d);
         for (id, v) in [
@@ -677,8 +733,7 @@ mod tests {
     }
 
     /// Blocks of a real one, from the source.
-    #[test]
-    fn super_nova() {
+    fn a_super() -> Fake {
         let f = Fake(RefCell::new(State { kind: 3, ..Default::default() }));
         {
             let b = &mut f.0.borrow_mut().blocks;
@@ -700,6 +755,12 @@ mod tests {
                 b.insert([&BUTTON[..], &[0, id - 1]].concat(), v);
             }
         }
+        f
+    }
+
+    #[test]
+    fn super_nova() {
+        let f = a_super();
         let d = &mut Super { io: &f };
         let now = all(d);
         for (id, v) in [
@@ -730,6 +791,48 @@ mod tests {
         // The same receiver with another controller.
         f.0.borrow_mut().kind = 2;
         assert!(d.read().is_err() && d.write("brightness", &json!(20)).is_err());
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        use crate::fuzz::*;
+        fn memory(f: &Fake) -> Vec<u8> {
+            f.0.borrow().blocks.values().flatten().copied().collect()
+        }
+        fn poke(f: &Fake, mut at: usize, b: u8) {
+            for v in f.0.borrow_mut().blocks.values_mut() {
+                if at < v.len() {
+                    return v[at] = b;
+                }
+                at -= v.len();
+            }
+        }
+        /// Where each block says which one it is.
+        fn heads(f: &Fake, lite: bool) -> Vec<bool> {
+            let own = |k: &Vec<u8>| if lite { if k[0] == 0x21 { 2 } else { 4 } } else { k.len() - 2 + 5 * (k[0] == 5) as usize };
+            f.0.borrow().blocks.iter().flat_map(|(k, v)| (0..v.len()).map(|i| i < own(k)).collect::<Vec<_>>()).collect()
+        }
+        fn wipe(f: &Fake, lite: bool, b: u8) {
+            heads(f, lite).into_iter().enumerate().filter(|h| !h.1).for_each(|(at, _)| poke(f, at, b));
+        }
+        fn lite<'a, P: Port + 'a>(io: P) -> Box<dyn Driver + 'a> {
+            Box::new(Lite { io, pid: 0x100f, name: MODELS[0].2 })
+        }
+        contract(&mut *lite(&a_lite()), &[]);
+        ordeal(a_lite, |io| lite(io), memory, &[]);
+        // The source always writes these two whole.
+        let own: Vec<_> = heads(&a_lite(), true).into_iter().zip(a_lite().0.borrow().blocks.iter().flat_map(|(k, v)| vec![matches!(k[0], 0x25 | 0xf1); v.len()])).map(|(a, b)| a || b).collect();
+        strangers(a_lite, |f| lite(f), memory, poke, |at| own[at]);
+        // Without a function a button has its own, and each function is an order.
+        erased(a_lite, |f| lite(f), memory, |f, b| wipe(f, true, b), &[BUTTONS, "vibration_left", "vibration_right", "stick_left_round", "stick_right_round", "stick_swap"]);
+        contract(&mut Super { io: &a_super() }, &[]);
+        ordeal(a_super, |io| Box::new(Super { io }), memory, &[]);
+        let own = heads(&a_super(), false);
+        // A function is changed whole.
+        let function: Vec<_> = a_super().0.borrow().blocks.iter().flat_map(|(k, v)| (0..v.len()).map(|i| k[0] == 5 && i >= 10).collect::<Vec<_>>()).collect();
+        strangers(a_super, |f| Box::new(Super { io: f }), memory, poke, |at| own[at] || function[at]);
+        // Off and without strength they are zeros too.
+        erased(a_super, |f| Box::new(Super { io: f }), memory, |f, b| wipe(f, false, b), &[BUTTONS, "vibration_left", "vibration_right", "effect", "brightness", "light_panel"]);
     }
 
     /// What the manufacturer's program sends when the start of the left stick goes from 5 to 3 and to 10, from a capture of the source.

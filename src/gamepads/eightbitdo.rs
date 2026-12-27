@@ -201,9 +201,14 @@ fn fresh(part: Part) -> Vec<u8> {
     out
 }
 
+/// Whether there is a profile, even if it is disabled. In an empty one the mark is erased or zero.
+fn kept(record: &[u8], slot: u8) -> bool {
+    !matches!(record[range(FLAG, slot)], [0, 0, 0, 0] | [0xff, 0xff, 0xff, 0xff])
+}
+
 /// A part as it is, or as a new profile would have it if it is not in use.
 fn part_of(record: &[u8], part: Part, slot: u8) -> Vec<u8> {
-    if is_on(record, FLAG, slot) && is_on(record, part, slot) { record[range(part, slot)].to_vec() } else { fresh(part) }
+    if kept(record, slot) && is_on(record, part, slot) { record[range(part, slot)].to_vec() } else { fresh(part) }
 }
 
 /// Makes a profile that was not in use, like the original program does.
@@ -225,6 +230,11 @@ fn create(record: &mut [u8], slot: u8) {
     for m in macros[8..].chunks_mut(52) {
         m[32] = 3;
     }
+}
+
+/// Whether each of the lights has the same color.
+fn plain(p: &[u8]) -> bool {
+    p[4..].chunks(4).all(|c| c == &p[4..8])
 }
 
 fn shown(record: &[u8], slot: u8, part: Part, at: usize, form: Field) -> Value {
@@ -342,8 +352,22 @@ impl<P: Port> Pad<P> {
         }
         let slot = self.slot(&old);
         let mut new = old.clone();
-        if !is_on(&old, FLAG, slot) {
+        let mark = &old[range(FLAG, slot)];
+        if !kept(&old, slot) {
             create(&mut new, slot);
+        } else if mark == DISABLED {
+            new[range(FLAG, slot)].copy_from_slice(&ON);
+        } else if mark != ON {
+            return Err(Error::Rejected("unknown response".into()));
+        }
+        // One that is not in use, but has something in it.
+        let there = &old[range(part, slot)];
+        let used = kept(&old, slot);
+        if used && there[..4] != ON && there[..4] != DISABLED && there[..4] != [0; 4] && there[..4] != [0xff; 4] {
+            return Err(Error::Rejected("unknown response".into()));
+        }
+        if used && there[..4] != ON && there[4..] != fresh(part)[4..] && there[4..].iter().any(|b| *b != 0 && *b != 0xff) {
+            return invalid(OTHERS);
         }
         let mut p = part_of(&old, part, slot);
         edit(&mut p)?;
@@ -352,7 +376,12 @@ impl<P: Port> Pad<P> {
         let (Some(from), Some(last)) = ((0..SIZE).find(different), (0..SIZE).rfind(different)) else { return Ok(()) };
         let input = |on| self.ask(INPUT, on, 0, [0; 2], &[], 500).is_ok();
         input(0);
-        let saved = self.save(&new, from, last + 1);
+        // Without an answer it can have taken a piece or not, and a late one passes for that of another.
+        let all = |r: &[u8]| self.save(r, 0, SIZE).and_then(|()| self.is(r));
+        let saved = match self.save(&new, from, last + 1).and_then(|()| self.is(&new)) {
+            Err(Error::Rejected(_)) => all(&new).inspect_err(|_| _ = all(&old)),
+            r => r,
+        };
         // Whatever happens, it has to work as a controller again.
         let _ = (0..3).any(|_| input(1));
         saved
@@ -363,8 +392,15 @@ impl<P: Port> Pad<P> {
             from += self.piece(WRITE, from, &new[from..to.min(from + CHUNK)])?.len();
         }
         self.io.pause(100);
-        // It writes to its permanent memory.
-        self.ask(COMMIT, 0x123, 0, [0; 2], &[], 3000).map(drop)
+        // It writes to its permanent memory. What it has is seen after.
+        match self.ask(COMMIT, 0x123, 0, [0; 2], &[], 3000) {
+            Err(Error::Offline) => Ok(()),
+            r => r.map(drop),
+        }
+    }
+
+    fn is(&self, record: &[u8]) -> Result<()> {
+        if self.record()? == record { Ok(()) } else { Err(Error::Rejected("it did not save the change".into())) }
     }
 
     fn mapping(record: &[u8], slot: u8) -> Setting {
@@ -377,7 +413,10 @@ impl<P: Port> Pad<P> {
         let rgb = |p: &[u8], at: usize| hex(&[p[at + 2], p[at + 1], p[at]]);
         Ok(match self.ask(GET_THEME, 0, crc(&[]), [0; 2], &[], 500)?.first() {
             Some(5) => json!({ "effect": "off" }),
-            Some(4) => json!({ "effect": "static", "colors": [rgb(&part_of(record, CUSTOM, slot), 4)] }),
+            Some(4) => {
+                let p = part_of(record, CUSTOM, slot);
+                if plain(&p) { json!({ "effect": "static", "colors": [rgb(&p, 4)] }) } else { Value::Null }
+            }
             Some(2) => {
                 let p = part_of(record, DYNAMIC, slot);
                 json!({ "effect": "dynamic", "colors": [rgb(&p, 4), rgb(&p, 8)] })
@@ -397,6 +436,9 @@ impl<P: Port> Pad<P> {
         let theme = match id {
             "static" => {
                 self.change(CUSTOM, |p| {
+                    if !plain(p) {
+                        return invalid("those lights come from another program and could not be restored");
+                    }
                     p[4..].copy_from_slice(&rgb.repeat(24));
                     Ok(())
                 })?;
@@ -627,7 +669,8 @@ mod tests {
         let log = std::mem::take(&mut f.0.borrow_mut().log);
         // 1592 bytes in pieces of 45, twice, reports off, the piece, saved with its key and reports on.
         assert_eq!((&log[0], &log[35]), (&[READ, 0, 45, 0], &[READ, 0, 17, 1575]));
-        assert_eq!((log[72], log[log.len() - 2], log[log.len() - 1]), ([INPUT, 0, 0, 0], [COMMIT, 0x123, 0, 0], [INPUT, 1, 0, 0]));
+        // And it is read again.
+        assert_eq!((log[72], log[log.len() - 38], log[log.len() - 1]), ([INPUT, 0, 0, 0], [COMMIT, 0x123, 0, 0], [INPUT, 1, 0, 0]));
         // Once the profile exists, only what changes.
         d.write("stick_left_start", &json!(30)).unwrap();
         let log = std::mem::take(&mut f.0.borrow_mut().log);
@@ -691,6 +734,73 @@ mod tests {
         assert!(f.at(CUSTOM, 0)[4..].chunks(4).all(|c| c == [0x0c, 0x0b, 0x0a, 0]));
     }
 
+    /// With a profile of each kind: in use, empty and disabled, with its marks as the source gives them.
+    fn full() -> Fake {
+        let f = Fake::new();
+        let mut d = Pad::new(&f);
+        d.write("stick_left_start", &json!(20)).unwrap();
+        {
+            let s = &mut *f.0.borrow_mut();
+            let two: Vec<_> = [TITLE, MOTION, MACROS].into_iter().chain(PARTS).map(|p| (range(p, 2), s.record[range(p, 0)].to_vec())).collect();
+            two.into_iter().for_each(|(at, b)| s.record[at].copy_from_slice(&b));
+            s.record[range(FLAG, 2)].copy_from_slice(&DISABLED);
+            s.record[range(TITLE, 2)][1] = b'Q';
+            s.record[range(MAPPING, 2)][4..8].copy_from_slice(&0x1000u32.to_le_bytes());
+            s.pending = s.record.clone();
+        }
+        f
+    }
+
+    #[test]
+    fn a_disabled_profile_is_not_lost() {
+        let f = full();
+        let (title, mapping) = (f.at(TITLE, 2), f.at(MAPPING, 2));
+        let mut d = Pad::new(&f);
+        d.write(PROFILE, &json!(3)).unwrap();
+        assert_eq!(value(&mut d, BUTTONS)["1"]["n"], "00001000");
+        d.write("stick_right_start", &json!(20)).unwrap();
+        assert_eq!((f.at(FLAG, 2), f.at(TITLE, 2), f.at(MAPPING, 2)), (ON.to_vec(), title, mapping));
+        // The same with a part of it, and with lights that are not of one color.
+        let put = |at: usize, b: &[u8]| {
+            let s = &mut *f.0.borrow_mut();
+            s.record[at..at + b.len()].copy_from_slice(b);
+            s.pending = s.record.clone();
+        };
+        put(range(MAPPING, 2).start, &DISABLED);
+        put(range(CUSTOM, 2).start + 20, &[1, 2, 3, 0]);
+        f.0.borrow_mut().theme = 4;
+        assert_eq!(value(&mut d, "effect"), json!(null));
+        assert!(matches!(d.write(BUTTONS, &json!({ "2": { "n": "00000001" } })), Err(Error::Invalid(_))));
+        assert!(matches!(d.write("effect", &json!({ "effect": "static", "colors": ["#0a0b0c"] })), Err(Error::Invalid(_))));
+        put(range(FLAG, 2).start, &[1, 2, 3, 4]);
+        assert!(matches!(d.write("stick_right_start", &json!(21)), Err(Error::Rejected(_))));
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            f.0.borrow().record.clone()
+        }
+        for slot in 0..3 {
+            fn on<'a, P: Port + 'a>(io: P, slot: u8) -> Box<dyn Driver + 'a> {
+                Box::new(Pad { slot: Some(slot), ..Pad::new(io) })
+            }
+            let poke = |f: &Fake, at: usize, b: u8| {
+                let s = &mut *f.0.borrow_mut();
+                s.record[at] = b;
+                s.pending[at] = b;
+            };
+            crate::fuzz::contract(&mut *on(&full(), slot), &[]);
+            // The one that is filled is the one that changes the most.
+            if slot == 1 {
+                crate::fuzz::ordeal(full, |io| on(io, slot), memory, &[]);
+            }
+            // An empty one is filled, and a color or a strength takes its four bytes.
+            crate::fuzz::strangers(full, |f| on(f, slot), memory, poke, |at| range(RUMBLE, slot).contains(&at) || [DYNAMIC, WHEEL].iter().any(|p| [7, 11].iter().any(|n| range(*p, slot).start + n == at)) || slot == 1 && [TITLE, MOTION, MACROS].into_iter().chain(PARTS).any(|p| range(p, 1).contains(&at)));
+            crate::fuzz::erased(full, |f| on(f, slot), memory, |f, b| (0..SIZE).for_each(|at| poke(f, at, b)), &[]);
+        }
+    }
+
     #[test]
     fn what_it_refuses() {
         let f = Fake::new();
@@ -710,7 +820,7 @@ mod tests {
         assert!(d.write(BUTTONS, &json!({ "1": { "n": "00000001" } })).is_err());
         // The reports are back on even if it does not save.
         f.0.borrow_mut().refuse_commit = true;
-        assert_eq!(d.write("stick_swap", &json!(false)), Err(Error::Offline));
+        assert!(matches!(d.write("stick_swap", &json!(false)), Err(Error::Rejected(_))));
         assert_eq!(f.0.borrow().log.last(), Some(&[INPUT, 1, 0, 0]));
         f.0.borrow_mut().record[MODE] = 1;
         assert!(matches!(d.read(), Err(Error::Rejected(_))));

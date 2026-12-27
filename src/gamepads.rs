@@ -63,6 +63,16 @@ fn open_path(api: &HidApi, d: &DeviceInfo) -> Result<HidDevice> {
     crate::device::open(api, d).map_err(|e| Error::Io(e.to_string()))
 }
 
+/// Discards what came late, capped in case it never stops sending.
+fn drain(io: &impl Port) -> Result<()> {
+    for _ in 0..64 {
+        if io.read(&mut [0; 256], 0)? == 0 {
+            break;
+        }
+    }
+    Ok(())
+}
+
 fn setting(id: &'static str, group: &'static str, label: &str, kind: Kind, value: Value) -> Setting {
     Setting { id, group, label: label.into(), kind, value, help: "" }
 }
@@ -88,6 +98,17 @@ fn assignments(rows: &[&[(u8, &'static str)]], actions: Vec<Action>, combo: &'st
     setting(BUTTONS, "Buttons", "Button assignments", Kind::KeyMap { keys, actions, layers: vec!["Normal"], combo }, value.into())
 }
 
+/// A button that is asked to be itself is left with its own function, and reads as that.
+fn itself(v: &Value) -> Value {
+    let mut v = v.clone();
+    for (id, f) in v.as_object_mut().into_iter().flatten() {
+        if id.parse::<u8>().is_ok_and(|id| f["n"] == crate::mice::text(1 << 16 | id as u32)) {
+            *f = json!({ "n": "00000000" });
+        }
+    }
+    v
+}
+
 fn action(group: &'static str, label: &str, code: u32) -> Action {
     Action { group, label: label.into(), value: crate::mice::text(code) }
 }
@@ -106,6 +127,17 @@ fn look(s: &[EffectOpt], v: &Value) -> Result<(&'static str, Vec<[u8; 3]>)> {
 fn pace(v: &Value, of: [u8; 3]) -> Result<u8> {
     let n = number(v.get("speed").unwrap_or(&json!(2)), 1.0, 3.0)?;
     if n.fract() == 0.0 { Ok(of[n as usize - 1]) } else { invalid("must be a whole number") }
+}
+
+/// The colors as they are once saved, which is what is read back.
+fn tinted(v: &Value, to: impl Fn([u8; 3]) -> [u8; 3]) -> Value {
+    let mut v = v.clone();
+    for c in v.get_mut("colors").and_then(Value::as_array_mut).into_iter().flatten() {
+        if let Ok(rgb) = color(c) {
+            *c = json!(hex(&to(rgb)));
+        }
+    }
+    v
 }
 
 /// Degrees, and saturation and brightness in percentages.

@@ -284,6 +284,9 @@ impl<P: Port> Driver for Pad<P> {
     fn stored(&self, _: &str) -> bool {
         true
     }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        if id == BUTTONS { itself(v) } else { v.clone() }
+    }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
         let s = self.state()?;
@@ -359,6 +362,9 @@ impl<P: Port> Driver for Pad<P> {
                 let speed = pace(v, SPEEDS)?;
                 let i = EFFECTS.iter().position(|e| e.value == effect).unwrap_or(0);
                 self.change(|s| {
+                    if s.light[0] != 0 && s.light[3] > 3 {
+                        return invalid(OTHERS);
+                    }
                     s.light[0] = (effect != "off") as u8;
                     if effect != "off" {
                         s.light[3] = i as u8;
@@ -502,6 +508,21 @@ mod tests {
 
     fn pad(f: &Fake) -> Pad<&Fake> {
         Pad { io: f, turn: Cell::new(0) }
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            let s = f.0.borrow();
+            [&s.all[..], &s.remaps, &s.macros, &s.light].concat()
+        }
+        crate::fuzz::contract(&mut pad(&fake()), &[]);
+        // A trigger or a stick is a single order, but the lights are two.
+        crate::fuzz::ordeal(fake, |io| Box::new(Pad { io, turn: Cell::new(0) }), memory, &["~effect"]);
+        crate::fuzz::erased(fake, |f| Box::new(pad(f)), memory, |f, b| {
+            let s = &mut *f.0.borrow_mut();
+            [&mut s.all, &mut s.remaps, &mut s.macros, &mut s.light].into_iter().for_each(|m| m.fill(b));
+        }, &[]);
     }
 
     fn all(d: &mut dyn Driver) -> BTreeMap<&'static str, Value> {
