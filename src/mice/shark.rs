@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Flavio Toribio
 // SPDX-FileCopyrightText: 2026 Attack Shark R1 Linux client contributors
 // SPDX-FileCopyrightText: 2026 HarukaYamamoto0
+// SPDX-FileCopyrightText: 2026 Alexandre Willame
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -32,6 +33,8 @@ enum Dpi {
 #[derive(Clone, Copy, PartialEq)]
 enum Sensor {
     Plain,
+    /// Those of the plain one, the other way round.
+    Swapped,
     Sync,
     Separate,
     Packed,
@@ -74,13 +77,13 @@ const HIGHER: [(u8, &str); 2] = [LIFTS[1], LIFTS[2]];
 pub(crate) fn offers(v: Variant) -> Vec<&'static str> {
     let Wired(n) = v else { return vec![] };
     let m = body(n).unwrap();
-    [(!m.lifts.is_empty(), "lod"), (m.sensor != Sensor::Plain, "motion_sync"), (m.light, "light"), (!m.buttons.is_empty(), "buttons")].into_iter().filter(|o| o.0).map(|o| o.1).collect()
+    [(!m.lifts.is_empty(), "lod"), (option(m.sensor, "motion_sync").is_some(), "motion_sync"), (m.light, "light"), (!m.buttons.is_empty(), "buttons")].into_iter().filter(|o| o.0).map(|o| o.1).collect()
 }
 
 fn body(model: u8) -> Option<Body> {
     Some(match model {
         0x85 => X6,
-        0x4d => Body { light: false, ..X6 },
+        0x4d => Body { sensor: Sensor::Separate, lifts: &HIGHER, light: false, ..X6 },
         0x10 => Body { dpi: Dpi::Codes(18000), tenths: true, light: true, buttons: &[(0, "Left"), (1, "Right"), (2, "Wheel"), (6, "Forward"), (7, "Back"), (3, "DPI button")], ..PLAIN },
         0x55 => Body { dpi: Dpi::Codes(22000), light: true, ..PLAIN },
         0x4e => Body { dpi: Dpi::Mixed(30000, 42000), lifts: &LIFTS, ..X1 },
@@ -91,7 +94,7 @@ fn body(model: u8) -> Option<Body> {
         3 | 7 => PLAIN,
         2 | 4 | 0x0e => V3,
         0xe5 | 0xea => Body { buttons: &[(0, "Left"), (1, "Right"), (2, "Wheel"), (3, "Forward"), (4, "Back")], ..V3 },
-        0x24 => Body { buttons: &[(0, "Left"), (1, "Right"), (2, "Wheel"), (4, "Forward"), (3, "Back")], ..V3 },
+        0x24 => Body { sensor: Sensor::Swapped, buttons: &[(0, "Left"), (1, "Right"), (2, "Wheel"), (4, "Forward"), (3, "Back")], ..V3 },
         _ => return None,
     })
 }
@@ -307,7 +310,9 @@ fn option(s: Sensor, id: &str) -> Option<(usize, u8)> {
         ("angle_snap", Sensor::Plain | Sensor::Sync) => (3, 0xff),
         ("angle_snap", Sensor::Separate) => (6, 0xff),
         ("angle_snap", Sensor::Packed) => (4, 0xf0),
+        ("angle_snap", Sensor::Swapped) => (4, 0xff),
         ("ripple", Sensor::Packed) => (3, 0x0f),
+        ("ripple", Sensor::Swapped) => (3, 0xff),
         ("ripple", _) => (4, 0xff),
         ("motion_sync", Sensor::Sync | Sensor::Separate) => (7, 0xff),
         ("motion_sync", Sensor::Packed) => (4, 0x0f),
@@ -681,6 +686,36 @@ mod tests {
         m.round(&skip());
         m.sim.edit(|s| s.blocks.get_mut(&4).unwrap()[50] ^= 1);
         assert!(!m.has("dpi_1") && m.has("debounce"));
+    }
+
+    /// The options and the stages, as the software of each mouse sends them, up to the stage in use.
+    fn with_dpis(v: Variant, head: [u8; 22]) -> SimMouse<Mem> {
+        let m = sim(v, EVENT);
+        m.sim.edit(|s| {
+            let b = s.blocks.get_mut(&4).unwrap();
+            b[3..25].copy_from_slice(&head);
+            let total = sum(&b[3..50]);
+            b[50..52].copy_from_slice(&total);
+        });
+        m
+    }
+
+    #[test]
+    fn options_of_the_v6() {
+        let mut m = with_dpis(Wired(0x24), [0, 1, 0x3f, 0, 0x20, 0x12, 0x25, 0x38, 0x4b, 0xbc, 0xc7, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
+        assert_eq!((m.val("angle_snap"), m.val("ripple")), (json!(true), json!(false)));
+        assert_eq!(written(m.set("ripple", json!(true)).unwrap())[0][3..5], [1, 1]);
+        assert_eq!(written(m.set("angle_snap", json!(false)).unwrap())[0][3..5], [1, 0]);
+    }
+
+    #[test]
+    fn options_of_the_x3() {
+        let mut m = with_dpis(Wired(0x4d), [1, 0, 0x3f, 0, 0, 0x0f, 0x1f, 0x2f, 0x3f, 0x7f, 7, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2]);
+        for (id, v) in [("lod", json!(1)), ("angle_snap", json!(false)), ("ripple", json!(false)), ("motion_sync", json!(false)), ("dpi_5", json!(6400)), ("dpi_6", json!(26000))] {
+            assert_eq!(m.val(id), v, "{id}");
+        }
+        assert_eq!(written(m.set("angle_snap", json!(true)).unwrap())[0][3..8], [1, 0, 0x3f, 1, 0]);
+        assert_eq!(written(m.set("lod", json!(0)).unwrap())[0][3..8], [0, 0, 0x3f, 1, 0]);
     }
 
     #[test]
