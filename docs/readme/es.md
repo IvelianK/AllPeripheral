@@ -123,7 +123,7 @@ No instala controladores ni mira otros procesos. Los mandos se leen con XInput, 
 
 Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
 
-`allperipheral --restore [fichero]` arranca con la última copia de tus ajustes, o con ese fichero. Repetirlo alterna entre las dos últimas. Las copias están junto a `config.json` y se hacen solas al cambiar de versión.
+`allperipheral --restore [archivo]` arranca con la última copia de tus ajustes, o con ese archivo. Repetirlo alterna entre las dos últimas. Las copias están junto a `config.json` y se hacen solas al cambiar de versión.
 
 `--scene "Nombre"` aplica una escena en la copia en ejecución, para un acceso directo, un Stream Deck o una tarea programada. La página de las escenas tiene un botón que copia la orden completa; en PowerShell, escribe `&` delante. Espera a que la escena se aplique y termina con 0 si todo fue bien, 1 si algo falló, 2 si AllPeripheral no está en marcha, 3 si no hay ninguna escena con ese nombre y 4 si pasados dos minutos y medio sigue en ello.
 
