@@ -22,7 +22,7 @@ let palette = null;
 
 const isLevel = (s) => s.type === "range" && /(^|_)brightness$|^bright_(?!screen|battery)|^light_level$|^backlight_level$/.test(s.id);
 const isLight = (s) => s.type === "effect" || isLevel(s);
-const lit = () => Object.entries(state.devices).filter(([id, d]) => visible(id, d).some(isLight));
+const lit = () => Object.entries(state.devices).filter(([id, d]) => d.category !== "deck" && visible(id, d).some(isLight));
 const marked = () => lit().filter(([id]) => !spared.has(id));
 const levelOf = (s) => Math.round(((s.value - s.min) / (s.max - s.min)) * 100);
 /// The brightness they share, if they do.

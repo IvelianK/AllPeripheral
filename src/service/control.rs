@@ -1387,6 +1387,7 @@ mod tests {
             view("One", "mouse", vec![effect(&[o("static", 2, true), o("off", 0, false)], json!({"effect": "static", "speed": 3})), level("brightness", 255.0, 1.0)]),
             view("Two", "keyboard", vec![effect(&[o("solid", 1, false)], json!(null)), level("bright_screen", 9.0, 1.0)]),
             view("Dim", "headset", vec![level("light_level", 10.0, 5.0)]),
+            view("Deck", "deck", vec![level("brightness", 100.0, 1.0)]),
         ];
         let views: BTreeMap<String, View> = all.iter().enumerate().map(|(i, v)| (i.to_string(), v.clone())).collect();
         let on = extras::painted(&views, &look("static", Some(50)));
@@ -1395,7 +1396,7 @@ mod tests {
         assert!(!on.contains_key("2"));
         let off = extras::painted(&views, &look("off", None));
         assert_eq!((off["0"].len(), &*off["2"]), (1, &[("light_level", json!(0))][..]));
-        assert!(!off.contains_key("1"));
+        assert!(!off.contains_key("1") && !off.contains_key("3"));
         // It is in place once they all have it.
         let scene = Scene { lights: Some(look("static", Some(50))), ..Default::default() };
         let mut done = views.clone();

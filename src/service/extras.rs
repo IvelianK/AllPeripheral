@@ -74,7 +74,8 @@ fn is_level(id: &str) -> bool {
 pub(super) fn painted(views: &BTreeMap<String, View>, look: &Light) -> BTreeMap<String, Vec<(&'static str, Value)>> {
     let mut colors = look.colors.iter().cycle();
     let mut all = BTreeMap::new();
-    for (id, v) in views {
+    // The brightness of a deck is that of its screens, and the program of its maker may be using them.
+    for (id, v) in views.iter().filter(|(_, v)| v.category != crate::decks::CATEGORY) {
         let mut orders = vec![];
         for s in &v.settings {
             let Kind::Effect { options, .. } = &s.kind else { continue };

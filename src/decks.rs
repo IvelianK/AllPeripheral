@@ -199,9 +199,10 @@ struct Deck {
 fn listen(port: &dyn Port, proto: &dyn Protocol, shared: &Weak<Shared>) {
     let (mut down, mut b, mut last) = (BTreeSet::new(), [0; 1025], Instant::now());
     let beat = proto.beat();
-    while let Ok(n) = port.read(&mut b, beat.map_or(-1, |t| t.saturating_sub(last.elapsed()).as_millis() as i32)) {
+    while let Ok(n) = port.read(&mut b, beat.map_or(60_000, |t| t.saturating_sub(last.elapsed()).as_millis() as i32)) {
         let Some(shared) = shared.upgrade() else { return };
-        for id in proto.heard(&b[..n.min(b.len())], &mut down) {
+        let heard = if n == 0 { vec![] } else { proto.heard(&b[..n.min(b.len())], &mut down) };
+        for id in heard {
             if let Some(a) = lock(&shared.actions).get(&id) {
                 buttons::act(a.clone());
             }
