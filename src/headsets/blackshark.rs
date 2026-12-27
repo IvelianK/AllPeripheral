@@ -160,7 +160,11 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         ("anc", V3Pro) => {
             let level = ask(io, v, target(v), ANC, 0, &[])?.get(1).copied().filter(|l| (1..=4).contains(l)).unwrap_or(4);
-            set(io, v, target(v), ANC, 2, &[[0, 1, AMBIENT][i.n.min(2) as usize], level])
+            // The only write of the V3 Pro without an extra byte.
+            match ask(io, v, target(v), ANC | SET, 2, &[[0, 1, AMBIENT][i.n.min(2) as usize], level]) {
+                Err(Error::Offline) => Ok(()),
+                r => r.map(drop),
+            }
         }
         ("enhancement", V2) => one(ENHANCEMENT, n),
         ("bt_block", V2) => one(CALLS, n),
@@ -353,7 +357,7 @@ mod tests {
         assert_eq!((text(&s, "anc"), text(&s, "eq")), (json!(2), json!([0, 2, -2, 0, 0, 0, 0, 0, 1, 3])));
         write(&io, v, "anc", &n(1)).unwrap();
         write(&io, v, "idle", &n(15)).unwrap();
-        assert_eq!(r.0.borrow().2, [vec![0x80, 0x92, 0, 2, 1, 3, 0], vec![0x80, 0xac, 0, 1, 15, 0]]);
+        assert_eq!(r.0.borrow().2, [vec![0x80, 0x92, 0, 2, 1, 3], vec![0x80, 0xac, 0, 1, 15, 0]]);
         write(&io, v, "eq", &gains(vec![1., -1., 0., 0., 0., 0., 0., 0., 0., -6.])).unwrap();
         assert_eq!(r.0.borrow().2[2..], [
             vec![0x80, 0xe1, 0, 1, 1, 0],
