@@ -140,12 +140,13 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .sheet > .top h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; color: var(--soft); }
 .sheet > .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
 .sheet > .body > :is(.row, .sides) + :is(.row, .sides), .side > .row + .row { border-top: 1px solid var(--line); padding-top: .9rem; }
+.side > .row + .row { padding-top: .6rem; }
 .sheet .row { gap: .5rem 1rem; }
 .sheet .row > .name { flex-basis: 9rem; }
 /* A long help is not squeezed beside its control: that goes below. */
 .sheet .row > .name:has(> .help) { flex-basis: 14rem; }
 .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1.25rem 2rem; }
-.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-content: start; min-width: 0; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; align-content: start; min-width: 0; }
 .side h4, #edit-fields section h3 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--soft); border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
 .sheet .bands { grid-auto-columns: minmax(2.4rem, 1fr); }
 .sheet input[type=range] { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
@@ -153,6 +154,10 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .sheet .row > .fields:has(input[type=range]) { flex: 1 1 13rem; }
 .sheet .row > .fields > .fields:has(> input[type=range]) { flex: 1 1 12rem; }
 .sheet .fields:has(> input[type=range]) { flex-wrap: nowrap; }
+/* There are many and their names are short: each one takes a line. */
+.side .row > .name { flex: 1 1 6rem; min-width: min-content; overflow-wrap: break-word; }
+.side .row > .fields:has(> input[type=range]) { flex: 1.4 1 9rem; gap: .5rem; }
+.side output { min-width: 3.1rem; }
 .sheet output { min-width: 3.5rem; }
 @media (max-width: 24rem) { .sheet .row > .fields:has(> input[type=range]) { flex-wrap: wrap; } .sheet output { min-width: 0; } .sheet input[type=range] { min-width: 0; } }
 .found > .sheet { animation: found 1.8s ease-out; }
