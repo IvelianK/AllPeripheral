@@ -169,7 +169,7 @@ impl<P: Port> Retro<P> {
 
 impl<P: Port> Driver for Retro<P> {
     fn id(&self) -> String {
-        format!("{VID:04x}:{:04x}", self.pid)
+        format!("{VID:04x}-{:04x}", self.pid)
     }
     fn name(&self) -> String {
         self.name.into()
