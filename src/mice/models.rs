@@ -625,7 +625,7 @@ pub const MODELS: &[Model] = &[
     bragi(0x1bba, "Corsair Katar Pro V2", 12400, 1000, true, &[]),
     bragi(0x1bac, "Corsair Katar Pro XT", 18000, 1000, true, &[]),
     bragi(0x1b4c, "Corsair Ironclaw RGB Wireless", 18000, 1000, true, &[]),
-    bragi(0x2b32, "Corsair Ironclaw RGB Wireless SE", 18000, 1000, true, LIFT),
+    bragi(0x2b32, "Corsair Ironclaw RGB Wireless SE", 26000, 1000, true, LIFT),
     bragi(0x1b5e, "Corsair Harpoon RGB Wireless", 10000, 1000, false, &[]),
     bragi(0x2b2e, "Corsair Harpoon V2 Wireless", 26000, 1000, false, LIFT_PLAIN),
     bragi_as(0x1be3, "Corsair Scimitar RGB Elite", corsair::Variant { spec: Some(corsair::Spec { max: 18000, hz: 1000, xy: true, lift: &[] }), to: 8, newer: false, size: 128 }),

@@ -198,6 +198,8 @@ mod tests {
         let mut m = mouse(shared, &[(0x12, 0x1b80), (1, 4), (0x21, 1600), (0x22, 1600)]);
         assert_eq!(m.val("dpi"), json!(1600));
         assert_eq!(m.set("dpi", json!(18000)).unwrap()[1][..7], [0, 9, 1, 0x21, 0, 0x50, 0x46]);
+        let mut m = mouse(shared, &[(0x12, 0x2b32), (1, 4), (0x21, 1600), (0x22, 1600)]);
+        assert_eq!(m.set("dpi", json!(26000)).unwrap()[1][..7], [0, 9, 1, 0x21, 0, 0x90, 0x65]);
         // A keyboard, another receiver or a number that does not fit.
         for pid in [0x1b62, 0x1b65, 0x1_1b80] {
             assert!(read(&mouse(shared, &[(0x12, pid), (0x21, 1600)]).sim.dev(), shared).is_err(), "{pid:x}");
