@@ -88,6 +88,7 @@ impl Model {
 const SIDE: [&str; 4] = ["aula_side", "aula_side_color", "aula_side_brightness", "aula_side_speed"];
 const BADGE: [&str; 4] = ["aula_badge", "aula_badge_color", "aula_badge_brightness", "aula_badge_speed"];
 const F87: Model = Model { codes: [0x010b, 0x00a9], name: "AULA F87 Pro", slots: F87_SLOTS, fn_key: 59, levels: 5, strips: &[("Badge light", BADGE, at::BADGE), ("Side lights", SIDE, at::SIDE)], battery: 0x0c, mchose: false };
+const K99: u16 = 0x01df;
 const MODELS: [Model; 7] = [
     F87,
     Model { codes: [0x008f; 2], name: "AULA F87", ..F87 },
@@ -95,7 +96,7 @@ const MODELS: [Model; 7] = [
     Model { codes: [0x00a4, 0x009a], name: "AULA F99", slots: F99_SLOTS, fn_key: 59, levels: 5, strips: &[("Light strip", BADGE, at::BADGE)], battery: 0x0c, mchose: false },
     Model { codes: [0x0174; 2], name: "MCHOSE GX87", slots: GX87_SLOTS, fn_key: 59, levels: 10, strips: &[("Light strip", BADGE, at::BADGE)], battery: 0, mchose: true },
     Model { codes: [0x0115; 2], name: "MCHOSE G75 Pro", slots: G75_SLOTS, fn_key: 53, levels: 10, strips: &[], battery: 0, mchose: true },
-    Model { codes: [0x01df; 2], name: "MCHOSE K99 V2", slots: F99_SLOTS, fn_key: 59, levels: 101, strips: &[], battery: 0, mchose: true },
+    Model { codes: [K99; 2], name: "MCHOSE K99 V2", slots: F99_SLOTS, fn_key: 59, levels: 101, strips: &[], battery: 0, mchose: true },
 ];
 
 /// First slot and usages of the keys that follow it, six slots apart.
@@ -407,10 +408,13 @@ impl<P: Port> Aula<P> {
     fn fetch(&self, head: [u8; 4], len: usize) -> Result<Vec<u8>> {
         for _ in 0..3 {
             self.io.pause(20);
-            self.io.feature(&Self::report(head, len, &[]))?;
+            let ask = Self::report(head, len, &[]);
+            self.io.feature(&ask)?;
             self.io.pause(if self.model.mchose { 90 } else { 20 });
             let mut b = packet(520, &[(0, &[6])]);
-            if self.io.get_feature(&mut b)? >= 8 + len && b[0] == 6 {
+            let n = self.io.get_feature(&mut b)?;
+            // Busy, the K99 V2 can repeat an earlier reply. Whether the others also return the request is not known.
+            if n >= 8 + len && b[0] == 6 && (self.model.codes[0] != K99 || b[..8] == ask[..8]) {
                 return Ok(b[8..8 + len].to_vec());
             }
             self.io.pause(70);
@@ -975,6 +979,8 @@ mod tests {
         lost: usize,
         refused: usize,
         late: Option<Vec<u8>>,
+        /// The request it keeps answering.
+        stuck: Option<Vec<u8>>,
         cut: usize,
     }
     struct Fake(RefCell<State>);
@@ -1055,6 +1061,7 @@ mod tests {
         fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
             let s = &mut *self.0.borrow_mut();
             let ask = s.late.take().filter(|a| !a.is_empty()).unwrap_or_else(|| s.ask.clone());
+            let ask = s.stuck.clone().unwrap_or(ask);
             let r = match ask[1] {
                 0x82 => s.answer(5, 0),
                 0x83 => s.answer(0x41, ask[2]),
@@ -1117,6 +1124,19 @@ mod tests {
             let f = fake(0x0158);
             assert!(Aula::new(&f, cable).is_err() && f.0.borrow().writes.is_empty());
         }
+    }
+
+    #[test]
+    fn repeated_reply() {
+        let f = fake(K99);
+        let mut k = Aula::new(&f, true).unwrap();
+        // The first layer, which would end up in the second.
+        f.0.borrow_mut().stuck = Some(vec![6, 0x83, 0, 0, 1, 0, 0xf8, 1]);
+        assert_eq!(k.write("aula_keymap", &json!({ "31": { "f": "00000005" } })), Err(Error::Offline));
+        assert!(f.0.borrow().writes.is_empty());
+        f.0.borrow_mut().stuck = None;
+        k.write("aula_keymap", &json!({ "31": { "f": "00000005" } })).unwrap();
+        assert_eq!(f.0.borrow().writes, [(1, 1)]);
     }
 
     #[test]
