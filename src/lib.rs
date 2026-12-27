@@ -12,6 +12,7 @@ mod com;
 pub mod controllers;
 mod device;
 mod firmware;
+mod gamepads;
 mod headsets;
 mod hidpp;
 mod hotkeys;

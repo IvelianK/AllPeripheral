@@ -165,7 +165,7 @@ pub trait Driver {
     /// Stable across reconnections. No plain-text serial number.
     fn id(&self) -> String;
     fn name(&self) -> String;
-    /// `keyboard`, `mouse` or `headset`.
+    /// `keyboard`, `mouse`, `headset` or `controller`.
     fn category(&self) -> &'static str;
     /// Someone has used it on the real device.
     fn verified(&self) -> bool {
@@ -243,7 +243,7 @@ pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
 }
 
 fn own_links(all: &[DeviceInfo]) -> Vec<Link> {
-    all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).collect()
+    all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).chain(crate::gamepads::links(all)).collect()
 }
 
 pub fn number(v: &Value, min: f64, max: f64) -> Result<f64> {

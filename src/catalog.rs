@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
 
-use crate::{device::*, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
+use crate::{device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
 use serde_json::{Map, Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -294,7 +294,7 @@ impl crate::logitech::Wire for Hostile {
 type Open = fn(usize, Hostile) -> Box<dyn Driver>;
 
 /// Each table: how many models it has and how to open one.
-fn tables() -> [(usize, Open); 7] {
+fn tables() -> [(usize, Open); 8] {
     [
         (mice::models::MODELS.len(), |i, p| mice::fake(i, Box::new(p))),
         (headsets::models::MODELS.len(), |i, p| headsets::fake(i, Box::new(p))),
@@ -303,6 +303,7 @@ fn tables() -> [(usize, Open); 7] {
         (razer_lights::count(), |i, p| razer_lights::fake(i, p)),
         (via::count(), |i, p| via::fake(i, p)),
         (razer_mice::MODELS.len(), |i, p| razer_mouse::fake(i, p)),
+        (gamepads::count(), |i, p| gamepads::fake(i, p)),
     ]
 }
 
@@ -320,11 +321,12 @@ fn extremes(s: &Setting) -> Vec<Value> {
 
 /// What the catalog says that a model of a table offers.
 fn listed(boards: &[(u16, u16, String, Vec<&'static str>)], table: usize, i: usize) -> Option<Vec<&'static str>> {
-    (table < 2 || table == 2 && i < keyboards::plain() || table == 4 || table == 6).then(|| match table {
+    (table < 2 || table == 2 && i < keyboards::plain() || table == 4 || table >= 6).then(|| match table {
         0 => mouse(&mice::models::MODELS[i]),
         1 => headset(&headsets::models::MODELS[i]),
         4 => razer_lights::offers(&razer_boards::MODELS[i]),
         6 => razer_mouse::offers(&razer_mice::MODELS[i]),
+        7 => gamepads::listed()[i].3.clone(),
         _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
     })
 }
@@ -433,6 +435,9 @@ fn word(id: &str) -> &'static str {
         "voice" | "voice_language" | "prompts" => "Voice prompts",
         "noise" | "rotate_mute" => "Microphone",
         "effect" | "brightness" | "dark" => "Lighting",
+        _ if id.starts_with("stick_") => "Sticks",
+        _ if id.starts_with("trigger_") => "Triggers",
+        _ if id.starts_with("vibration") => "Vibration",
         _ if id.starts_with("lever_") => "Key assignments",
         _ if id.starts_with("buttons") => "Buttons",
         _ if id.starts_with("dpi") => "DPI",
@@ -704,6 +709,9 @@ fn entries() -> Vec<Entry> {
         let kind = [("Seiren", "Microphone"), ("Cast", "Microphone"), ("BlasterX", "Sound card"), ("PixelBar", "Speaker"), ("MixAmp", "Mixer"), ("Buds", "Earbuds"), ("MV7", "Microphone"), ("FIFINE A", "Microphone")].into_iter().find(|k| m.name.contains(k.0));
         add(kind.map_or("Headset", |k| k.1), m.vid, Some(m.pid), m.name.into(), headset(m));
     }
+    for (vid, pid, name, what) in gamepads::listed() {
+        add("Controller", vid, Some(pid), name.into(), what);
+    }
     // It names itself.
     add("Mouse", 0x046d, None, "Logitech PRO X SUPERLIGHT 2c".into(), vec!["dpi rate lod buttons macros profile battery"]);
     out
@@ -765,22 +773,22 @@ fn brands() -> Brands {
     out
 }
 
-/// Mice, keyboards, and headsets and audio.
-fn counts(all: &[Entry]) -> [usize; 3] {
+/// Mice, keyboards, headsets and audio, and controllers.
+fn counts(all: &[Entry]) -> [usize; 4] {
     let of = |f: fn(&str) -> bool| all.iter().filter(|e| f(e.kind)).count();
-    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard"))]
+    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller")), of(|k| k == "Controller")]
 }
 
 fn list() -> String {
     let brands = brands();
     let rows: usize = brands.values().map(Vec::len).sum();
     let number = |n: usize| if n == 0 { String::new() } else { n.to_string() };
-    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio |\n|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
+    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers |\n|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
     for all in brands.values() {
         let b = brand(&all[0].name);
         let anchor: String = b.to_lowercase().replace(' ', "-").chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
-        let [m, k, h] = counts(all).map(number);
-        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} |\n");
+        let [m, k, h, c] = counts(all).map(number);
+        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} |\n");
     }
     out += OPEN;
     for all in brands.values() {

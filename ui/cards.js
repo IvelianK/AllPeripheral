@@ -421,7 +421,7 @@ function workbench(d, list) {
     ...maps.map((s) => ({ id: s.id, label: maps.length > 1 ? t(s.label) : t("Functions"), view: () => keymap(local(s)) })),
     ...list.filter((s) => s.type === "key_travel").map((s) => ({ id: s.id, label: t("Actuation"), view: () => travel(local(s)) })),
     ...list.filter((s) => s.type === "effect" && s.options.some((o) => o.keys)).map((s) => ({ id: s.id, label: t("Colors"), view: () => painter(local(s)) })),
-    ...(d.category === "headset" ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
+    ...(["headset", "controller"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
   ];
   if (!modes.length) return null;
   const now = modes.find((m) => m.id === sessionStorage[`mode ${current}`]) ?? modes[0];

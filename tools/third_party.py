@@ -105,7 +105,12 @@ ADAPTED = [
     ("mouse-hub", "ShuiJu/All-in-One-Mouse-Driver", "684c6d02a1b67d95a5032fad71bc8023d843bcfe", "GPL-3.0-only", "2026 ShuiJu", "Rapoo VT3s and VT2 RT mice"),
     ("incott-mouse-driver", "magnum-qin/incott-mouse-driver", "327772d12b8216e5ac3f2db5361b78797207a7aa", "MIT", "2026 HeHaoren and contributors, 2026 magnum-qin", "Incott mice"),
     ("incott-mouse-tui", "mastergap/incott-mouse-tui", "ac6a9be7d197cd0659039e08eb7e46081a8a36d9", "MIT", "2026 Mastergap", "Incott mice"),
-    ("open-rk-mg5-web", "blzkz/open-rk-mg5-web", "8b765f9a0e873814596828b8e21dccb716a35f9c", "GPL-3.0-only", "2026 open-rk-mg5-web contributors", "Royal Kludge mice"),
+    ("open-rk-mg5-web", "blzkz/open-rk-mg5-web", "8b765f9a0e873814596828b8e21dccb716a35f9c", "GPL-3.0-or-later", "2026 open-rk-mg5-web contributors", "Royal Kludge mice"),
+    ("8bitdo-kbd-mapper", "goncalor/8bitdo-kbd-mapper", "3f25b5b3d683e1949a2459dc75543cdb7364ec23", "GPL-3.0-only", "2024-2026 Gonçalo Ribeiro", "Keys of the 8BitDo Retro keyboards"),
+    ("8bitdo-ultimate2-linux", "MiguelSanzBr/8bitdo-ultimate2-linux", "8d3944e7138a2d58eaf9205946fb149b1ccd172f", "MIT", "2026 Miguel Sanz", "8BitDo Ultimate 2 Wireless"),
+    ("Wolverine Tool", "Dorennor/VR.WolverineTool", "0ff35a768e8f8db4f99dbd35b0cd3a75c57f9d73", "Apache-2.0", "2026 Dorennor", "Razer Wolverine V3 Pro"),
+    ("wolverine-ctl", "ShawnMcCool/wolverine-ctl", "97fc186605625a81246b618964bc594ba43598ae", "MIT", "2026 Shawn McCool", "Razer Wolverine V3 Pro 8K PC"),
+    ("hyprdeck-razer", "mikkeyboi/hyprdeck-razer", "01eadd6729d1cd9eb6eac81684f90e81f9ac18db", "MIT", "2026 mikkeyboi", "Razer Wolverine V4 Pro"),
     ("mousectl", "D3m0nZOnFire/mousectl", "8a8ddd7721d46405ed17e84849b92054a2eb4191", "MIT", "2026 D3m0nZOnFire", "Rapoo and Pulsar mice"),
     ("ninjutso-rs", "Turducken1984/ninjutso-rs", "ac5240859ddd70fb9012b0ab6e70cb1eb5a4e0ae", "GPL-3.0-or-later", "2026 Turducken1984", "Ninjutso mice"),
     ("proto-finalmouse", "opendevicedriver/proto-finalmouse", "f2d901d58429c8e422cd830371083ae3bc623ab7", "MIT", "2026 The odd authors", "Finalmouse mice"),
@@ -160,7 +165,7 @@ ADAPTED = [
     ("razerqdhid for the Basilisk V3 35K", "addy419/razerqdhid", "3247bc16c71a9ae947550191a4018191680b843c", "MIT", "2024 geezmolycos", "Speed that switches the wheel mode of the Razer Basilisk V3 35K"),
     ("RazerMac", "karan-128/RazerMac", "2d1da1b13e1625c6df3861c34e5f98529cd79fc1", "MIT", "2026 RazerMac contributors", "Lift-off distance of the Razer Basilisk V3"),
     ("NagaLite", "LanccBy2016/NagaLite", "9e131534ef79a96bb8d2618a52038d778383d745", "MIT", "2026 Lancc", "Macros in the memory of the Razer Naga Pro"),
-    ("PeriHub", "hex-dump/perihub", "6ab83b9373cc77006a49d0db01d4638457c9b8fa", "MIT", "2026 lamasniper7654", "Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi"),
+    ("PeriHub", "hex-dump/perihub", "acb593350ca2572d4705c353ff3e689153af1e95", "MIT", "2026 lamasniper7654", "Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi and Sabre v2 Pro"),
     ("rivalcfg", "flozz/rivalcfg", "189ff05f4022d58b9bac5cf388ad4a4b4892fc7f", "WTFPL", "Fabien LOISON and contributors", "SteelSeries mice: DPI, rate, lights, sleep, buttons and where they are"),
     ("ssmouse", "ViktorPetrov0605/ssmouse", "c515a307ac26e309672bd1be02a3a7ad397653f8", "MIT", "2026 Viktor Petrov", "SteelSeries Rival 3 Wireless"),
     ("fieldmouse", "dsk1ra/fieldmouse", "afeff0b236c118af4303bacc65b2d63776efaf0e", "MIT", "2026 dsk1ra", "SteelSeries Rival 3 Wireless: buttons, wheel and power options"),
@@ -258,6 +263,7 @@ missing = []
 out = ["# Third-party components", "", "Generated with `tools/third_party.py`. AllPeripheral is distributed under GPL-3.0; these components keep their own license.", "", "## Adapted code and data", "", "Adapted to Rust and modified in 2026.", "", "| Project | Copyright | License | What is used |", "|---|---|---|---|"]
 out += [f"| [{n}](https://github.com/{repo}/tree/{rev}) | {who} | {lic} | {what} |" for n, repo, rev, lic, who, what in ADAPTED]
 out += ["", "NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim"]
+out += ["", "NOTICE of Wolverine Tool: Wolverine Tool. Profiles, calibration and settings for the Razer Wolverine V3 Pro, without Razer's software. Copyright 2026 Dorennor. Licensed under the Apache License, Version 2.0. This is an unofficial project. It is not made, supported or endorsed by Razer Inc. or Microsoft."]
 out += ["", "NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the WalkPlay HID PEQ protocol and the biquad coefficient maths ported from devicePEQ (https://github.com/jeromeof/devicePEQ), commit 0617f382e76629792a5933e6933e4b396a756a93, Copyright 2024 Jerome O'Flaherty, licensed under the 0BSD licence. Contour is unofficial and not affiliated with or endorsed by the owners of the product names it mentions."]
 out += ["", "## Libraries", "", "| Component | Version | License |", "|---|---|---|"]
 for (name, version), p in sorted(crates.items()):

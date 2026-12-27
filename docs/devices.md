@@ -9,149 +9,150 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1325 models of 138 brands. A row can cover several versions of the same device.
+1331 models of 139 brands. A row can cover several versions of the same device.
 
-| Brand | Mice | Keyboards | Headsets and audio |
-|---|---|---|---|
-| [Acer](#acer) |  | 1 |  |
-| [Advanced](#advanced) | 1 |  |  |
-| [AIM1Keys](#aim1keys) |  | 1 |  |
-| [AJAZZ](#ajazz) | 9 | 5 |  |
-| [Akko](#akko) | 1 | 6 |  |
-| [Alienware](#alienware) |  | 2 |  |
-| [Anko](#anko) | 2 |  |  |
-| [Anne Pro](#anne-pro) |  | 1 |  |
-| [Ant Esports](#ant-esports) | 1 |  |  |
-| [AOC](#aoc) | 1 | 1 |  |
-| [Ardor Gaming](#ardor-gaming) | 5 |  |  |
-| [ASUS](#asus) | 50 | 27 | 8 |
-| [ATK](#atk) | 44 |  | 1 |
-| [Attack Shark](#attack-shark) | 24 | 2 |  |
-| [Audeze](#audeze) |  |  | 6 |
-| [Audiocular](#audiocular) |  |  | 1 |
-| [AULA](#aula) |  | 9 |  |
-| [Bloody](#bloody) | 4 |  |  |
-| [BYGG](#bygg) |  | 1 |  |
-| [CHERRY](#cherry) | 1 | 22 |  |
-| [Chilkey](#chilkey) |  | 1 |  |
-| [Clevo](#clevo) |  | 2 |  |
-| [Cooler Master](#cooler-master) | 5 | 22 |  |
-| [Corsair](#corsair) | 46 | 37 | 16 |
-| [Cougar](#cougar) | 3 | 1 |  |
-| [Creative](#creative) |  |  | 1 |
-| [CrinEar](#crinear) |  |  | 2 |
-| [Dareu](#dareu) |  | 1 |  |
-| [Dark Project](#dark-project) | 1 | 1 |  |
-| [Darmoshark](#darmoshark) | 1 |  |  |
-| [Das Keyboard](#das-keyboard) |  | 3 |  |
-| [DELUX](#delux) | 1 |  |  |
-| [DreamMachines](#dreammachines) | 1 |  |  |
-| [DrunkDeer](#drunkdeer) |  | 13 |  |
-| [Ducky](#ducky) |  | 3 |  |
-| [Edifier](#edifier) |  |  | 1 |
-| [Endgame Gear](#endgame-gear) | 13 |  |  |
-| [ENDORFY](#endorfy) | 2 | 1 |  |
-| [Epomaker](#epomaker) |  | 2 |  |
-| [EPOS](#epos) |  |  | 1 |
-| [EPZ](#epz) |  |  | 1 |
-| [Etekcity](#etekcity) | 1 |  |  |
-| [EVGA](#evga) | 3 | 4 |  |
-| [Fantech](#fantech) | 4 |  |  |
-| [FIFINE](#fifine) |  |  | 5 |
-| [FiiO](#fiio) |  |  | 3 |
-| [Finalmouse](#finalmouse) | 2 |  |  |
-| [FL ESPORTS](#fl-esports) |  | 2 |  |
-| [Fnatic](#fnatic) |  | 3 |  |
-| [Force One](#force-one) | 1 |  |  |
-| [G-Tune](#g-tune) |  | 1 |  |
-| [G-Wolves](#g-wolves) | 1 |  |  |
-| [G.Skill](#gskill) | 1 |  |  |
-| [Genesis](#genesis) | 1 |  |  |
-| [Gigabyte](#gigabyte) | 1 |  |  |
-| [Glorious](#glorious) | 9 |  |  |
-| [GravaStar](#gravastar) | 2 |  |  |
-| [HATOR](#hator) | 7 | 10 |  |
-| [HECATE](#hecate) | 1 |  |  |
-| [Hitscan](#hitscan) | 2 |  |  |
-| [HyperX](#hyperx) | 4 | 2 | 15 |
-| [Incott](#incott) | 2 |  |  |
-| [IO](#io) | 2 | 1 |  |
-| [Jabra](#jabra) |  |  | 4 |
-| [JBL](#jbl) |  |  | 4 |
-| [KeebMonkey](#keebmonkey) |  | 1 |  |
-| [Keychron](#keychron) | 14 |  |  |
-| [Keydous](#keydous) |  | 2 |  |
-| [Kinera](#kinera) |  |  | 1 |
-| [Kreo](#kreo) | 1 |  |  |
-| [Kysona](#kysona) | 1 |  |  |
-| [Lamzu](#lamzu) | 9 |  |  |
-| [Lenovo](#lenovo) | 1 | 18 | 1 |
-| [LETSHUOER](#letshuoer) |  |  | 1 |
-| [Lexip](#lexip) | 1 |  |  |
-| [Lofree](#lofree) | 1 |  |  |
-| [Logitech](#logitech) | 3 |  | 12 |
-| [Machenike](#machenike) | 1 |  |  |
-| [Macro](#macro) |  | 1 |  |
-| [Mad Dog](#mad-dog) | 1 |  |  |
-| [Madlions](#madlions) |  | 23 |  |
-| [Mars Gaming](#mars-gaming) | 1 |  |  |
-| [Marvo](#marvo) | 1 |  |  |
-| [MCHOSE](#mchose) | 24 | 3 | 7 |
-| [Monka](#monka) | 1 |  |  |
-| [MonsGeek](#monsgeek) |  | 2 |  |
-| [Moondrop](#moondrop) |  |  | 3 |
-| [Mountain](#mountain) |  | 1 |  |
-| [MpandaMouse](#mpandamouse) | 1 |  |  |
-| [MSI](#msi) | 1 | 6 |  |
-| [NiceHCK](#nicehck) |  |  | 1 |
-| [Ninjutso](#ninjutso) | 3 |  |  |
-| [Nubwo](#nubwo) | 1 |  |  |
-| [NuPhy](#nuphy) |  | 4 |  |
-| [NyfterUG](#nyfterug) |  | 1 |  |
-| [NZXT](#nzxt) | 1 |  |  |
-| [Patriot](#patriot) | 1 |  |  |
-| [Poly](#poly) |  |  | 2 |
-| [Pulsar](#pulsar) | 18 |  |  |
-| [Pwnage](#pwnage) | 1 |  |  |
-| [Rapoo](#rapoo) | 4 |  |  |
-| [Razer](#razer) | 94 | 126 | 22 |
-| [Red Square](#red-square) | 1 | 2 |  |
-| [Redragon](#redragon) | 19 | 2 |  |
-| [ROCCAT](#roccat) | 15 | 11 | 2 |
-| [Ronin](#ronin) |  | 1 |  |
-| [Royal](#royal) | 2 | 87 |  |
-| [ROYALAXE](#royalaxe) |  | 1 |  |
-| [Scyrox](#scyrox) | 1 |  |  |
-| [Shure](#shure) |  |  | 1 |
-| [Skyloong](#skyloong) |  | 2 |  |
-| [SnowSky](#snowsky) |  |  | 1 |
-| [Sony](#sony) |  |  | 4 |
-| [SteelSeries](#steelseries) | 63 | 16 | 54 |
-| [Strayfe](#strayfe) |  | 1 |  |
-| [Syntech](#syntech) |  | 1 |  |
-| [T-Dagger](#t-dagger) | 2 |  |  |
-| [Tanchjim](#tanchjim) |  |  | 2 |
-| [Tecknet](#tecknet) | 1 |  |  |
-| [Teevolution](#teevolution) | 1 |  |  |
-| [Thermaltake](#thermaltake) |  | 1 |  |
-| [TITANHUB](#titanhub) |  | 2 |  |
-| [TRN](#trn) |  |  | 1 |
-| [Trust](#trust) | 1 |  |  |
-| [Truthear](#truthear) |  |  | 1 |
-| [TTGK](#ttgk) |  |  | 1 |
-| [Turtle Beach](#turtle-beach) |  | 2 | 3 |
-| [VAXEE](#vaxee) | 4 |  |  |
-| [VGN](#vgn) | 19 |  |  |
-| [VKMS](#vkms) |  | 5 |  |
-| [VXE](#vxe) | 19 |  |  |
-| [Witmod](#witmod) |  | 1 |  |
-| [WLmouse](#wlmouse) | 13 |  |  |
-| [Wooting](#wooting) |  | 1 |  |
-| [XPG](#xpg) |  | 1 |  |
-| [Zaopin](#zaopin) | 2 |  |  |
-| [ZET](#zet) | 4 | 1 |  |
-| [Zowie](#zowie) | 1 |  |  |
-| [Other](#other) | 2 | 7 |  |
+| Brand | Mice | Keyboards | Headsets and audio | Controllers |
+|---|---|---|---|---|
+| [8BitDo](#8bitdo) |  | 2 |  | 1 |
+| [Acer](#acer) |  | 1 |  |  |
+| [Advanced](#advanced) | 1 |  |  |  |
+| [AIM1Keys](#aim1keys) |  | 1 |  |  |
+| [AJAZZ](#ajazz) | 9 | 5 |  |  |
+| [Akko](#akko) | 1 | 6 |  |  |
+| [Alienware](#alienware) |  | 2 |  |  |
+| [Anko](#anko) | 2 |  |  |  |
+| [Anne Pro](#anne-pro) |  | 1 |  |  |
+| [Ant Esports](#ant-esports) | 1 |  |  |  |
+| [AOC](#aoc) | 1 | 1 |  |  |
+| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |
+| [ASUS](#asus) | 50 | 27 | 8 |  |
+| [ATK](#atk) | 44 |  | 1 |  |
+| [Attack Shark](#attack-shark) | 24 | 2 |  |  |
+| [Audeze](#audeze) |  |  | 6 |  |
+| [Audiocular](#audiocular) |  |  | 1 |  |
+| [AULA](#aula) |  | 9 |  |  |
+| [Bloody](#bloody) | 4 |  |  |  |
+| [BYGG](#bygg) |  | 1 |  |  |
+| [CHERRY](#cherry) | 1 | 22 |  |  |
+| [Chilkey](#chilkey) |  | 1 |  |  |
+| [Clevo](#clevo) |  | 2 |  |  |
+| [Cooler Master](#cooler-master) | 5 | 22 |  |  |
+| [Corsair](#corsair) | 46 | 37 | 16 |  |
+| [Cougar](#cougar) | 3 | 1 |  |  |
+| [Creative](#creative) |  |  | 1 |  |
+| [CrinEar](#crinear) |  |  | 2 |  |
+| [Dareu](#dareu) |  | 1 |  |  |
+| [Dark Project](#dark-project) | 1 | 1 |  |  |
+| [Darmoshark](#darmoshark) | 1 |  |  |  |
+| [Das Keyboard](#das-keyboard) |  | 3 |  |  |
+| [DELUX](#delux) | 1 |  |  |  |
+| [DreamMachines](#dreammachines) | 1 |  |  |  |
+| [DrunkDeer](#drunkdeer) |  | 13 |  |  |
+| [Ducky](#ducky) |  | 3 |  |  |
+| [Edifier](#edifier) |  |  | 1 |  |
+| [Endgame Gear](#endgame-gear) | 13 |  |  |  |
+| [ENDORFY](#endorfy) | 2 | 1 |  |  |
+| [Epomaker](#epomaker) |  | 2 |  |  |
+| [EPOS](#epos) |  |  | 1 |  |
+| [EPZ](#epz) |  |  | 1 |  |
+| [Etekcity](#etekcity) | 1 |  |  |  |
+| [EVGA](#evga) | 3 | 4 |  |  |
+| [Fantech](#fantech) | 4 |  |  |  |
+| [FIFINE](#fifine) |  |  | 5 |  |
+| [FiiO](#fiio) |  |  | 3 |  |
+| [Finalmouse](#finalmouse) | 2 |  |  |  |
+| [FL ESPORTS](#fl-esports) |  | 2 |  |  |
+| [Fnatic](#fnatic) |  | 3 |  |  |
+| [Force One](#force-one) | 1 |  |  |  |
+| [G-Tune](#g-tune) |  | 1 |  |  |
+| [G-Wolves](#g-wolves) | 1 |  |  |  |
+| [G.Skill](#gskill) | 1 |  |  |  |
+| [Genesis](#genesis) | 1 |  |  |  |
+| [Gigabyte](#gigabyte) | 1 |  |  |  |
+| [Glorious](#glorious) | 9 |  |  |  |
+| [GravaStar](#gravastar) | 2 |  |  |  |
+| [HATOR](#hator) | 7 | 10 |  |  |
+| [HECATE](#hecate) | 1 |  |  |  |
+| [Hitscan](#hitscan) | 2 |  |  |  |
+| [HyperX](#hyperx) | 4 | 2 | 15 |  |
+| [Incott](#incott) | 2 |  |  |  |
+| [IO](#io) | 2 | 1 |  |  |
+| [Jabra](#jabra) |  |  | 4 |  |
+| [JBL](#jbl) |  |  | 4 |  |
+| [KeebMonkey](#keebmonkey) |  | 1 |  |  |
+| [Keychron](#keychron) | 14 |  |  |  |
+| [Keydous](#keydous) |  | 2 |  |  |
+| [Kinera](#kinera) |  |  | 1 |  |
+| [Kreo](#kreo) | 1 |  |  |  |
+| [Kysona](#kysona) | 1 |  |  |  |
+| [Lamzu](#lamzu) | 9 |  |  |  |
+| [Lenovo](#lenovo) | 1 | 18 | 1 |  |
+| [LETSHUOER](#letshuoer) |  |  | 1 |  |
+| [Lexip](#lexip) | 1 |  |  |  |
+| [Lofree](#lofree) | 1 |  |  |  |
+| [Logitech](#logitech) | 3 |  | 12 |  |
+| [Machenike](#machenike) | 1 |  |  |  |
+| [Macro](#macro) |  | 1 |  |  |
+| [Mad Dog](#mad-dog) | 1 |  |  |  |
+| [Madlions](#madlions) |  | 23 |  |  |
+| [Mars Gaming](#mars-gaming) | 1 |  |  |  |
+| [Marvo](#marvo) | 1 |  |  |  |
+| [MCHOSE](#mchose) | 24 | 3 | 7 |  |
+| [Monka](#monka) | 1 |  |  |  |
+| [MonsGeek](#monsgeek) |  | 2 |  |  |
+| [Moondrop](#moondrop) |  |  | 3 |  |
+| [Mountain](#mountain) |  | 1 |  |  |
+| [MpandaMouse](#mpandamouse) | 1 |  |  |  |
+| [MSI](#msi) | 1 | 6 |  |  |
+| [NiceHCK](#nicehck) |  |  | 1 |  |
+| [Ninjutso](#ninjutso) | 3 |  |  |  |
+| [Nubwo](#nubwo) | 1 |  |  |  |
+| [NuPhy](#nuphy) |  | 4 |  |  |
+| [NyfterUG](#nyfterug) |  | 1 |  |  |
+| [NZXT](#nzxt) | 1 |  |  |  |
+| [Patriot](#patriot) | 1 |  |  |  |
+| [Poly](#poly) |  |  | 2 |  |
+| [Pulsar](#pulsar) | 18 |  |  |  |
+| [Pwnage](#pwnage) | 1 |  |  |  |
+| [Rapoo](#rapoo) | 4 |  |  |  |
+| [Razer](#razer) | 94 | 126 | 22 | 3 |
+| [Red Square](#red-square) | 1 | 2 |  |  |
+| [Redragon](#redragon) | 19 | 2 |  |  |
+| [ROCCAT](#roccat) | 15 | 11 | 2 |  |
+| [Ronin](#ronin) |  | 1 |  |  |
+| [Royal](#royal) | 2 | 87 |  |  |
+| [ROYALAXE](#royalaxe) |  | 1 |  |  |
+| [Scyrox](#scyrox) | 1 |  |  |  |
+| [Shure](#shure) |  |  | 1 |  |
+| [Skyloong](#skyloong) |  | 2 |  |  |
+| [SnowSky](#snowsky) |  |  | 1 |  |
+| [Sony](#sony) |  |  | 4 |  |
+| [SteelSeries](#steelseries) | 63 | 16 | 54 |  |
+| [Strayfe](#strayfe) |  | 1 |  |  |
+| [Syntech](#syntech) |  | 1 |  |  |
+| [T-Dagger](#t-dagger) | 2 |  |  |  |
+| [Tanchjim](#tanchjim) |  |  | 2 |  |
+| [Tecknet](#tecknet) | 1 |  |  |  |
+| [Teevolution](#teevolution) | 1 |  |  |  |
+| [Thermaltake](#thermaltake) |  | 1 |  |  |
+| [TITANHUB](#titanhub) |  | 2 |  |  |
+| [TRN](#trn) |  |  | 1 |  |
+| [Trust](#trust) | 1 |  |  |  |
+| [Truthear](#truthear) |  |  | 1 |  |
+| [TTGK](#ttgk) |  |  | 1 |  |
+| [Turtle Beach](#turtle-beach) |  | 2 | 3 |  |
+| [VAXEE](#vaxee) | 4 |  |  |  |
+| [VGN](#vgn) | 19 |  |  |  |
+| [VKMS](#vkms) |  | 5 |  |  |
+| [VXE](#vxe) | 19 |  |  |  |
+| [Witmod](#witmod) |  | 1 |  |  |
+| [WLmouse](#wlmouse) | 13 |  |  |  |
+| [Wooting](#wooting) |  | 1 |  |  |
+| [XPG](#xpg) |  | 1 |  |  |
+| [Zaopin](#zaopin) | 2 |  |  |  |
+| [ZET](#zet) | 4 | 1 |  |  |
+| [Zowie](#zowie) | 1 |  |  |  |
+| [Other](#other) | 2 | 7 |  |  |
 
 ## Logitech HID++
 
@@ -160,6 +161,14 @@ Current Logitech devices say which functions they have, so models that are not i
 ## QMK, VIA and Vial
 
 Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, though this has not been tested on real hardware: key assignments, layers, macros, lighting and the menus of its VIA definition. Without a built-in definition, load the VIA file of your keyboard. Vial adds tap dance, combos, key overrides and its own settings. Keychron keyboards also offer polling rate, debounce and per-key lighting and, on the magnetic ones, actuation, Rapid Trigger and opposite keys. On Linux, they may need [a udev rule of their own](packaging.md#keyboards-with-via-or-vial).
+
+## 8BitDo
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 8BitDo Retro 108 Mechanical Keyboard | Keyboard | Key assignments | `2dc8:5209` | No |
+| 8BitDo Retro Mechanical Keyboard | Keyboard | Key assignments | `2dc8:5200` | No |
+| 8BitDo Ultimate 2 Wireless | Controller | Buttons, Lighting, Profiles, Sticks, Triggers, Vibration, Battery level | `2dc8:310b` `2dc8:6013` | No |
 
 ## Acer
 
@@ -1610,6 +1619,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Kraken V4 | Headset | Lighting, Battery level | `1532:056c` | No |
 | Razer Kraken V4 (wired) | Headset | Lighting | `1532:056b` | No |
 | Razer Seiren V3 Chroma | Microphone | Lighting | `1532:056f` | No |
+| Razer Wolverine V3 Pro | Controller | Buttons, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `1532:0a4c` | No |
+| Razer Wolverine V3 Pro 8K PC | Controller | Buttons, Polling rate, Profiles, Battery level | `1532:0a57` `1532:0a59` | No |
+| Razer Wolverine V4 Pro | Controller | Buttons, Polling rate, Profiles, Vibration, Battery level | `1532:0a79` | No |
 
 ## Red Square
 

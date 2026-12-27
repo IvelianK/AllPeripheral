@@ -410,7 +410,7 @@ fn rate(hz: &[u16]) -> Setting {
 /// Device code and what it does.
 type Act = (u32, &'static str);
 
-fn text(code: u32) -> String {
+pub(crate) fn text(code: u32) -> String {
     format!("{code:08x}")
 }
 
@@ -419,7 +419,7 @@ fn actions(a: &[Act]) -> Vec<Action> {
 }
 
 /// Keys with modifiers: `prefix` takes the first two bytes and the third holds the modifiers.
-fn key_actions(prefix: u16) -> impl Iterator<Item = Action> {
+pub(crate) fn key_actions(prefix: u16) -> impl Iterator<Item = Action> {
     usages::all().into_iter().map(move |u| {
         let low = if u.key >= usages::MODIFIERS { 0x100 << (u.key - usages::MODIFIERS) } else { u.key as u32 };
         Action { group: u.group, label: u.label, value: text((prefix as u32) << 16 | low) }
@@ -440,14 +440,14 @@ fn buttons(names: &[&'static str], actions: Vec<Action>, layers: &[&'static str]
 const ALONE: &[&str] = &["Normal"];
 
 /// Is it one of the offered functions, or one of their keys with modifiers?
-fn offered(actions: &[Action], combo: &str, code: &str) -> bool {
+pub(crate) fn offered(actions: &[Action], combo: &str, code: &str) -> bool {
     let has = |c: &str| actions.iter().any(|a| a.value == c);
     let mods = |rest: &str| rest.len() == 4 && if &rest[2..] == "00" { &rest[..2] != "00" } else { has(&format!("{combo}00{}", &rest[2..])) };
     has(code) || code.is_ascii() && code.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) && code.strip_prefix(combo).is_some_and(mods)
 }
 
 /// Requested changes compared with what was read.
-fn changes(s: &Setting, v: &Value) -> Result<Vec<(usize, usize, u32)>> {
+pub(crate) fn changes(s: &Setting, v: &Value) -> Result<Vec<(usize, usize, u32)>> {
     let Kind::KeyMap { keys, actions, layers, combo } = &s.kind else { return invalid("unknown setting") };
     let Some(v) = v.as_object() else { return invalid("expected an object") };
     let mut out = Vec::new();

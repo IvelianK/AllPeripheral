@@ -86,6 +86,14 @@ Adapted to Rust and modified in 2026.
 | [Endgame Gear Web Configurator](https://github.com/Janlhin/Endgame_Gear_Web_Configurator/tree/fa703f95637496441153157cd3445da4281df979) | 2026 Janlhin | GPL-3.0-or-later | Endgame Gear mice |
 | [open-ahub](https://github.com/hschraep/open-ahub/tree/ea7900f51cd72e5e22b5d8bbe43e1bea5a6cf615) | 2026 zizyfuzz | GPL-3.0-only | Rapoo VT3 Gen 2 mice |
 | [mouse-hub](https://github.com/ShuiJu/All-in-One-Mouse-Driver/tree/684c6d02a1b67d95a5032fad71bc8023d843bcfe) | 2026 ShuiJu | GPL-3.0-only | Rapoo VT3s and VT2 RT mice |
+| [incott-mouse-driver](https://github.com/magnum-qin/incott-mouse-driver/tree/327772d12b8216e5ac3f2db5361b78797207a7aa) | 2026 HeHaoren and contributors, 2026 magnum-qin | MIT | Incott mice |
+| [incott-mouse-tui](https://github.com/mastergap/incott-mouse-tui/tree/ac6a9be7d197cd0659039e08eb7e46081a8a36d9) | 2026 Mastergap | MIT | Incott mice |
+| [open-rk-mg5-web](https://github.com/blzkz/open-rk-mg5-web/tree/8b765f9a0e873814596828b8e21dccb716a35f9c) | 2026 open-rk-mg5-web contributors | GPL-3.0-or-later | Royal Kludge mice |
+| [8bitdo-kbd-mapper](https://github.com/goncalor/8bitdo-kbd-mapper/tree/3f25b5b3d683e1949a2459dc75543cdb7364ec23) | 2024-2026 Gonçalo Ribeiro | GPL-3.0-only | Keys of the 8BitDo Retro keyboards |
+| [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux/tree/8d3944e7138a2d58eaf9205946fb149b1ccd172f) | 2026 Miguel Sanz | MIT | 8BitDo Ultimate 2 Wireless |
+| [Wolverine Tool](https://github.com/Dorennor/VR.WolverineTool/tree/0ff35a768e8f8db4f99dbd35b0cd3a75c57f9d73) | 2026 Dorennor | Apache-2.0 | Razer Wolverine V3 Pro |
+| [wolverine-ctl](https://github.com/ShawnMcCool/wolverine-ctl/tree/97fc186605625a81246b618964bc594ba43598ae) | 2026 Shawn McCool | MIT | Razer Wolverine V3 Pro 8K PC |
+| [hyprdeck-razer](https://github.com/mikkeyboi/hyprdeck-razer/tree/01eadd6729d1cd9eb6eac81684f90e81f9ac18db) | 2026 mikkeyboi | MIT | Razer Wolverine V4 Pro |
 | [mousectl](https://github.com/D3m0nZOnFire/mousectl/tree/8a8ddd7721d46405ed17e84849b92054a2eb4191) | 2026 D3m0nZOnFire | MIT | Rapoo and Pulsar mice |
 | [ninjutso-rs](https://github.com/Turducken1984/ninjutso-rs/tree/ac5240859ddd70fb9012b0ab6e70cb1eb5a4e0ae) | 2026 Turducken1984 | GPL-3.0-or-later | Ninjutso mice |
 | [proto-finalmouse](https://github.com/opendevicedriver/proto-finalmouse/tree/f2d901d58429c8e422cd830371083ae3bc623ab7) | 2026 The odd authors | MIT | Finalmouse mice |
@@ -140,7 +148,7 @@ Adapted to Rust and modified in 2026.
 | [razerqdhid for the Basilisk V3 35K](https://github.com/addy419/razerqdhid/tree/3247bc16c71a9ae947550191a4018191680b843c) | 2024 geezmolycos | MIT | Speed that switches the wheel mode of the Razer Basilisk V3 35K |
 | [RazerMac](https://github.com/karan-128/RazerMac/tree/2d1da1b13e1625c6df3861c34e5f98529cd79fc1) | 2026 RazerMac contributors | MIT | Lift-off distance of the Razer Basilisk V3 |
 | [NagaLite](https://github.com/LanccBy2016/NagaLite/tree/9e131534ef79a96bb8d2618a52038d778383d745) | 2026 Lancc | MIT | Macros in the memory of the Razer Naga Pro |
-| [PeriHub](https://github.com/hex-dump/perihub/tree/6ab83b9373cc77006a49d0db01d4638457c9b8fa) | 2026 lamasniper7654 | MIT | Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi |
+| [PeriHub](https://github.com/hex-dump/perihub/tree/acb593350ca2572d4705c353ff3e689153af1e95) | 2026 lamasniper7654 | MIT | Logitech keyboards: key colors through 0x8080; Corsair mice before Bragi and Sabre v2 Pro |
 | [rivalcfg](https://github.com/flozz/rivalcfg/tree/189ff05f4022d58b9bac5cf388ad4a4b4892fc7f) | Fabien LOISON and contributors | WTFPL | SteelSeries mice: DPI, rate, lights, sleep, buttons and where they are |
 | [ssmouse](https://github.com/ViktorPetrov0605/ssmouse/tree/c515a307ac26e309672bd1be02a3a7ad397653f8) | 2026 Viktor Petrov | MIT | SteelSeries Rival 3 Wireless |
 | [fieldmouse](https://github.com/dsk1ra/fieldmouse/tree/afeff0b236c118af4303bacc65b2d63776efaf0e) | 2026 dsk1ra | MIT | SteelSeries Rival 3 Wireless: buttons, wheel and power options |
@@ -170,7 +178,7 @@ Adapted to Rust and modified in 2026.
 | [impactse-control](https://github.com/DankFrappa/impactse-control/tree/205f8517c2756e7a180c217d99fef0b5a0b06797) | 2026 DankFrappa | MIT | Redragon Impact SE |
 | [hxflight](https://github.com/lozymon/hxflight/tree/caeec2687b7040600b70cb8da2f7c4ad0c6a5cd3) | 2026 Kim Andre Furevikstrand | MIT | HyperX Cloud Flight ids |
 | [Linux Arctis Manager](https://github.com/elegos/Linux-Arctis-Manager/tree/1ccd4e47c2f4daf714c0dde88287c2b8b352070b) | 2022 Giacomo Furlan and contributors | GPL-3.0-only | SteelSeries Arctis headsets: settings, how to read them and new models |
-| [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/tree/b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d) | 2026 loteran | GPL-3.0-or-later | SteelSeries Arctis GameBuds, Nova 4, and the equalizer of the Nova 7 Gen 2 and Nova Elite |
+| [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/tree/b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d) | 2026 loteran | GPL-3.0-or-later | SteelSeries Arctis GameBuds, Nova 4, Arctis 5, GameDAC, and the equalizer of the Nova 7 Gen 2 and Nova Elite |
 | [BaseDeck](https://github.com/OverbuiltWorks/BaseDeck/tree/3bb409556dc916cbf18a9c6b629bc603f7daff47) | 2026 Overbuilt Works | MIT | SteelSeries Arctis Nova Pro, Nova Elite and Nova 5: range of each command |
 | [JBL Quantum 610 Linux](https://github.com/thiagovespa/jblquantumonlinux/tree/740ea346c6db11d746501bb65d9b4e660b3b0ad6) | 2026 Thiago Vespa | MIT | JBL Quantum 610 |
 | [jblq-650-linux](https://github.com/mniceas/jblq-650-linux/tree/db41fcb45bd57a4239a093763947bb27713900a9) | 2026 Matheus Nicéas | MIT | JBL Quantum 650 |
@@ -204,6 +212,8 @@ Adapted to Rust and modified in 2026.
 | [logitech-c922-led-windows](https://github.com/solareonk/logitech-c922-led-windows/tree/537bb67a6fddef9519b89f51b0ca820251bd2a87) | 2026 solareonk | MIT | Activity light of the Logitech C922 |
 
 NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
+
+NOTICE of Wolverine Tool: Wolverine Tool. Profiles, calibration and settings for the Razer Wolverine V3 Pro, without Razer's software. Copyright 2026 Dorennor. Licensed under the Apache License, Version 2.0. This is an unofficial project. It is not made, supported or endorsed by Razer Inc. or Microsoft.
 
 NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the WalkPlay HID PEQ protocol and the biquad coefficient maths ported from devicePEQ (https://github.com/jeromeof/devicePEQ), commit 0617f382e76629792a5933e6933e4b396a756a93, Copyright 2024 Jerome O'Flaherty, licensed under the 0BSD licence. Contour is unofficial and not affiliated with or endorsed by the owners of the product names it mentions.
 
@@ -319,7 +329,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, ArduinoHidForWindows, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, ViGEmClient, HidHide, insta360-link-control, link2ctl, obsbot-meetse, obsbot-tiny3-protocol, logitech-c922-led-windows
+## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, ArduinoHidForWindows, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, incott-mouse-driver, incott-mouse-tui, 8bitdo-ultimate2-linux, wolverine-ctl, hyprdeck-razer, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, ViGEmClient, HidHide, insta360-link-control, link2ctl, obsbot-meetse, obsbot-tiny3-protocol, logitech-c922-led-windows
 
 ~~~text
 MIT License
@@ -370,6 +380,12 @@ Copyright (c) 2026 Attack Shark R1 Linux client contributors
 Copyright (c) 2026 HarukaYamamoto0
 Copyright (c) 2026 Ole Kristian Mørch-Storstein
 Copyright (c) 2026 Tailless contributors
+Copyright (c) 2026 HeHaoren and contributors
+Copyright (c) 2026 magnum-qin
+Copyright (c) 2026 Mastergap
+Copyright (c) 2026 Miguel Sanz
+Copyright (c) 2026 Shawn McCool
+Copyright (c) 2026 mikkeyboi
 Copyright (c) 2026 D3m0nZOnFire
 Copyright (c) 2026 The odd authors
 Copyright (c) 2026 xBambooz
@@ -465,7 +481,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
 
-## madr, libyolk, OpenSnek, Contour, OpenCamKit C200, x11rb 0.14.0, x11rb-protocol 0.14.0
+## madr, libyolk, Wolverine Tool, OpenSnek, Contour, OpenCamKit C200, x11rb 0.14.0, x11rb-protocol 0.14.0
 
 ~~~text
 Apache License

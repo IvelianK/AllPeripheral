@@ -733,12 +733,12 @@ impl Service {
         if views.values().any(|v| v.error.is_some() && !v.offline) {
             out.push(Section { title: self.t("Close the maker's program and try again"), click: Some(Click::Retry), ..Default::default() });
         }
-        let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset"].iter().position(|c| *c == v.category), id, v)).collect();
+        let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset", "controller"].iter().position(|c| *c == v.category), id, v)).collect();
         all.sort_by_key(|(place, ..)| *place);
         let names = shorten(&all.iter().map(|(.., v)| &*v.name).collect::<Vec<_>>(), model);
         for ((place, id, v), name) in all.iter().zip(names) {
             // With only one mouse, "Mouse" is enough.
-            let kind = ["Mouse", "Keyboard", "Headset"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
+            let kind = ["Mouse", "Keyboard", "Headset", "Controller"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
             out.push(Section { short: kind.map_or(name, |k| self.t(k)), ..self.device(id, v) });
         }
         let ui = self.ui();
