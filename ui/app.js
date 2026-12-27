@@ -500,6 +500,7 @@ function keyboard(s, face, edit, still = false) {
     plate.append(...cells.map((c) => c.piece), ...missingFn(s.keys).map((k) => { const e = el("span", { className: "fixed", "aria-hidden": "true" }, "Fn"); place(e, k); return e; }));
     plate.style.height = unit(Math.max(...s.keys.map((k) => k.row + (k.h ?? 1))));
     plate.style.setProperty("--cols", Math.max(...s.keys.map((k) => k.x + k.w)));
+    fitting.observe(plate);
     board.append(plate, ...(still ? [] : pieces.map((p) => p.strip)));
   }
   if (still) return [null, el("div", { className: "board" }, board)];
@@ -671,8 +672,9 @@ function keymap(s) {
     b.title = `${cap(k.label)}: ${now}${why ? `. ${why}` : ""}`;
     b.classList.toggle("stuck", !!why);
     const always = APART.test(k.label) || mouse || why;
-    if (always) b.ariaLabel = b.title;
-    if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
+    if (!always && now === cap(k.label)) return;
+    b.ariaLabel = b.title;
+    b.append(el("span", { className: "now" }, now), ...(mouse || isControl(k) ? [] : [pictureOf({ ...s, sends: k.sends }, s.value[k.id]?.[layer])]));
   }, (ids) => {
     change = undefined;
     const [one] = ids.length === 1 ? s.keys.filter((k) => k.id === ids[0] && k.sends !== undefined) : [];
@@ -699,6 +701,16 @@ function keymap(s) {
   box.append(groups, board, panel);
   return box;
 }
+
+/// On a key, the name of a function that does not fit gives way to its icon.
+const fitting = new ResizeObserver((all) => {
+  for (const { target } of all) {
+    const keys = [...target.querySelectorAll(":scope > button:not(.control)")].filter((b) => b.querySelector(".now"));
+    keys.forEach((b) => b.classList.remove("brief"));
+    const tight = keys.filter((b) => { const a = b.getBoundingClientRect(); return [...b.children].some((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < a.left + 2 || r.right > a.right - 2 || r.top < a.top || r.bottom > a.bottom); }); });
+    tight.forEach((b) => b.classList.add("brief"));
+  }
+});
 
 const BUTTONS = ["Left click", "Right click", "Middle click", "Back", "Forward"];
 

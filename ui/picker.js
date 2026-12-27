@@ -192,6 +192,14 @@ function functionName(s, code) {
   return [...MODS.filter(([, bit]) => (m | m >> 4) & bit).map(([n]) => t(n)), a ? named(s, a) : t("Other")].join(" + ");
 }
 
+/// The icon of what a function does.
+const GROUP_ICONS = { Macros: "macros", Media: "sound", Lighting: "lights", "Key lights": "lights", Mouse: "mouse", "Mouse functions": "mouse", "Mouse and media": "mouse" };
+function pictureOf(s, code) {
+  const keys = sentBy(s, code), a = shortcutOf(keys)?.action, does = s.actions.find((o) => o.value === plainKey(s, code));
+  const own = a && ({ mute: "mic", audio: a.input ? "mic" : "speaker", scene: "home", macro: "macros", profile: "settings" })[a.do];
+  return icon(own ?? (macroOf(keys) ? "macros" : ["Off", "Disabled"].includes(does?.label) ? "close" : GROUP_ICONS[does?.group] ?? "keyboard"));
+}
+
 /// Keys that no keyboard has, to carry something this program does. The last ones first: the macros take the others.
 /// Neither Alt nor Win: alone they open menus.
 function spare(s) {
