@@ -492,8 +492,12 @@ fn requests() {
     for (path, new) in [("/layout/home/0/width", json!(9)), ("/layout/home/0/id", json!("")), ("/layout", json!({ "": [] })), ("/devices/x/profiles", json!({ "": {} })), ("/devices/x/curves", json!({ "x\n": [1] })), ("/devices/x/curves/x", json!([])), ("/cameras/cameras/x/profiles", json!({ " ": {} }))] {
         let mut file = json!({ "version": 1, "devices": { "x": { "name": "x", "profiles": {}, "curves": { "x": [1] } } }, "layout": { "home": [{ "id": "x", "width": 1 }] }, "cameras": { "cameras": { "x": { "profiles": {} } } } });
         assert_eq!(ask("/api/import", &file), 200);
+        let before = json!(s.export());
+        // What comes before the wrong part is not left in.
+        file["scenes"] = json!([{ "name": path, "sound": "x" }]);
         *file.pointer_mut(path).unwrap() = new;
         assert_eq!(ask("/api/import", &file), 422, "{path}");
+        assert_eq!(json!(s.export()), before, "{path}");
     }
     let ui = serde_json::to_value(s.ui()).unwrap();
     for bad in broken(&ui) {
@@ -683,7 +687,7 @@ fn definitions() {
         but("/layouts/keymap", many(500, many(100, json!("1,1")))),
         but("/layouts/keymap", many(1, json!([{ "x": 360 }, { "x": 360 }, "0,0", "0,1"]))),
         but("/layouts/keymap/0/0", json!("1,1".repeat(20_000))),
-        but("/matrix", json!({ "rows": 255, "cols": 255 })),
+        json!({ "name": "x", "vendorId": "0x3434", "productId": "0x0a1b", "matrix": { "rows": 16, "cols": 17 }, "layouts": { "keymap": [["0,0", "15,16"]] } }),
         but("/matrix", json!({ "rows": 255, "cols": 1 })),
         but("/menus/1/content/0/content", (0..15_000).map(|i| json!({ "label": format!("Row {i}"), "type": "toggle", "content": ["a", i / 250, i % 250, 7] })).collect()),
         but("/menus/1/content/0/content/1/options", (0..70_000).map(|i| json!(i.to_string())).collect()),
