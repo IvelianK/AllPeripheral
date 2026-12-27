@@ -317,8 +317,11 @@ impl Store {
             serde_json::to_string(&read.bad)?.hash(&mut h);
             let to = path.with_extension(format!("unreadable-{:016x}.json", h.finish()));
             if !to.exists() {
-                write_atomic(&to, &data)?;
-                aside = Some(Aside { file: to.display().to_string(), now: "rest" });
+                match write_atomic(&to, &data) {
+                    Ok(()) => aside = Some(Aside { file: to.display().to_string(), now: "rest" }),
+                    // Without room for it the program still works.
+                    Err(e) => eprintln!("could not keep a copy of the settings: {e}"),
+                }
             }
         }
         let mut s = Store { path, config: read.config, rest: read.rest, aside };

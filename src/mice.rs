@@ -667,7 +667,7 @@ pub(crate) mod tests {
     pub struct Test {
         fake: Fake,
         mouse: RefCell<Mouse>,
-        seen: Vec<Setting>,
+        pub seen: Vec<Setting>,
     }
 
     impl Test {

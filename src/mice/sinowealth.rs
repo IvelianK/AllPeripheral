@@ -67,10 +67,11 @@ const EFFECTS: [(EffectOpt, u8, usize, usize); 9] = [
 ];
 
 const LEFT: u32 = 0x1101_0000;
+const CYCLE_PROFILE: u32 = 0x5006_0000;
 /// Type and three data bytes.
 const ACTIONS: [Act; 21] = [
     (LEFT, "Left click"), (0x1102_0000, "Right click"), (0x1104_0000, "Middle click"), (0x1110_0000, "Back"), (0x1108_0000, "Forward"), (0x1201_0000, "Scroll up"), (0x12ff_0000, "Scroll down"), (0x4100_0000, "Cycle DPI"), (0x4101_0000, "DPI up"),
-    (0x4102_0000, "DPI down"), (0x5006_0000, "Cycle profile"), (0x5004_0000, "Cycle polling rate"), (0x5007_0000, "Cycle lighting"), (0x2208_0000, "Play/pause"), (0x2204_0000, "Stop"), (0x2201_0000, "Next track"),
+    (0x4102_0000, "DPI down"), (CYCLE_PROFILE, "Cycle profile"), (0x5004_0000, "Cycle polling rate"), (0x5007_0000, "Cycle lighting"), (0x2208_0000, "Play/pause"), (0x2204_0000, "Stop"), (0x2201_0000, "Next track"),
     (0x2202_0000, "Previous track"), (0x2210_0000, "Mute"), (0x2240_0000, "Volume up"), (0x2280_0000, "Volume down"), (0x5001_0000, "Disabled"),
 ];
 /// Keys carry modifiers in the second byte; in their code, in the third.
@@ -219,7 +220,9 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
     }
     if let Ok(m) = mapping(d, p) {
         let mut o = actions(&ACTIONS);
-        if k.profiles == 1 {
+        let now = codes(&m, k.buttons);
+        // With one profile it does nothing, but a button that already has it must be able to change.
+        if k.profiles == 1 && !now[0].contains(&CYCLE_PROFILE) {
             o.retain(|a| a.label != "Cycle profile");
         }
         o.extend(key_actions(0x2100));
@@ -229,7 +232,7 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
         // Of the rest, only the first three are known.
         let sure = if k.color == Rbg || k.buttons == 7 { 7 } else { 3 };
         names[..sure].copy_from_slice(&known[..sure]);
-        s.push(buttons(&names[..k.buttons], o, ALONE, COMBO, &codes(&m, k.buttons)));
+        s.push(buttons(&names[..k.buttons], o, ALONE, COMBO, &now));
     }
     Ok(s)
 }
@@ -358,6 +361,16 @@ mod tests {
         // Nor are the modifiers of the right side.
         t.replies([FIRMWARE, &[5, 2, 1, 0, 0, 0], &m]);
         t.refuses("buttons", json!({"4": {"n": "2100103a"}}), 520);
+    }
+
+    #[test]
+    fn a_button_that_cycles_the_only_profile() {
+        let mut m = map();
+        for (code, offered) in [([0x50, 6, 0, 0], true), ([0x50, 7, 0, 0], false)] {
+            m[24..28].copy_from_slice(&code);
+            let t = Test::pid(Proto::SinoWealth, 0x1007, [b"\x05\x012732", &config(), &[5, 0x1a, 5, 0, 0, 0], &m]);
+            assert_eq!(json!(t.seen).to_string().contains("Cycle profile"), offered);
+        }
     }
 
     #[test]

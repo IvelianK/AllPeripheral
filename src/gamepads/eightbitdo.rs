@@ -336,6 +336,10 @@ impl<P: Port> Pad<P> {
     /// Changes a part of the profile and saves what is different.
     fn change(&self, part: Part, edit: impl FnOnce(&mut [u8]) -> Result<()>) -> Result<()> {
         let old = self.record()?;
+        // A late answer to a repeated request passes for the next one, and nothing in it tells.
+        if self.record()? != old {
+            return Err(Error::Rejected("unknown response".into()));
+        }
         let slot = self.slot(&old);
         let mut new = old.clone();
         if !is_on(&old, FLAG, slot) {
@@ -519,6 +523,8 @@ mod tests {
         /// Command, sub-command, length and offset.
         log: Vec<[u16; 4]>,
         drop: usize,
+        /// How many readings are left until the one that gets the answer of the one before.
+        late: Option<usize>,
         refuse_commit: bool,
     }
     struct Fake(RefCell<State>);
@@ -528,7 +534,7 @@ mod tests {
         fn new() -> Self {
             let mut record = vec![0xff; SIZE];
             record[MODE..CURRENT + 2].copy_from_slice(&[3, 0, 3, 0]);
-            Fake(RefCell::new(State { pending: record.clone(), record, theme: 2, replies: VecDeque::new(), log: vec![], drop: 0, refuse_commit: false }))
+            Fake(RefCell::new(State { pending: record.clone(), record, theme: 2, replies: VecDeque::new(), log: vec![], drop: 0, late: None, refuse_commit: false }))
         }
         fn at(&self, part: Part, slot: u8) -> Vec<u8> {
             self.0.borrow().record[range(part, slot)].to_vec()
@@ -557,7 +563,12 @@ mod tests {
             }
             let mut size = len;
             let body = match command {
-                READ => s.record[offset..offset + len].to_vec(),
+                READ => {
+                    let was = s.late.is_some_and(|n| n == 0);
+                    s.late = s.late.and_then(|n| n.checked_sub(1));
+                    let from = if was { offset - 45 } else { offset };
+                    s.record[from..from + len].to_vec()
+                }
                 WRITE => {
                     s.pending[offset..offset + len].copy_from_slice(data);
                     vec![]
@@ -614,15 +625,20 @@ mod tests {
         let mut d = Pad::new(&f);
         d.write("stick_left_start", &json!(20)).unwrap();
         let log = std::mem::take(&mut f.0.borrow_mut().log);
-        // 1592 bytes in pieces of 45, reports off, the piece, saved with its key and reports on.
+        // 1592 bytes in pieces of 45, twice, reports off, the piece, saved with its key and reports on.
         assert_eq!((&log[0], &log[35]), (&[READ, 0, 45, 0], &[READ, 0, 17, 1575]));
-        assert_eq!((log[36], log[log.len() - 2], log[log.len() - 1]), ([INPUT, 0, 0, 0], [COMMIT, 0x123, 0, 0], [INPUT, 1, 0, 0]));
+        assert_eq!((log[72], log[log.len() - 2], log[log.len() - 1]), ([INPUT, 0, 0, 0], [COMMIT, 0x123, 0, 0], [INPUT, 1, 0, 0]));
         // Once the profile exists, only what changes.
         d.write("stick_left_start", &json!(30)).unwrap();
         let log = std::mem::take(&mut f.0.borrow_mut().log);
         assert_eq!(log.iter().filter(|l| l[0] == WRITE).collect::<Vec<_>>(), [&[WRITE, 0, 1, 156]]);
         d.write("stick_left_start", &json!(30)).unwrap();
         assert!(f.0.borrow().log.iter().all(|l| l[0] == READ), "nothing changed");
+        for late in [5, 40] {
+            f.0.borrow_mut().late = Some(late);
+            assert!(d.write("stick_left_start", &json!(40)).is_err());
+            assert!(f.0.borrow().log.iter().all(|l| l[0] == READ), "one piece came in the place of another");
+        }
     }
 
     #[test]

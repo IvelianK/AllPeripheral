@@ -57,8 +57,8 @@ LangString NeedNewer ${LANG_ENGLISH} "AllPeripheral requires Windows 10 version 
 LangString NeedNewer ${LANG_SPANISH} "AllPeripheral necesita Windows 10 versión 1607 o posterior, o Windows 11 en ARM."
 LangString Autostart ${LANG_ENGLISH} "Start with the computer"
 LangString Autostart ${LANG_SPANISH} "Iniciar con el ordenador"
-LangString CleanFailed ${LANG_ENGLISH} "Equalizer APO or HidHide could not be left as they were: a controller may still be hidden. Your settings are kept. Install AllPeripheral again and open it to undo it."
-LangString CleanFailed ${LANG_SPANISH} "No se ha podido dejar Equalizer APO o HidHide como estaban: puede quedar un mando oculto. Se conservan tus ajustes. Vuelve a instalar AllPeripheral y ábrelo para deshacerlo."
+LangString CleanFailed ${LANG_ENGLISH} "Equalizer APO or HidHide could not be left as they were: a controller may still be hidden. Your settings are kept. Install AllPeripheral again, and HidHide if you have removed it, and open it to undo it."
+LangString CleanFailed ${LANG_SPANISH} "No se ha podido dejar Equalizer APO o HidHide como estaban: puede quedar un mando oculto. Se conservan tus ajustes. Vuelve a instalar AllPeripheral, y HidHide si lo has quitado, y ábrelo para deshacerlo."
 LangString DeleteSettings ${LANG_ENGLISH} "Also delete my settings"
 LangString DeleteSettings ${LANG_SPANISH} "Borrar también mis ajustes"
 
