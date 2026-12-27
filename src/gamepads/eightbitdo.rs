@@ -7,6 +7,9 @@
 use super::*;
 use std::ops::Range;
 
+/// It is not the one in use, so it is not what a scene changes.
+const PROFILE: &str = "edited_profile";
+
 const NAME: &str = "8BitDo Ultimate 2 Wireless";
 const VID: u16 = 0x2dc8;
 /// Product and usage page: over the cable and through its receiver.
@@ -90,14 +93,14 @@ const FIELDS: [(&str, &str, &str, Part, usize, Field); 22] = [
 const ROWS: [&[(u8, &str)]; 3] = [
     &[(7, "LT"), (5, "LB"), (21, "L4"), (22, "R4"), (6, "RB"), (8, "RT")],
     &[(15, "↑"), (16, "↓"), (17, "←"), (18, "→"), (1, "A"), (2, "B"), (3, "X"), (4, "Y")],
-    &[(9, "L3"), (20, "PL"), (11, "-"), (13, "Star"), (14, "Home"), (12, "+"), (19, "PR"), (10, "R3")],
+    &[(9, "L3"), (20, "PL"), (11, "\u{2212}"), (13, "Star"), (14, "Home"), (12, "+"), (19, "PR"), (10, "R3")],
 ];
 /// What each of them does in a new profile. The ones on the back and next to the bumpers do nothing.
 const FACTORY: [u32; 22] = [0x2000, 0x1000, 0x10, 0x20, 0x400, 0x800, 0x4000, 0x8000, 2, 4, 8, 1, 0x1_0000, 0x2_0000, 0x200, 0x100, 0x80, 0x40, 0, 0, 0, 0];
 
 fn actions() -> Vec<Action> {
     const BUTTONS: [(&str, u32); 21] = [
-        ("A", 0x2000), ("B", 0x1000), ("X", 0x10), ("Y", 0x20), ("LB", 0x400), ("RB", 0x800), ("LT", 0x4000), ("RT", 0x8000), ("L3", 2), ("R3", 4), ("-", 8), ("+", 1), ("Menu", 0x1_0000), ("Home", 0x2_0000),
+        ("A", 0x2000), ("B", 0x1000), ("X", 0x10), ("Y", 0x20), ("LB", 0x400), ("RB", 0x800), ("LT", 0x4000), ("RT", 0x8000), ("L3", 2), ("R3", 4), ("\u{2212}", 8), ("+", 1), ("Menu", 0x1_0000), ("Home", 0x2_0000),
         ("↑", 0x200), ("↓", 0x100), ("←", 0x80), ("→", 0x40), ("Screenshot", 0x40_0000), ("Turbo", 0x80_0000), ("Automatic turbo", 0x100_0000),
     ];
     const STICKS: [(&str, u32); 8] = [
@@ -430,7 +433,7 @@ impl<P: Port> Pad<P> {
 
 impl<P: Port> Driver for Pad<P> {
     fn id(&self) -> String {
-        format!("{VID:04x}:{:04x}", self.pid)
+        format!("{VID:04x}-{:04x}", self.pid)
     }
     fn name(&self) -> String {
         NAME.into()

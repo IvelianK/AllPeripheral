@@ -302,7 +302,7 @@ impl<P: Port> Wolverine<P> {
 
 impl<P: Port> Driver for Wolverine<P> {
     fn id(&self) -> String {
-        format!("{VID:04x}:{:04x}", self.pid)
+        format!("{VID:04x}-{:04x}", self.pid)
     }
     fn name(&self) -> String {
         self.name.into()

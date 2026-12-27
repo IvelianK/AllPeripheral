@@ -463,7 +463,7 @@ function workbench(d, list) {
   let view;
   try { view = now.view(); } catch { view = hint(t("Unknown")); }
   const managed = d.settings.find((s) => s.id === "managed");
-  return card("drawing", isMouse ? t("Mouse") : t("Keyboard"), 4,
+  return card("drawing", isMouse ? t("Mouse") : d.category === "controller" ? t("Buttons") : t("Keyboard"), 4,
     ...(managed?.value && slots.length ? [el("div", { className: "notice row" }, el("p", {}, t("This mouse is not using its own memory. Keep everything in the mouse and its buttons and stages will work on any computer.")), button(t("Keep everything in the mouse"), () => set(local(managed), false)))] : []),
     el("div", { className: "bar" }, ...bar), view);
 }

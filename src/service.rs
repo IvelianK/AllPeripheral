@@ -454,7 +454,7 @@ impl Service {
                 }
                 Err(RecvTimeoutError::Disconnected) | Ok(Job::Gone) => return,
                 Ok(Job::Stop { reply }) => {
-                    self.relight(&mut devices, &mut dark, l);
+                    self.relight(&mut devices, &mut dark, l, None);
                     // Closing one may have something to give back to the device.
                     devices.clear();
                     let _ = reply.send(());
@@ -480,7 +480,7 @@ impl Service {
                 Ok(Job::Dark(_)) if away => {}
                 // What does not take them back gets everything again.
                 Ok(Job::Dark(false)) => {
-                    if !self.relight(&mut devices, &mut dark, l) {
+                    if !self.relight(&mut devices, &mut dark, l, None) {
                         (open, retries) = (true, 5);
                     }
                 }
@@ -615,9 +615,12 @@ impl Service {
     }
 
     /// Whoever is not here gets its lights with the rest of its settings when it comes back.
-    /// Gives back whether all the others have theirs.
-    fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link) -> bool {
-        for (id, mut off) in std::mem::take(dark).into_iter().filter(|(_, off)| !off.is_empty()) {
+    /// Gives back whether the others have theirs. With `only`, the rest stay as they are.
+    fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link, only: Option<&str>) -> bool {
+        let (back, stay) = std::mem::take(dark).into_iter().partition(|(id, _)| only.is_none_or(|o| o == id));
+        *dark = stay;
+        let mut done = true;
+        for (id, mut off) in back.into_iter().filter(|(_, off): &(String, Vec<extras::Off>)| !off.is_empty()) {
             let Some(d) = devices.iter_mut().find(|d| d.id() == id) else { continue };
             // Its button may have changed the onboard profile, whose lights were never turned off.
             if let Ok(now) = d.read() {
@@ -630,18 +633,19 @@ impl Service {
             self.publish(d.as_ref(), l, r);
             if !off.is_empty() {
                 dark.insert(id, off);
+                done = false;
             }
         }
-        dark.is_empty()
+        done
     }
 
     /// Does something to a device with its lights as they were: turned off for a while, that would pass for what it had.
     fn lit(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link, id: &str, f: impl FnOnce(&mut dyn Driver) -> Result<()>) -> Result<()> {
         let Some(at) = devices.iter().position(|d| d.id() == id) else { return Err(Error::Offline) };
-        self.relight(devices, dark, l);
+        self.relight(devices, dark, l, Some(id));
         self.restore_late(devices[at].as_mut(), l, dark);
         let r = f(devices[at].as_mut());
-        devices.iter_mut().for_each(|d| self.dusk(d.as_mut(), dark));
+        self.dusk(devices[at].as_mut(), dark);
         r
     }
 
@@ -1436,14 +1440,14 @@ pub(crate) mod tests {
         assert_eq!(s.bring(&mut lamp).unwrap()[0].value, red);
         let mut all: Devices = vec![Box::new(Lamp(json!({"effect": "off"})))];
         assert!(s.darken(all[0].as_mut()).unwrap().is_empty());
-        assert!(s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), off)]), &link()));
+        assert!(s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), off)]), &link(), None));
         assert_eq!(all[0].read().unwrap()[0].value, red);
         // Another program had changed the light: it comes back as it was, and what was chosen is still saved.
         let blue = json!({"effect": "static", "colors": ["#0000ff"]});
         all[0].write("effect", &blue).unwrap();
         let mut dark = extras::Dark::from([("lamp".into(), s.darken(all[0].as_mut()).unwrap())]);
         assert_eq!(s.saved(all[0].as_ref()).settings["effect"], red);
-        assert!(s.relight(&mut all, &mut dark, &link()));
+        assert!(s.relight(&mut all, &mut dark, &link(), None));
         assert_eq!(all[0].read().unwrap()[0].value, blue);
         // Changed while they are off: what it had is not the darkness, and it is dark again afterwards.
         *lock(&s.control.dark) = true;
@@ -1452,7 +1456,7 @@ pub(crate) mod tests {
         assert_eq!((&all[0].read().unwrap()[0].value["effect"], &s.saved(all[0].as_ref()).settings["effect"]), (&json!("off"), &red));
         s.lit(&mut all, &mut dark, &link(), "lamp", |d| s.step_back(d, &link())).unwrap();
         *lock(&s.control.dark) = false;
-        assert!(s.relight(&mut all, &mut dark, &link()));
+        assert!(s.relight(&mut all, &mut dark, &link(), None));
         assert_eq!(all[0].read().unwrap()[0].value, blue);
         std::fs::remove_dir_all(&dir).unwrap();
     }
