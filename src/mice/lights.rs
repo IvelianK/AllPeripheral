@@ -328,14 +328,8 @@ fn paint(d: &Dev, v: Variant, zone: u8, mode: u8, i: &Input, bright: u8) -> Resu
                 return shades([0; 3]);
             }
             let send = || d.set(&[7, 0x13, 0xff, mode << 4 | speed([0, 2, 5]), i.direction.saturating_sub(1) << 4 | 0x0b, 0x0f - scale(bright, 7), mode & 0xf0], 8);
-            // The AntEsports one expects the color afterwards.
-            if v == InstantGm600 {
-                send()?;
-            }
-            if matches!(i.effect, "static" | "breathing") {
-                shades(i.color)?;
-            }
-            if v == Instant { send() } else { Ok(()) }
+            send()?;
+            if matches!(i.effect, "static" | "breathing") { shades(i.color) } else { Ok(()) }
         }
         Lexip => out(&[0, 0x24, 1, r, g, b, 0, 0x64, 0x80], 64),
         NzxtLift => {
@@ -369,8 +363,8 @@ fn paint(d: &Dev, v: Variant, zone: u8, mode: u8, i: &Input, bright: u8) -> Resu
             let mut m = match v {
                 CoolerMaster(cmd) => {
                     send(&apply)?;
-                    let breathing = if i.effect == "breathing" { 0x20 } else { 0 };
-                    let mut m = vec![0, 0x51, cmd, 0, 0, mode, speed(speeds), breathing, 0xff, 0xff, bright, r, g, b, 0, 0, 0];
+                    let flag = if matches!(i.effect, "breathing" | "indicator") { 0x20 } else { 0 };
+                    let mut m = vec![0, 0x51, cmd, 0, 0, mode, speed(speeds), flag, 0xff, 0xff, bright, r, g, b, 0, 0, 0];
                     if i.effect == "stars" {
                         (m[7], m[8], m[9]) = (0, 0x21, 0xff);
                         m[14..17].copy_from_slice(&i.color2);
@@ -390,7 +384,8 @@ fn paint(d: &Dev, v: Variant, zone: u8, mode: u8, i: &Input, bright: u8) -> Resu
         }
         Mm712 => {
             out(&[0, 0x44, 0x81, 2], 65)?;
-            out(&[0, 0x4c, 0x81, 4, mode, 0xff, scale(bright, 0xff), speed([0, 2, 4]), r, g, b, 0xff], 65)?;
+            let max = if mode == 2 { 0x7f } else { 0xff };
+            out(&[0, 0x4c, 0x81, 4, mode, 0xff, scale(bright, max), speed([0, 2, 4]), r, g, b, 0xff], 65)?;
             out(&[0, 0x4c, 0x81, 8, mode], 65)
         }
         ViperV550 => {
@@ -490,6 +485,13 @@ mod tests {
         check(Tecknet, "light", &json!({"effect": "breathing", "colors": ["#010203"], "speed": 3}), &[(&[2, 4, 254, 253, 252, 3, 1], 16)]);
         check(RevengerSt, "light_base", &fixed, &[(&[0, 0xc4, 0x0f, 0, 0x77, 1, 1], 9), (&[0, 0xc4, 0x0f, 0, 0x79, 1, 1], 9), (&[0, 0xc4, 0x0f, 0, 0x7a, 1, 2], 9), (&[0, 0xc4, 0x0f, 0, 0x7b, 1, 3], 9), (&[0, 0xc4, 0x0f, 0, 0x78, 1, 0xff], 9)]);
         check(RevengerSt, "light_logo", &json!({"effect": "off", "colors": []}), &[(&[0, 0xc4, 0x0f, 0, 0xe6], 9)]);
+        m[5] = 4;
+        m[6] = 0;
+        check(CoolerMaster(0x2c), "light", &json!({"effect": "indicator", "colors": ["#010203"]}), &[(&[0, 0x41, 0x80], 65), (&[0, 0x51, 0x28, 0, 0, 4], 65), (&m, 65), (&[0, 0x50, 0x55], 65)]);
+        check(Mm712, "light", &json!({"effect": "spectrum", "colors": [], "speed": 2}), &[(&[0, 0x44, 0x81, 2], 65), (&[0, 0x4c, 0x81, 4, 2, 0xff, 0x7f, 2, 0, 0, 0, 0xff], 65), (&[0, 0x4c, 0x81, 8, 2], 65)]);
+        let shades: Vec<[u8; 4]> = (0..6).map(|i| [7, 0x14, i << 5 | 0x0d, 0xec]).collect();
+        let want: Vec<(&[u8], usize)> = std::iter::once((&[7, 0x13, 0xff, 0xa0, 0x0b, 8][..], 8)).chain(shades.iter().map(|b| (&b[..], 8))).collect();
+        check(Instant, "light", &json!({"effect": "static", "colors": ["#112233"]}), &want);
         check(Mm712, "light", &fixed, &[(&[0, 0x44, 0x81, 2], 65), (&[0, 0x4c, 0x81, 4, 0, 0xff, 0xff, 0, 1, 2, 3, 0xff], 65), (&[0, 0x4c, 0x81, 8], 65)]);
     }
 
