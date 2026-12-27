@@ -500,6 +500,8 @@ mod tests {
         ok("motion_sync", json!(true), &[0x18, 1]);
         ok("led", json!(2), &[0x25, 2]);
         ok("buttons", json!({"6": {"n": "00000000"}}), &[0x2a, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x31, 0, 0, 0, 0, 0x32]);
+        // It only says its battery.
+        crate::fuzz::contract(Sim::new((), |_, d| if d[1] == 0x92 { vec![vec![0x92, 0, 80, 0, 100]] } else { vec![] }).mouse(Proto::Aerox(RivalPro)).driver(), &[]);
         t.refuses("dpi", json!(42050), 65);
         t.refuses("sleep", json!(0), 65);
     }

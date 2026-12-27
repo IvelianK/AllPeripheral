@@ -495,6 +495,39 @@ mod tests {
         assert_eq!(f.sent(), [([&head[..], &[0x19, 1]].concat(), 62)]);
     }
 
+    /// The two new ones, that say each thing with one number and are told it with another.
+    #[test]
+    fn everything_comes_back() {
+        use std::collections::BTreeMap;
+        for m in models::MODELS.iter() {
+            let sim: Box<dyn Port> = match m.proto {
+                Proto::HyperX(Stinger2) => crate::fuzz::Kept::new(BTreeMap::from([(2, 0), (3, 1), (5, 1), (6, 1), (7, 20)]), |all: &mut BTreeMap<u8, u8>, d| {
+                    assert_eq!((d.len(), &d[..3]), (20, &[6, 0xff, 0xbb][..]));
+                    if let 0x21 | 0x22 = d[3] {
+                        all.insert(d[3] - 0x1b, d[4]);
+                        return vec![];
+                    }
+                    vec![vec![6, 0xff, 0xbb, d[3], all[&d[3]], 0x0f, 0xa0, 73]]
+                }),
+                Proto::HyperX(Cloud2Core) => crate::fuzz::Kept::new(BTreeMap::from([(0x82, 1), (0x8a, 1), (0x84, 1), (0x88, 0xfb), (0x8d, 1), (0x85, 20), (0x86, 0)]), |all: &mut BTreeMap<u8, u8>, d| {
+                    assert_eq!((d.len(), d[0]), (64, 0x66));
+                    let to = match d[1] {
+                        0x89 => return vec![vec![0x66, 0x89, 0x0f, 0xa0, 71]],
+                        1 => 0x84,
+                        2 => 0x85,
+                        5 => 0x88,
+                        0x0f => 0x8d,
+                        ask => return vec![vec![0x66, ask, all[&ask], 0, 0]],
+                    };
+                    all.insert(to, d[2]);
+                    vec![]
+                }),
+                _ => continue,
+            };
+            crate::fuzz::contract(&mut Headset::new(m, Io::new(sim, None)), &[]);
+        }
+    }
+
     #[test]
     fn stinger_2() {
         let r = |cmd, v, level| vec![6, 0xff, 0xbb, cmd, v, 0x0f, 0xa0, level];

@@ -226,6 +226,40 @@ mod tests {
     }
 
     #[test]
+    fn everything_comes_back() {
+        use std::collections::BTreeMap;
+        let each = |kind: fn(&Variant) -> bool, sim: &dyn Fn() -> Box<dyn Port>| {
+            for m in models::MODELS.iter().filter(|m| matches!(&m.proto, Proto::Jbl(v) if kind(v))) {
+                crate::fuzz::contract(&mut Headset::new(m, Io::new(sim(), None)), &[]);
+            }
+        };
+        each(|v| matches!(v, Q610 | Q810), &|| {
+            crate::fuzz::Kept::new(BTreeMap::from([(0x68, 1), (0x49, 60), (0x67, 1), (0x62, 16), (0x45, 2), (0x5c, 2), (0x75, 6), (0x4a, 0)]), |all: &mut BTreeMap<u8, u8>, d| match *d {
+                [id] => vec![vec![id, all.get(&id).copied().unwrap_or(0)]],
+                [id, v, ..] => {
+                    all.insert(if id == 0x75 { id } else { id - 1 }, v);
+                    vec![]
+                }
+                _ => unreachable!(),
+            })
+        });
+        each(|v| matches!(v, Q650 | Q950), &|| {
+            let all = [(LINKED, 0x80), (BATTERY, 45), (SIDETONE, 2), (MUTE, 0), (MIX, 178), (AMBIENT, 0), (ANC, 0x80), (SPATIAL, 0x82)];
+            crate::fuzz::Kept::new(BTreeMap::from(all), |all: &mut BTreeMap<u16, u8>, d| {
+                let id = u16::from_le_bytes([d[9], d[10]]);
+                if d[3] == 1 {
+                    return vec![r(1, id, all[&id])];
+                }
+                all.insert(id, d[13]);
+                if id == ANC {
+                    all.insert(AMBIENT, 0);
+                }
+                vec![]
+            })
+        });
+    }
+
+    #[test]
     fn q650() {
         let f = Fake::default();
         f.0.borrow_mut().replies = vec![r(1, LINKED, 0xff), r(1, BATTERY, 0x80 | 45), r(1, SIDETONE, 2), r(1, MUTE, 0x7f)].into();

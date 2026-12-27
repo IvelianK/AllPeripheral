@@ -558,6 +558,39 @@ pub(crate) fn erased<F>(make: impl Fn() -> F, open: impl for<'a> Fn(&'a F) -> Bo
     }
 }
 
+/// A headset that keeps what it is told, and how it answers each message. A report that is asked for arrives as its number alone.
+pub(crate) struct Kept<S>(pub RefCell<(S, VecDeque<Vec<u8>>)>, pub fn(&mut S, &[u8]) -> Vec<Vec<u8>>);
+
+impl<S> Kept<S> {
+    pub(crate) fn new(state: S, answer: fn(&mut S, &[u8]) -> Vec<Vec<u8>>) -> Box<Self> {
+        Box::new(Kept((state, VecDeque::new()).into(), answer))
+    }
+}
+
+impl<S> crate::headsets::Port for Kept<S> {
+    fn write(&self, data: &[u8]) -> Result<()> {
+        let (state, out) = &mut *self.0.borrow_mut();
+        out.extend(self.1(state, data));
+        Ok(())
+    }
+    fn feature(&self, data: &[u8]) -> Result<()> {
+        crate::headsets::Port::write(self, data)
+    }
+    fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
+        crate::headsets::Port::write(self, &buf[..1])?;
+        self.input(buf)
+    }
+    fn read(&self, buf: &mut [u8], ms: i32) -> Result<usize> {
+        if ms > 5 { self.input(buf) } else { Ok(0) }
+    }
+    fn input(&self, buf: &mut [u8]) -> Result<usize> {
+        let r = self.0.borrow_mut().1.pop_front().unwrap_or_default();
+        buf[..r.len()].copy_from_slice(&r);
+        Ok(r.len())
+    }
+    fn pause(&self, _: u64) {}
+}
+
 /// Mute, cut short, of a single byte or without an end: a driver gives up, soon and with little memory.
 #[test]
 fn broken_answers() {

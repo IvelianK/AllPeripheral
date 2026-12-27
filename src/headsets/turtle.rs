@@ -259,6 +259,49 @@ mod tests {
     }
 
     #[test]
+    fn everything_comes_back() {
+        use std::collections::BTreeMap;
+        for m in models::MODELS.iter() {
+            let sim: Box<dyn Port> = match m.proto {
+                Proto::Turtle(Stealth600 { .. }) => crate::fuzz::Kept::new(BTreeMap::from([(SIDETONE, 31), (PROMPTS, 7), (PRESET, 4)]), |all: &mut BTreeMap<u8, u8>, d| match d[7..9] {
+                    [1, 9] => vec![report(&[5, 0x5b, 6, 0, 1, 9, d[9], 0, 0, all[&d[9]]])],
+                    [0, 9] => {
+                        // Preset 0 hangs the headset.
+                        assert!(d[9] != PRESET || d[11] > 0);
+                        all.insert(d[9], d[11]);
+                        vec![report(&[5, 0x5b, 5, 0, 0, 9, d[9], 0, 0])]
+                    }
+                    _ => vec![report(&[5, 0x5d, 5, 0, 0xd6, 0x0c, 0, 0, 80])],
+                }),
+                Proto::Turtle(StealthPro2) => {
+                    let bands = |first: u16| (first..).step_by(0x10).take(10).map(|k| (format!("{k:x}"), "35".to_string())).collect::<Vec<_>>();
+                    let own = |v: &[(&str, &str)]| v.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
+                    let all = [
+                        ("GSI", own(&[("240", "65"), ("250", "0"), ("280", "4"), ("2d0", "78"), ("2e0", "0")])), ("Mic", own(&[("600", "0"), ("620", "70"), ("630", "0"), ("640", "1"), ("650", "1")])),
+                        ("SAF", own(&[("700", "0"), ("710", "100"), ("720", "1"), ("730", "1"), ("740", "60"), ("750", "1"), ("760", "100")])), ("Enc", own(&[("a20", "3")])), ("Btn", own(&[("b20", "1")])),
+                        ("AQG", [own(&[("1210", "2")]), bands(GAME)].concat()), ("AQM", [own(&[("1310", "2")]), bands(VOICE)].concat()),
+                    ];
+                    crate::fuzz::Kept::new(all, |all, d| {
+                        let body = &d[21..d[1] as usize + 3];
+                        if d[10] == 1 {
+                            let name = std::str::from_utf8(&body[3..]).unwrap();
+                            let r = &all.iter().find(|r| r.0 == name).unwrap().1;
+                            return answer(name, &r.iter().map(|(k, v)| (&k[..], &v[..])).collect::<Vec<_>>());
+                        }
+                        let new: BTreeMap<String, String> = serde_json::from_slice(&body[9..]).unwrap();
+                        for (k, v) in new {
+                            all.iter_mut().flat_map(|r| &mut r.1).find(|r| k[2..] == r.0).unwrap().1 = v;
+                        }
+                        vec![done(0x43)]
+                    })
+                }
+                _ => continue,
+            };
+            crate::fuzz::contract(&mut Headset::new(m, Io::new(sim, None)), &[]);
+        }
+    }
+
+    #[test]
     fn stealth_700() {
         let ask = |body: &str| {
             let f = Fake::default();

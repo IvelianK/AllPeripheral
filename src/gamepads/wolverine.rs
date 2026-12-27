@@ -525,20 +525,24 @@ mod tests {
         ])
     }
 
+    /// The same in all of its profiles.
+    fn everywhere(f: Fake) -> Fake {
+        let own: Vec<_> = f.0.borrow().data.iter().filter(|((_, _, about), _)| !about.is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
+        for (p, ((class, id, mut about), mut v)) in (2..5).flat_map(|p| own.clone().into_iter().map(move |o| (p, o))) {
+            (about[0], v[0]) = (p, p);
+            f.0.borrow_mut().data.insert((class, id, about), v);
+        }
+        f
+    }
+
     #[test]
     fn on_a_bad_day() {
         fn memory(f: &Fake) -> Vec<u8> {
             let s = f.0.borrow();
             s.data.values().flatten().copied().chain([s.profile]).collect()
         }
-        // The same in all of its profiles.
         let v3 = || {
-            let f = v3();
-            let own: Vec<_> = f.0.borrow().data.iter().filter(|((class, id, _), _)| matches!(class, 0x0c | 0x0f) || matches!((*class, *id), (2, 0x0c) | (0, 0x0e))).map(|(k, v)| (k.clone(), v.clone())).collect();
-            for (p, ((class, id, mut about), mut v)) in (2..5).flat_map(|p| own.clone().into_iter().map(move |o| (p, o))) {
-                (about[0], v[0]) = (p, p);
-                f.0.borrow_mut().data.insert((class, id, about), v);
-            }
+            let f = everywhere(v3());
             for p in 1..5 {
                 let s = &mut *f.0.borrow_mut();
                 s.data.extend((5..9).map(|m| ((0x0c, 6, vec![p, m]), vec![p, m, 0x43])));
@@ -618,6 +622,9 @@ mod tests {
     fn every_function() {
         for (i, own) in [(0, 20), (1, 0x3d), (3, 18)] {
             let f = if i == 0 { v3() } else { newer(i) };
+            if i > 0 {
+                crate::fuzz::contract(&mut pad(&everywhere(newer(i)), i), &[]);
+            }
             let d = &mut pad(&f, i);
             for a in d.actions() {
                 d.write(BUTTONS, &json!({ own.to_string(): { "n": a.value } })).unwrap();
