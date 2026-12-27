@@ -800,4 +800,10 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut Deer::new(&fake([0x0b, 4, 1]), VID, 0x2382).unwrap(), &[]);
+        crate::fuzz::contract(&mut Deer::new(&fake([0; 3]), NEW_VID, 0xfb5c).unwrap(), &[]);
+    }
 }

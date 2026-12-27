@@ -299,6 +299,12 @@ mod tests {
                     if b[1..3] == [0x51, 0x38] {
                         s.power[6] = b[5];
                     }
+                    if b[1..3] == [0x51, 0x39] {
+                        s.power[7] = b[5];
+                    }
+                    if b[1..3] == [0x51, 0x3a] {
+                        s.power[9] = b[5];
+                    }
                     s.orders.push(b[1..1 + b.iter().rposition(|x| *x != 0).unwrap()].to_vec());
                 }
             }
@@ -405,5 +411,10 @@ mod tests {
         assert_eq!(k.write(SLEEP, &json!(1)), Err(Error::Offline));
         f.0.borrow_mut().asleep = false;
         assert!(matches!(k.ask(&[0x25, 0x0c]), Err(Error::Rejected(_))));
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut keyboard().0, &[]);
     }
 }

@@ -466,4 +466,9 @@ mod tests {
         }
         assert!(f.0.borrow().light.is_empty());
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut driver(&fake(12, 4)), &[]);
+    }
 }

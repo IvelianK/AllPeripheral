@@ -981,4 +981,9 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut HallEffect::new(&fake()).unwrap(), &[]);
+    }
 }

@@ -91,6 +91,15 @@ fn link(pid: u16) -> usize {
     matches!(pid, 0xd028 | 0xd030 | 0xd031) as usize
 }
 
+/// The default of the first button is read as the left click.
+pub(super) fn fit(v: &Value) -> Value {
+    let mut v = v.clone();
+    if v["1"]["n"] == "00000000" {
+        v["1"]["n"] = format!("{LEFT:08x}").into();
+    }
+    v
+}
+
 /// Name and function of each slot. An 8K slot with nothing in it is a button that model does not have: it goes without a name.
 fn functions(d: &Dev, v: Variant) -> Result<Vec<(&'static str, u32)>> {
     let mut out = vec![];
@@ -396,7 +405,8 @@ mod tests {
         m.sim.edit(|m| assert_eq!(m.block[3..6], [0x53, 0x11, 0]));
         // Slots go in the order of the mouse: the wheel before the right button.
         assert_eq!(m.set(BUTTONS, json!({"3": {"n": "01010000"}})).unwrap().pop().unwrap()[..8], [0xb3, 0x52, 1, 0, 1, 1, 0, 0]);
-        m.round(&[]);
+        // Of a default it says what the button does, which only the mouse knows.
+        m.round(&["buttons"]);
         m.sim.edit(|m| m.refuse = true);
         assert!(m.set("sleep", json!(20)).is_err());
         m.sim.edit(|m| m.block[17] = 9);

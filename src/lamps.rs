@@ -568,4 +568,9 @@ mod tests {
         f.0.borrow_mut().off = true;
         assert_eq!(d.read().unwrap_err(), Error::Offline);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut lamps(&fake(1, &[4, 5])).unwrap(), &[]);
+    }
 }

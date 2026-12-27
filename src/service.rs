@@ -103,7 +103,7 @@ fn snapshot(d: &dyn Driver, settings: &[Setting]) -> Map<String, Value> {
 }
 
 /// Does the device have what was asked for? An object may carry only some of the fields.
-fn matches(want: &Value, got: &Value) -> bool {
+pub(crate) fn matches(want: &Value, got: &Value) -> bool {
     match (want, got) {
         (Value::Number(a), Value::Number(b)) => (a.as_f64().unwrap_or(f64::NAN) - b.as_f64().unwrap_or(f64::NAN)).abs() < 0.011,
         (Value::Object(a), Value::Object(b)) => a.iter().all(|(k, v)| b.get(k).is_some_and(|g| matches(v, g))),

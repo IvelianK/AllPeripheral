@@ -349,7 +349,8 @@ impl<I: Io> Via<I> {
                 now[(id == SLEEP) as usize] = within(if id == SLEEP { 60.0 } else { 5.0 }, 65535.0)?.to_le_bytes();
                 self.kc_set(&[&[MISC, misc::SLEEP + 1][..], &now.concat()].concat())
             }
-            _ if id.starts_with(PAIR) && has(HAS_PAIRS) => {
+            // Those of an analog profile have its number too.
+            _ if id.strip_prefix(PAIR_MODE).or_else(|| id.strip_prefix(PAIR)).is_some_and(|n| !n.contains('_')) && has(HAS_PAIRS) => {
                 let (n, pair, keys) = self.changed_pair("", id, v, &self.kc_pairs()?, &PAIR_MODES)?;
                 self.kc_set(&[&[MISC, misc::PAIRS + 1, n, 1][..], &pair].concat())?;
                 self.pairs.extend(keys);
@@ -653,6 +654,14 @@ mod tests {
     fn color_conversion() {
         for c in [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255], [0, 0, 0], [255, 128, 0], [12, 200, 99], [255, 0, 1]] {
             assert!(to_rgb(to_hsv(c)).iter().zip(c).all(|(a, b)| a.abs_diff(b) <= 4), "{c:?} {:?}", to_rgb(to_hsv(c)));
+        }
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for features in [0, HAS_ANALOG, HAS_COLORS] {
+            // Assigning keys is tried in `via`.
+            crate::fuzz::contract(&mut keyboard(HAS_DEBOUNCE | HAS_PAIRS | HAS_SLEEP | HAS_RATE | HAS_NKRO, features), &["keymap"]);
         }
     }
 }

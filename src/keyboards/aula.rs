@@ -1326,4 +1326,11 @@ mod tests {
         f.0.borrow_mut().inbox.push_back(Aula::<&Fake>::frame(NOTICE, 1, 0, 0, &[2, 1]));
         assert!(k.reconnected() && !k.reconnected());
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for cable in [true, false] {
+            crate::fuzz::contract(&mut Aula::new(&fake(0x010b), cable).unwrap(), &[]);
+        }
+    }
 }

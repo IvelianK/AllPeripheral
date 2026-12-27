@@ -787,4 +787,83 @@ mod tests {
             assert!(m(v.clone()).is_err(), "{v}");
         }
     }
+
+    /// A keyboard that keeps what it is told: single values by command and profile, the keys one by one, and the macros.
+    #[derive(Default)]
+    struct Memory {
+        values: BTreeMap<(u8, u8, u8), Vec<u8>>,
+        keys: BTreeMap<(u8, u8, u8, u8), Vec<u8>>,
+        macros: BTreeMap<u8, Vec<u8>>,
+        reply: Vec<u8>,
+    }
+    struct Keeper(std::cell::RefCell<Memory>);
+    impl Port for Keeper {
+        fn write(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+        fn feature(&self, b: &[u8]) -> Result<()> {
+            let m = &mut *self.0.borrow_mut();
+            let mut r = b[1..].to_vec();
+            r[0] = 2;
+            let (size, class, id) = (r[5] as usize, r[6], r[7]);
+            let args = r[8..8 + size].to_vec();
+            let data = &mut r[8..88];
+            let (set, get) = (id & 0x80 == 0, id & 0x7f);
+            match (class, get) {
+                (2, 0x1e | 0x19 | 0x1a) => {
+                    let (head, step, own) = match get { 0x1e => (1, 9, 2), 0x19 => (2, 5, 1), _ => (2, 6, 1) };
+                    for at in (head..size).step_by(step) {
+                        let place = (get, args[head - 1], args[at], if own == 2 { args[at + 1] } else { 0 });
+                        if set {
+                            m.keys.insert(place, args[at + own..at + step].to_vec());
+                        } else {
+                            let new = match get { 0x1e => vec![2, 2, 0, args[at], 0, 0, 0], 0x19 => vec![0x20, 0, 0x30, 0], _ => vec![0, 9, 0, 9, 0] };
+                            data[at + own..at + step].copy_from_slice(m.keys.get(&place).unwrap_or(&new));
+                        }
+                    }
+                }
+                (6, 1) => {
+                    data[..2].copy_from_slice(&(m.macros.len() as u16).to_be_bytes());
+                    m.macros.keys().enumerate().for_each(|(i, id)| data[2 + 2 * i..][..2].copy_from_slice(&keymap::macro_id(*id)));
+                }
+                (6, 6) => {
+                    data[..2].copy_from_slice(&(m.macros.len() as u16).to_be_bytes());
+                    data[4..12].copy_from_slice(&[0, 1, 0, 0, 0, 1, 0, 0]);
+                }
+                (6, 3) => drop(m.macros.remove(&args[1])),
+                (6, 8) if set => drop(m.macros.insert(args[1], vec![0; be32(&args[2..]) as usize])),
+                (6, 8) => data[2..6].copy_from_slice(&(m.macros[&args[1]].len() as u32).to_be_bytes()),
+                (6, 9) => {
+                    let (at, n) = (be32(&args[2..]) as usize, args[6] as usize);
+                    let body = &mut m.macros.get_mut(&args[1]).unwrap()[at..at + n];
+                    if set { body.copy_from_slice(&args[7..7 + n]) } else { data[7..7 + n].copy_from_slice(body) }
+                }
+                // The colors by key are not told.
+                (0x0f, 3) => {}
+                _ => {
+                    let place = (class, get, if size > 1 { args[0] } else { 0 });
+                    if set { m.values.insert(place, args); } else { m.values.get(&place).into_iter().for_each(|v| data[..v.len()].copy_from_slice(v)) }
+                }
+            }
+            r[88] = r[2..88].iter().fold(0, |a, b| a ^ b);
+            m.reply = r;
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            b[1..].copy_from_slice(&self.0.borrow().reply);
+            Ok(91)
+        }
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        // The whole one with two dials, and the one without any, with another board.
+        for i in [2, 6] {
+            crate::fuzz::contract(fake(i, Keeper(Memory::default().into())).as_mut(), &[]);
+        }
+    }
 }

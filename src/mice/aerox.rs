@@ -453,6 +453,7 @@ mod tests {
             let mem = Mem { radio, pages: vec![], dpi: vec![2, 1, 9, 18], hz: 1, sleep: vec![0; 4] };
             let mut m = Sim::new(mem, answer).mouse(Proto::Aerox(prime(radio)));
             assert_eq!((m.val("rate"), m.val("dpi_2"), m.val("sleep"), m.val(BUTTONS), m.has("dpi")), (json!(500), json!(1600), json!(0), Value::Null, false));
+            m.sim.edit(|m| m.pages = vec![vec![0; 29]; 3]);
             m.round(&["light"]);
             m.set("light", json!({"effect": "static", "colors": ["#010203"]})).unwrap();
             let mut m = Sim::new((), |_, _| vec![]).mouse(Proto::Aerox(prime(radio)));
@@ -480,6 +481,7 @@ mod tests {
             0xab => m.power.clone(),
             0x9e => m.debounce.clone(),
             0xaa => vec![47, 0, 0],
+            0x19 | 0x1a => return vec![],
             0x20 => { m.dpi = b[1..13].to_vec(); return vec![]; }
             0x17 => { m.hz = b[1]; return vec![]; }
             0x2b => { m.power = b[1..7].to_vec(); return vec![]; }

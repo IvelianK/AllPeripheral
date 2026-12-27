@@ -663,4 +663,9 @@ mod tests {
         assert_eq!(value(&mut k, EFFECT)["keys"], Value::Object(all));
         assert!(k.write(EFFECT, &json!({ "effect": "keys", "keys": { "112": "#000000" } })).is_err() && k.write(EFFECT, &json!({ "effect": "static" })).is_err());
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut device().0, &[]);
+    }
 }

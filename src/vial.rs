@@ -536,4 +536,9 @@ mod tests {
         assert!(expand(&big).is_none() && expand(b"no").is_none() && expand(&[]).is_none());
         assert!(expand(&definition()).is_some());
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut keyboard(), &["keymap"]); // Assigning keys is tried in `via`.
+    }
 }

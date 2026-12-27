@@ -12,6 +12,8 @@ mod com;
 pub mod controllers;
 mod device;
 mod firmware;
+#[cfg(test)]
+mod fuzz;
 mod gamepads;
 mod headsets;
 mod hidpp;

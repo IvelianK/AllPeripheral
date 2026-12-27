@@ -294,4 +294,9 @@ mod tests {
     fn every_percentage_comes_back() {
         assert!((0..=100u16).all(|p| percent((p * 255 / 100) as u8) == p as u8));
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut AlloyOrigins(&fake()), &[]);
+    }
 }

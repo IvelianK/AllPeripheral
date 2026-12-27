@@ -533,4 +533,9 @@ mod tests {
         f.0.borrow_mut().lights[39 + 2 * 17] = 0x50;
         assert!(k.write(EFFECT, &json!({ "effect": "neon" })).is_err() && f.0.borrow().writes == 0);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut Redragon::find(&fake(1), None).unwrap(), &[]);
+    }
 }

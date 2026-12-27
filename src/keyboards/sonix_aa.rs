@@ -619,8 +619,8 @@ mod tests {
         fn feature(&self, _: &[u8]) -> Result<()> {
             unreachable!()
         }
-        fn read(&self, b: &mut [u8], ms: i32) -> Result<usize> {
-            let r = if ms == 0 { None } else { self.0.borrow_mut().replies.pop_front() }.unwrap_or_default();
+        fn read(&self, b: &mut [u8], _: i32) -> Result<usize> {
+            let r = self.0.borrow_mut().replies.pop_front().unwrap_or_default();
             b[..r.len()].copy_from_slice(&r);
             Ok(r.len())
         }
@@ -816,5 +816,12 @@ mod tests {
         assert!(matches!(k.write(RATE, &json!(5)), Err(Error::Rejected(_))));
         f.0.borrow_mut().mute = true;
         assert!(!k.answers() && matches!(k.write(RATE, &json!(5)), Err(Error::Offline)));
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for pid in [0x0256, 0x8039, 0x80b1, 0x8803] {
+            crate::fuzz::contract(&mut device(pid).0, &[]);
+        }
     }
 }

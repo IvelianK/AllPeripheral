@@ -867,4 +867,9 @@ mod tests {
         }
         assert_eq!(f.0.borrow().writes.len(), 4);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut keyboard().0, &[]);
+    }
 }

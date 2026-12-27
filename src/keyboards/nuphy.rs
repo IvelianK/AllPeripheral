@@ -385,4 +385,9 @@ mod tests {
         f.0.borrow_mut().maps[0].fill(0);
         assert!(k.write("nuphy_keymap_win", &v).is_err() && f.0.borrow().writes == 0);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut driver(&fake(0)), &[]);
+    }
 }

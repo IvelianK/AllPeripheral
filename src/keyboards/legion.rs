@@ -617,4 +617,9 @@ mod tests {
         assert!(legion(&f).read().is_err());
         assert_eq!(f.0.borrow().writes, 0);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut legion(&fake(true)), &[]);
+    }
 }

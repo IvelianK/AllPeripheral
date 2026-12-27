@@ -398,4 +398,11 @@ mod tests {
         assert_eq!(text(&read(&f.io(), Virtuoso { wired: true, sidetone: true }).unwrap(), "battery"), "100 %");
         assert_eq!(f.sent()[0].0, [2, 8, 2, 0x0f]);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        let model = MODELS.iter().find(|m| matches!(m.proto, Proto::Corsair(Virtuoso { wired: false, .. }))).unwrap();
+        let memory = Memory(RefCell::new(([(0x0f, 800), (2, 1000)].into(), vec![])));
+        crate::fuzz::contract(&mut Headset::new(model, Io::new(Box::new(memory), None)), &[]);
+    }
 }

@@ -710,4 +710,11 @@ mod tests {
         k.write(EDGE, &json!(4)).unwrap();
         assert_eq!((value(&mut k, EDGE), f.0.borrow().config[0x41 + at::EDGE]), (json!(4), 4));
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for m in [&AK820, &MODELS[4]] {
+            crate::fuzz::contract(&mut EVision::new(&fake(m), m).unwrap(), &[]);
+        }
+    }
 }

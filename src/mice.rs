@@ -457,7 +457,7 @@ pub(crate) fn changes(s: &Setting, v: &Value) -> Result<Vec<(usize, usize, u32)>
         for (layer, code) in wanted {
             let Some(l) = ["n", "f"][..layers.len()].iter().position(|l| l == layer) else { return invalid("unknown layer") };
             let old = &s.value[i.to_string()][layer];
-            if code == old {
+            if code == old && !code.is_null() {
                 continue;
             }
             let Some(code) = code.as_str().filter(|c| offered(actions, combo, c)) else { return invalid("unknown function") };
@@ -590,6 +590,9 @@ impl Driver for Mouse {
     fn fit(&self, id: &str, v: &Value) -> Value {
         if id == "macros" && matches!(self.model.proto, Proto::Rapoo(_)) {
             return macros::join_waits(v);
+        }
+        if id == BUTTONS && matches!(self.model.proto, Proto::Keychron(_)) {
+            return keychron::fit(v);
         }
         let Some(n) = v.as_f64().filter(|n| place(&DPI, id).is_some() && n.fract() == 0.0 && (0.0..=65535.0).contains(n)) else { return v.clone() };
         match self.model.proto {
@@ -847,6 +850,7 @@ pub(crate) mod tests {
                 }
             }
             assert!(self.set("made_up", json!(1)).is_err());
+            crate::fuzz::contract(&mut self.mouse, skip);
         }
     }
 

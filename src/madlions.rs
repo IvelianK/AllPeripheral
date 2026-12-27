@@ -406,4 +406,9 @@ mod tests {
             assert!(matches!(k.write(id, &v), Err(Error::Invalid(_))), "{id}");
         }
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut keyboard(), &["keymap", "keymap_2"]); // Assigning keys is tried in `via`.
+    }
 }

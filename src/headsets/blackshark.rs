@@ -366,4 +366,14 @@ mod tests {
         assert_eq!((text(&s, "anc"), text(&s, "eq")), (json!(1), json!([1, -1, 0, 0, 0, 0, 0, 0, 0, -6])));
         writable(&s, |id, i| write(&io, v, id, i));
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for m in models::MODELS {
+            if let Proto::BlackShark(v) = m.proto {
+                let eq = if v.family == V3Pro { vec![5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } else { vec![0; 10] };
+                crate::fuzz::contract(&mut Headset::new(m, open(v, eq).1), &[]);
+            }
+        }
+    }
 }

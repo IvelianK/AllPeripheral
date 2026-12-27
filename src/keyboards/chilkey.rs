@@ -731,4 +731,9 @@ mod tests {
         f.0.borrow_mut().light[39] = 30;
         assert_eq!(value(&mut k, EFFECT), Value::Null);
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut device().0, &[]);
+    }
 }

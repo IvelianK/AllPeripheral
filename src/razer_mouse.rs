@@ -235,7 +235,11 @@ fn fx_opt(fx: Fx, fam: Fam) -> EffectOpt {
 fn effect(l: &Light, v: &Value) -> Result<Vec<Order>> {
     let Some((fx, fam, tid)) = l.fx.iter().copied().find(|(fx, fam, _)| v["effect"] == fx_opt(*fx, *fam).value) else { return invalid("unknown effect") };
     let o = fx_opt(fx, fam);
-    let colors = v["colors"].as_array().map_or(&[][..], |a| a);
+    let colors = match &v["colors"] {
+        Value::Null => &[][..],
+        Value::Array(a) => a,
+        _ => return invalid("expected a list of colors"),
+    };
     if colors.len() > o.colors as usize || (o.colors == 1 && colors.is_empty()) {
         return invalid("wrong number of colors");
     }
@@ -626,8 +630,8 @@ impl Mouse {
             return self.send(orders);
         }
         if let Some((l, (fam, _, tid))) = m.lights.iter().find_map(|l| l.bright.filter(|_| zone(l.led).1 == id).map(|b| (l, b))) {
-            let (class, cmd) = if fam == Fam::Ext { (0x0f, 4) } else { (3, 3) };
-            return self.send(vec![(tid, class, cmd, vec![if fam == Fam::Ext { self.slot()? } else { 1 }, l.led, level()?])]);
+            let (level, (class, cmd)) = (level()?, if fam == Fam::Ext { (0x0f, 4) } else { (3, 3) });
+            return self.send(vec![(tid, class, cmd, vec![if fam == Fam::Ext { self.slot()? } else { 1 }, l.led, level])]);
         }
         match id {
             _ if m.stages != 0 && (id == "dpi_count" || id == "dpi_stage" || STAGES.contains(&id)) => {
@@ -719,7 +723,8 @@ impl Driver for Mouse {
                 Some(u16::from_be_bytes([r[1], r[2]]))
             }
         };
-        let rate = if m.rates.is_empty() { 0 } else if m.rate_by_profile() { self.ask(m.poll_tid, 0, 0x8e, 2, &[1])?[1] } else { self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[0] };
+        // The fast ones put another byte before it.
+        let rate = if m.rates.is_empty() { 0 } else if m.rate_by_profile() { self.ask(m.poll_tid, 0, 0x8e, 2, &[1])?[1] } else { self.ask(m.poll_tid, 0, if m.fast { 0xc0 } else { 0x85 }, 1, &[])?[m.fast as usize] };
         let options = m.rates.iter().map(|hz| opt(*hz, format!("{hz} Hz"))).collect();
         let hz = m.rates.iter().find(|hz| rate_code(**hz, m.fast) == rate);
         // If it does not say which one it uses, the rest is still shown; what goes to a profile is not written.
@@ -855,7 +860,7 @@ fn dock(tid: u8, v: &Value) -> Result<Vec<Order>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
@@ -936,6 +941,10 @@ mod tests {
     /// Answers a request with what was last written with the same command and first `keys` bytes.
     #[derive(Default)]
     struct State {
+        /// Takes any order, also those it was not told about.
+        open: bool,
+        /// Says zeros of what it does not know.
+        blank: bool,
         regs: BTreeMap<(u8, u8, Vec<u8>), Vec<u8>>,
         reply: Vec<u8>,
         sent: Vec<(u8, u8, Vec<u8>)>,
@@ -990,6 +999,12 @@ mod tests {
                     }
                     2
                 }
+                None if self.0.borrow().open && (cmd < 0x80 || self.0.borrow().blank) => {
+                    if cmd < 0x80 {
+                        self.set(class, cmd, args);
+                    }
+                    2
+                }
                 None => 5,
             };
             r[89] = r[3..89].iter().fold(0, |a, b| a ^ b);
@@ -1000,6 +1015,13 @@ mod tests {
             buf.copy_from_slice(&self.0.borrow().reply);
             Ok(buf.len())
         }
+    }
+
+    /// Any Razer device that keeps what it is told.
+    pub(crate) fn keeper() -> impl Port + 'static {
+        let s = Sim::default();
+        (s.0.borrow_mut().open, s.0.borrow_mut().blank) = (true, true);
+        s
     }
 
     /// With two onboard profiles, the second in use.
@@ -1200,5 +1222,15 @@ mod tests {
     fn polling_codes() {
         assert_eq!([1000, 500, 125].map(|h| rate_code(h, false)), [1, 2, 8]);
         assert_eq!([8000, 4000, 2000, 1000, 500, 250, 125].map(|h| rate_code(h, true)), [1, 2, 4, 8, 0x10, 0x20, 0x40]);
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for m in MODELS {
+            let (s, mut d) = sim(m.pid);
+            s.0.borrow_mut().open = true;
+            s.set(0, 0x0e, &[1, 2]);
+            crate::fuzz::contract(d.as_mut(), &[]);
+        }
     }
 }

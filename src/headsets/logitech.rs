@@ -1035,7 +1035,7 @@ mod tests {
                 0xa7 => { *now = p[0]; vec![] }
                 0xa3 => { curves[p[0] as usize].copy_from_slice(&p[1..6]); vec![] }
                 0xa2 => { levels[p[0] as usize] = p[1]; vec![] }
-                0xa1 => vec![],
+                0xa1 | 0xa4 => vec![],
                 op => panic!("{op:x}"),
             };
             *reply = padded(&[&[2, 2, 0, d[1]], &data[..]].concat(), 64);
@@ -1122,5 +1122,12 @@ mod tests {
         writable(&s, |id, i| write(&f.io(), Zone, id, i));
         write(&f.io(), Zone, "rotate_mute", &n(1)).unwrap();
         assert_eq!(f.sent(), [(vec![0x22, 0xf1, 4, 0, 4, 0x3d, 10], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x3d], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x6d], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x6d, 1], 20)]);
+    }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        let model = MODELS.iter().find(|m| matches!(m.proto, Proto::Logitech(MixAmp))).unwrap();
+        let memory = Memory(RefCell::new((0, [[12; 5], [13; 5], [14; 5], [15; 5]], [50; 10], vec![])));
+        crate::fuzz::contract(&mut Headset::new(model, Io::new(Box::new(memory), None)), &["noise"]); // The one it has is fixed.
     }
 }

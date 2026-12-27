@@ -587,4 +587,11 @@ mod tests {
         assert!(rate(&json!(8000), 1000).is_err() && rate(&json!(300), 8000).is_err() && rate(&json!(0), 8000).is_err());
         assert!(RATES.iter().all(|(p, _)| MODELS.iter().any(|m| m.pid == *p)));
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for i in 0..count() {
+            crate::fuzz::contract(fake(i, crate::razer_mouse::tests::keeper()).as_mut(), &[]);
+        }
+    }
 }

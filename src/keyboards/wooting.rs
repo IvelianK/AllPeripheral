@@ -1146,4 +1146,9 @@ mod tests {
             assert!(k.slot().is_err());
         }
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut with_keys().0, &[]);
+    }
 }

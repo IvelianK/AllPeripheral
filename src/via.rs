@@ -696,4 +696,12 @@ mod tests {
             assert!(matches!(k.write(id, &v), Err(Error::Invalid(_))), "{id}");
         }
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        let mut k = with_keys();
+        *k.io.buffer.borrow_mut() = vec![0; 100];
+        crate::fuzz::contract(&mut k, &[]);
+        crate::fuzz::contract(&mut keyboard(12, &[((3, 1), [255, 0]), ((3, 2), [1, 0]), ((3, 3), [128, 0]), ((3, 4), [10, 255])]), &[]);
+    }
 }

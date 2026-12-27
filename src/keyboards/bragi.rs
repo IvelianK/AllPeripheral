@@ -267,4 +267,9 @@ mod tests {
         }
         assert!(f.0.borrow().writes.is_empty() && keyboard(0x1bfe, &[]).0.read().is_err());
     }
+
+    #[test]
+    fn what_is_offered_and_only_that() {
+        crate::fuzz::contract(&mut keyboard(0x1bb6, &[(1, 4), (2, 1000), (0x0f, 854), (0x10, 1), (0x45, 0), (0x4a, 1)]).0, &[]);
+    }
 }

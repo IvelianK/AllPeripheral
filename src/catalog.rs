@@ -8,11 +8,36 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     panic::{AssertUnwindSafe, catch_unwind},
+    rc::Rc,
     sync::{Mutex, atomic::{AtomicUsize, Ordering}},
 };
 
-/// Answers with noise shaped like the last command, so that part of it passes the drivers' checks.
-struct Hostile {
+/// What a device answers.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Say {
+    /// Noise shaped like the last command, so that part of it passes the drivers' checks.
+    Noise,
+    /// That byte, that many times.
+    Fill(u8, usize),
+    /// The start of the last command.
+    Echo(usize),
+    /// Noise that never stops, also when nobody waits for it.
+    Endless,
+}
+
+/// What went through the cable.
+#[derive(Default)]
+pub(crate) struct Wire {
+    pub sent: Cell<usize>,
+    /// Milliseconds waited for nothing.
+    pub time: Cell<u64>,
+    /// Answers since the last command.
+    reads: Cell<u32>,
+}
+
+pub(crate) struct Hostile {
+    pub wire: Rc<Wire>,
+    say: Say,
     state: Cell<u64>,
     last: RefCell<Vec<u8>>,
     left: Cell<u32>,
@@ -35,9 +60,12 @@ struct Habit {
 }
 
 impl Hostile {
-    fn new(seed: u64) -> Self {
-        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None }
+    pub(crate) fn new(seed: u64) -> Self {
+        Self::saying(Say::Noise, seed)
     }
+
+    pub(crate) fn saying(say: Say, seed: u64) -> Self {
+        Hostile { wire: Rc::default(), say, state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None }
 
     fn steady(seed: u64) -> Self {
         let mut p = Self::new(seed);
@@ -56,7 +84,7 @@ impl Hostile {
     }
 
     /// What a healthy device says to `last`, with noise for the values.
-    fn answer(&self, last: &[u8], buf: &mut [u8], top: usize) -> Option<usize> {
+    fn healthy(&self, last: &[u8], buf: &mut [u8], top: usize) -> Option<usize> {
         let (report, len) = (buf[0], buf.len());
         let up_to = |n: usize| 1 + self.dice(n) as u8;
         buf.fill_with(|| self.dice(top) as u8);
@@ -199,6 +227,43 @@ impl Hostile {
         (x >> 8) as usize % n
     }
 
+    fn sent(&self, data: &[u8]) {
+        *self.last.borrow_mut() = data.to_vec();
+        self.wire.sent.set(self.wire.sent.get() + 1);
+        self.wire.reads.set(0);
+    }
+
+    fn pass(&self, ms: u64) {
+        self.wire.time.set(self.wire.time.get() + ms);
+    }
+
+    fn answer(&self, buf: &mut [u8], ms: i32) -> usize {
+        let reads = self.wire.reads.get() + 1;
+        self.wire.reads.set(reads);
+        assert!(reads < 100_000, "it never stops reading");
+        let n = match self.say {
+            Say::Noise if ms != 0 => self.fill(buf),
+            Say::Endless if ms == 0 => buf.len(),
+            // Whoever waits for the right answer gives up by the clock, which here would be the real one.
+            _ if ms == 0 || reads > 300 => 0,
+            Say::Fill(_, len) | Say::Echo(len) => len.min(buf.len()),
+            _ => buf.len(),
+        };
+        match self.say {
+            Say::Fill(b, _) => buf[..n].fill(b),
+            Say::Echo(_) => {
+                let last = self.last.borrow();
+                buf[..n].iter_mut().enumerate().for_each(|(i, b)| *b = last.get(i).copied().unwrap_or(0));
+            }
+            Say::Endless => buf[..n].fill_with(|| self.dice(256) as u8),
+            Say::Noise => {}
+        }
+        if n == 0 {
+            self.pass(ms.max(0) as u64);
+        }
+        n
+    }
+
     fn fill(&self, buf: &mut [u8]) -> usize {
         if self.left.get() == 0 || self.dice(40) == 0 {
             return 0;
@@ -206,7 +271,7 @@ impl Hostile {
         self.left.set(self.left.get() - 1);
         let last = self.last.borrow();
         if let Some(top) = self.fair
-            && let Some(n) = self.answer(&last, buf, top)
+            && let Some(n) = self.healthy(&last, buf, top)
         {
             return n;
         }
@@ -374,35 +439,40 @@ macro_rules! port {
     ($port:path, $($input:tt)*) => {
         impl $port for Hostile {
             fn write(&self, data: &[u8]) -> Result<()> {
-                *self.last.borrow_mut() = data.to_vec();
+                self.sent(data);
                 Ok(())
             }
             fn feature(&self, data: &[u8]) -> Result<()> {
-                *self.last.borrow_mut() = data.to_vec();
+                self.sent(data);
                 Ok(())
             }
             fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
-                Ok(self.fill(buf))
+                Ok(self.answer(buf, 1))
             }
             fn read(&self, buf: &mut [u8], ms: i32) -> Result<usize> {
-                Ok(if ms == 0 { 0 } else { self.fill(buf) })
+                Ok(self.answer(buf, ms))
             }
-            fn pause(&self, _: u64) {}
+            fn pause(&self, ms: u64) {
+                self.pass(ms);
+            }
             $($input)*
         }
     };
 }
-port!(headsets::Port, fn input(&self, buf: &mut [u8]) -> Result<usize> { Ok(self.fill(buf)) });
+port!(headsets::Port, fn input(&self, buf: &mut [u8]) -> Result<usize> { Ok(self.answer(buf, 1)) });
 port!(keyboards::Port,);
 
 impl via::Io for Hostile {
     fn write(&self, data: &[u8]) -> Result<()> {
         // The answer does not carry the report number.
-        *self.last.borrow_mut() = data[1..].to_vec();
+        self.sent(&data[1..]);
         Ok(())
     }
     fn read(&self, ms: i32) -> Result<Option<[u8; via::LEN]>> {
         let mut b = [0; via::LEN];
+        if !matches!(self.say, Say::Noise) {
+            return Ok((self.answer(&mut b, ms) > 0).then_some(b));
+        }
         if ms == 0 || self.left.get() == 0 || self.dice(200) == 0 {
             return Ok(None);
         }
@@ -448,10 +518,10 @@ impl crate::logitech::Wire for Hostile {
     }
 }
 
-type Open = fn(usize, Hostile) -> Box<dyn Driver>;
+pub(crate) type Open = fn(usize, Hostile) -> Box<dyn Driver>;
 
 /// Each table: how many models it has and how to open one.
-fn tables() -> [(usize, Open); 8] {
+pub(crate) fn tables() -> [(usize, Open); 8] {
     [
         (mice::models::MODELS.len(), |i, p| mice::fake(i, Box::new(p))),
         (headsets::models::MODELS.len(), |i, p| headsets::fake(i, Box::new(p))),
