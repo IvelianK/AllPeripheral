@@ -11,6 +11,7 @@ use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGu
 
 mod control;
 mod extras;
+mod turn;
 mod unusable;
 
 #[derive(Serialize, Clone)]
@@ -43,6 +44,8 @@ pub struct View {
 
 enum Job {
     Set { device: String, id: String, value: Value, reply: Sender<Result<()>> },
+    /// Changes a setting from the value it has.
+    Turn { device: String, id: String, how: actions::How, reply: Sender<Result<()>> },
     Reset { device: String, reply: Sender<Result<()>> },
     Profile { device: String, op: ProfileOp, reply: Sender<Result<()>> },
     Undo { device: String, reply: Sender<Result<()>> },
@@ -522,6 +525,9 @@ impl Service {
                 }
                 Ok(Job::Set { device, id, value, reply }) => {
                     let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.set(d, l, &id, &value)));
+                }
+                Ok(Job::Turn { device, id, how, reply }) => {
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.turn(d, l, &id, &how)));
                 }
                 Ok(Job::Profile { device, op, reply }) => {
                     let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.profile(d, l, op)));
@@ -1097,6 +1103,9 @@ impl Service {
             c.ui = ui;
             Ok(())
         })?;
+        if old.icon != new.icon {
+            self.see_batteries();
+        }
         if before != now {
             self.updates_changed(now);
         }
@@ -1795,6 +1804,7 @@ pub(crate) mod tests {
             for job in rx {
                 match job {
                     Job::Set { id, value, reply, .. } => drop(reply.send(me.set(d.as_mut(), &l, &id, &value))),
+                    Job::Turn { id, how, reply, .. } => drop(reply.send(me.turn(d.as_mut(), &l, &id, &how))),
                     Job::Profile { op, reply, .. } => drop(reply.send(me.profile(d.as_mut(), &l, op))),
                     Job::Reset { reply, .. } => drop(reply.send(me.reset(d.as_mut(), &l))),
                     Job::Undo { reply, .. } => drop(reply.send(me.step_back(d.as_mut(), &l))),

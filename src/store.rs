@@ -63,6 +63,8 @@ pub struct Ui {
     pub battery: u8,
     /// Whether to say when one that was charging is full.
     pub charged: bool,
+    /// Whose battery the icon shows: the identifier of a device, or `lowest`. Empty, the logo.
+    pub icon: String,
     /// Whether to show a sign on the screen after a shortcut.
     pub sign: bool,
     /// Whether to turn the lights off while the screen is locked.
@@ -115,7 +117,7 @@ impl Look {
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, charged: false, sign: true, dark: false, idle: 0, night: None, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
+        Ui { lang: None, theme: None, updates: false, battery: 15, charged: false, icon: String::new(), sign: true, dark: false, idle: 0, night: None, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
     }
 }
 
@@ -143,6 +145,7 @@ impl Ui {
         let name = |n: &String| !n.trim().is_empty() && n.chars().count() <= 60 && !n.chars().any(char::is_control);
         self.look.valid() && self.looks.len() <= 50 && self.looks.iter().all(|(n, l)| name(n) && l.valid()) && self.off.iter().all(|o| parts::ALL.contains(&o.as_str()))
             && self.seen.len() <= 1000 && self.seen.iter().all(|s| !s.is_empty() && s.chars().count() <= 200 && !s.chars().any(char::is_control))
+            && self.icon.chars().count() <= 200 && !self.icon.chars().any(char::is_control)
             && self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
             && self.night.is_none_or(|(from, to)| from != to && from.max(to) < 24 * 60)
     }

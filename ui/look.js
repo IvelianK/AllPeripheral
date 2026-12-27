@@ -129,7 +129,7 @@ function appearance(ui) {
 
 /// What each section does, for who decides whether to have it.
 const SECTIONS = {
-  shortcuts: ["Shortcuts and scenes", "shortcuts", "Keys that change profiles and audio from any program."],
+  shortcuts: ["Shortcuts and scenes", "shortcuts", "Keys that work in any program, and changes made at once."],
   soft: ["Software macros", "macros", "Macros run by the program, for any button."],
   sound: ["Sound", "sound", "Volume, equalizer and microphone of any device."],
   lights: ["Lights", "lights", "All the lights at once."],

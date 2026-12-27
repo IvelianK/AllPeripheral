@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a shortcut, a scene or the panel of the icon can do. Only a software macro simulates input.
 
-use crate::{device::{Result, color, invalid}, soft, usages};
+use crate::{device::{Result, color, invalid}, launch, soft, usages};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,6 +77,16 @@ pub enum To {
     Onboard(Value),
 }
 
+/// How a setting changes.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum How {
+    /// A number goes up, or down if it is negative.
+    Add(f64),
+    /// The value after the one it has, or the first one. With one alone, always that one.
+    Next(Vec<Value>),
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Action {
@@ -89,6 +99,10 @@ pub enum Action {
     Lights,
     /// One of the software macros, which do simulate input. They have to be turned on.
     Macro { id: u8 },
+    /// One setting of a device.
+    Set { device: Named, setting: Named, how: How },
+    /// A program, a file, a folder or an address.
+    Open { target: String },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -188,6 +202,17 @@ pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
                 devices.iter().try_for_each(|d| named(&d.id))?;
             }
             Action::Mute | Action::Lights => {}
+            Action::Set { device, setting, how } => {
+                [&device.id, &setting.id, &setting.name].into_iter().try_for_each(|n| named(n))?;
+                let good = |v: &Value| v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= MAX_NAME);
+                if !match how {
+                    How::Add(n) => n.is_finite() && *n != 0.0,
+                    How::Next(all) => (1..=32).contains(&all.len()) && all.iter().all(good),
+                } {
+                    return invalid("choose at least one value");
+                }
+            }
+            Action::Open { target } => launch::check(target)?,
             Action::Macro { id } => {
                 if !(1..=soft::MAX).contains(id) {
                     return invalid("that macro does not exist");
@@ -277,11 +302,15 @@ mod tests {
             json!({"do": "audio", "input": false, "role": "both", "step": "previous", "devices": [mouse]}),
             json!({"do": "scene", "name": "Night"}),
             json!({"do": "lights"}),
+            json!({"do": "set", "device": mouse, "setting": {"id": "dpi", "name": "DPI"}, "how": {"add": -100.0}}),
+            json!({"do": "set", "device": mouse, "setting": {"id": "rate", "name": "Rate"}, "how": {"next": [1000, "auto", true]}}),
+            json!({"do": "open", "target": "https://example.com/"}),
         ] {
             let all = shortcuts(&json!([{"keys": {"key": 0x68}, "action": a}])).unwrap();
             assert_eq!(serde_json::to_value(&all).unwrap()[0]["action"], a);
         }
-        for bad in [json!({"do": "audio", "input": false, "role": "both", "step": "next", "devices": []}), json!({"do": "scene", "name": " "}), json!({"do": "run", "name": "calc"}), json!(null)] {
+        for bad in [json!({"do": "audio", "input": false, "role": "both", "step": "next", "devices": []}), json!({"do": "scene", "name": " "}), json!({"do": "run", "name": "calc"}), json!({"do": "open", "target": "calc"}), json!({"do": "open"}), json!(null),
+            json!({"do": "set", "device": mouse, "setting": mouse, "how": {"add": 0}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": []}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": [{}]}})] {
             assert!(shortcuts(&json!([{"keys": {"key": 0x68}, "action": bad}])).is_err(), "{bad}");
         }
     }

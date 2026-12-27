@@ -5,7 +5,7 @@
 use super::{open, quit, wait_for_the_end};
 use crate::{service::{Click, Note, Service}, web::text};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::ProtocolObject, sel};
-use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSControlStateValueOn, NSImage, NSMenu, NSMenuDelegate, NSMenuItem, NSStatusBar, NSStatusItem, NSVariableStatusItemLength};
+use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSCellImagePosition, NSControlStateValueOn, NSImage, NSMenu, NSMenuDelegate, NSMenuItem, NSStatusBar, NSStatusItem, NSVariableStatusItemLength};
 use objc2_foundation::{NSData, NSLocale, NSNotification, NSObject, NSObjectProtocol, NSSize, NSString, ns_string};
 use std::{cell::{OnceCell, RefCell}, ffi::c_void, process::Command, sync::Arc, thread, time::Duration};
 
@@ -172,8 +172,8 @@ thread_local! {
     static ICON: OnceCell<Retained<NSStatusItem>> = const { OnceCell::new() };
 }
 
-/// The logo, or a crossed out microphone while it is muted.
-fn face(muted: bool, tip: &str) {
+/// The logo, or a crossed out microphone while it is muted, and next to it the battery level asked for.
+fn face(muted: bool, tip: &str, level: Option<u8>) {
     let Some(mtm) = MainThreadMarker::new() else { return };
     ICON.with(|i| {
         let Some(button) = i.get().and_then(|i| i.button(mtm)) else { return };
@@ -183,6 +183,8 @@ fn face(muted: bool, tip: &str) {
             Some(image) => {
                 image.setTemplate(true);
                 button.setImage(Some(&image));
+                button.setImagePosition(if level.is_some() { NSCellImagePosition::ImageLeft } else { NSCellImagePosition::ImageOnly });
+                button.setTitle(&NSString::from_str(&level.map_or_else(String::new, |n| format!("{n} %"))));
             }
             None => button.setTitle(ns_string!("AP")),
         }
@@ -204,14 +206,15 @@ pub fn run(url: String, service: Arc<Service>) -> ! {
         menu.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
         icon.setMenu(Some(&menu));
         ICON.with(|i| drop(i.set(icon)));
-        face(false, "AllPeripheral");
+        face(false, "AllPeripheral", None);
         let me = Arc::downgrade(&service);
         service.listen(Box::new(move |n| match n {
             Note::State => {
                 let Some(s) = me.upgrade() else { return };
                 let muted = s.muted();
-                let tip = if muted { format!("AllPeripheral: {}", text(&language(&s), "Microphone muted")) } else { "AllPeripheral".into() };
-                later(move || face(muted, &tip));
+                let tip = Some(s.tip()).filter(|t| !t.is_empty()).unwrap_or_else(|| "AllPeripheral".into());
+                let level = s.on_icon().map(|l| l.0);
+                later(move || face(muted, &tip, level));
             }
             // Clicking it does nothing; a new version also shows up in the menu.
             Note::Sign { title, text, .. } | Note::Notice { title, text, .. } => notify(title, text),

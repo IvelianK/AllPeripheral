@@ -23,7 +23,12 @@
 
   /// Changes what the page shows, as the service would.
   function perform(a) {
-    if (a.do === "macro") return;
+    if (a.do === "macro" || a.do === "open") return;
+    if (a.do === "set") {
+      const s = state.devices[a.device.id]?.settings.find((s) => s.id === a.setting.id);
+      const all = a.how.next;
+      if (s) s.value = all ? all[(all.indexOf(s.value) + 1) % all.length] : Math.min(s.max, Math.max(s.min, s.value + a.how.add));
+    }
     if (a.do === "lights") state.asleep = !state.asleep;
     if (a.do === "mute") state.audio.muted = !state.audio.muted;
     if (a.do === "scene") {

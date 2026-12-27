@@ -3,7 +3,7 @@
 //! What the shortcuts, the scenes and the icon do, and what the program tells without being asked.
 
 use super::*;
-use crate::{controllers, sound, actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
+use crate::{controllers, launch, sound, actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
 
 const ADVICE: &str = "Close the program of its maker if it is open, and try again.";
 
@@ -145,6 +145,8 @@ pub(super) struct Control {
     idle: Mutex<Option<u32>>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
+    /// The batteries the icon was last told about, and whose it shows.
+    told: Mutex<(Vec<Charge>, String)>,
     /// Devices seen charging and not yet full.
     filling: Mutex<BTreeSet<String>>,
     /// Which search for new versions counts: the others are over.
@@ -159,6 +161,15 @@ impl Control {
         let heard = self.heard.clone();
         Box::new(move |key| lock(&heard).note(Combo { mods: 0, key }))
     }
+}
+
+/// The battery of a device that answers.
+#[derive(Clone, Debug, PartialEq)]
+struct Charge {
+    id: String,
+    name: String,
+    level: u8,
+    charging: bool,
 }
 
 /// Percentage and whether it is charging, of the part with the least.
@@ -189,7 +200,7 @@ pub(super) fn check_curve(gains: &[f64]) -> Result<()> {
 }
 
 impl Service {
-    fn t(&self, key: &str) -> String {
+    pub(super) fn t(&self, key: &str) -> String {
         text(&tray::language(self), key)
     }
 
@@ -315,8 +326,8 @@ impl Service {
             [(title, text, _)] => (title.clone(), text.clone()),
             _ => ("AllPeripheral".into(), done.iter().map(|(title, text, _)| format!("{title}: {text}")).collect::<Vec<_>>().join("\n")),
         };
-        // A macro shows by itself.
-        let quiet = all.iter().all(|a| matches!(a, Action::Macro { .. }));
+        // A macro and what is opened show by themselves.
+        let quiet = all.iter().all(|a| matches!(a, Action::Macro { .. } | Action::Open { .. }));
         if self.ui().sign && !quiet || bad {
             self.tell(Note::Sign { title, text: text.clone(), bad });
         }
@@ -335,12 +346,17 @@ impl Service {
             Action::Scene { name } => (self.t("Scene"), self.change_scene(name).map(|()| name.clone())),
             Action::Macro { id } => (self.t("Macro"), self.launch(*id)),
             Action::Lights => (self.t("Lights"), self.change_lights().map(|off| self.t(if off { "Off" } else { "On" }))),
+            Action::Set { device, setting, how } => {
+                let name = lock(&self.views).get(&device.id).map_or_else(|| device.name.clone(), |v| v.name.clone());
+                (name, self.change_setting(&device.id, &setting.id, how))
+            }
+            Action::Open { target } => (self.tf("Open {}", launch::name(target)), launch::open(target).map(|()| String::new())),
             Action::Mute => (self.t("Microphone"), self.change_mute().map(|on| self.t(if on { "Muted" } else { "Active" }))),
         };
         match r {
             Ok(text) => (title, text, false),
             // In a scene, the other failures can come from the sound of the system.
-            Err(e) if matches!((a, &e), (Action::Profile { .. }, _) | (Action::Scene { .. }, Error::Rejected(_))) => (title, self.blame(&e), true),
+            Err(e) if matches!((a, &e), (Action::Profile { .. } | Action::Set { .. }, _) | (Action::Scene { .. }, Error::Rejected(_))) => (title, self.blame(&e), true),
             Err(e) => (title, self.explain(&e), true),
         }
     }
@@ -390,7 +406,7 @@ impl Service {
     }
 
     /// Labels of the options, such as `Profile 2`.
-    fn option(&self, label: &str) -> String {
+    pub(super) fn option(&self, label: &str) -> String {
         match label.rsplit_once(' ') {
             Some((what, n)) if n.bytes().all(|b| b.is_ascii_digit()) => self.tf(&format!("{what} {{}}"), n),
             _ => self.t(label),
@@ -504,6 +520,32 @@ impl Service {
         }
     }
 
+    fn charges(&self) -> Vec<Charge> {
+        lock(&self.views).iter().filter(|(_, v)| v.error.is_none()).filter_map(|(id, v)| battery(v).map(|(level, charging)| Charge { id: id.clone(), name: v.name.clone(), level, charging })).collect()
+    }
+
+    /// The battery to show in the icon, and whether there is little left. Without one to show, the logo.
+    pub fn on_icon(&self) -> Option<(u8, bool)> {
+        let ui = self.ui();
+        let shown = |c: &Charge| ui.icon == "lowest" || ui.icon == c.id;
+        self.charges().into_iter().filter(shown).min_by_key(|c| c.level).map(|c| (c.level, !c.charging && c.level <= ui.battery.max(15)))
+    }
+
+    /// What the icon says when pointed at: whether the microphone is muted, and the batteries.
+    pub fn tip(&self) -> String {
+        let muted = self.muted().then(|| self.t("Microphone muted"));
+        let charges = self.charges().into_iter().map(|c| format!("{}: {}", c.name, if c.charging { self.tf("{} %, charging", c.level) } else { format!("{} %", c.level) }));
+        muted.into_iter().chain(charges).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Tells the icon if the batteries, or whose it has to show, have changed.
+    pub(super) fn see_batteries(&self) {
+        let now = (self.charges(), self.ui().icon);
+        if std::mem::replace(&mut *lock(&self.control.told), now.clone()) != now {
+            self.tell(Note::State);
+        }
+    }
+
     pub fn muted(&self) -> bool {
         *lock(&self.control.muted) == Some(true)
     }
@@ -533,6 +575,7 @@ impl Service {
             let links: BTreeSet<String> = lock(&self.views).values().filter(|v| battery(v).is_some()).map(|v| v.link.clone()).collect();
             lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Refresh)));
         }
+        self.see_batteries();
         for name in self.newly_full() {
             if ui.charged {
                 self.tell(Note::Notice { title: name, text: self.t("Fully charged"), url: None });
@@ -700,6 +743,8 @@ impl Service {
             Action::Audio { input, role, .. } => self.side(*input, *role),
             Action::Scene { name } => format!("{}: {name}", self.t("Scene")),
             Action::Mute => self.t("Mute or unmute the microphone"),
+            Action::Set { device, setting, .. } => format!("{}: {}", device.name, self.option(&setting.name)),
+            Action::Open { target } => self.tf("Open {}", launch::name(target)),
             Action::Lights => self.t("Turn the lights off or on"),
             Action::Macro { id } => format!("{}: {}", self.t("Macro"), lock(&self.store).config.soft.macros.iter().find(|m| m.id == *id).map_or("?", |m| m.name.as_str())),
         }
@@ -1101,6 +1146,31 @@ mod tests {
             s.newly_full().len()
         };
         assert_eq!(["100 %", "100 %, charging", "98 %, charging", "100 %, charging", "100 %", "99 %, charging", "99 %", "100 %", "50 %, charging", "100 %"].map(told), [0, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
+    }
+
+    #[test]
+    fn the_icon_knows_the_batteries() {
+        let has = |name: &str, level: &str| view(name, "mouse", vec![setting("battery", Kind::Info, json!(level))]);
+        let away = View { error: Some(Error::Offline.to_string()), ..has("Away", "1 %") };
+        let s = with("icon", &[has("Mouse", "80 %"), has("Headset", "9 %, charging"), away, view("Lamp", "keyboard", vec![])], |_| {});
+        let states = Arc::new(Mutex::new(0));
+        let count = states.clone();
+        s.listen(Box::new(move |n| *lock(&count) += matches!(n, Note::State) as u32));
+        assert_eq!((s.on_icon(), &*s.tip()), (None, "Mouse: 80 %\nHeadset: 9 %, charging"));
+        let show = |id: &str| {
+            lock(&s.store).config.ui.icon = id.into();
+            s.on_icon()
+        };
+        // Charging, there is no need to warn.
+        assert_eq!([show("lowest"), show("0"), show("2"), show("3"), show("gone")], [Some((9, false)), Some((80, false)), None, None, None]);
+        s.see_batteries();
+        s.see_batteries();
+        assert_eq!(*lock(&states), 1);
+        lock(&s.views).insert("0".into(), has("Mouse", "15 %"));
+        s.see_batteries();
+        assert_eq!((*lock(&states), show("0")), (2, Some((15, true))));
+        s.see_batteries();
+        assert_eq!(*lock(&states), 3);
     }
 
     #[test]

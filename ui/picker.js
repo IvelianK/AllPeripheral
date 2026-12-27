@@ -198,7 +198,7 @@ function functionName(s, code) {
 const GROUP_ICONS = { Macros: "macros", Media: "sound", Lighting: "lights", "Key lights": "lights", Mouse: "mouse", "Mouse functions": "mouse", "Mouse and media": "mouse" };
 function pictureOf(s, code) {
   const keys = sentBy(s, code), a = shortcutOf(keys)?.action, does = s.actions.find((o) => o.value === plainKey(s, code));
-  const own = a && ({ mute: "mic", audio: a.input ? "mic" : "speaker", scene: "home", macro: "macros", profile: "settings" })[a.do];
+  const own = a && ({ mute: "mic", audio: a.input ? "mic" : "speaker", scene: "home", macro: "macros", profile: "settings", set: "settings", open: "home" })[a.do];
   return icon(own ?? (macroOf(keys) ? "macros" : ["Off", "Disabled"].includes(does?.label) ? "close" : GROUP_ICONS[does?.group] ?? "keyboard"));
 }
 
@@ -251,7 +251,7 @@ function programItems(s, code) {
     if (state.audio?.inputs?.length) items.push({ label: t("Mute or unmute the microphone"), icon: "mic", on: does(mute), run: () => carrying(s, mute) });
     const lights = { do: "lights" };
     if (lit().length) items.push({ label: t("Turn the lights off or on"), icon: "lights", on: does(lights), run: () => carrying(s, lights) });
-    items.push({ label: t("New action…"), note: t("Audio, profiles or scenes"), icon: "add", run: () => {
+    items.push({ label: t("New action…"), note: t("Settings, audio, programs or scenes"), icon: "add", run: () => {
       const keys = spare(s);
       if (!keys) return full();
       const code = sender(s, keys);

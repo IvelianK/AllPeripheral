@@ -956,8 +956,20 @@ function comboName({ mods, key }) {
   return [...MOD_NAMES().filter((_, i) => mods & (1 << i)), k ? cap(k.label) : "?"].join(" + ");
 }
 
+/// The settings of a device that a shortcut can change: those of a single value, and none that wears its memory.
+const turnable = (d) => (d?.settings ?? []).filter((s) => ["toggle", "range", "choice"].includes(s.type) && s.id !== "profile" && !s.id.startsWith("memory_") && !s.options?.some((o) => CARRIER.test(o.label)));
+/// What `how` does to a setting, which may not be there: its device can be away.
+function turning(s, how) {
+  const say1 = (v) => (typeof v === "boolean" && !s?.options ? t(v ? "On" : "Off") : s?.options?.some((o) => o.value === v) ? t(s.options.find((o) => o.value === v).label) : typeof v === "number" ? num(v) : String(v));
+  return how.add !== undefined ? `${how.add > 0 ? "+" : "−"}${num(Math.abs(how.add))}` : how.next.map(say1).join(" / ");
+}
+/// The last part of a path, or a whole address.
+const targetName = (target) => (/^[a-z][a-z\d+.-]+:/i.test(target) ? target : target.replace(/[\\/]+$/, "").split(/[\\/]/).at(-1) || target);
+
 /// What a shortcut does, in a line.
 function describe(a) {
+  if (a.do === "open") return t("Open {}", targetName(a.target));
+  if (a.do === "set") { const d = state.devices[a.device.id], s = d?.settings.find((s) => s.id === a.setting.id); return `${d?.name ?? a.device.name}: ${t(s?.label ?? a.setting.name)} ${turning(s, a.how)}`; }
   if (a.do === "lights") return t("Turn the lights off or on");
   if (a.do === "mute") return t("Mute or unmute the microphone");
   if (a.do === "macro") return `${t("Macro")}: ${state.soft?.macros.find((m) => m.id === a.id)?.name ?? "?"}`;
@@ -985,6 +997,8 @@ function editShortcut(at, fixed, then, end) {
     mute: { do: "mute" },
     lights: { do: "lights" },
     macro: { do: "macro", id: state.soft?.macros[0]?.id },
+    set: { do: "set" },
+    open: { do: "open", target: "" },
   };
   const kindOf = (a) => (a.do === "audio" ? (a.input ? "input" : "output") : a.do);
   let kind = old ? kindOf(old.action) : able.length ? "profile" : "output";
@@ -1038,12 +1052,76 @@ function editShortcut(at, fixed, then, end) {
       const add = (b) => { b.onclick = async () => { const id = await newMacro(softMacros()); if (id) { a.id = id; draw(); } }; return b; };
       return a.id ? [line(t("Macro"), el("div", { className: "fields" }, choice(t("Macro"), state.soft.macros.map((m) => ({ value: m.id, label: m.name })), a.id, (v) => (a.id = v)), add(fresh(t("Macro"))))), ...(state.soft.on ? [] : [line(t("Software macros are turned off."), button(t("Turn on"), async () => { if (await flipSoft(true)) draw(); }, { ariaLabel: t("Turn on software macros") }))])] : [line(t("No macros yet."), add(button(t("New macro"))))];
     },
+    set(a) {
+      const here = Object.entries(state.devices).filter(([, d]) => turnable(d).length).map(([id, d]) => ({ value: id, label: d.name }));
+      const own = (id) => state.devices[id]?.settings.some((s) => s.id === "managed" && !s.value);
+      const first = here.find((o) => !own(o.value)) ?? here[0];
+      a.device ??= first && { id: first.value, name: first.label };
+      if (!a.device) return [hint(t("No devices connected."))];
+      if (!here.some((o) => o.value === a.device.id)) here.push({ value: a.device.id, label: `${a.device.name} (${t("not connected")})` });
+      const all = turnable(state.devices[a.device.id]);
+      const start = (s) => {
+        a.setting = { id: s.id, name: s.label };
+        a.how = s.type === "toggle" ? { next: [false, true] } : s.type === "choice" ? { next: s.options.map((o) => o.value) } : { add: /dpi/i.test(s.label) ? 100 : Math.max(1, Math.round((s.max - s.min) / s.step / 20)) * s.step };
+      };
+      if (!a.setting) start(all.find((s) => s.id === "dpi") ?? all.find((s) => s.id === "brightness") ?? all[0]);
+      const s = all.find((s) => s.id === a.setting.id);
+      return [
+        line(t("Device"), here.length === 1 ? el("span", {}, here[0].label) : choice(t("Device"), here, a.device.id, (id) => { a.device = { id, name: here.find((o) => o.value === id).label }; delete a.setting; draw(); })),
+        line(t("Setting"), all.length ? longChoice(t("Setting"), all.map((s) => ({ value: s.id, label: t(s.label), group: t(s.group) })), a.setting.id, (id) => { start(all.find((s) => s.id === id)); draw(); }, t(a.setting.name)) : el("span", {}, t(a.setting.name))),
+        ...(own(a.device.id) ? [hint(t('This mouse works with its own memory, which is not made to change many times a day. Turn on "Managed by AllPeripheral" in its page to change its DPI and the rest from here.'))] : []),
+        ...(s ? turn(s, a) : [line(t("Change to"), el("span", {}, turning(s, a.how)))]),
+      ];
+    },
+    open(a) {
+      const path = el("input", { type: "text", maxLength: 1000, value: a.target, ariaLabel: t("Program, file or address"), autocapitalize: "off", spellcheck: false });
+      path.oninput = () => (a.target = path.value.trim().replace(/^"(.*)"$/, "$1"));
+      return [
+        el("label", { className: "field" }, t("Program, file or address"), path),
+        hint(`${t("The whole path of a program, a file or a folder, or an address such as https://example.com.")} ${state.system === "windows" ? t("In File Explorer, right-click it, choose Copy as path and paste it here.") : ""}`),
+        hint(t("It opens as with a double click, and closing AllPeripheral does not close it.")),
+      ];
+    },
     mute: () => [hint(t("It mutes the default microphone in the system, for every program. The icon shows it."))],
     lights: () => [hint(t("All of them go off, and come back as they were when it is pressed again or when you choose a light."))],
   };
-  const draw = () => part.replaceChildren(...redraw[drafts[kind].do](drafts[kind]));
+  const taking = () => t("With one value it goes straight to it. With two it switches between them. With more it goes through them in order.");
+  /// How a setting changes: a step, or some of its values.
+  const turn = (s, a) => {
+    if (s.type === "toggle") return [line(t("Change to"), choice(t("Change to"), [["Switch", [false, true]], ["On", [true]], ["Off", [false]]].map(([label, value]) => ({ value: JSON.stringify(value), label: t(label) })), JSON.stringify(a.how.next), (v) => (a.how = { next: JSON.parse(v) })))];
+    if (s.type === "choice") return [
+      el("div", { className: "checks", role: "group", ariaLabel: t("Change to") }, ...s.options.map((o) => {
+        const c = el("input", { type: "checkbox", checked: a.how.next.includes(o.value) });
+        c.onchange = () => (a.how = { next: s.options.map((p) => p.value).filter((v) => (v === o.value ? c.checked : a.how.next.includes(v))) });
+        return el("label", {}, c, el("span", {}, t(o.label)));
+      })),
+      hint(taking()),
+    ];
+    const way = a.how.next ? "values" : a.how.add < 0 ? "down" : "up";
+    const exact = (label, value, min, set) => { const e = el("input", { type: "number", min, max: s.max, step: s.step, value, required: true, ariaLabel: label }); e.oninput = () => set(e.valueAsNumber); return e; };
+    const now = Math.min(s.max, Math.max(s.min, s.value ?? s.min));
+    return [
+      line(t("Change"), choice(t("Change"), [{ value: "up", label: t("Raise") }, { value: "down", label: t("Lower") }, { value: "values", label: t("Choose values") }], way, (v) => {
+        const by = Math.abs(a.how.add || s.step);
+        a.how = v === "values" ? { next: [now] } : { add: v === "up" ? by : -by };
+        draw();
+      })),
+      ...(way === "values" ? [
+        line(t("Values"), el("div", { className: "fields" }, ...a.how.next.map((v, i) => exact(`${t("Value")} ${i + 1}`, v, s.min, (n) => (a.how.next[i] = n))),
+          ...(a.how.next.length < 8 ? [button("+", () => { a.how.next.push(a.how.next.at(-1)); draw(); }, { ariaLabel: t("Add a value"), title: t("Add a value") })] : []),
+          ...(a.how.next.length > 1 ? [button("−", () => { a.how.next.pop(); draw(); }, { ariaLabel: t("Remove a value"), title: t("Remove a value") })] : []))),
+        hint(taking()),
+      ] : [line(t("Each time"), exact(t("Each time"), Math.abs(a.how.add), s.step, (n) => (a.how.add = way === "up" ? n : -n)))]),
+    ];
+  };
+  const draw = () => {
+    // Whoever goes with the keyboard stays where they were.
+    const at = part.contains(document.activeElement) && document.activeElement.ariaLabel;
+    part.replaceChildren(...redraw[drafts[kind].do](drafts[kind]));
+    if (at) ([...part.querySelectorAll("[aria-label]")].find((e) => e.ariaLabel === at) ?? part.querySelector("button, input, select"))?.focus();
+  };
   draw();
-  const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ["lights", "Turn the lights off or on"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
+  const what = [["profile", "Change the profile of a device"], ["set", "Change a setting of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ["lights", "Turn the lights off or on"], ["open", "Open a program, a file or a web page"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
 
   const usable = [...state.keys, ...state.media].filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
   let chosen = (fixed ?? old?.keys)?.key;
@@ -1075,8 +1153,11 @@ function editShortcut(at, fixed, then, end) {
     if (action.do === "scene" && !action.name) return say(t("There are no scenes yet. Create one first."), true);
     if (action.do === "audio" && !action.devices.length) return say(t("Choose at least one audio device."), true);
     if (action.do === "macro" && !action.id) return say(t("No macros yet."), true);
+    if (action.do === "set" && !action.device) return say(t("No devices connected."), true);
+    if (action.do === "set" && !action.how.next?.length && !action.how.add) return say(t("Choose at least one value."), true);
+    if (action.do === "open" && !action.target) return say(t("Write what to open."), true);
     if (!chosen) return say(t("Choose a key"), true);
-    if (action.do === "profile" && !(await trusted(action.device.id))) return;
+    if (["profile", "set"].includes(action.do) && !(await trusted(action.device.id))) return;
     const list = [...state.shortcuts];
     list.splice(at ?? list.length, 1, { keys: keys(), action });
     const ok = await saveShortcuts(list, t("Shortcut saved"));
@@ -1218,14 +1299,17 @@ async function editScene(at, then) {
   });
 }
 
-/// The order that applies a scene from a shortcut of the desktop, a Stream Deck or a scheduled task, with the quotes of each system.
-function sceneOrder(name) {
+/// The order that does it from a shortcut of the desktop, a Stream Deck or a scheduled task, with the quotes of each system.
+function orderOf(a) {
+  // A number with a sign goes up or down.
+  const word = (v) => (typeof v === "boolean" ? (v ? "on" : "off") : v < 0 ? `=${v}` : String(v));
+  const words = a.do === "scene" ? ["--scene", a.name] : ["--set", a.device.id, a.setting.id, ...(a.how.add === undefined ? a.how.next.map(word) : [`${a.how.add > 0 ? "+" : ""}${a.how.add}`])];
   const quoted = (s) => (state.system === "windows" ? `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, "$&$&")}"` : `'${s.replaceAll("'", "'\\''")}'`);
-  return `${quoted(state.program ?? "allperipheral")} --scene ${quoted(name)}`;
+  return [state.program ?? "allperipheral", ...words].map((w) => (/^--?\w+$/.test(w) ? w : quoted(w))).join(" ");
 }
-async function copyOrder(name) {
+async function copyOrder(a) {
   try {
-    await navigator.clipboard.writeText(sceneOrder(name));
+    await navigator.clipboard.writeText(orderOf(a));
     say(t("Copied"));
   } catch (e) {
     say(e.message, true);
@@ -1236,19 +1320,20 @@ async function copyOrder(name) {
 function control() {
   const actions = (name, tryIt, edit, del, ...more) => el("div", { className: "fields" }, ...more, button(t("Try"), tryIt, { ariaLabel: t("Try {}", name) }), button(t("Edit"), edit, { ariaLabel: t("Edit {}", name) }), button(t("Delete"), del, { ariaLabel: t("Delete {}", name) }));
   const drop = async (list, i, name, heading, save) => { if (await ask(heading, t('"{}" will be deleted.', name), t("Delete"))) save(list.toSpliced(i, 1)); };
+  const copy = (name, a) => button(t("Copy command"), () => copyOrder(a), { ariaLabel: `${t("Copy command")}: ${name}`, title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") });
   const shortcuts = state.shortcuts.map((s, i) => {
     const name = comboName(s.keys);
     return el("div", { className: "row" },
       el("div", { className: "name" }, el("span", {}, el("kbd", {}, name), ` ${describe(s.action)}`), ...(s.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : [])),
-      actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted")))));
+      actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted"))), ...(s.action.do === "set" ? [copy(name, s.action)] : [])));
   });
   const scenes = state.scenes.map((s, i) => line(s.name, actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))),
-    button(t("Copy command"), () => copyOrder(s.name), { ariaLabel: `${t("Copy command")}: ${s.name}`, title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") }))));
+    copy(s.name, { do: "scene", name: s.name }))));
   return [
     title(t("Shortcuts and scenes")),
     ...(state.shortcut_error ? [el("p", { className: "notice bad" }, t("The shortcuts do not work: {}.", t(state.shortcut_error)))] : []),
     pair(panel(
-      row({ label: t("Shortcuts"), help: [t("Keys that change profiles or audio from any program. Only this program receives them. The same keys can do several things."), ...(state.system === "linux" ? [t("On Wayland the desktop asks before accepting them and may assign other keys.")] : [])].join(" ") }, primary(t("New shortcut"), () => editShortcut())),
+      row({ label: t("Shortcuts"), help: [t("Keys that work in any program: they change profiles, settings or audio, or open something. Only this program receives them. The same keys can do several things."), ...(state.system === "linux" ? [t("On Wayland the desktop asks before accepting them and may assign other keys.")] : [])].join(" ") }, primary(t("New shortcut"), () => editShortcut())),
       ...(shortcuts.length ? shortcuts : [hint(t("No shortcuts yet."))])),
     panel(
       row({ label: t("Scenes"), help: t("A scene changes profiles, lights, controllers and sound at once. Launch it with a shortcut or from the icon of the program.") }, primary(t("New scene"), () => editScene())),
@@ -1307,6 +1392,14 @@ function profiles(d) {
   return rows;
 }
 
+/// Whose battery the icon of the program shows.
+function batteryIcon(ui) {
+  const name = t("Battery in the icon"), now = state.ui.icon;
+  const all = Object.entries(state.devices).filter(([, d]) => d.settings.some((s) => /^battery(_left|_right)?$/.test(s.id))).map(([value, d]) => ({ value, label: d.name }));
+  if (now && now !== "lowest" && !all.some((o) => o.value === now)) all.push({ value: now, label: t("not connected") });
+  return choice(name, [{ value: "", label: t("Off") }, { value: "lowest", label: t("The lowest one") }, ...all], now, (icon) => ui({ icon }));
+}
+
 function preferences() {
   const ui = (change) => { say(""); send("ui", Object.assign(state.ui, change)); };
   const pickLang = choice(t("Language"), [{ value: null, label: t("Automatic") }, ...Object.entries(LANGS).map(([value, label]) => ({ value, label, lang: value }))], state.ui.lang, (lang) => ui({ lang }));
@@ -1320,6 +1413,7 @@ function preferences() {
       row({ label: t("Look for new versions"), help: t("Off by default. On each start it asks GitHub for the latest version and tells you if there is a new one. It downloads nothing. GitHub sees your IP address.") }, el("div", { className: "fields" }, ...(state.ui.updates && state.update ? [el("small", { title: state.update.error ?? "" }, state.update.error ? t("Could not check") : state.update.version ? t("{} is available", state.update.version) : t("Up to date"))] : []), toggle(t("Look for new versions"), state.ui.updates, (updates) => ui({ updates })))),
       row({ label: t("Low battery warning"), help: t("A notification when a device goes down to this level.") }, choice(t("Low battery warning"), [...new Set([0, 10, 15, 20, 30, state.ui.battery])].sort((a, b) => a - b).map((value) => ({ value, label: value ? `${value} %` : t("Never") })), state.ui.battery, (battery) => ui({ battery }))),
       row({ label: t("Say when one is fully charged"), help: t("A notification, up to ten minutes later.") }, toggle(t("Say when one is fully charged"), state.ui.charged, (charged) => ui({ charged }))),
+      row({ label: t("Battery in the icon"), help: t("How much is left, next to the clock. Point at the icon to see every device.") }, batteryIcon(ui)),
       row({ label: t("On-screen message"), help: t("After a shortcut, it says for a moment what has changed.") }, toggle(t("On-screen message"), state.ui.sign, (sign) => ui({ sign }))),
       row({ label: t("Language") }, pickLang),
       row({ label: t("Settings file"), help: t("A copy of what you have changed and of your profiles, to keep or to take to another computer.") }, el("div", { className: "fields" }, button(t("Export"), () => exportSettings("allperipheral.json", (all) => all)), button(t("Import"), () => file.click()), file)),
@@ -1408,6 +1502,8 @@ async function importSettings(e) {
       return [...(names.length ? [`${name}: ${names.join(", ")}`] : []), ...(curves.length ? [`${name}, ${t("Curves")}: ${curves.join(", ")}`] : []), ...(profiles.length ? [`${name}, ${t("Profiles")}: ${profiles.join(", ")}`] : [])];
     });
     lines.unshift(...careful(data.devices));
+    // What a key would open comes first: it is the one thing here that starts other programs.
+    if (!state.shortcuts.length) lines.unshift(...(data.shortcuts ?? []).filter((s) => s.action?.do === "open").map((s) => t("Careful: {} opens {}", flat(comboName(s.keys)), flat(s.action.target))));
     const macros = data.soft?.macros ?? [];
     if (macros.length && state.soft) lines.push(state.soft.macros.length ? t("Software macros: not imported, because you already have some.") : `${t("Software macros")} (${t("Off")}): ${macros.map((m) => flat(m.name)).join(", ")}`);
     const scenes = (data.scenes ?? []).filter((s) => !state.scenes.some((o) => o.name === s.name));

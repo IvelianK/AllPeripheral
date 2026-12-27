@@ -112,6 +112,17 @@ pub fn status(url: &str) -> io::Result<String> {
     }
 }
 
+/// Asks the running instance to change a setting. `Err` inside: what was asked for makes no sense, and why. Otherwise, how it ended, with the value it has now.
+pub fn set(url: &str, device: &str, setting: &str, to: &[String]) -> io::Result<Result<(Applied, String), String>> {
+    let answer = order(url, "/api/turn", &json!({ "device": device, "setting": setting, "to": to }), SCENE, 1 << 16);
+    let said = |rest: &[u8], key: &str| serde_json::from_slice::<Value>(content(rest)).ok().and_then(|v| v[key].as_str().map(String::from)).unwrap_or_default();
+    Ok(match &answer {
+        Ok((422, rest)) => Err(said(rest, "error")),
+        Ok((200, rest)) => Ok((Applied::Done, said(rest, "now"))),
+        _ => Ok((applied(answer)?, String::new())),
+    })
+}
+
 fn applied(answer: io::Result<(u16, Vec<u8>)>) -> io::Result<Applied> {
     match answer {
         Ok((200, _)) => Ok(Applied::Done),
@@ -232,6 +243,13 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
     // Asked for several times a second: without the rest of the state.
     if path == "/api/heard" && method != "GET" {
         return Ok(Done::Text(s.heard(body["hold"].as_bool().ok_or((400, "Missing hold".into()))?).to_string()));
+    }
+    if path == "/api/turn" && method != "GET" {
+        return match s.run_set(text("device")?, text("setting")?, &list("to")?) {
+            Ok(Ok(now)) => Ok(Done::Text(json!({ "now": now }).to_string())),
+            Ok(Err(e)) => Err((502, e.to_string())),
+            Err(why) => Err((422, why)),
+        };
     }
     if path == "/api/status" {
         return Ok(Done::Text(serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Windows notification area: a click opens the panel, two the page, and the right button the menu.
 
-use super::{open, panel, quit, sign, wide};
+use super::{badge::badge, open, panel, quit, sign, wide};
 use crate::{service::{Note, Service}, web::text};
 use std::{cell::{Cell, RefCell}, mem, ptr, sync::{Arc, OnceLock, atomic::{AtomicPtr, Ordering}}, thread, time::Duration};
 use windows_sys::Win32::{Foundation::*, Globalization::GetUserDefaultLocaleName, Graphics::Gdi::*, System::LibraryLoader::GetModuleHandleW, UI::{HiDpi::*, Shell::*, WindowsAndMessaging::*}};
@@ -33,6 +33,8 @@ thread_local! {
     static NOTICE: RefCell<Option<String>> = const { RefCell::new(None) };
     /// The size of the icon in the taskbar, the icon and the same one with the mark of the microphone.
     static ICONS: Cell<(i32, HICON, HICON)> = const { Cell::new((0, ptr::null_mut(), ptr::null_mut())) };
+    /// The one with a battery level, if it is in use.
+    static LEVEL: Cell<HICON> = const { Cell::new(ptr::null_mut()) };
 }
 
 /// Shows the icon and stays here.
@@ -83,14 +85,33 @@ fn copy(to: &mut [u16], s: &str) {
     to[..last].iter_mut().zip(wide(s)).for_each(|(to, c)| *to = c);
 }
 
-/// Picture and text of the icon, which say whether the microphone is muted.
+/// Picture and text of the icon, which say whether the microphone is muted and how much battery there is.
 fn face(d: &mut NOTIFYICONDATAW) {
     d.uFlags |= NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     let muted = STATE.get().is_some_and(|s| s.service.muted());
-    let tip = STATE.get().filter(|_| muted).map(|s| format!("AllPeripheral: {}", text(&language(&s.service), "Microphone muted")));
+    let tip = STATE.get().map(|s| s.service.tip()).filter(|t| !t.is_empty());
     copy(&mut d.szTip, tip.as_deref().unwrap_or("AllPeripheral"));
     let (plain, marked) = icons();
     d.hIcon = if muted && !marked.is_null() { marked } else { plain };
+    let level = STATE.get().and_then(|s| s.service.on_icon()).map_or(ptr::null_mut(), |(percent, low)| {
+        let n = ICONS.get().0;
+        let icon = picture(ptr::null_mut(), n, |pixels| pixels.copy_from_slice(&badge(n as usize, percent, low)));
+        if !muted || icon.is_null() {
+            return icon;
+        }
+        let marked = mark(icon, n);
+        // SAFETY: nobody else has it.
+        unsafe { DestroyIcon(icon) };
+        marked
+    });
+    if !level.is_null() {
+        d.hIcon = level;
+    }
+    let old = LEVEL.replace(level);
+    if !old.is_null() {
+        // SAFETY: the taskbar has a copy of its own.
+        unsafe { DestroyIcon(old) };
+    }
 }
 
 /// Drawn again when the scale of the taskbar changes: what `GetSystemMetrics` says stays as it was on startup.
@@ -118,6 +139,23 @@ fn icons() -> (HICON, HICON) {
 
 /// The same icon with a red dot in the corner.
 fn mark(icon: HICON, n: i32) -> HICON {
+    picture(icon, n, |pixels| {
+        let (r, c) = (n as f32 * 0.3, n as f32 * 0.7);
+        for (i, p) in pixels.iter_mut().enumerate() {
+            let (x, y) = ((i as i32 % n) as f32 + 0.5, (i as i32 / n) as f32 + 0.5);
+            // How much of the pixel the dot covers.
+            let k = (r + 0.5 - ((x - c).powi(2) + (y - c).powi(2)).sqrt()).clamp(0.0, 1.0);
+            let mix = |shift: u32, to: f32| (((*p >> shift & 0xff) as f32 * (1.0 - k) + to * k) as u32) << shift;
+            *p = mix(24, 255.0) | mix(16, 229.0) | mix(8, 57.0) | mix(0, 70.0);
+        }
+    })
+}
+
+/// An icon of `n` by `n` pixels painted over another, if there is one. Null if Windows does not make it.
+fn picture(under: HICON, n: i32, paint: impl FnOnce(&mut [u32])) -> HICON {
+    if n <= 0 {
+        return ptr::null_mut();
+    }
     // SAFETY: what is created is freed here, except the icon, and only the pixels of the bitmap are touched.
     unsafe {
         let mut info: BITMAPINFO = mem::zeroed();
@@ -130,17 +168,11 @@ fn mark(icon: HICON, n: i32) -> HICON {
             return ptr::null_mut();
         }
         let old = SelectObject(dc, color as _);
-        DrawIconEx(dc, 0, 0, icon, n, n, 0, ptr::null_mut(), DI_NORMAL);
-        GdiFlush();
-        let pixels = std::slice::from_raw_parts_mut(bits as *mut u32, (n * n) as usize);
-        let (r, c) = (n as f32 * 0.3, n as f32 * 0.7);
-        for (i, p) in pixels.iter_mut().enumerate() {
-            let (x, y) = ((i as i32 % n) as f32 + 0.5, (i as i32 / n) as f32 + 0.5);
-            // How much of the pixel the dot covers.
-            let k = (r + 0.5 - ((x - c).powi(2) + (y - c).powi(2)).sqrt()).clamp(0.0, 1.0);
-            let mix = |shift: u32, to: f32| (((*p >> shift & 0xff) as f32 * (1.0 - k) + to * k) as u32) << shift;
-            *p = mix(24, 255.0) | mix(16, 229.0) | mix(8, 57.0) | mix(0, 70.0);
+        if !under.is_null() {
+            DrawIconEx(dc, 0, 0, under, n, n, 0, ptr::null_mut(), DI_NORMAL);
         }
+        GdiFlush();
+        paint(std::slice::from_raw_parts_mut(bits as *mut u32, (n * n) as usize));
         SelectObject(dc, old);
         DeleteDC(dc);
         let mask = CreateBitmap(n, n, 1, 1, ptr::null());
@@ -287,5 +319,30 @@ fn menu(lang: &str, window: HWND, x: i32, y: i32) -> usize {
         let r = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, x, y, window, ptr::null());
         DestroyMenu(menu);
         r as usize
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_level_is_drawn_as_it_is() {
+        for n in [16, 20, 24, 32] {
+            let level = badge(n as usize, 47, false);
+            let icon = picture(ptr::null_mut(), n, |p| p.copy_from_slice(&level));
+            let marked = mark(icon, n);
+            assert!(!icon.is_null() && !marked.is_null());
+            let mut back = vec![];
+            let copy = picture(icon, n, |p| back = p.to_vec());
+            // The corners are see-through, and Windows rounds them its own way.
+            let solid = |all: &[u32]| all.iter().zip(&level).filter(|(_, p)| **p >> 24 == 255).map(|(c, _)| c & 0xff_ffff).collect::<Vec<_>>();
+            assert_eq!(solid(&back), solid(&level));
+            for icon in [icon, marked, copy] {
+                // SAFETY: they are its own.
+                unsafe { DestroyIcon(icon) };
+            }
+        }
+        assert!(picture(ptr::null_mut(), 0, |_| ()).is_null());
     }
 }

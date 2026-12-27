@@ -10,6 +10,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     if let Some(name) = scene_asked(std::env::args_os()) {
         std::process::exit(scene(&name));
     }
+    if let Some(asked) = set_asked(std::env::args_os()) {
+        std::process::exit(set(&asked));
+    }
     let has = |flag: &str| std::env::args().any(|a| a == flag);
     if has("--status") {
         std::process::exit(status());
@@ -34,6 +37,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// What follows `--scene`, empty if nothing does.
 fn scene_asked(mut args: impl Iterator<Item = OsString>) -> Option<String> {
     args.find(|a| a == "--scene").map(|_| args.next().unwrap_or_default().to_string_lossy().trim().into())
+}
+
+/// What follows `--set`: the device, the setting and what to change it to.
+fn set_asked(args: impl Iterator<Item = OsString>) -> Option<Vec<String>> {
+    let mut args = args.skip_while(|a| a != "--set");
+    args.next().map(|_| args.map(|a| a.to_string_lossy().trim().into()).collect())
 }
 
 /// The address of the running copy, if there is one.
@@ -64,13 +73,38 @@ fn status() -> i32 {
 
 /// Applies a scene in the running copy. The README says what each number means.
 fn scene(name: &str) -> i32 {
-    let ask = || running()?.map(|url| web::scene(&url, name)).transpose();
-    let (code, why, shown) = match ask() {
+    let r = running().and_then(|url| url.map(|url| web::scene(&url, name)).transpose());
+    // The running copy has already shown a failure.
+    ended(name, r, "There is no scene with that name.", "The scene could not be applied.", true)
+}
+
+/// Changes a setting in the running copy, and prints the value it has now. The numbers are those of `scene`.
+fn set(asked: &[String]) -> i32 {
+    let [device, setting, to @ ..] = asked else { return ended("--set", Ok(Some(Applied::Unknown)), "It needs a device, a setting and a value.", NOT_SET, false) };
+    let r = running().and_then(|url| url.map(|url| web::set(&url, device, setting, to)).transpose());
+    let (r, why) = match r {
+        Ok(Some(Err(why))) => (Ok(Some(Applied::Unknown)), why),
+        Ok(Some(Ok((how, now)))) => {
+            if how == Applied::Done {
+                let _ = writeln!(io::stdout(), "{now}");
+            }
+            (Ok(Some(how)), String::new())
+        }
+        Ok(None) => (Ok(None), String::new()),
+        Err(e) => (Err(e), String::new()),
+    };
+    ended(device, r, &why, NOT_SET, false)
+}
+
+const NOT_SET: &str = "The setting could not be changed.";
+
+/// Says how an order ended and gives its number. `seen`: whether the running copy shows its failures.
+fn ended(name: &str, r: io::Result<Option<Applied>>, unknown: &str, heading: &'static str, seen: bool) -> i32 {
+    let (code, why, shown) = match r {
         Ok(Some(Applied::Done)) => return 0,
-        // The running copy has already shown it.
-        Ok(Some(Applied::Failed(e))) => (1, e, true),
+        Ok(Some(Applied::Failed(e))) => (1, e, seen),
         Ok(Some(Applied::Slow)) => (4, "It is taking long. AllPeripheral goes on with it.".into(), true),
-        Ok(Some(Applied::Unknown)) => (3, "There is no scene with that name.".into(), false),
+        Ok(Some(Applied::Unknown)) => (3, unknown.into(), false),
         Ok(None) => (2, "AllPeripheral is not running. Open it again.".into(), false),
         Err(e) => (1, e.to_string(), false),
     };
@@ -79,7 +113,7 @@ fn scene(name: &str) -> i32 {
         // A scheduled task can run where nobody sees it to close it.
         let (tx, rx) = channel();
         thread::spawn(move || {
-            tray::alert("The scene could not be applied.", &why);
+            tray::alert(heading, &why);
             let _ = tx.send(());
         });
         let _ = rx.recv_timeout(Duration::from_secs(60));
@@ -179,5 +213,9 @@ mod tests {
         assert_eq!(asked(&["x", "--scene", "Película \"1\" "]).as_deref(), Some("Película \"1\""));
         assert_eq!(asked(&["x", "--scene", "--quit"]).as_deref(), Some("--quit"));
         assert_eq!(asked(&["x", "--scene"]).as_deref(), Some(""));
+        let asked = |args: &[&str]| set_asked(args.iter().map(OsString::from));
+        assert_eq!(asked(&["x", "--status"]), None);
+        assert_eq!(asked(&["x", "--set"]), Some(vec![]));
+        assert_eq!(asked(&["x", "--set", "Mouse ñ", "dpi", "-100"]).unwrap(), ["Mouse ñ", "dpi", "-100"]);
     }
 }

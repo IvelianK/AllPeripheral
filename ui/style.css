@@ -348,6 +348,7 @@ dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg)
 #macro-steps li + li { margin-top: .4rem; }
 #macro-count { text-align: left; }
 #edit { width: min(44rem, 92vw); }
+#edit-fields .part > .field > input { flex: 1 1 18rem; min-width: 0; }
 #edit-fields, #edit-fields .part { display: grid; gap: 1rem; min-width: 0; }
 #edit-fields .row > .name { flex-basis: 9rem; }
 .making { display: grid; gap: .75rem; padding: .85rem 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }

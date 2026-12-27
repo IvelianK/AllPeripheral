@@ -335,3 +335,30 @@ fn a_full_disk_leaves_the_old_file() {
     s.save().unwrap();
     assert_eq!(Store::open(f.file()).unwrap().config.ui.battery, 1);
 }
+
+#[test]
+fn what_is_new_after_alpha_7_starts_off_and_stays() {
+    let data = include_bytes!("saved/0.1.0-alpha.7.json");
+    let old: Value = serde_json::from_slice(data).unwrap();
+    assert!(old["ui"].get("icon").is_none());
+    let f = Folder::new("after-alpha-7");
+    let mut s = f.open(data);
+    assert!(s.config.ui.icon.is_empty() && s.config.ui.valid());
+    let new = json!([
+        { "keys": { "mods": 5, "key": 82 }, "action": { "do": "set", "device": { "id": "046d-c54d-01-x", "name": "Mouse" }, "setting": { "id": "dpi", "name": "DPI" }, "how": { "add": 100.0 } } },
+        { "keys": { "mods": 5, "key": 81 }, "action": { "do": "set", "device": { "id": "k", "name": "K" }, "setting": { "id": "rate", "name": "Polling rate" }, "how": { "next": [3, "auto", false] } } },
+        { "keys": { "mods": 0, "key": 104 }, "action": { "do": "open", "target": "https://example.com/" } },
+    ]);
+    let before = s.config.shortcuts.clone();
+    s.config.shortcuts.extend(crate::actions::shortcuts(&new).unwrap());
+    s.config.ui.icon = "lowest".into();
+    s.save().unwrap();
+    let again = Store::open(f.file()).unwrap();
+    assert_eq!((&again.config, &again.aside, again.config.shortcuts.len()), (&s.config, &None, before.len() + 3));
+    assert_eq!(&f.now()["shortcuts"].as_array().unwrap()[before.len()..], new.as_array().unwrap());
+    // One that makes no sense does not take the rest with it.
+    let mut wrong = f.now();
+    wrong["shortcuts"][before.len()]["action"]["how"] = json!({ "add": "x" });
+    let s = f.open(&serde_json::to_vec(&wrong).unwrap());
+    assert_eq!((s.config.shortcuts.len(), s.config.ui.icon.as_str()), (before.len() + 2, "lowest"));
+}

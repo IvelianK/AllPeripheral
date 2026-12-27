@@ -25,6 +25,7 @@ mod keychron;
 mod keymap;
 mod keys;
 mod lamps;
+mod launch;
 mod logitech;
 mod buttons;
 mod logitech_extra;

@@ -3,7 +3,7 @@
 //! Icon of the StatusNotifierItem specification and notifications of the desktop. A Wayland program cannot place a window next
 //! to its icon, so here the panel is the menu of the icon.
 
-use super::{APP, open, quit, wait_for_the_end};
+use super::{APP, badge::badge, open, quit, wait_for_the_end};
 use crate::{service::{Click, Note, Section, Service}, web::text};
 use ksni::{Icon, MenuItem, ToolTip, Tray, blocking::TrayMethods, menu::{CheckmarkItem, StandardItem, Submenu}};
 use std::{collections::HashMap, env, future::poll_fn, pin::Pin, sync::{Arc, Mutex, mpsc::channel}, thread, time::Duration};
@@ -18,6 +18,11 @@ struct Menu {
 /// An underscore marks the key of a menu item.
 fn plain(s: &str) -> String {
     s.replace('_', "__")
+}
+
+/// Notifications and what the icon says allow some HTML.
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 impl Menu {
@@ -73,7 +78,13 @@ impl Tray for Menu {
     }
 
     fn icon_name(&self) -> String {
-        "allperipheral".into()
+        // The name goes before the picture.
+        if self.service.on_icon().is_some() { String::new() } else { "allperipheral".into() }
+    }
+
+    fn icon_pixmap(&self) -> Vec<Icon> {
+        let Some((percent, low)) = self.service.on_icon() else { return vec![] };
+        [16, 22, 32, 44, 64].map(|n| Icon { width: n, height: n, data: badge(n as usize, percent, low).into_iter().flat_map(u32::to_be_bytes).collect() }).into()
     }
 
     fn overlay_icon_name(&self) -> String {
@@ -85,7 +96,7 @@ impl Tray for Menu {
     }
 
     fn tool_tip(&self) -> ToolTip {
-        ToolTip { title: "AllPeripheral".into(), description: if self.service.muted() { self.t("Microphone muted") } else { String::new() }, ..Default::default() }
+        ToolTip { title: "AllPeripheral".into(), description: escape(&self.service.tip()).replace('\n', "<br/>"), ..Default::default() }
     }
 
     /// The host asks right before showing it.
@@ -138,8 +149,7 @@ pub async fn next<S: Stream + Unpin>(s: &mut S) -> Option<S::Item> {
 
 /// Shows it and gives its number, to replace it. With an address, a click opens it.
 fn notify(title: String, text: &str, url: Option<String>, replaces: u32, ms: i32) -> u32 {
-    // The body allows some HTML.
-    let body = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let body = escape(text);
     let (tx, rx) = channel();
     thread::spawn(move || {
         let r = block_on(async {

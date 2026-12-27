@@ -12,6 +12,8 @@ pub use macos::{language, run};
 #[cfg(windows)]
 pub use windows::{language, run};
 
+#[cfg(not(target_os = "macos"))]
+mod badge;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
