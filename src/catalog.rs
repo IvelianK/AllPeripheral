@@ -570,7 +570,7 @@ fn word(id: &str) -> &'static str {
         "game" => "Game mode",
         "switches" => "Switch response",
         "macros" => "Macros",
-        "profile" => "Profiles",
+        "profile" | "edited_profile" => "Profiles",
         "lod" | "motion_sync" | "angle_snap" | "ripple" | "sensor" | "max_fps" | "lift" | "landing" | "rotation" | "mode" | "glass" | "scan" | "acceleration" | "deceleration" => "Sensor",
         "debounce" | "debounce_up" | "wheel_debounce" | "button_response" | "slamclick" => "Debounce",
         "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "invert_scroll" => "Scroll wheel",

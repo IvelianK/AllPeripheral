@@ -19,13 +19,13 @@ pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
 
 #[cfg(test)]
 pub fn count() -> usize {
-    1 + wolverine::MODELS.len()
+    eightbitdo::IDS.len() + wolverine::MODELS.len()
 }
 
 #[cfg(test)]
 pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
-    match i.checked_sub(1) {
-        None => eightbitdo::fake(port),
+    match i.checked_sub(eightbitdo::IDS.len()) {
+        None => eightbitdo::fake(i, port),
         Some(i) => wolverine::fake(i, port),
     }
 }

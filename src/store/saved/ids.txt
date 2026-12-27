@@ -749,10 +749,10 @@
 1532-0587 brightness:range effect:effect light:offered @0
 1532-0588 brightness:range effect:effect light:offered @0
 1532-0a24 brightness:range effect:effect game:toggle keys:offered light:offered @0
-1532-0a4c buttons:offered effect:offered profile:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
-1532-0a57 buttons:offered effect:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration:offered
+1532-0a4c buttons:offered effect:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration:offered
+1532-0a57 buttons:offered profile:offered rate:offered
 1532-0a59 buttons:offered profile:offered rate:offered
-1532-0a79 buttons:offered profile:offered rate:offered
+1532-0a79 buttons:offered profile:offered rate:offered vibration:offered
 1532-0f19 brightness:range effect:effect light:offered @0
 17ef-60d5 brightness:range effect:effect light:offered @0
 17ef-60e4 brightness:range light:effect @0
@@ -1132,8 +1132,9 @@
 2972-0104 eq:offered preset:choice-number @30
 2972-0120 eq:offered preset:choice-number @10
 2d99-a106 effect:effect @0
+2dc8-310b buttons:offered edited_profile:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 2dc8-5200
-2dc8-6013 buttons:offered effect:offered profile:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+2dc8-6013 buttons:offered edited_profile:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 2ea8-2125 brightness:range effect:effect keys:offered light:offered @0
 2f0e-0101 brightness:range effect:effect light:offered @0
 2f0e-0102 brightness:range effect:effect light:offered @0

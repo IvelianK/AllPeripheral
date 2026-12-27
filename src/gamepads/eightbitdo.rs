@@ -13,7 +13,7 @@ const PROFILE: &str = "edited_profile";
 const NAME: &str = "8BitDo Ultimate 2 Wireless";
 const VID: u16 = 0x2dc8;
 /// Product and usage page: over the cable and through its receiver.
-const IDS: [(u16, u16); 2] = [(0x310b, 0xff7a), (0x6013, 0xffa0)];
+pub const IDS: [(u16, u16); 2] = [(0x310b, 0xff7a), (0x6013, 0xffa0)];
 const REPORT: usize = 64;
 /// Largest piece of the record in a report.
 const CHUNK: usize = 45;
@@ -150,12 +150,12 @@ fn joystick(hidraw: &str) -> Option<std::fs::File> {
 
 #[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, &'static str, Vec<&'static str>)> {
-    IDS.into_iter().map(|i| (VID, i.0, NAME, vec!["profile buttons effect battery stick_left_start trigger_left_start vibration_left"]))
+    IDS.into_iter().map(|i| (VID, i.0, NAME, vec!["edited_profile buttons effect battery stick_left_start trigger_left_start vibration_left"]))
 }
 
 #[cfg(test)]
-pub fn fake(port: impl Port + 'static) -> Box<dyn Driver> {
-    Box::new(Pad::new(port))
+pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
+    Box::new(Pad { pid: IDS[i].0, ..Pad::new(port) })
 }
 
 struct Pad<P: Port> {
