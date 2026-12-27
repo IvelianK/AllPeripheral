@@ -40,6 +40,8 @@ const TRAVEL: &str = "aa_travel";
 const RATE: &str = "aa_rate";
 /// With their byte in the options.
 const DEAD_ZONES: [(&str, &str, usize); 2] = [("aa_dead_top", "Dead zone at the top", 8), ("aa_dead_bottom", "Dead zone at the bottom", 9)];
+/// Turns both on, on the keyboards whose source knows it.
+const DEAD_ON: usize = 11;
 const RATE_AT: usize = 5;
 const RATES: [(u8, &str); 3] = [(3, "1000 Hz"), (5, "4000 Hz"), (6, "8000 Hz")];
 
@@ -48,6 +50,7 @@ struct Magnetic {
     max: f64,
     rapid: (f64, f64),
     dead: f64,
+    dead_switch: bool,
     /// Rapid Trigger has its own bit. If not, it is off with both distances at zero.
     flag: bool,
     rate: bool,
@@ -64,8 +67,8 @@ const BOARDS: [Board; 5] = [
     Board { pid: 0x8039, keymap: true, macros: true, magnetic: None },
     Board { pid: 0x8802, keymap: true, macros: true, magnetic: None },
     Board { pid: 0x8803, keymap: true, macros: true, magnetic: None },
-    Board { pid: 0x80b1, keymap: true, macros: false, magnetic: Some(Magnetic { max: 4.0, rapid: (0.02, 2.0), dead: 1.0, flag: false, rate: true }) },
-    Board { pid: 0x0256, keymap: false, macros: false, magnetic: Some(Magnetic { max: 3.2, rapid: (0.1, 3.2), dead: 0.5, flag: true, rate: false }) },
+    Board { pid: 0x80b1, keymap: true, macros: false, magnetic: Some(Magnetic { max: 4.0, rapid: (0.02, 2.0), dead: 1.0, dead_switch: true, flag: false, rate: true }) },
+    Board { pid: 0x0256, keymap: false, macros: false, magnetic: Some(Magnetic { max: 3.2, rapid: (0.1, 3.2), dead: 0.5, dead_switch: false, flag: true, rate: false }) },
 ];
 
 pub fn board(m: &Model) -> Option<&'static Board> {
@@ -376,8 +379,9 @@ impl<P: Port> SonixAa<P> {
             out.push(s(TRAVEL, "Keys", "Actuation and Rapid Trigger", Kind::KeyTravel { keys: sensors.into_iter().map(|k| k.0).collect(), max: m.max }, value.into()));
         }
         let options = self.load(&OPTIONS)?;
+        let off = m.dead_switch && options[DEAD_ON] == 0;
         for (id, label, at) in DEAD_ZONES {
-            out.push(s(id, "Keys", label, Kind::Range { min: 0.0, max: m.dead, step: 0.01, unit: "mm" }, json!(options[at] as f64 / 100.0)));
+            out.push(s(id, "Keys", label, Kind::Range { min: 0.0, max: m.dead, step: 0.01, unit: "mm" }, json!(if off { 0.0 } else { options[at] as f64 / 100.0 })));
         }
         if m.rate && RATES.iter().any(|r| r.0 == options[RATE_AT]) {
             out.push(s(RATE, "Performance", "Polling rate", Kind::Choice { options: RATES.iter().map(|(n, l)| opt(*n, *l)).collect() }, json!(options[RATE_AT])));
@@ -423,13 +427,11 @@ impl<P: Port> SonixAa<P> {
         Ok(())
     }
 
-    fn put_option(&self, at: usize, value: u8) -> Result<()> {
-        let mut o = self.load(&OPTIONS)?;
-        if o[at] == value {
-            return Ok(());
-        }
-        o[at] = value;
-        self.save(&OPTIONS, &o, |now| now == o)
+    fn put_options(&self, edit: impl FnOnce(&mut [u8])) -> Result<()> {
+        let old = self.load(&OPTIONS)?;
+        let mut new = old.clone();
+        edit(&mut new);
+        if new == old { Ok(()) } else { self.save(&OPTIONS, &new, |now| now == new) }
     }
 
     fn read_keys(&self, macros: &[Macro]) -> Result<Setting> {
@@ -529,12 +531,18 @@ impl<P: Port> Driver for SonixAa<P> {
             (MACRO_LIST, _) if self.board.macros => self.put_macros(v),
             (TRAVEL, Some(m)) => self.put_travel(m, v),
             (RATE, Some(m)) if m.rate => match RATES.iter().find(|r| *v == r.0) {
-                Some(r) => self.put_option(RATE_AT, r.0),
+                Some(r) => self.put_options(|o| o[RATE_AT] = r.0),
                 None => invalid("unknown polling rate"),
             },
             (id, Some(m)) if DEAD_ZONES.iter().any(|z| z.0 == id) => {
-                let at = if id == DEAD_ZONES[0].0 { DEAD_ZONES[0].2 } else { DEAD_ZONES[1].2 };
-                self.put_option(at, (number(v, 0.0, m.dead)? * 100.0).round() as u8)
+                let n = (number(v, 0.0, m.dead)? * 100.0).round() as u8;
+                self.put_options(|o| {
+                    if m.dead_switch && o[DEAD_ON] == 0 {
+                        DEAD_ZONES.iter().for_each(|z| o[z.2] = 0);
+                        o[DEAD_ON] = (n > 0) as u8;
+                    }
+                    DEAD_ZONES.iter().filter(|z| z.0 == id).for_each(|z| o[z.2] = n);
+                })
             }
             _ => self.lights.write(id, v),
         }
@@ -787,8 +795,15 @@ mod tests {
         (want[5], want[8], want[9]) = (3, 55, 0);
         assert_eq!(f.0.borrow().tables[&0x11], want);
         assert!(k.write(RATE, &json!(4)).is_err() && k.write("aa_dead_top", &json!(1.1)).is_err());
+        // Switched off they do nothing. Asking for one switches them on, and not the other one.
+        (want[8], want[9], want[11]) = (30, 20, 0);
+        f.0.borrow_mut().tables.insert(0x11, want.clone());
+        assert_eq!((value(&mut k, "aa_dead_top"), value(&mut k, "aa_dead_bottom")), (json!(0.0), json!(0.0)));
+        k.write("aa_dead_bottom", &json!(0.2)).unwrap();
+        (want[8], want[11]) = (0, 1);
+        assert_eq!(f.0.borrow().tables[&0x11], want);
         k.write("effect", &json!({ "effect": "spectrum" })).unwrap();
-        assert_eq!(f.0.borrow().writes, [0x21, 0x21, 0x21, 0x23]);
+        assert_eq!(f.0.borrow().writes, [0x21, 0x21, 0x21, 0x21, 0x23]);
     }
 
     #[test]
