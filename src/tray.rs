@@ -41,9 +41,17 @@ pub fn open(url: &str) -> std::io::Result<()> {
     if r as usize > 32 { Ok(()) } else { Err(std::io::Error::other("could not open the browser")) }
 }
 
-#[cfg(not(windows))]
+/// Not with `open`: every user of the computer can read the arguments of a program, and the address carries the key of the page.
+#[cfg(target_os = "macos")]
 pub fn open(url: &str) -> std::io::Result<()> {
-    std::process::Command::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" }).arg(url).spawn().map(|mut p| {
+    use objc2_foundation::{NSString, NSURL};
+    let url = NSURL::URLWithString(&NSString::from_str(url));
+    if url.is_some_and(|u| objc2_app_kit::NSWorkspace::sharedWorkspace().openURL(&u)) { Ok(()) } else { Err(std::io::Error::other("could not open the browser")) }
+}
+
+#[cfg(target_os = "linux")]
+pub fn open(url: &str) -> std::io::Result<()> {
+    std::process::Command::new("xdg-open").arg(url).spawn().map(|mut p| {
         let url = url.to_string();
         std::thread::spawn(move || {
             if !p.wait().is_ok_and(|s| s.success()) {

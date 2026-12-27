@@ -1305,7 +1305,7 @@ function orderOf(a) {
   const word = (v) => (typeof v === "boolean" ? (v ? "on" : "off") : v < 0 ? `=${v}` : String(v));
   const words = a.do === "scene" ? ["--scene", a.name] : ["--set", a.device.id, a.setting.id, ...(a.how.add === undefined ? a.how.next.map(word) : [`${a.how.add > 0 ? "+" : ""}${a.how.add}`])];
   // PowerShell and the command prompt read these even between quotes, and a name can come from someone else's file.
-  if (state.system === "windows" && words.some((w) => /["\u201c-\u201e%$`]/.test(w))) throw new Error(t("The name has signs that a terminal would misread. Change it first."));
+  if (words.some((w) => (state.system === "windows" ? /["\u201c-\u201e%$`\p{C}]/u : /\p{C}/u).test(w))) throw new Error(t("The name has signs that a terminal would misread. Change it first."));
   const quoted = (s) => (state.system === "windows" ? `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, "$&$&")}"` : `'${s.replaceAll("'", "'\\''")}'`);
   return [state.program ?? "allperipheral", ...words].map((w) => (/^--?\w+$/.test(w) ? w : quoted(w))).join(" ");
 }

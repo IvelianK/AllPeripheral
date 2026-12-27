@@ -26,7 +26,7 @@ pub fn check(target: &str) -> Result<()> {
         return invalid("write the whole path of a program, a file or a folder, or an address");
     }
     // A file of another computer could run there and then, whoever made the shortcut. The other schemes lead to it too.
-    if target.replace('/', "\\").starts_with("\\\\") || address(target).is_some_and(|s| ["file", "url", "shell", "search", "search-ms"].contains(&s.as_str())) {
+    if target.replace('/', "\\").starts_with("\\\\") || address(target).is_some_and(|s| ["file", "url", "shell", "search", "search-ms", "smb", "cifs", "afp", "nfs"].contains(&s.as_str())) {
         return invalid("it has to be on a disk of this computer: copy it here first");
     }
     if address(target).is_none() && !Path::new(target).is_absolute() {
@@ -114,7 +114,7 @@ mod tests {
         for good in [here, "https://example.com/?a=b&c", "steam://rungameid/730", "ms-settings:sound", "mailto:a@example.com"] {
             assert_eq!(check(good), Ok(()), "{good}");
         }
-        for bad in ["", " ", "calc", "calc.exe", "..\\a.exe", "./a", "C:a.exe", "c:", "https:", "\\\\server\\a.exe", "//server/a.exe", "\\/server/a", "file://server/a.exe", "FILE:///c:/a.exe", "url:file://server/a.exe", "URL:url:https://a.b", "shell:startup", "search-ms:query=a&crumb=location:\\\\server", "https://a\nb", " https://a.b", "\"https://a.b\"", &format!("https://{}", "a".repeat(MAX))] {
+        for bad in ["", " ", "calc", "calc.exe", "..\\a.exe", "./a", "C:a.exe", "c:", "https:", "\\\\server\\a.exe", "//server/a.exe", "\\/server/a", "file://server/a.exe", "FILE:///c:/a.exe", "url:file://server/a.exe", "URL:url:https://a.b", "shell:startup", "smb://server/a.app", "search-ms:query=a&crumb=location:\\\\server", "https://a\nb", " https://a.b", "\"https://a.b\"", &format!("https://{}", "a".repeat(MAX))] {
             assert!(check(bad).is_err(), "{bad}");
         }
         assert_eq!([tidy(" \"C:\\a b.exe\" "), tidy("\""), tidy("a\"b")], ["C:\\a b.exe", "\"", "a\"b"]);

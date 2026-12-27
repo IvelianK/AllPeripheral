@@ -204,7 +204,7 @@ pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
             Action::Mute | Action::Lights => {}
             Action::Set { device, setting, how } => {
                 [&device.id, &setting.id, &setting.name].into_iter().try_for_each(|n| named(n))?;
-                let good = |v: &Value| v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= MAX_NAME);
+                let good = |v: &Value| v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= MAX_NAME && !s.chars().any(char::is_control));
                 if !match how {
                     How::Add(n) => n.is_finite() && *n != 0.0,
                     How::Next(all) => (1..=32).contains(&all.len()) && all.iter().all(good),
@@ -310,7 +310,7 @@ mod tests {
             assert_eq!(serde_json::to_value(&all).unwrap()[0]["action"], a);
         }
         for bad in [json!({"do": "audio", "input": false, "role": "both", "step": "next", "devices": []}), json!({"do": "scene", "name": " "}), json!({"do": "run", "name": "calc"}), json!({"do": "open", "target": "calc"}), json!({"do": "open"}), json!(null),
-            json!({"do": "set", "device": mouse, "setting": mouse, "how": {"add": 0}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": []}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": [{}]}})] {
+            json!({"do": "set", "device": mouse, "setting": mouse, "how": {"add": 0}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": []}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": [{}]}}), json!({"do": "set", "device": mouse, "setting": mouse, "how": {"next": ["1\r\n2"]}})] {
             assert!(shortcuts(&json!([{"keys": {"key": 0x68}, "action": bad}])).is_err(), "{bad}");
         }
     }
