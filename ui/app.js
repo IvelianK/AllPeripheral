@@ -1467,6 +1467,30 @@ const flat = (s) => String(s).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ");
 /// QMK: bootloader and erase the memory, in the current numbering and in the previous one.
 const careful = (data) => (/"0000(7c00|7c03|5c00)"/i.test(JSON.stringify(data)) ? [t("Careful: it assigns to a key the function that leaves the keyboard waiting for new firmware or erases its settings.")] : []);
 
+/// The most that the service takes at once.
+const MAX_FILE = 16 << 20;
+/// What the service understands of an export. The error says what is wrong with the file, or with the service.
+async function readExport(file) {
+  const text = await file.text().catch(() => { throw new Error(t("The file could not be read.")); });
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error(t("The file is not valid JSON."));
+  }
+  if (typeof raw?.version !== "number") throw new Error(t("The file is not an AllPeripheral export."));
+  if (raw.version > 1) throw new Error(t("The file is from a newer version of AllPeripheral."));
+  const { size } = new Blob([JSON.stringify(raw)]);
+  if (size > MAX_FILE) throw new Error(t("That file is too big."));
+  // The others take no time.
+  if (size > MAX_FILE / 16) say(t("Reading the file…"));
+  const data = await api("read", raw);
+  if (size > MAX_FILE / 16) say("");
+  // The service leaves out the ones it does not understand.
+  data.lost = ["shortcuts", "scenes"].some((k) => (raw[k]?.length ?? 0) > (data[k]?.length ?? 0));
+  return data;
+}
+
 /// Takes the profiles for this device out of any export. They are kept, not applied.
 async function importProfiles(e) {
   const file = e.target.files[0], id = current, d = state.devices[id];
@@ -1474,10 +1498,9 @@ async function importProfiles(e) {
   if (!file) return;
   let version, devices;
   try {
-    ({ version, devices } = await api("read", JSON.parse(await file.text())));
-    if (!version || !devices) throw 0;
-  } catch {
-    return say(t("The file is not an AllPeripheral export."), true);
+    ({ version, devices } = await readExport(file));
+  } catch (e) {
+    return say(e.message, true);
   }
   const all = Object.entries(devices).filter(([, d]) => Object.keys(d?.profiles ?? {}).length);
   // The same mouse is another device on another port of its receiver.
@@ -1493,7 +1516,7 @@ async function importSettings(e) {
   e.target.value = "";
   if (!file) return;
   try {
-    const data = await api("read", JSON.parse(await file.text()));
+    const { lost, ...data } = await readExport(file);
     const lines = Object.entries(data.devices).flatMap(([id, d]) => {
       const profiles = Object.keys(d.profiles ?? {}).map(flat);
       const here = state.devices[id];
@@ -1503,22 +1526,44 @@ async function importSettings(e) {
       const curves = Object.keys(d.curves ?? {}).map(flat);
       return [...(names.length ? [`${name}: ${names.join(", ")}`] : []), ...(curves.length ? [`${name}, ${t("Curves")}: ${curves.join(", ")}`] : []), ...(profiles.length ? [`${name}, ${t("Profiles")}: ${profiles.join(", ")}`] : [])];
     });
+    const add = (heading, names) => names.length && lines.push(`${heading}: ${names.map(flat).join(", ")}`);
+    // A name and, if there are any, those of its profiles.
+    const model = (name, profiles) => `${name}${Object.keys(profiles ?? {}).length ? ` (${Object.keys(profiles).join(", ")})` : ""}`;
+    /// What stays out, and why.
+    const out = [];
+    const macros = data.soft?.macros ?? [];
+    if (state.soft?.macros.length) out.push(...(macros.length ? [t("Software macros: not imported, because you already have some.")] : []));
+    else add(`${t("Software macros")} (${t("Off")})`, macros.map((m) => m.name));
+    const mine = (s) => state.scenes.some((o) => o.name === s.name);
+    const scenes = data.scenes ?? [];
+    add(t("Scenes"), scenes.filter((s) => !mine(s)).map((s) => s.name));
+    if (scenes.some(mine)) out.push(t("Scenes: those with a name you already have are not imported."));
+    const shortcuts = data.shortcuts ?? [];
+    if (state.shortcuts.length) out.push(...(shortcuts.length ? [t("Shortcuts: not imported, because you already have some.")] : []));
+    else add(t("Shortcuts"), shortcuts.map((s) => comboName(s.keys)));
+    const { profiles: pads = {}, named = {} } = data.controllers ?? {};
+    add(t("Controllers"), [...new Set([...Object.keys(pads), ...Object.keys(named)])].map((id) => model(partData.controllers?.controllers.find((c) => c.id === id)?.name ?? id, named[id])));
+    const tunes = Object.values(data.sound?.tunes ?? {}), cameras = Object.values(data.cameras?.cameras ?? {});
+    add(t("Equalizer"), tunes.map((d) => d.name));
+    add(`${t("Sound")}, ${t("Profiles")}`, Object.keys(data.sound?.profiles ?? {}));
+    add(t("Cameras"), cameras.map((c) => model(c.name, c.profiles)));
+    add(t("Order of the cards"), Object.keys(data.layout ?? {}).map((id) => (id === HOME ? t("Overview") : PARTS[id] ? t(PARTS[id].label) : state.devices[id]?.name ?? (data.devices[id]?.name || id))));
+    if (lost) out.push(t("Some shortcuts or scenes are not imported, because this version does not understand them."));
+    if (!lines.length) return say(out.join(" ") || t("The file has no settings."), true);
     lines.unshift(...careful(data.devices));
     // What a key would open comes first: it is the one thing here that starts other programs.
-    if (!state.shortcuts.length) lines.unshift(...(data.shortcuts ?? []).filter((s) => s.action?.do === "open").map((s) => t("Careful: {} opens {}", flat(comboName(s.keys)), flat(s.action.target))));
-    const macros = data.soft?.macros ?? [];
-    if (macros.length && state.soft) lines.push(state.soft.macros.length ? t("Software macros: not imported, because you already have some.") : `${t("Software macros")} (${t("Off")}): ${macros.map((m) => flat(m.name)).join(", ")}`);
-    const scenes = (data.scenes ?? []).filter((s) => !state.scenes.some((o) => o.name === s.name));
-    if (scenes.length) lines.push(`${t("Scenes")}: ${scenes.map((s) => flat(s.name)).join(", ")}`);
-    const shortcuts = data.shortcuts ?? [];
-    if (shortcuts.length) lines.push(state.shortcuts.length ? t("Shortcuts: not imported, because you already have some.") : `${t("Shortcuts")}: ${shortcuts.map((s) => flat(comboName(s.keys))).join(", ")}`);
-    if (!lines.length) return say(t("The file has no settings."), true);
-    const text = `${t("They replace the saved ones and are applied to the connected devices.")} ${t("Only import files from people you trust: they can change what your keys do and store macros that type for you.")}${Object.keys(data.devices).every((id) => state.devices[id]) ? "" : ` ${t("Those of devices that are not connected are applied when you connect them, even if their model is untested.")}`}`;
-    if (!(await ask(t("Import these settings?"), text, t("Import"), lines.join("\n")))) return;
-    for (const id in data.devices) if (!(await trusted(id))) return;
+    if (!state.shortcuts.length) lines.unshift(...shortcuts.filter((s) => s.action?.do === "open").map((s) => t("Careful: {} opens {}", flat(comboName(s.keys)), flat(s.action.target))));
+    const changed = Object.keys(data.devices).filter((id) => [data.devices[id].settings, ...Object.values(data.devices[id].others ?? {})].some((s) => Object.keys(s ?? {}).length));
+    const text = [
+      ...(changed.length || tunes.length || cameras.length ? [t("They replace the saved ones and are applied to the connected devices.")] : []),
+      t("Only import files from people you trust: they can change what your keys do and store macros that type for you."),
+      ...(changed.every((id) => state.devices[id]) ? [] : [t("Those of devices that are not connected are applied when you connect them, even if their model is untested.")]),
+    ].join(" ");
+    if (!(await ask(t("Import these settings?"), text, t("Import"), [...lines, ...out].join("\n")))) return;
+    for (const id of changed) if (!(await trusted(id))) return;
     send("import", data, t("Imported"));
-  } catch {
-    say(t("The file is not an AllPeripheral export."), true);
+  } catch (e) {
+    say(e.message, true);
   }
 }
 
