@@ -116,6 +116,17 @@ fn model(name: &str) -> &str {
     if rest.is_empty() || brand == "Keyboard" { name } else { rest }
 }
 
+/// Why the lights are off for a while.
+#[derive(Default)]
+struct Shade {
+    /// The screen is locked or nobody uses the computer.
+    away: bool,
+    /// They were told to go off, by a shortcut or by the time, until they are told otherwise.
+    asleep: bool,
+    /// Whether it is the time for them to be off. Only the change counts, so that they can be turned on meanwhile.
+    night: bool,
+}
+
 #[derive(Default)]
 pub(super) struct Control {
     listener: Mutex<Option<Listener>>,
@@ -127,8 +138,9 @@ pub(super) struct Control {
     /// The last profile asked of each device, since two can be the same, and whether it failed.
     last: Mutex<HashMap<String, (To, bool)>>,
     muted: Mutex<Option<bool>>,
-    /// Whether the lights are off because the screen is locked.
+    /// Whether the lights are off for a while.
     pub(super) dark: Mutex<bool>,
+    shade: Mutex<Shade>,
     /// The last input before the lights went off for lack of use.
     idle: Mutex<Option<u32>>,
     /// Devices already warned about.
@@ -304,6 +316,7 @@ impl Service {
             Action::Audio { input, role, step, devices } => (self.side(*input, *role), self.change_audio(*input, *role, *step, devices)),
             Action::Scene { name } => (self.t("Scene"), self.change_scene(name).map(|()| name.clone())),
             Action::Macro { id } => (self.t("Macro"), self.launch(*id)),
+            Action::Lights => (self.t("Lights"), self.change_lights().map(|off| self.t(if off { "Off" } else { "On" }))),
             Action::Mute => (self.t("Microphone"), self.change_mute().map(|on| self.t(if on { "Muted" } else { "Active" }))),
         };
         match r {
@@ -430,6 +443,41 @@ impl Service {
         Ok(on)
     }
 
+    /// Returns whether they end up off.
+    fn change_lights(&self) -> Result<bool> {
+        if !self.asleep() && !lock(&self.views).values().any(|v| extras::dims(&v.settings)) {
+            return Err(Error::Busy("no connected device has lights that can be changed".into()));
+        }
+        Ok(self.shade(|s| {
+            s.asleep = !s.asleep;
+            s.asleep
+        }))
+    }
+
+    /// Whether the lights were told to go off for a while.
+    fn asleep(&self) -> bool {
+        lock(&self.control.shade).asleep
+    }
+
+    /// Changes why the lights are off, and tells the devices if they have to go off or come back.
+    fn shade<T>(&self, f: impl FnOnce(&mut Shade) -> T) -> T {
+        // Held until the devices are told, so that of two changes at once the last one counts.
+        let mut shade = lock(&self.control.shade);
+        let out = f(&mut shade);
+        let dark = shade.away || shade.asleep;
+        if std::mem::replace(&mut *lock(&self.control.dark), dark) != dark {
+            self.dim(dark);
+        }
+        out
+    }
+
+    /// Whoever chooses a light wants to see it.
+    pub(super) fn light_chosen(&self, device: &str, id: &str, value: &Value) {
+        if self.asleep() && lock(&self.views).get(device).is_some_and(|v| extras::shines(&v.settings, id, value)) {
+            self.shade(|s| s.asleep = false);
+        }
+    }
+
     fn see_microphone(&self) {
         let now = audio::muted().unwrap_or(None);
         let before = std::mem::replace(&mut *lock(&self.control.muted), now);
@@ -449,10 +497,14 @@ impl Service {
             *since = (ui.idle > 0).then(extras::input).flatten().and_then(|(last, now)| extras::unused(last, now, ui.idle, *since));
             since.is_some()
         };
-        let dark = idle || ui.dark && extras::locked() == Some(true);
-        if std::mem::replace(&mut *lock(&self.control.dark), dark) != dark {
-            self.dim(dark);
-        }
+        let away = idle || ui.dark && extras::locked() == Some(true);
+        let night = ui.night.is_some_and(|n| ui.has("lights") && extras::within(n, extras::clock()));
+        self.shade(|s| {
+            s.away = away;
+            if std::mem::replace(&mut s.night, night) != night {
+                s.asleep = night;
+            }
+        });
         // Only for whoever uses it. On Linux each look starts a program.
         let used = self.muted() || lock(&self.store).config.shortcuts.iter().any(|s| s.action == Action::Mute);
         if used && (!cfg!(target_os = "linux") || i.is_multiple_of(5)) {
@@ -608,6 +660,7 @@ impl Service {
             Action::Audio { input, role, .. } => self.side(*input, *role),
             Action::Scene { name } => format!("{}: {name}", self.t("Scene")),
             Action::Mute => self.t("Mute or unmute the microphone"),
+            Action::Lights => self.t("Turn the lights off or on"),
             Action::Macro { id } => format!("{}: {}", self.t("Macro"), lock(&self.store).config.soft.macros.iter().find(|m| m.id == *id).map_or("?", |m| m.name.as_str())),
         }
     }
@@ -698,7 +751,25 @@ impl Service {
             "names": names,
             "audio": audio::read().ok(),
             "update": update,
+            "asleep": self.asleep(),
         })
+    }
+
+    /// The devices, their battery and their profile, for `--status`.
+    pub fn status(&self) -> Value {
+        json!({ "devices": self.views().iter().map(|(id, v)| {
+            let here = v.error.is_none();
+            let charge = battery(v).filter(|_| here);
+            json!({
+                "id": id,
+                "name": v.name,
+                "kind": v.category,
+                "answers": here,
+                "battery": charge.map(|c| c.0),
+                "charging": charge.map(|c| c.1),
+                "profile": profiles(v).into_iter().find(|p| here && p.2).map(|p| p.1),
+            })
+        }).collect::<Vec<_>>() })
     }
 
     /// Does what a click says and waits for the result, which it tells.
@@ -967,6 +1038,65 @@ mod tests {
         assert!(matches!(web::scene(&url, "Bad").unwrap(), Applied::Failed(e) if e.contains("turned off")));
         let wrong = format!("{}{}", url.split('#').next().unwrap(), "#") + &"0".repeat(64);
         assert!(web::scene(&wrong, "Bad").is_err());
+    }
+
+    #[test]
+    fn the_status_is_what_the_devices_say() {
+        use crate::web;
+        let v = view("Razer Viper", "mouse", vec![setting("battery", Kind::Info, json!("9 %, charging")), setting("profile", options(&["Profile 1", "Profile 2"]), json!(1))]);
+        let lost = View { error: Some(Error::Offline.to_string()), ..v.clone() };
+        let page = web::Web::bind().unwrap();
+        let url = page.url();
+        let s = Arc::new(with("status", &[v, lost, view("Lamp \"ñ\"", "keyboard", vec![])], |_| {}));
+        thread::spawn(move || page.run(s));
+        let got: Value = serde_json::from_str(&web::status(&url).unwrap()).unwrap();
+        assert_eq!(got, json!({ "devices": [
+            { "id": "0", "name": "Razer Viper", "kind": "mouse", "answers": true, "battery": 9, "charging": true, "profile": "Profile 2" },
+            { "id": "1", "name": "Razer Viper", "kind": "mouse", "answers": false, "battery": null, "charging": null, "profile": null },
+            { "id": "2", "name": "Lamp \"ñ\"", "kind": "keyboard", "answers": true, "battery": null, "charging": null, "profile": null },
+        ] }));
+    }
+
+    #[test]
+    fn lights_go_off_until_told_otherwise() {
+        let lamp = || setting("effect", Kind::Effect { options: ["off", "static"].map(|value| EffectOpt { value, ..Default::default() }).to_vec(), keys: vec![] }, json!({ "effect": "static" }));
+        let s = with("asleep", &[view("Lamp", "keyboard", vec![lamp(), setting("rate", options(&["1000"]), json!(0))])], |_| {});
+        let (tx, rx) = channel();
+        lock(&s.links).insert("k".into(), tx);
+        let told = || rx.try_iter().map(|j| matches!(j, Job::Dark(true))).collect::<Vec<_>>();
+        let s = Arc::new(s);
+        assert_eq!(s.perform(&Action::Lights), ("Lights".into(), "Off".into(), false));
+        assert_eq!((told(), &s.control()["asleep"]), (vec![true], &json!(true)));
+        // The screen is locked and unlocked meanwhile.
+        s.shade(|s| s.away = true);
+        s.shade(|s| s.away = false);
+        assert!(told().is_empty());
+        // Neither another setting nor turning one off brings them back; choosing a light does.
+        s.light_chosen("0", "rate", &json!(0));
+        s.light_chosen("0", "effect", &json!({ "effect": "off" }));
+        assert!(told().is_empty() && s.asleep());
+        s.light_chosen("0", "effect", &json!({ "effect": "static" }));
+        assert_eq!((told(), s.asleep()), (vec![false], false));
+        let inside = |n| [0, 419, 420, 1379, 1380, 1439].map(|now| extras::within(n, now));
+        assert_eq!((inside((1380, 420)), inside((420, 1380))), ([true, true, false, false, true, true], [false, false, true, true, false, false]));
+        // At their time they go off once, and can be turned on.
+        let night = |on: bool| {
+            let now = extras::clock();
+            let from = if on { now } else { now + 720 };
+            lock(&s.store).config.ui.night = Some((from % 1440, (from + 600) % 1440));
+            s.watch(0);
+        };
+        night(true);
+        assert_eq!((told(), s.asleep()), (vec![true], true));
+        assert_eq!(s.perform(&Action::Lights).1, "On");
+        night(true);
+        assert_eq!((told(), s.asleep()), (vec![false], false));
+        s.perform(&Action::Lights);
+        night(false);
+        assert_eq!((told(), s.asleep()), (vec![true, false], false));
+        // Without lights there is nothing to turn off.
+        lock(&s.views).clear();
+        assert!(s.perform(&Action::Lights).2 && !s.asleep());
     }
 
     #[test]

@@ -204,6 +204,17 @@ fn what_is_not_understood_stays_in_the_file() {
 }
 
 #[test]
+fn hours_that_make_no_sense_do_not_take_the_rest_with_them() {
+    let night = |n: &str| rescue::read(format!(r#"{{"version":1,"ui":{{"sign":false,"night":{n}}}}}"#).as_bytes()).map(|r| (r.config.ui.sign, r.config.ui.night)).unwrap();
+    assert_eq!((night("[1380,420]"), night("null")), ((false, Some((1380, 420))), (false, None)));
+    for bad in ["[60,60]", "[0,1440]", "[-1,5]", "[5]", "\"23:00\""] {
+        assert_eq!(night(bad), (false, None), "{bad}");
+    }
+    // As an earlier version leaves it.
+    assert_eq!(rescue::read(br#"{"version":1,"ui":{"idle":5}}"#).unwrap().config.ui.night, None);
+}
+
+#[test]
 fn a_file_to_import_is_whole_or_says_what_is_wrong() {
     assert!(parse(br#"{"version":1,"devices":{"a":{"name":"A","profiles":{"p":7}}}}"#).is_err_and(|e| e.contains("devices/a/profiles/p")));
     assert!(parse(b"\xef\xbb\xbf{\"version\":1}").is_ok());

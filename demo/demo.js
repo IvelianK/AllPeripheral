@@ -24,6 +24,7 @@
   /// Changes what the page shows, as the service would.
   function perform(a) {
     if (a.do === "macro") return;
+    if (a.do === "lights") state.asleep = !state.asleep;
     if (a.do === "mute") state.audio.muted = !state.audio.muted;
     if (a.do === "scene") {
       const scene = state.scenes.find((s) => s.name === a.name);
@@ -42,6 +43,7 @@
     }
   }
   function paint({ effect, colors, level }) {
+    state.asleep = false;
     let next = 0;
     for (const d of Object.values(state.devices)) for (const s of d.settings) {
       const o = s.type === "effect" && s.options.find((o) => o.value === effect);
@@ -142,6 +144,7 @@
       if (b.muted !== undefined) state.audio[b.input ? "muted" : "silent"] = b.muted;
     },
     lights(b) {
+      if (b.effect !== "off") state.asleep = false;
       state.left = [];
       for (const d of b.devices.map((id) => state.devices[id])) {
         const s = d?.settings.find((s) => s.type === "effect");
@@ -180,6 +183,7 @@
       if (["dpi", "lod", "rate"].includes(s.id) && all.some((s) => s.id === "managed" && !s.value)) return fail(422, 'turn on "Managed by AllPeripheral" first');
       if (s.type === "macros" && b.value.some((m) => !m.name.trim() || !m.events.length)) return fail(422, "a macro must have 1 to 2000 steps");
       (past[b.device] ??= []).push({ id: s.id, what: s.label, at: Math.floor(Date.now() / 1000), before: structuredClone(s.value) });
+      if (s.type === "effect" ? b.value.effect !== "off" : /(^|_)brightness$/.test(s.id) && b.value) state.asleep = false;
       const down = all.find((o) => o.id !== s.id && o.id.replace("_y", "") === s.id);
       if (down && down.value === s.value) down.value = b.value;
       s.value = ["key_map", "key_travel"].includes(s.type) ? merge(s.value, b.value) : b.value;
@@ -198,6 +202,7 @@
     import(b) {
       for (const [id, d] of Object.entries(b.devices)) {
         for (const s of state.devices[id]?.settings ?? []) if (s.id in (d.settings ?? {})) s.value = d.settings[s.id];
+        Object.assign((saved[id] ??= {}), d.profiles);
       }
     },
     definition: () => fail(422, "Not available in the demo"),
@@ -226,7 +231,7 @@
     let out = { status: 200 };
     if (name === "report") out.body = { text: t("Not available in the demo") };
     else if (name.startsWith("part/")) out = part(name.slice(5), body);
-    else if (name === "export") out.body = { version: 1, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, { name: d.name, settings: values(d) }])) };
+    else if (name === "export") out.body = { version: 1, devices: Object.fromEntries(Object.entries(state.devices).map(([id, d]) => [id, { name: d.name, settings: values(d), profiles: saved[id] ?? {} }])) };
     else {
       out = actions[name]?.(body) ?? out;
       for (const [id, d] of Object.entries(state.devices)) Object.assign(d, { steps: (past[id] ?? []).map(({ what, at }) => ({ what, at })).reverse() }).profiles = Object.fromEntries(Object.entries(saved[id] ?? {}).map(([n, v]) => [n, same(v, values(d))]));

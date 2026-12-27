@@ -113,7 +113,8 @@ function together(all) {
     el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value), disabled: none })), el("label", { className: "fields" }, color, t("Color"))),
     line(t("Brightness"), level),
     el("div", { className: "fields", role: "group", ariaLabel: t("Change together") }, el("span", {}, t("Change together")), ...all.map(([id, d]) => el("label", {}, el("input", { type: "checkbox", checked: !spared.has(id), onchange: (e) => { spared[e.target.checked ? "delete" : "add"](id); render(true); } }), d.name))),
-    line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))));
+    line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
+    ...nightRows());
 }
 
 function palettes() {
@@ -156,6 +157,7 @@ PARTS.lights = {
     if (!all.length) return [title(t("Lights")), hint(t("No connected device has lights that can be changed."))];
     return [
       title(t("Lights"), el("div", { className: "fields" }, button(t("Turn all off"), () => { light.effect = "off"; shine(all, "off", []); }), ...arrange("lights"))),
+      ...asleep(),
       ...grid("lights", [together(all), ...palettes(), ...all.map(ofDevice)])];
   },
 };

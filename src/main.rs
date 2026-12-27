@@ -3,7 +3,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use allperipheral::{controllers, service::Service, sound, store::{self, Store}, tray, web::{self, Applied, Web}};
-use std::{error::Error, ffi::OsString, fs, io, path::{Path, PathBuf}, sync::mpsc::channel, thread::{self, sleep}, time::Duration};
+use std::{error::Error, ffi::OsString, fs, io::{self, Write}, path::{Path, PathBuf}, sync::mpsc::channel, thread::{self, sleep}, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
     // Before the rest, which could be the name of a scene.
@@ -11,6 +11,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         std::process::exit(scene(&name));
     }
     let has = |flag: &str| std::env::args().any(|a| a == flag);
+    if has("--status") {
+        std::process::exit(status());
+    }
     // The uninstaller asks for it once the program is closed: what is written outside its folders.
     if has("--uninstall") {
         let hidden = store::dir().and_then(|d| Store::open(d.join("config.json"))).map_err(|e| e.to_string()).and_then(|s| controllers::clean(s).map_err(|e| e.to_string()));
@@ -33,16 +36,35 @@ fn scene_asked(mut args: impl Iterator<Item = OsString>) -> Option<String> {
     args.find(|a| a == "--scene").map(|_| args.next().unwrap_or_default().to_string_lossy().trim().into())
 }
 
+/// The address of the running copy, if there is one.
+fn running() -> io::Result<Option<String>> {
+    let dir = store::dir()?;
+    if lock(&dir)?.try_lock().is_ok() {
+        return Ok(None);
+    }
+    address(&dir.join("address")).map(Some)
+}
+
+/// Prints the devices of the running copy. The numbers are those of `scene`.
+fn status() -> i32 {
+    let all = match running().and_then(|url| url.map(|u| web::status(&u)).transpose()) {
+        Ok(Some(all)) => all,
+        Ok(None) => {
+            eprintln!("AllPeripheral is not running. Open it again.");
+            return 2;
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            return 1;
+        }
+    };
+    // Whoever reads it can have closed the pipe.
+    if writeln!(io::stdout(), "{all}").is_ok() { 0 } else { 1 }
+}
+
 /// Applies a scene in the running copy. The README says what each number means.
 fn scene(name: &str) -> i32 {
-    let ask = || -> Result<Option<Applied>, Box<dyn Error>> {
-        let dir = store::dir()?;
-        let lock = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("lock"))?;
-        if lock.try_lock().is_ok() {
-            return Ok(None);
-        }
-        Ok(Some(web::scene(&address(&dir.join("address"))?, name)?))
-    };
+    let ask = || running()?.map(|url| web::scene(&url, name)).transpose();
     let (code, why, shown) = match ask() {
         Ok(Some(Applied::Done)) => return 0,
         // The running copy has already shown it.

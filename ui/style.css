@@ -89,7 +89,7 @@ main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem
 .prose p { max-width: 70ch; }
 output { font-variant-numeric: tabular-nums; min-width: 4.5rem; text-align: right; }
 
-button, select, input[type=number], input[type=text], input[type=search] { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--rs); padding: .35rem .85rem; min-height: 2.25rem; max-width: 100%; }
+button, select, input[type=number], input[type=text], input[type=search], input[type=time] { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--edge); border-radius: var(--rs); padding: .35rem .85rem; min-height: 2.25rem; max-width: 100%; }
 button { cursor: pointer; box-shadow: var(--press); }
 button.plain { border-color: transparent; background: none; box-shadow: none; padding: .3rem; display: grid; place-items: center; }
 button:hover, select:hover { border-color: var(--accent); }

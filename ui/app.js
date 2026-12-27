@@ -942,6 +942,7 @@ function comboName({ mods, key }) {
 
 /// What a shortcut does, in a line.
 function describe(a) {
+  if (a.do === "lights") return t("Turn the lights off or on");
   if (a.do === "mute") return t("Mute or unmute the microphone");
   if (a.do === "macro") return `${t("Macro")}: ${state.soft?.macros.find((m) => m.id === a.id)?.name ?? "?"}`;
   if (a.do === "scene") return `${t("Scene")}: ${a.name}`;
@@ -966,6 +967,7 @@ function editShortcut(at, fixed, then, end) {
     input: { do: "audio", input: true, role: "both", step: "next", devices: [] },
     scene: { do: "scene", name: state.scenes[0]?.name },
     mute: { do: "mute" },
+    lights: { do: "lights" },
     macro: { do: "macro", id: state.soft?.macros[0]?.id },
   };
   const kindOf = (a) => (a.do === "audio" ? (a.input ? "input" : "output") : a.do);
@@ -1021,10 +1023,11 @@ function editShortcut(at, fixed, then, end) {
       return a.id ? [line(t("Macro"), el("div", { className: "fields" }, choice(t("Macro"), state.soft.macros.map((m) => ({ value: m.id, label: m.name })), a.id, (v) => (a.id = v)), add(fresh(t("Macro"))))), ...(state.soft.on ? [] : [line(t("Software macros are turned off."), button(t("Turn on"), async () => { if (await flipSoft(true)) draw(); }, { ariaLabel: t("Turn on software macros") }))])] : [line(t("No macros yet."), add(button(t("New macro"))))];
     },
     mute: () => [hint(t("It mutes the default microphone in the system, for every program. The icon shows it."))],
+    lights: () => [hint(t("All of them go off, and come back as they were when it is pressed again or when you choose a light."))],
   };
   const draw = () => part.replaceChildren(...redraw[drafts[kind].do](drafts[kind]));
   draw();
-  const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
+  const what = [["profile", "Change the profile of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ["lights", "Turn the lights off or on"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
 
   const usable = [...state.keys, ...state.media].filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
   let chosen = (fixed ?? old?.keys)?.key;
@@ -1268,11 +1271,13 @@ function profiles(d) {
     go({ action: "save", name: n }, t("Profile saved"));
   });
   name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) add.click(); };
-  const rows = [row({ label: t("Profiles on this computer"), help: t("They do not include macros or what is in the memory of the device, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add))];
+  const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
+  file.onchange = importProfiles;
+  const rows = [row({ label: t("Profiles on this computer"), help: t("They do not include macros or what is in the memory of the device, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add, button(t("Import"), () => file.click(), { ariaLabel: t("Import profiles from a file") }), file))];
   for (const [n, now] of Object.entries(d.profiles)) {
     const load = button(now ? t("In use") : t("Use"), () => go({ action: "load", name: n }, t("Profile applied")), { ariaLabel: t("Use {}", n), disabled: now });
     const del = button(t("Delete"), async () => { if (await ask(t("Delete the profile?"), t('"{}" will be deleted from this computer.', n), t("Delete"))) go({ action: "delete", name: n }, t("Profile deleted")); }, { ariaLabel: t("Delete {}", n) });
-    rows.push(line(n, el("div", { className: "fields" }, load, del)));
+    rows.push(line(n, el("div", { className: "fields" }, load, button(t("Export"), () => exportProfile(n), { ariaLabel: t("Export {}", n) }), del)));
   }
   if (d.slots) {
     const slots = Array.from({ length: d.slots }, (_, i) => ({ value: i + 1, label: t("Onboard profile {}", i + 1) }));
@@ -1299,7 +1304,7 @@ function preferences() {
       row({ label: t("Low battery warning"), help: t("A notification when a device goes down to this level.") }, choice(t("Low battery warning"), [...new Set([0, 10, 15, 20, 30, state.ui.battery])].sort((a, b) => a - b).map((value) => ({ value, label: value ? `${value} %` : t("Never") })), state.ui.battery, (battery) => ui({ battery }))),
       row({ label: t("Sign on the screen"), help: t("After a shortcut, it says for a moment what has changed.") }, toggle(t("Sign on the screen"), state.ui.sign, (sign) => ui({ sign }))),
       row({ label: t("Language") }, pickLang),
-      row({ label: t("Settings file"), help: t("A copy of what you have changed and of your profiles, to keep or to take to another computer.") }, el("div", { className: "fields" }, button(t("Export"), exportSettings), button(t("Import"), () => file.click()), file)),
+      row({ label: t("Settings file"), help: t("A copy of what you have changed and of your profiles, to keep or to take to another computer.") }, el("div", { className: "fields" }, button(t("Export"), () => exportSettings("allperipheral.json", (all) => all)), button(t("Import"), () => file.click()), file)),
       reporting(),
       row({ label: t("Quit AllPeripheral"), help: t("Your devices keep their current settings, but nothing is applied again until you open it.") }, button(t("Quit"), quit, { ariaLabel: t("Quit AllPeripheral") }))))),
     panel(
@@ -1325,15 +1330,48 @@ async function report() {
 }
 const reporting = () => row({ label: t("Device report"), help: t("Does a device work, fail or not show up? Tell us with this report.") }, el("div", { className: "fields" }, el("a", { href: `${REPO}/issues/new/choose`, target: "_blank", rel: "noreferrer" }, t("Report a problem")), button(t("Create"), report, { ariaLabel: t("Create device report") })));
 
-async function exportSettings() {
+/// Hands over a file with what `pick` takes from the settings.
+async function exportSettings(name, pick) {
   try {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(await api("export"), null, 2)], { type: "application/json" }));
-    el("a", { href: url, download: "allperipheral.json" }).click();
-    say(t("Exported: {}", "allperipheral.json"));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(pick(await api("export")), null, 2)], { type: "application/json" }));
+    el("a", { href: url, download: name }).click();
+    say(t("Exported: {}", name));
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (e) {
     say(e.message, true);
   }
+}
+
+/// One profile, in a file that Preferences can also import.
+function exportProfile(profile) {
+  const id = current;
+  return exportSettings(`${`${state.devices[id].name} - ${profile}`.replace(/[^\p{L}\p{N} ()_-]+/gu, "_")}.json`, ({ version, app, devices: { [id]: d } }) => ({ version, app, devices: { [id]: { name: d.name, profiles: { [profile]: d.profiles[profile] } } } }));
+}
+
+/// The names come from a file: they must not pass for other lines.
+const flat = (s) => String(s).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ");
+/// QMK: bootloader and erase the memory, in the current numbering and in the previous one.
+const careful = (data) => (/"0000(7c00|7c03|5c00)"/i.test(JSON.stringify(data)) ? [t("Careful: it assigns to a key the function that leaves the keyboard waiting for new firmware or erases its settings.")] : []);
+
+/// Takes the profiles for this device out of any export. They are kept, not applied.
+async function importProfiles(e) {
+  const file = e.target.files[0], id = current, d = state.devices[id];
+  e.target.value = "";
+  if (!file) return;
+  let version, devices;
+  try {
+    ({ version, devices } = JSON.parse(await file.text()));
+    if (!version || !devices) throw 0;
+  } catch {
+    return say(t("The file is not an AllPeripheral export."), true);
+  }
+  const all = Object.entries(devices).filter(([, d]) => Object.keys(d?.profiles ?? {}).length);
+  // The same mouse is another device on another port of its receiver.
+  const { profiles } = (all.find(([other]) => other === id) ?? all.find(([other, o]) => o.name === d.name && other.slice(0, 4) === id.slice(0, 4)))?.[1] ?? {};
+  if (!profiles) return say(all.length ? t("Those profiles are for another device: {}.", all.map(([id, d]) => flat(d.name || id)).join(", ")) : t("The file has no profiles."), true);
+  const lines = Object.entries(profiles).map(([n, p]) => `${flat(n)}: ${Object.keys(p ?? {}).map((id) => t(d.settings.find((s) => s.id === id)?.label ?? flat(id))).join(", ")}`);
+  const text = [t("They are saved with the profiles of this device. Nothing changes until you use one."), ...(Object.keys(profiles).some((n) => Object.hasOwn(d.profiles, n)) ? [t("Those with the same name are replaced.")] : []), t("Only import files from people you trust: they can change what your keys do.")];
+  if (await ask(t("Import these profiles?"), text.join(" "), t("Import"), [...careful(profiles), ...lines].join("\n"))) send("import", { version, devices: { [id]: { name: d.name, profiles } } }, t("Imported"));
 }
 
 async function importSettings(e) {
@@ -1342,8 +1380,6 @@ async function importSettings(e) {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    // The names come from the file: they must not pass for other lines.
-    const flat = (s) => String(s).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, " ");
     const lines = Object.entries(data.devices).flatMap(([id, d]) => {
       const profiles = Object.keys(d.profiles ?? {}).map(flat);
       const here = state.devices[id];
@@ -1353,8 +1389,7 @@ async function importSettings(e) {
       const curves = Object.keys(d.curves ?? {}).map(flat);
       return [...(names.length ? [`${name}: ${names.join(", ")}`] : []), ...(curves.length ? [`${name}, ${t("Curves")}: ${curves.join(", ")}`] : []), ...(profiles.length ? [`${name}, ${t("Profiles")}: ${profiles.join(", ")}`] : [])];
     });
-    // QMK: bootloader and erase the memory, in the current numbering and in the previous one.
-    if (/"0000(7c00|7c03|5c00)"/i.test(JSON.stringify(data.devices))) lines.unshift(t("Careful: it assigns to a key the function that leaves the keyboard waiting for new firmware or erases its settings."));
+    lines.unshift(...careful(data.devices));
     const macros = data.soft?.macros ?? [];
     if (macros.length && state.soft) lines.push(state.soft.macros.length ? t("Software macros: not imported, because you already have some.") : `${t("Software macros")} (${t("Off")}): ${macros.map((m) => flat(m.name)).join(", ")}`);
     const scenes = (data.scenes ?? []).filter((s) => !state.scenes.some((o) => o.name === s.name));

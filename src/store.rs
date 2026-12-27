@@ -67,6 +67,8 @@ pub struct Ui {
     pub dark: bool,
     /// Minutes without using the computer after which the lights go off. Zero, never.
     pub idle: u8,
+    /// When the lights go off and when they come back, in minutes since midnight. Without it, never.
+    pub night: Option<(u16, u16)>,
     pub look: Look,
     /// Looks saved with a name.
     pub looks: BTreeMap<String, Look>,
@@ -111,7 +113,7 @@ impl Look {
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, idle: 0, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
+        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, idle: 0, night: None, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
     }
 }
 
@@ -140,6 +142,7 @@ impl Ui {
         self.look.valid() && self.looks.len() <= 50 && self.looks.iter().all(|(n, l)| name(n) && l.valid()) && self.off.iter().all(|o| parts::ALL.contains(&o.as_str()))
             && self.seen.len() <= 1000 && self.seen.iter().all(|s| !s.is_empty() && s.chars().count() <= 200 && !s.chars().any(char::is_control))
             && self.lang.as_ref().is_none_or(|l| l.len() == 2 && l.bytes().all(|b| b.is_ascii_lowercase())) && self.theme.as_ref().is_none_or(|t| matches!(t.as_str(), "light" | "dark")) && self.battery <= 50
+            && self.night.is_none_or(|(from, to)| from != to && from.max(to) < 24 * 60)
     }
 }
 

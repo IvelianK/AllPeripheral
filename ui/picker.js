@@ -236,9 +236,11 @@ function programItems(s, code) {
     const scenes = state.scenes.map((o) => ({ do: "scene", name: o.name }));
     const mute = { do: "mute" };
     items.push(...scenes.map((a) => ({ label: a.name, note: t("Scene"), icon: "home", on: does(a), run: () => carrying(s, a) })));
-    const others = state.shortcuts.filter((o, i, all) => !["scene", "mute", "macro"].includes(o.action.do) && all.findIndex((x) => same(x.action, o.action)) === i);
+    const others = state.shortcuts.filter((o, i, all) => !["scene", "mute", "lights", "macro"].includes(o.action.do) && all.findIndex((x) => same(x.action, o.action)) === i);
     items.push(...others.map((o) => ({ label: describe(o.action), note: `${t("Shortcut")}: ${comboName(o.keys)}`, icon: "shortcuts", on: does(o.action), run: () => carrying(s, o.action) })));
     if (state.audio?.inputs?.length) items.push({ label: t("Mute or unmute the microphone"), icon: "mic", on: does(mute), run: () => carrying(s, mute) });
+    const lights = { do: "lights" };
+    if (lit().length) items.push({ label: t("Turn the lights off or on"), icon: "lights", on: does(lights), run: () => carrying(s, lights) });
     items.push({ label: t("New action…"), note: t("Audio, profiles or scenes"), icon: "add", run: () => {
       const keys = spare(s);
       if (!keys) return full();

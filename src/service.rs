@@ -974,6 +974,7 @@ impl Service {
     }
 
     pub fn request_set(&self, device: &str, id: &str, value: Value) -> Result<()> {
+        self.light_chosen(device, id, &value);
         self.send(device, |reply| Job::Set { device: device.into(), id: id.into(), value, reply })
     }
 
@@ -1118,6 +1119,8 @@ impl Service {
     pub fn import(&self, c: Config) -> Result<()> {
         let soft = json!({ "on": false, "macros": c.soft.macros });
         soft::parse(&soft)?;
+        // A profile on its own waits to be used.
+        let apply = c.devices.values().any(|s| !s.settings.is_empty() || !s.others.is_empty());
         self.alter(|config| {
             control::merge(config, c.shortcuts, c.scenes)?;
             sound::merge(config, c.sound)?;
@@ -1153,7 +1156,9 @@ impl Service {
             }
             Ok(())
         })?;
-        lock(&self.links).values().for_each(|t| drop(t.send(Job::Apply)));
+        if apply {
+            lock(&self.links).values().for_each(|t| drop(t.send(Job::Apply)));
+        }
         // The settings are already in: the page of the sound says whether they are applied.
         let _ = sound::sync(self).map_err(|e| eprintln!("{e}"));
         if !c.soft.macros.is_empty() && lock(&self.store).config.soft.macros.is_empty() {
@@ -1282,6 +1287,19 @@ pub(crate) mod tests {
         assert_eq!(lock(&s.store).config.controllers.hidden.devices, [r"HID\MINE"]);
         let mut c = s.export();
         assert_eq!(c.soft.macros.len(), 1);
+        // A file with only a profile does not touch the device.
+        let (tx, rx) = channel();
+        lock(&s.links).insert("k".into(), tx);
+        let one = |more: Value| {
+            let mut d = json!({"name": "Fake", "profiles": {"Lent": {"a": true}}});
+            merge(&mut d, &more);
+            serde_json::from_value(json!({"version": 1, "devices": {"fake": d}})).unwrap()
+        };
+        s.import(one(json!({}))).unwrap();
+        assert!(rx.try_recv().is_err() && s.look(|c| c.devices["fake"].profiles["Lent"]["a"] == true));
+        s.import(one(json!({"settings": {"a": true}}))).unwrap();
+        assert!(matches!(rx.try_recv(), Ok(Job::Apply)));
+        lock(&s.links).clear();
         // Importing never turns them on or overwrites existing ones.
         c.soft.on = true;
         c.soft.macros[0].name = "y".into();

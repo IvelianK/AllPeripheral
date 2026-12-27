@@ -85,6 +85,8 @@ pub enum Action {
     Audio { input: bool, role: Role, step: Step, devices: Vec<Named> },
     Scene { name: String },
     Mute,
+    /// Turns the lights of everything off for a while, or back on.
+    Lights,
     /// One of the software macros, which do simulate input. They have to be turned on.
     Macro { id: u8 },
 }
@@ -185,7 +187,7 @@ pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
                 }
                 devices.iter().try_for_each(|d| named(&d.id))?;
             }
-            Action::Mute => {}
+            Action::Mute | Action::Lights => {}
             Action::Macro { id } => {
                 if !(1..=soft::MAX).contains(id) {
                     return invalid("that macro does not exist");
@@ -274,6 +276,7 @@ mod tests {
             json!({"do": "profile", "device": mouse, "to": {"onboard": 2}}),
             json!({"do": "audio", "input": false, "role": "both", "step": "previous", "devices": [mouse]}),
             json!({"do": "scene", "name": "Night"}),
+            json!({"do": "lights"}),
         ] {
             let all = shortcuts(&json!([{"keys": {"key": 0x68}, "action": a}])).unwrap();
             assert_eq!(serde_json::to_value(&all).unwrap()[0]["action"], a);

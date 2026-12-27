@@ -54,7 +54,8 @@ pub fn open(url: &str) -> io::Result<()> {
 }
 
 /// Sends an order to the running instance and gives the code of the answer and how it starts. `url` is the one it wrote on startup.
-fn order(url: &str, path: &str, body: &Value, wait: Duration) -> io::Result<(u16, Vec<u8>)> {
+/// Of a good answer it reads `most` bytes.
+fn order(url: &str, path: &str, body: &Value, wait: Duration, most: u64) -> io::Result<(u16, Vec<u8>)> {
     let (addr, token) = parts(url)?;
     let body = body.to_string();
     #[expect(clippy::disallowed_methods, reason = "the address was just checked to be this computer")]
@@ -65,11 +66,14 @@ fn order(url: &str, path: &str, body: &Value, wait: Duration) -> io::Result<(u16
     c.read_exact(&mut code)?;
     let code = code.strip_prefix(b"HTTP/1.1 ").and_then(|c| str::from_utf8(c).ok()?.parse().ok()).ok_or_else(refused)?;
     let mut rest = vec![];
-    // Only an error says something of interest, and it is short.
-    if code != 200 {
-        c.take(16 << 10).read_to_end(&mut rest)?;
-    }
+    // An error is short.
+    c.take(if code == 200 { most } else { 16 << 10 }).read_to_end(&mut rest)?;
     Ok((code, rest))
+}
+
+/// What follows the headers.
+fn content(answer: &[u8]) -> &[u8] {
+    answer.windows(4).position(|w| w == b"\r\n\r\n").map_or(&[], |at| &answer[at + 4..])
 }
 
 fn refused() -> io::Error {
@@ -78,7 +82,7 @@ fn refused() -> io::Error {
 
 /// Asks the running instance to exit.
 pub fn quit(url: &str) -> io::Result<()> {
-    if order(url, "/api/quit", &json!({}), Duration::from_secs(5))?.0 == 200 { Ok(()) } else { Err(refused()) }
+    if order(url, "/api/quit", &json!({}), Duration::from_secs(5), 0)?.0 == 200 { Ok(()) } else { Err(refused()) }
 }
 
 /// How the order of applying a scene ended.
@@ -95,7 +99,15 @@ pub enum Applied {
 
 /// Asks the running instance to apply a scene, and waits for it.
 pub fn scene(url: &str, name: &str) -> io::Result<Applied> {
-    applied(order(url, "/api/scene", &json!({ "name": name }), SCENE))
+    applied(order(url, "/api/scene", &json!({ "name": name }), SCENE, 0))
+}
+
+/// Asks the running instance for its devices, in JSON.
+pub fn status(url: &str) -> io::Result<String> {
+    match order(url, "/api/status", &json!({}), Duration::from_secs(5), 1 << 20)? {
+        (200, all) => String::from_utf8(content(&all).into()).map_err(io::Error::other),
+        _ => Err(refused()),
+    }
 }
 
 fn applied(answer: io::Result<(u16, Vec<u8>)>) -> io::Result<Applied> {
@@ -103,8 +115,7 @@ fn applied(answer: io::Result<(u16, Vec<u8>)>) -> io::Result<Applied> {
         Ok((200, _)) => Ok(Applied::Done),
         Ok((422, _)) => Ok(Applied::Unknown),
         Ok((502, rest)) => {
-            let body = rest.windows(4).position(|w| w == b"\r\n\r\n").map_or(&[][..], |at| &rest[at + 4..]);
-            let error = serde_json::from_slice::<Value>(body).ok().and_then(|v| v["error"].as_str().map(String::from));
+            let error = serde_json::from_slice::<Value>(content(&rest)).ok().and_then(|v| v["error"].as_str().map(String::from));
             Ok(Applied::Failed(error.unwrap_or_else(|| "The scene could not be applied.".into())))
         }
         Ok(_) => Err(refused()),
@@ -201,6 +212,9 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
     // Asked for several times a second: without the rest of the state.
     if path == "/api/heard" && !get {
         return Ok(("application/json", s.heard(body["hold"].as_bool().ok_or((400, "Missing hold".into()))?).to_string()));
+    }
+    if path == "/api/status" {
+        return Ok(("application/json", serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
     }
     // Devices a request for all of them did not reach.
     let mut left = None;

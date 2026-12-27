@@ -121,6 +121,17 @@ fn off(s: &Setting) -> Option<Value> {
     }
 }
 
+/// Whether its lights can be turned off for a while.
+pub(super) fn dims(settings: &[Setting]) -> bool {
+    settings.iter().any(|s| off(s).is_some() || (s.id == "brightness" && matches!(s.kind, Kind::Range { min: 0.0, .. })))
+}
+
+/// Whether that change is to a light, and does not turn it off.
+pub(super) fn shines(settings: &[Setting], id: &str, value: &Value) -> bool {
+    let effect = settings.iter().any(|s| s.id == id && matches!(s.kind, Kind::Effect { .. }));
+    if effect { value["effect"] != "off" } else { is_level(id) && value.as_f64() != Some(0.0) }
+}
+
 impl Service {
     /// Keeps what a change replaced. What was never known cannot be brought back.
     pub(super) fn remember(&self, d: &dyn Driver, what: &str, id: &str, before: Map<String, Value>, now: &[Setting]) {
@@ -314,6 +325,31 @@ pub(super) fn unused(last: u32, now: u32, minutes: u8, before: Option<u32>) -> O
     let gone = now.wrapping_sub(last);
     // More than half a turn is an input that says it is after now.
     (before == Some(last) || (u32::from(minutes) * 60_000..=u32::MAX / 2).contains(&gone)).then_some(last)
+}
+
+/// Minutes since midnight, by the clock of the computer.
+#[cfg(windows)]
+pub(super) fn clock() -> u16 {
+    let mut now = windows_sys::Win32::Foundation::SYSTEMTIME::default();
+    // SAFETY: it only fills the structure.
+    unsafe { windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut now) };
+    now.wHour * 60 + now.wMinute
+}
+
+#[cfg(unix)]
+pub(super) fn clock() -> u16 {
+    // SAFETY: both only read and fill what they are given. A `tm` of zeros is midnight.
+    unsafe {
+        let now = libc::time(std::ptr::null_mut());
+        let mut tm: libc::tm = std::mem::zeroed();
+        libc::localtime_r(&now, &mut tm);
+        (tm.tm_hour * 60 + tm.tm_min) as u16
+    }
+}
+
+/// Whether it is between those two times, which can have midnight in between.
+pub(super) fn within((from, to): (u16, u16), now: u16) -> bool {
+    if from < to { (from..to).contains(&now) } else { now >= from || now < to }
 }
 
 /// Whether the screen is locked. `None` if the system does not say.

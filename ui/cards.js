@@ -329,6 +329,31 @@ async function sameLight(devices, effect) {
   if (await send("lights", { effect, color: light.color, devices: some }, t("Applied and saved")) && state.left?.length) say(t("Could not be applied to: {}", state.left.join(", ")), true);
 }
 
+/// They are off for a while: what the page shows is what they had.
+const asleep = () => (state.asleep ? [el("div", { className: "notice row" }, el("div", { className: "name" }, el("p", {}, t("The lights are off for now.")), hint(t("They come back as they were."))), button(t("Turn on"), () => act({ do: "lights" }), { ariaLabel: t("Turn the lights on") }))] : []);
+
+/// Hours without lights.
+function nightRows() {
+  const night = state.ui.night;
+  const save = (night) => send("ui", { ...state.ui, night });
+  const clock = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const time = (i, label) => {
+    const c = el("input", { type: "time", value: clock(night[i]), required: true, ariaLabel: label });
+    c.onchange = () => {
+      const [h, m] = c.value.split(":").map(Number);
+      const next = night.with(i, h * 60 + m);
+      if (c.value && next[0] !== next[1]) return save(next);
+      c.value = clock(night[i]);
+      say(t("Choose two different times."), true);
+    };
+    return c;
+  };
+  return [
+    line(t("Turn them off at night"), toggle(t("Turn them off at night"), !!night, (on) => save(on ? [23 * 60, 7 * 60] : null))),
+    ...(night ? [line(t("Between these times"), el("div", { className: "fields" }, time(0, t("Lights off at")), time(1, t("Lights back at"))))] : []),
+  ];
+}
+
 function lightCard() {
   const color = el("input", { type: "color", value: light.color, ariaLabel: t("Color") });
   color.onchange = () => { light.color = color.value; if (["static", "breathing"].includes(light.effect)) go(light.effect); };
@@ -340,7 +365,8 @@ function lightCard() {
     el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value) })), el("label", { className: "fields" }, color, t("Color"))),
     hint(t("The same light on every device that has it.")),
     line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
-    ...(state.system === "windows" ? [line(t("Turn them off when the computer is not used"), choice(t("Turn them off when the computer is not used"), [...new Set([0, 5, 10, 15, 30, 60, state.ui.idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), state.ui.idle, (idle) => send("ui", { ...state.ui, idle }))), hint(t("Playing with a controller does not count as using it."))] : []));
+    ...(state.system === "windows" ? [line(t("Turn them off when the computer is not used"), choice(t("Turn them off when the computer is not used"), [...new Set([0, 5, 10, 15, 30, 60, state.ui.idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), state.ui.idle, (idle) => send("ui", { ...state.ui, idle }))), hint(t("Playing with a controller does not count as using it."))] : []),
+    ...nightRows());
 }
 
 const WHY = {
@@ -377,6 +403,7 @@ function home() {
   return [
     title(t("Overview"), el("div", { className: "fields" }, ...arrange(HOME))),
     ...welcome(),
+    ...asleep(),
     ...(all.length ? [] : [el("p", { className: "notice" }, `${t("No compatible devices")}. `, t("Connect a compatible keyboard, mouse or headset. It will show up here without reloading the page. On Linux, check that the udev rules are installed.")), panel(reporting())]),
     ...grid(HOME, cards)];
 }
@@ -515,7 +542,7 @@ async function go(id, at) {
 function index() {
   const pages = [[HOME, "Overview"], ...(has("shortcuts") ? [["shortcuts", "Shortcuts and scenes"]] : []), ...(state.soft && has("soft") ? [["soft", "Software macros"]] : []), ...Object.keys(PARTS).filter(has).map((id) => [id, PARTS[id].label]), ["preferences", "Preferences"]].map(([id, label]) => ({ label: t(label), extra: label, where: "", open: () => go(id) }));
   const prefs = ["Start with the computer", "Look for new versions", "Low battery warning", "Sign on the screen", "Language", "Appearance", "Light or dark", "Color", "Transparency", "Size", "Animations", "Sections", "Settings file", "Device report"].map((label) => ({ label: t(label), extra: label, where: t("Preferences"), open: () => go("preferences") }));
-  const cards = [...(state.audio && has("sound") ? [["audio", "Audio and microphone"]] : []), ...(has("lights") ? [["lights", "All the lights"]] : [])].map(([id, label]) => ({ label: t(label), extra: label, where: t("Overview"), open: () => go(HOME, id) }));
+  const cards = [...(state.audio && has("sound") ? [["audio", "Audio and microphone"]] : []), ...(has("lights") ? [["lights", "All the lights"], ["lights", "Turn them off at night"]] : [])].map(([id, label]) => ({ label: t(label), extra: label, where: t("Overview"), open: () => go(HOME, id) }));
   const scenes = (has("shortcuts") ? state.scenes : []).map((s) => ({ label: s.name, extra: "scene", where: t("Scenes"), open: () => act({ do: "scene", name: s.name }) }));
   const devices = Object.entries(state.devices).flatMap(([id, d]) => {
     const list = visible(id, d);
