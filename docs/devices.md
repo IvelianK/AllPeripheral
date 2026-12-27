@@ -9,159 +9,160 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1371 models of 148 brands. A row can cover several versions of the same device.
+1555 models of 149 brands. A row can cover several versions of the same device.
 
-| Brand | Mice | Keyboards | Headsets and audio | Controllers |
-|---|---|---|---|---|
-| [8BitDo](#8bitdo) |  | 2 |  | 1 |
-| [Acer](#acer) |  | 1 |  |  |
-| [Advanced](#advanced) | 1 |  |  |  |
-| [AIM1Keys](#aim1keys) |  | 1 |  |  |
-| [AJAZZ](#ajazz) | 9 | 5 |  |  |
-| [Akko](#akko) | 1 | 6 |  |  |
-| [Alienware](#alienware) |  | 2 | 1 |  |
-| [Anko](#anko) | 2 |  |  |  |
-| [Anne Pro](#anne-pro) |  | 1 |  |  |
-| [Ant Esports](#ant-esports) | 1 |  |  |  |
-| [AOC](#aoc) | 1 | 1 |  |  |
-| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |
-| [ASUS](#asus) | 50 | 27 | 8 |  |
-| [ATK](#atk) | 44 |  | 1 |  |
-| [Attack Shark](#attack-shark) | 24 | 2 |  |  |
-| [Audeze](#audeze) |  |  | 6 |  |
-| [Audiocular](#audiocular) |  |  | 1 |  |
-| [AULA](#aula) |  | 9 |  |  |
-| [BIGBIG WON](#bigbig-won) |  |  |  | 1 |
-| [Bloody](#bloody) | 4 |  |  |  |
-| [BYGG](#bygg) |  | 1 |  |  |
-| [CHERRY](#cherry) | 1 | 22 |  |  |
-| [Chilkey](#chilkey) |  | 1 |  |  |
-| [Clevo](#clevo) |  | 2 |  |  |
-| [Cooler Master](#cooler-master) | 5 | 22 |  |  |
-| [Corsair](#corsair) | 46 | 37 | 16 |  |
-| [Cougar](#cougar) | 4 | 1 |  |  |
-| [Creative](#creative) |  |  | 1 |  |
-| [CrinEar](#crinear) |  |  | 2 |  |
-| [Dareu](#dareu) |  | 1 |  |  |
-| [Dark Project](#dark-project) | 1 | 1 |  |  |
-| [Darmoshark](#darmoshark) | 2 |  |  |  |
-| [Das Keyboard](#das-keyboard) |  | 3 |  |  |
-| [DELUX](#delux) | 2 |  |  |  |
-| [DreamMachines](#dreammachines) | 1 |  |  |  |
-| [DrunkDeer](#drunkdeer) |  | 13 |  |  |
-| [Ducky](#ducky) |  | 3 |  |  |
-| [EasySMX](#easysmx) |  |  |  | 1 |
-| [Edifier](#edifier) |  |  | 1 |  |
-| [Endgame Gear](#endgame-gear) | 13 |  |  |  |
-| [ENDORFY](#endorfy) | 2 | 1 |  |  |
-| [Epomaker](#epomaker) |  | 2 |  |  |
-| [EPOS](#epos) |  |  | 1 |  |
-| [EPZ](#epz) |  |  | 1 |  |
-| [Etekcity](#etekcity) | 1 |  |  |  |
-| [EVGA](#evga) | 3 | 4 |  |  |
-| [Fantech](#fantech) | 4 |  |  |  |
-| [FIFINE](#fifine) |  |  | 5 |  |
-| [FiiO](#fiio) |  |  | 3 |  |
-| [Finalmouse](#finalmouse) | 2 |  |  |  |
-| [FL ESPORTS](#fl-esports) |  | 2 |  |  |
-| [Flydigi](#flydigi) |  |  |  | 2 |
-| [Fnatic](#fnatic) |  | 3 |  |  |
-| [Force One](#force-one) | 1 |  |  |  |
-| [Fractal Design](#fractal-design) |  |  | 1 |  |
-| [G-Tune](#g-tune) |  | 1 |  |  |
-| [G-Wolves](#g-wolves) | 1 |  |  |  |
-| [G.Skill](#gskill) | 1 |  |  |  |
-| [GameSir](#gamesir) |  |  |  | 5 |
-| [Genesis](#genesis) | 1 |  |  |  |
-| [Gigabyte](#gigabyte) | 1 |  |  |  |
-| [Glorious](#glorious) | 9 |  |  |  |
-| [GravaStar](#gravastar) | 2 |  |  |  |
-| [HATOR](#hator) | 7 | 10 |  |  |
-| [HECATE](#hecate) | 2 |  |  |  |
-| [Hitscan](#hitscan) | 2 |  |  |  |
-| [HyperX](#hyperx) | 4 | 2 | 19 |  |
-| [Incott](#incott) | 2 |  |  |  |
-| [IO](#io) | 2 | 1 |  |  |
-| [Jabra](#jabra) |  |  | 4 |  |
-| [JBL](#jbl) |  |  | 8 |  |
-| [KeebMonkey](#keebmonkey) |  | 1 |  |  |
-| [Keychron](#keychron) | 14 |  |  |  |
-| [Keydous](#keydous) |  | 2 |  |  |
-| [Kinera](#kinera) |  |  | 1 |  |
-| [Kreo](#kreo) | 1 |  |  |  |
-| [Kysona](#kysona) | 1 |  |  |  |
-| [Lamzu](#lamzu) | 9 |  |  |  |
-| [Lenovo](#lenovo) | 1 | 18 | 1 |  |
-| [LETSHUOER](#letshuoer) |  |  | 1 |  |
-| [Lexip](#lexip) | 1 |  |  |  |
-| [Lofree](#lofree) | 1 |  |  |  |
-| [Logitech](#logitech) | 3 |  | 13 |  |
-| [Machenike](#machenike) | 1 |  |  |  |
-| [Macro](#macro) |  | 1 |  |  |
-| [Mad Catz](#mad-catz) | 1 |  |  |  |
-| [Mad Dog](#mad-dog) | 1 |  |  |  |
-| [Madlions](#madlions) |  | 23 |  |  |
-| [Mars Gaming](#mars-gaming) | 1 |  |  |  |
-| [Marvo](#marvo) | 1 |  |  |  |
-| [MCHOSE](#mchose) | 24 | 3 | 7 |  |
-| [Microsoft](#microsoft) | 2 |  |  |  |
-| [Mionix](#mionix) | 1 |  |  |  |
-| [Monka](#monka) | 1 |  |  |  |
-| [MonsGeek](#monsgeek) |  | 2 |  |  |
-| [Moondrop](#moondrop) |  |  | 3 |  |
-| [Mountain](#mountain) |  | 1 |  |  |
-| [MpandaMouse](#mpandamouse) | 1 |  |  |  |
-| [MSI](#msi) | 1 | 6 |  |  |
-| [NiceHCK](#nicehck) |  |  | 1 |  |
-| [Ninjutso](#ninjutso) | 3 |  |  |  |
-| [Nubwo](#nubwo) | 1 |  |  |  |
-| [NuPhy](#nuphy) |  | 4 |  |  |
-| [NyfterUG](#nyfterug) |  | 1 |  |  |
-| [NZXT](#nzxt) | 1 |  |  |  |
-| [Patriot](#patriot) | 1 |  |  |  |
-| [Poly](#poly) |  |  | 2 |  |
-| [Pulsar](#pulsar) | 18 |  |  |  |
-| [Pwnage](#pwnage) | 1 |  |  |  |
-| [Rapoo](#rapoo) | 4 |  |  |  |
-| [Razer](#razer) | 94 | 126 | 26 | 3 |
-| [Red Square](#red-square) | 1 | 2 |  |  |
-| [Redragon](#redragon) | 19 | 2 |  |  |
-| [ROCCAT](#roccat) | 15 | 11 | 2 |  |
-| [Ronin](#ronin) |  | 1 |  |  |
-| [Royal](#royal) | 2 | 87 |  |  |
-| [ROYALAXE](#royalaxe) |  | 1 |  |  |
-| [Scyrox](#scyrox) | 1 |  |  |  |
-| [Shokz](#shokz) |  |  | 1 |  |
-| [Shure](#shure) |  |  | 1 |  |
-| [Skyloong](#skyloong) |  | 2 |  |  |
-| [SnowSky](#snowsky) |  |  | 1 |  |
-| [Sony](#sony) |  |  | 4 | 1 |
-| [SteelSeries](#steelseries) | 64 | 16 | 54 |  |
-| [Strayfe](#strayfe) |  | 1 |  |  |
-| [Syntech](#syntech) |  | 1 |  |  |
-| [T-Dagger](#t-dagger) | 2 |  |  |  |
-| [Tanchjim](#tanchjim) |  |  | 2 |  |
-| [Tecknet](#tecknet) | 1 |  |  |  |
-| [Teevolution](#teevolution) | 1 |  |  |  |
-| [Thermaltake](#thermaltake) |  | 1 |  |  |
-| [TITANHUB](#titanhub) |  | 2 |  |  |
-| [TRN](#trn) |  |  | 1 |  |
-| [Trust](#trust) | 1 |  |  |  |
-| [Truthear](#truthear) |  |  | 1 |  |
-| [TTGK](#ttgk) |  |  | 1 |  |
-| [Turtle Beach](#turtle-beach) | 1 | 2 | 7 |  |
-| [VAXEE](#vaxee) | 4 |  |  |  |
-| [VGN](#vgn) | 19 |  |  |  |
-| [VKMS](#vkms) |  | 5 |  |  |
-| [VXE](#vxe) | 19 |  |  |  |
-| [Witmod](#witmod) |  | 1 |  |  |
-| [WLmouse](#wlmouse) | 13 |  |  |  |
-| [Wooting](#wooting) |  | 1 |  |  |
-| [XPG](#xpg) |  | 1 |  |  |
-| [Zaopin](#zaopin) | 2 |  |  |  |
-| [ZET](#zet) | 4 | 1 |  |  |
-| [Zowie](#zowie) | 1 |  |  |  |
-| [Other](#other) | 2 | 7 |  |  |
+| Brand | Mice | Keyboards | Headsets and audio | Controllers | Mats and docks |
+|---|---|---|---|---|---|
+| [8BitDo](#8bitdo) |  | 2 |  | 1 |  |
+| [Acer](#acer) |  | 1 |  |  |  |
+| [Advanced](#advanced) | 1 |  |  |  |  |
+| [AIM1Keys](#aim1keys) |  | 1 |  |  |  |
+| [AJAZZ](#ajazz) | 9 | 5 |  |  |  |
+| [Akko](#akko) | 1 | 6 |  |  |  |
+| [Alienware](#alienware) |  | 2 | 1 |  |  |
+| [Anko](#anko) | 2 |  |  |  |  |
+| [Anne Pro](#anne-pro) |  | 1 |  |  |  |
+| [Ant Esports](#ant-esports) | 1 |  |  |  |  |
+| [AOC](#aoc) | 1 | 1 |  |  | 1 |
+| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |  |
+| [ASUS](#asus) | 50 | 29 | 8 |  | 5 |
+| [ATK](#atk) | 44 |  | 1 |  |  |
+| [Attack Shark](#attack-shark) | 24 | 2 |  |  |  |
+| [Audeze](#audeze) |  |  | 6 |  |  |
+| [Audiocular](#audiocular) |  |  | 1 |  |  |
+| [AULA](#aula) | 8 | 9 |  |  |  |
+| [BIGBIG WON](#bigbig-won) |  |  |  | 1 |  |
+| [Bloody](#bloody) | 4 | 1 |  |  | 1 |
+| [BYGG](#bygg) |  | 1 |  |  |  |
+| [CHERRY](#cherry) | 5 | 38 |  |  |  |
+| [Chilkey](#chilkey) |  | 1 |  |  |  |
+| [Clevo](#clevo) |  | 2 |  |  |  |
+| [Cooler Master](#cooler-master) | 5 | 22 |  |  | 3 |
+| [Corsair](#corsair) | 46 | 44 | 16 |  | 2 |
+| [Cougar](#cougar) | 4 | 1 |  |  |  |
+| [Creative](#creative) |  |  | 1 |  |  |
+| [CrinEar](#crinear) |  |  | 2 |  |  |
+| [Dareu](#dareu) |  | 1 |  |  |  |
+| [Dark Project](#dark-project) | 1 | 1 |  |  |  |
+| [Darmoshark](#darmoshark) | 2 |  |  |  |  |
+| [Das Keyboard](#das-keyboard) |  | 3 |  |  |  |
+| [DELUX](#delux) | 2 |  |  |  |  |
+| [DreamMachines](#dreammachines) | 1 |  |  |  |  |
+| [DrunkDeer](#drunkdeer) |  | 13 |  |  |  |
+| [Ducky](#ducky) |  | 4 |  |  |  |
+| [EasySMX](#easysmx) |  |  |  | 1 |  |
+| [Edifier](#edifier) |  |  | 1 |  |  |
+| [Endgame Gear](#endgame-gear) | 13 |  |  |  |  |
+| [ENDORFY](#endorfy) | 2 | 1 |  |  |  |
+| [Epomaker](#epomaker) |  | 2 |  |  |  |
+| [EPOS](#epos) |  |  | 1 |  |  |
+| [EPZ](#epz) |  |  | 1 |  |  |
+| [Etekcity](#etekcity) | 1 |  |  |  |  |
+| [EVGA](#evga) | 3 | 4 |  |  |  |
+| [Fantech](#fantech) | 4 |  |  |  |  |
+| [FIFINE](#fifine) |  |  | 5 |  |  |
+| [FiiO](#fiio) |  |  | 3 |  |  |
+| [Finalmouse](#finalmouse) | 2 |  |  |  |  |
+| [FL ESPORTS](#fl-esports) |  | 2 |  |  |  |
+| [Flydigi](#flydigi) |  |  |  | 2 |  |
+| [Fnatic](#fnatic) |  | 3 |  |  |  |
+| [Force One](#force-one) | 1 |  |  |  |  |
+| [Fractal Design](#fractal-design) |  |  | 1 |  |  |
+| [G-Tune](#g-tune) |  | 1 |  |  |  |
+| [G-Wolves](#g-wolves) | 1 |  |  |  |  |
+| [G.Skill](#gskill) | 1 |  |  |  |  |
+| [GameSir](#gamesir) |  |  |  | 5 |  |
+| [Genesis](#genesis) | 1 | 1 |  |  |  |
+| [Gigabyte](#gigabyte) | 1 |  |  |  |  |
+| [Glorious](#glorious) | 10 |  |  |  |  |
+| [GravaStar](#gravastar) | 2 |  |  |  |  |
+| [HATOR](#hator) | 7 | 10 |  |  |  |
+| [HECATE](#hecate) | 2 |  |  |  |  |
+| [Hitscan](#hitscan) | 2 |  |  |  |  |
+| [HyperX](#hyperx) | 4 | 2 | 19 |  |  |
+| [Incott](#incott) | 2 |  |  |  |  |
+| [INPHIC](#inphic) | 1 |  |  |  |  |
+| [IO](#io) | 2 | 1 |  |  |  |
+| [Jabra](#jabra) |  |  | 4 |  |  |
+| [JBL](#jbl) |  |  | 8 |  |  |
+| [KeebMonkey](#keebmonkey) |  | 1 |  |  |  |
+| [Keychron](#keychron) | 14 |  |  |  |  |
+| [Keydous](#keydous) |  | 2 |  |  |  |
+| [Kinera](#kinera) |  |  | 1 |  |  |
+| [Kreo](#kreo) | 1 |  |  |  |  |
+| [Kysona](#kysona) | 1 |  |  |  |  |
+| [Lamzu](#lamzu) | 9 |  |  |  |  |
+| [Lenovo](#lenovo) | 1 | 18 | 1 |  |  |
+| [LETSHUOER](#letshuoer) |  |  | 1 |  |  |
+| [Lexip](#lexip) | 1 |  |  |  |  |
+| [Lofree](#lofree) | 1 |  |  |  |  |
+| [Logitech](#logitech) | 3 |  | 13 |  |  |
+| [Machenike](#machenike) | 1 |  |  |  |  |
+| [Macro](#macro) |  | 1 |  |  |  |
+| [Mad Catz](#mad-catz) | 1 |  |  |  |  |
+| [Mad Dog](#mad-dog) | 1 |  |  |  |  |
+| [Madlions](#madlions) |  | 23 |  |  |  |
+| [Mars Gaming](#mars-gaming) | 1 |  |  |  |  |
+| [Marvo](#marvo) | 1 |  |  |  |  |
+| [MCHOSE](#mchose) | 24 | 3 | 7 |  |  |
+| [Microsoft](#microsoft) | 2 |  |  |  |  |
+| [Mionix](#mionix) | 1 |  |  |  |  |
+| [Monka](#monka) | 1 |  |  |  |  |
+| [MonsGeek](#monsgeek) |  | 2 |  |  |  |
+| [Moondrop](#moondrop) |  |  | 3 |  |  |
+| [Mountain](#mountain) |  | 1 |  |  |  |
+| [MpandaMouse](#mpandamouse) | 1 |  |  |  |  |
+| [MSI](#msi) | 1 | 6 |  |  |  |
+| [NiceHCK](#nicehck) |  |  | 1 |  |  |
+| [Ninjutso](#ninjutso) | 3 |  |  |  |  |
+| [Nubwo](#nubwo) | 1 |  |  |  |  |
+| [NuPhy](#nuphy) |  | 4 |  |  |  |
+| [NyfterUG](#nyfterug) |  | 1 |  |  |  |
+| [NZXT](#nzxt) | 1 |  |  |  |  |
+| [Patriot](#patriot) | 1 |  |  |  |  |
+| [Poly](#poly) |  |  | 2 |  |  |
+| [Pulsar](#pulsar) | 18 |  |  |  |  |
+| [Pwnage](#pwnage) | 1 |  |  |  |  |
+| [Rapoo](#rapoo) | 71 |  |  |  |  |
+| [Razer](#razer) | 94 | 126 | 30 | 3 | 19 |
+| [Red Square](#red-square) | 1 | 2 |  |  |  |
+| [Redragon](#redragon) | 20 | 3 |  |  |  |
+| [ROCCAT](#roccat) | 17 | 12 | 2 |  | 2 |
+| [Ronin](#ronin) |  | 1 |  |  |  |
+| [Royal](#royal) | 2 | 87 |  |  |  |
+| [ROYALAXE](#royalaxe) |  | 1 |  |  |  |
+| [Scyrox](#scyrox) | 1 |  |  |  |  |
+| [Shokz](#shokz) |  |  | 1 |  |  |
+| [Shure](#shure) |  |  | 1 |  |  |
+| [Skyloong](#skyloong) |  | 2 |  |  |  |
+| [SnowSky](#snowsky) |  |  | 1 |  |  |
+| [Sony](#sony) |  |  | 4 | 1 |  |
+| [SteelSeries](#steelseries) | 64 | 16 | 54 |  | 9 |
+| [Strayfe](#strayfe) |  | 1 |  |  |  |
+| [Syntech](#syntech) |  | 1 |  |  |  |
+| [T-Dagger](#t-dagger) | 2 |  |  |  |  |
+| [Tanchjim](#tanchjim) |  |  | 2 |  |  |
+| [Tecknet](#tecknet) | 1 |  |  |  |  |
+| [Teevolution](#teevolution) | 1 |  |  |  |  |
+| [Thermaltake](#thermaltake) |  | 1 |  |  |  |
+| [TITANHUB](#titanhub) |  | 2 |  |  |  |
+| [TRN](#trn) |  |  | 1 |  |  |
+| [Trust](#trust) | 1 |  |  |  |  |
+| [Truthear](#truthear) |  |  | 1 |  |  |
+| [TTGK](#ttgk) |  |  | 1 |  |  |
+| [Turtle Beach](#turtle-beach) | 1 | 3 | 7 |  |  |
+| [VAXEE](#vaxee) | 4 |  |  |  |  |
+| [VGN](#vgn) | 41 |  |  |  |  |
+| [VKMS](#vkms) |  | 5 |  |  |  |
+| [VXE](#vxe) | 19 |  |  |  |  |
+| [Witmod](#witmod) |  | 1 |  |  |  |
+| [WLmouse](#wlmouse) | 13 |  |  |  |  |
+| [Wooting](#wooting) |  | 1 |  |  |  |
+| [XPG](#xpg) |  | 1 |  |  |  |
+| [Zaopin](#zaopin) | 2 |  |  |  |  |
+| [ZET](#zet) | 4 | 1 |  |  |  |
+| [Zowie](#zowie) | 1 |  |  |  |  |
+| [Other](#other) | 2 | 7 |  |  | 1 |
 
 ## Logitech HID++
 
@@ -261,6 +262,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | AOC GM500 | Mouse | Lighting | `3938:1179` | No |
 | AOC GK500 | Keyboard | Lighting, Per-key lighting | `3938:1178` `3938:1229` | No |
+| AOC AGON AMM700 | Mouse mat | Lighting | `3938:1162` | No |
 
 ## Ardor Gaming
 
@@ -326,6 +328,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS TUF Gaming Mini Wireless | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1c56` `0b05:1c57` | No |
 | ASUS TX Gaming Mouse | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1a8d` | No |
 | ASUS TX Gaming Mouse Mini | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1af3` `0b05:1af5` | No |
+| ASUS Cerberus Mech | Keyboard | Lighting, Per-key lighting | `195d:2047` | No |
 | ASUS ROG Azoth | Keyboard | Battery saver, Key assignments, Lighting, Low battery threshold, Profiles, Sleep, Battery level | `0b05:1a83` `0b05:1a85` | No |
 | ASUS ROG Falchion | Keyboard | Lighting | `0b05:193c` `0b05:193e` | No |
 | ASUS ROG Falchion Ace 75 HE | Keyboard | Actuation, Lighting | `0b05:1c7d` | No |
@@ -347,12 +350,15 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS ROG Strix Scope RX TKL Wireless Deluxe | Keyboard | Lighting | `0b05:1a05` | No |
 | ASUS ROG Strix Scope TKL | Keyboard | Lighting | `0b05:190c` | No |
 | ASUS ROG Strix Scope TKL PNK LTD | Keyboard | Lighting | `0b05:1954` | No |
+| ASUS Sagaris GK1100 | Keyboard | Lighting | `0b05:1835` | No |
 | ASUS TUF Gaming K1 | Keyboard | Lighting | `0b05:1945` | No |
 | ASUS TUF Gaming K3 | Keyboard | Lighting | `0b05:194b` | No |
 | ASUS TUF Gaming K3 Gen II | Keyboard | Lighting | `0b05:1b30` | No |
 | ASUS TUF Gaming K3 Gen II Miku | Keyboard | Lighting | `0b05:1c5e` | No |
 | ASUS TUF Gaming K5 | Keyboard | Lighting | `0b05:1899` | No |
 | ASUS TUF Gaming K7 | Keyboard | Lighting | `0b05:18aa` | No |
+| ASUS ROG Balteus | Mouse mat | Lighting | `0b05:1891` | No |
+| ASUS ROG Balteus Qi | Mouse mat | Lighting | `0b05:1890` | No |
 | ASUS ROG Cetra RGB | Headset | Lighting | `0b05:1965` | No |
 | ASUS ROG Cetra True Wireless SpeedNova | Headset | Equalizer, Lighting, Noise canceling, Spatial sound, Voice prompts, Battery level | `0b05:1ad3` | No |
 | ASUS ROG Clavis | Headset | Lighting, Microphone | `0b05:195b` | No |
@@ -361,6 +367,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS ROG Delta S | Headset | Lighting, Microphone | `0b05:1943` | No |
 | ASUS ROG Delta S Wireless | Headset | Battery level, read only | `0b05:1a31` | No |
 | ASUS ROG Pelta | Headset | Equalizer, Lighting, Low battery threshold, Microphone, Sidetone, Sleep, Voice prompts, Battery level | `0b05:1b84` | No |
+| ASUS ROG Throne | Dock or stand | Lighting | `0b05:18d9` | No |
+| ASUS ROG Throne Qi | Dock or stand | Lighting | `0b05:18c5` | No |
+| ASUS ROG Throne Qi Gundam | Dock or stand | Lighting | `0b05:1994` | No |
 
 ## ATK
 
@@ -464,6 +473,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| AULA SC390, INPHIC X9 PRO or Havit Houyi | Mouse | Battery saver, DPI, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep | `32c2:0024` | No |
+| AULA SC900 Pro, receiver (5B49) | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep | `248a:5b49` | No |
+| AULA SC900 Pro, wired (5B4A) | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep | `248a:5b4a` | No |
+| AULA V9 or X9, 8K receiver | Mouse | DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `320f:22a0` | No |
+| AULA V9 or X9, receiver | Mouse | DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `320f:22ba` | No |
+| AULA V9+, V9 Pro+, V9 Ultra+ or V9 Max+ | Mouse | DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `320f:22b7` | No |
+| AULA V9, V9 Pro, V9 Ultra or V9 Max | Mouse | DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `320f:22b8` | No |
+| AULA X9, X9 Pro, X9 Ultra or X9 Max | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `320f:22b6` | No |
 | AULA F75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep | `258a:010c` | No |
 | AULA F75 (receiver) | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep, Battery level | `3554:fa09` | No |
 | AULA F75 Max / F108 Pro / S75 Pro | Keyboard | Lighting, Per-key lighting | `0c45:800a` | No |
@@ -488,6 +505,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Bloody W70 Max | Mouse | Lighting | `09da:79ef` | No |
 | Bloody W90 Max | Mouse | Lighting | `09da:3666` | No |
 | Bloody W90 Pro | Mouse | Lighting | `09da:39b6` | No |
+| Bloody B820R | Keyboard | Lighting, Per-key lighting | `09da:fa10` | No |
+| Bloody MP 50RS | Mouse mat | Lighting | `09da:fa60` | No |
 
 ## BYGG
 
@@ -499,6 +518,10 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| CHERRY MC 2.1 | Mouse | DPI, Lighting, Polling rate | `046a:01a4` | No |
+| CHERRY MC 3.1 | Mouse | DPI, Lighting, Polling rate | `046a:01a3` | No |
+| CHERRY MC 3.1 (new version) | Mouse | DPI, Lighting, Polling rate | `046a:01a5` | No |
+| CHERRY Stream Ultimate Mouse | Mouse | DPI stages, Scroll wheel | `046a:0402` | No |
 | CHERRY XTRFY, receiver | Mouse | Battery level, read only | `046a:0330` | No |
 | CHERRY CCF MX 1.0 TKL BL | Keyboard | Lighting, Per-key lighting | `046a:00ca` | No |
 | CHERRY CCF MX 8.0 TKL BL | Keyboard | Lighting, Per-key lighting | `046a:00c9` | No |
@@ -507,13 +530,21 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | CHERRY G80-3000N RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00e1` | No |
 | CHERRY G80-3000N TKL RGB | Keyboard | Lighting, Per-key lighting | `046a:00dd` | No |
 | CHERRY G80-3000N TKL RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00e0` | No |
+| CHERRY G80-3000S RGB | Keyboard | Lighting | `046a:00e9` | No |
 | Cherry K5 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `046a:0141` | No |
 | CHERRY MV BOARD 3.0 RGB | Keyboard | Lighting, Per-key lighting | `046a:00c7` | No |
 | CHERRY MX 1.0 FL BL | Keyboard | Lighting, Per-key lighting | `046a:00ab` | No |
 | CHERRY MX 1.0 RGB | Keyboard | Lighting, Per-key lighting | `046a:00d3` | No |
+| CHERRY MX 10.1 Wireless | Keyboard | Lighting, Polling rate, Profiles, Battery level | `046a:01ef` `046a:01f1` | No |
+| CHERRY MX 3.0S Pro | Keyboard | Lighting, Polling rate, Profiles | `046a:0309` | No |
+| CHERRY MX 3.0S Pro Wireless | Keyboard | Lighting, Polling rate, Profiles, Battery level | `046a:0303` `046a:0305` | No |
 | Cherry MX 8.2 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `046a:012d` | No |
+| CHERRY MX 8.2 TKL Wireless | Keyboard | Lighting, Sleep, Battery level | `046a:00e5` `046a:00ec` | No |
+| CHERRY MX 8.2 TKL Wireless XAGA | Keyboard | Lighting, Sleep, Battery level | `046a:01c2` `046a:01c3` | No |
 | Cherry MX 8.2 TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `046a:012d` | No |
+| CHERRY MX 8.3 TKL Wireless | Keyboard | Lighting, Polling rate, Profiles, Battery level | `046a:01da` `046a:01db` | No |
 | CHERRY MX BOARD 1.0 TKL RGB | Keyboard | Lighting, Per-key lighting | `046a:00ac` | No |
+| CHERRY MX BOARD 1.1 TKL | Keyboard | Lighting | `046a:01bc` | No |
 | CHERRY MX BOARD 10.0 RGB | Keyboard | Lighting, Per-key lighting | `046a:00bb` | No |
 | CHERRY MX BOARD 10.0N RGB | Keyboard | Lighting, Per-key lighting | `046a:00df` | No |
 | CHERRY MX BOARD 10.0N RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00e2` | No |
@@ -521,7 +552,15 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | CHERRY MX BOARD 2.0S RGB (US) | Keyboard | Lighting, Per-key lighting | `046a:00c4` | No |
 | CHERRY MX BOARD 3.0S RGB | Keyboard | Lighting, Per-key lighting | `046a:0079` | No |
 | CHERRY MX BOARD 3.0S RGB (Korea) | Keyboard | Lighting, Per-key lighting | `046a:0083` | No |
+| CHERRY MX BOARD 3.0S TKL | Keyboard | Lighting | `046a:01b0` | No |
+| CHERRY MX BOARD 3.0S Wireless | Keyboard | Lighting, Battery level | `046a:00e3` `046a:00ea` | No |
+| CHERRY MX BOARD 3.0S Wireless Charizard | Keyboard | Lighting, Battery level | `046a:01f3` `046a:01f5` | No |
+| CHERRY MX BOARD 3.0S Wireless Pikachu | Keyboard | Lighting, Battery level | `046a:01ce` `046a:01cf` | No |
+| CHERRY MX BOARD 3.1 | Keyboard | Lighting | `046a:01d7` | No |
 | CHERRY MX BOARD 8.0 TKL RGB | Keyboard | Lighting, Per-key lighting | `046a:00b7` | No |
+| CHERRY MX LP 2.1 Compact Wireless | Keyboard | Lighting, Battery level | `046a:01b2` `046a:01b7` | No |
+| CHERRY MX LP 6.1 Compact Wireless | Keyboard | Lighting, Battery level | `046a:01b1` `046a:01b4` | No |
+| CHERRY Pixiu 75 | Keyboard | Lighting, Profiles, Battery level | `046a:01e2` `046a:01e4` | No |
 
 ## Chilkey
 
@@ -567,6 +606,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Cooler Master SK650 | Keyboard | Lighting | `2516:008d` | No |
 | Cooler Master SK652 | Keyboard | Lighting | `2516:015d` | No |
 | Cooler Master SK653 | Keyboard | Lighting | `2516:01ab` | No |
+| Cooler Master MP750 Large | Mouse mat | Lighting | `2516:0107` | No |
+| Cooler Master MP750 Medium | Mouse mat | Lighting | `2516:0105` | No |
+| Cooler Master MP750 XL | Mouse mat | Lighting | `2516:0109` | No |
 
 ## Corsair
 
@@ -622,6 +664,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K100 RGB | Keyboard | Game mode, Polling rate | `1b1c:1b7c` `1b1c:1b7d` `1b1c:1bc5` | No |
 | Corsair K55 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfe` `1b1c:2b05` | No |
 | Corsair K55 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b20` | No |
+| Corsair K55 RGB | Keyboard | Lighting | `1b1c:1b3d` | No |
 | Corsair K55 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba4` | No |
 | Corsair K55 RGB PRO XT | Keyboard | Lighting | `1b1c:1ba1` | No |
 | Corsair K57 RGB Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1b6e` | No |
@@ -635,6 +678,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K65 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b39` | No |
 | Corsair K68 RED | Keyboard | Lighting, Per-key lighting | `1b1c:1b3f` | No |
 | Corsair K68 RED SHADOW | Keyboard | Lighting, Per-key lighting | `1b1c:1ba5` | No |
+| Corsair K68 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b4f` | No |
 | Corsair K70 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfd` `1b1c:1bff` `1b1c:2b0a` | No |
 | Corsair K70 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b01` | No |
 | Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b02` | No |
@@ -647,14 +691,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair K70 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b13` | No |
 | Corsair K70 RGB MK.2 | Keyboard | Lighting | `1b1c:1b49` | No |
 | Corsair K70 RGB MK.2 Low Profile | Keyboard | Lighting | `1b1c:1b55` | No |
+| Corsair K70 RGB MK.2 SE | Keyboard | Lighting, Per-key lighting | `1b1c:1b6b` | No |
 | Corsair K70 RGB PRO | Keyboard | Lighting, Per-key lighting | `1b1c:1bc6` | No |
+| Corsair K70 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b38` | No |
 | Corsair K70 RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:1b73` | No |
 | Corsair K70 RGB TKL Champion Series | Keyboard | Game mode, Polling rate | `1b1c:1bb9` | No |
 | Corsair K95 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b11` | No |
+| Corsair K95 RGB PLATINUM | Keyboard | Lighting, Per-key lighting | `1b1c:1b2d` | No |
+| Corsair K95 RGB PLATINUM SE | Keyboard | Lighting, Per-key lighting | `1b1c:1b82` | No |
 | Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Polling rate | `1b1c:1b89` | No |
 | Corsair MAKR 75 | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b04` | No |
 | Corsair Strafe Red | Keyboard | Lighting, Per-key lighting | `1b1c:1b44` | No |
 | Corsair Strafe RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b20` | No |
+| Corsair Strafe RGB MK.2 | Keyboard | Lighting, Per-key lighting | `1b1c:1b48` | No |
 | Corsair HS55 Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a8f` | No |
 | Corsair HS70 Pro Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a4f` | No |
 | Corsair HS70 Wireless | Headset | Lighting, Sidetone, Battery level, Microphone state | `1b1c:0a38` | No |
@@ -662,6 +711,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair HS80 Max Wireless (Xbox) | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a0c` | No |
 | Corsair HS80 Max Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a1a` | No |
 | Corsair HS80 RGB Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a6b` `1b1c:0a69` | No |
+| Corsair MM800 RGB Polaris | Mouse mat | Lighting | `1b1c:1b3b` | No |
+| Corsair ST100 RGB | Dock or stand | Lighting | `1b1c:0a34` | No |
 | Corsair Virtuoso Max Wireless | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a02` | No |
 | Corsair Virtuoso Max Wireless (Xbox) | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a03` | No |
 | Corsair Virtuoso SE | Headset | Lighting, Sleep, Battery level | `1b1c:0a40` `1b1c:0a3f` `1b1c:0a3e` `1b1c:0a3d` | No |
@@ -758,6 +809,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Ducky OK-HE-75 | Keyboard | Actuation, Key assignments, Lighting, Per-key lighting, Profiles, Rapid Trigger, Sleep | `3233:2603` | No |
 | Ducky One (DKON1708ST) | Keyboard | Lighting | `04d9:0245` | No |
 | Ducky One 2 RGB TKL | Keyboard | Lighting, Per-key lighting | `04d9:0356` | No |
 | Ducky Shine 7 or One 2 RGB | Keyboard | Lighting, Per-key lighting | `04d9:0348` | No |
@@ -938,6 +990,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Genesis Xenon 770 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0027` | No |
+| Genesis Thor 300 | Keyboard | Lighting, Per-key lighting | `258a:0090` | No |
 
 ## Gigabyte
 
@@ -958,6 +1011,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Glorious Model O Wireless | Mouse | Lighting, Polling rate, Battery level | `258a:2022` `258a:2011` | No |
 | Glorious Model O, old firmware | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0027` | No |
 | Glorious Model O- Wireless | Mouse | Lighting, Polling rate, Battery level | `258a:2024` `258a:2013` | No |
+| Glorious Model O2 Mini | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor | `320f:827a` | No |
 
 ## GravaStar
 
@@ -1036,8 +1090,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Incott Ghero, G23, G24, G29 or FM23, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep | `093a:522c` | No |
-| Incott Ghero, G23, G24, G29 or FM23, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `093a:622c` | No |
+| Incott Ghero, G23, G24, G29, FM23 or AULA SC900 Pro, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep | `093a:522c` | No |
+| Incott Ghero, G23, G24, G29, FM23 or AULA SC900 Pro, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `093a:622c` | No |
+
+## INPHIC
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| INPHIC X9 PRO or Havit Houyi, receiver | Mouse | Battery saver, DPI, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `32c2:0027` | No |
 
 ## IO
 
@@ -1445,10 +1505,77 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Rapoo VT0 Air MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a1` `24ae:14a1` | No |
+| Rapoo VT0 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4620` `24ae:1420` | No |
+| Rapoo VT0 MAX MASTER | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:464a` `24ae:144a` | No |
+| Rapoo VT1 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4615` `24ae:1415` | No |
+| Rapoo VT1 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4644` `24ae:1444` | No |
+| Rapoo VT1S MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0a` `24ae:1b0a` | No |
+| Rapoo VT1S V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:466a` `24ae:146a` | No |
+| Rapoo VT2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4622` `24ae:1422` | No |
+| Rapoo VT2 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b12` `24ae:1b12` | No |
+| Rapoo VT2 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4623` `24ae:1423` | No |
+| Rapoo VT2 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4675` `24ae:1475` | No |
+| Rapoo VT2 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b09` `24ae:1b09` | No |
 | Rapoo VT2 RT | Mouse | Actuation, Polling rate, Sensor, Sleep, Battery level | `24ae:1b20` | No |
-| Rapoo VT3 Gen 2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:1412` `24ae:4612` | No |
+| Rapoo VT2 RT MASTER V2 | Mouse | Actuation, Polling rate, Sensor, Sleep, Battery level | `24ae:1b21` | No |
+| Rapoo VT2 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4668` `24ae:1468` | No |
+| Rapoo VT2K MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a4` `24ae:14a4` | No |
+| Rapoo VT2S Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b13` `24ae:1b13` | No |
+| Rapoo VT2S MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4676` `24ae:1476` | No |
+| Rapoo VT2S MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b04` `24ae:1b04` | No |
+| Rapoo VT2S V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:465d` `24ae:145d` | No |
+| Rapoo VT3 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0c` `24ae:1b0c` | No |
+| Rapoo VT3 Gen 2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4612` `24ae:1412` | No |
+| Rapoo VT3 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4617` `24ae:1417` | No |
+| Rapoo VT3 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:466d` `24ae:146d` | No |
+| Rapoo VT3 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b06` `24ae:1b06` | No |
 | Rapoo VT3 PRO | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `24ae:4431` `24ae:1231` | No |
+| Rapoo VT3 PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a5` `24ae:14a5` | No |
+| Rapoo VT3 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4662` `24ae:1462` | No |
 | Rapoo VT3s | Mouse | Polling rate, Sensor, Sleep, Battery level | `24ae:1411` | No |
+| Rapoo VT3S Air MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a2` `24ae:14a2` | No |
+| Rapoo VT3S Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0d` `24ae:1b0d` | No |
+| Rapoo VT3S MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4621` `24ae:1421` | No |
+| Rapoo VT3S MAX MASTER | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:464b` `24ae:144b` | No |
+| Rapoo VT3S MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:466e` `24ae:146e` | No |
+| Rapoo VT3S MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b07` `24ae:1b07` | No |
+| Rapoo VT3S PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a6` `24ae:14a6` | No |
+| Rapoo VT3S V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4664` `24ae:1464` | No |
+| Rapoo VT4 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b14` `24ae:1b14` | No |
+| Rapoo VT4 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4677` `24ae:1477` | No |
+| Rapoo VT4 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b03` `24ae:1b03` | No |
+| Rapoo VT4 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:465b` `24ae:145b` | No |
+| Rapoo VT6 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4651` `24ae:1451` | No |
+| Rapoo VT6 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4652` `24ae:1452` | No |
+| Rapoo VT7 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4613` `24ae:1413` | No |
+| Rapoo VT7 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0e` `24ae:1b0e` | No |
+| Rapoo VT7 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4616` `24ae:1416` | No |
+| Rapoo VT7 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4670` `24ae:1470` | No |
+| Rapoo VT7 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b05` `24ae:1b05` | No |
+| Rapoo VT7 PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a7` `24ae:14a7` | No |
+| Rapoo VT7 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4660` `24ae:1460` | No |
+| Rapoo VT7S Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0f` `24ae:1b0f` | No |
+| Rapoo VT7S MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4671` `24ae:1471` | No |
+| Rapoo VT7S MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b02` `24ae:1b02` | No |
+| Rapoo VT7S PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a8` `24ae:14a8` | No |
+| Rapoo VT7S V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4659` `24ae:1459` | No |
+| Rapoo VT8 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b15` `24ae:1b15` | No |
+| Rapoo VT8 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4678` `24ae:1478` | No |
+| Rapoo VT8 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b0b` `24ae:1b0b` | No |
+| Rapoo VT8 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:466c` `24ae:146c` | No |
+| Rapoo VT9 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4614` `24ae:1414` | No |
+| Rapoo VT9 Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b10` `24ae:1b10` | No |
+| Rapoo VT9 MAX | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4618` `24ae:1418` | No |
+| Rapoo VT9 MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4673` `24ae:1473` | No |
+| Rapoo VT9 MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b08` `24ae:1b08` | No |
+| Rapoo VT9 PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46a9` `24ae:14a9` | No |
+| Rapoo VT9 V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4666` `24ae:1466` | No |
+| Rapoo VT9S Air MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b11` `24ae:1b11` | No |
+| Rapoo VT9S MAX MASTER V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4674` `24ae:1474` | No |
+| Rapoo VT9S MAX V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4b01` `24ae:1b01` | No |
+| Rapoo VT9S PRO V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:46aa` `24ae:14aa` | No |
+| Rapoo VT9S V2 | Mouse | Buttons, DPI, Debounce, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `24ae:4653` `24ae:1453` | No |
 
 ## Razer
 
@@ -1677,6 +1804,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Barracuda X (2022) | Headset | Battery level, read only | `1532:0550` | No |
 | Razer Barracuda X (2022) | Headset | Bluetooth, Equalizer, Sleep, Battery level | `1532:0552` | No |
 | Razer Barracuda X Chroma | Headset | Equalizer, Lighting, Sidetone, Battery level | `1532:0574` | No |
+| Razer Base Station Chroma | Dock or stand | Lighting | `1532:0f08` | No |
+| Razer Base Station V2 Chroma | Dock or stand | Lighting | `1532:0f20` | No |
 | Razer BlackShark V2 HyperSpeed | Headset | Bluetooth, Equalizer, Lighting, Sidetone, Sleep, Battery level, Microphone state | `1532:0565` | No |
 | Razer BlackShark V2 HyperSpeed (wired) | Headset | Bluetooth, Equalizer, Sidetone, Sleep, Battery level, Microphone state | `1532:0566` `1532:056e` | No |
 | Razer BlackShark V2 Pro (2020) | Headset | Sidetone, Sleep, Battery level | `1532:0528` | No |
@@ -1684,6 +1813,15 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer BlackShark V3 Pro | Headset | Equalizer, Noise canceling, Sidetone, Sleep, Battery level, Microphone state | `1532:0577` `1532:0576` | No |
 | Razer BlackShark V3 X HyperSpeed | Headset | Battery level, read only | `1532:057d` `1532:057c` | No |
 | Razer BlackShark V3 X HyperSpeed (Xbox) | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level | `1532:0a5b` | No |
+| Razer Charging Pad Chroma | Mouse mat | Lighting | `1532:0f26` | No |
+| Razer Chroma Mug Holder | Dock or stand | Lighting | `1532:0f07` | No |
+| Razer Firefly | Mouse mat | Lighting | `1532:0c00` | No |
+| Razer Firefly Hyperflux | Mouse mat | Lighting | `1532:0068` | No |
+| Razer Firefly V2 | Mouse mat | Lighting | `1532:0c04` | No |
+| Razer Firefly V2 Pro | Mouse mat | Lighting | `1532:0c08` | No |
+| Razer Goliathus Chroma | Mouse mat | Lighting | `1532:0c01` | No |
+| Razer Goliathus Chroma 3XL | Mouse mat | Lighting | `1532:0c06` | No |
+| Razer Goliathus Extended Chroma | Mouse mat | Lighting | `1532:0c02` | No |
 | Razer Kraken 7.1 | Headset | Lighting | `1532:0501` `1532:0506` | No |
 | Razer Kraken 7.1 Chroma | Headset | Lighting | `1532:0504` | No |
 | Razer Kraken 7.1 V2 | Headset | Lighting | `1532:0510` | No |
@@ -1699,7 +1837,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Kraken V3 X | Headset | Lighting | `1532:0537` | No |
 | Razer Kraken V4 | Headset | Lighting, Battery level | `1532:056c` | No |
 | Razer Kraken V4 (wired) | Headset | Lighting | `1532:056b` | No |
+| Razer Laptop Stand Chroma | Dock or stand | Lighting | `1532:0f0d` | No |
+| Razer Laptop Stand Chroma V2 | Dock or stand | Lighting | `1532:0f2b` | No |
+| Razer Leviathan V2 | Speaker | Lighting | `1532:0532` | No |
+| Razer Leviathan V2 X | Speaker | Lighting | `1532:054a` | No |
+| Razer Mouse Bungee V3 Chroma | Dock or stand | Lighting | `1532:0f1d` | No |
+| Razer Mouse Dock Chroma | Dock or stand | Lighting | `1532:007e` | No |
+| Razer Mouse Dock Pro | Dock or stand | Lighting | `1532:00a4` | No |
+| Razer Mouse Dock V2 Pro | Dock or stand | Lighting | `1532:00f1` | No |
+| Razer Nommo Chroma | Speaker | Lighting | `1532:0517` | No |
+| Razer Nommo Pro | Speaker | Lighting | `1532:0518` | No |
 | Razer Seiren V3 Chroma | Microphone | Lighting | `1532:056f` | No |
+| Razer Strider Chroma | Mouse mat | Lighting | `1532:0c05` | No |
+| Razer Thunderbolt 4 Dock Chroma | Dock or stand | Lighting | `1532:0f21` | No |
 | Razer Wolverine V3 Pro | Controller | Buttons, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `1532:0a4c` | No |
 | Razer Wolverine V3 Pro 8K PC | Controller | Buttons, Polling rate, Profiles, Battery level | `1532:0a57` `1532:0a59` | No |
 | Razer Wolverine V4 Pro | Controller | Buttons, Polling rate, Profiles, Vibration, Battery level | `1532:0a79` | No |
@@ -1724,6 +1874,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Redragon M715 Dagger | Mouse | Lighting | `04d9:fc39` | No |
 | Redragon M716 Inquisitor | Mouse | Lighting | `04d9:fc3a` | No |
 | Redragon M719 Invader | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Scroll wheel | `04d9:fc4f` | No |
+| Redragon M721 Pro Lonewolf 2 | Mouse | DPI, Lighting, Polling rate, Profiles | `04d9:fc5c` | No |
 | Redragon M801 Sniper | Mouse | Lighting | `04d9:fc58` | No |
 | Redragon M808 Storm | Mouse | Lighting | `04d9:fc5f` | No |
 | Redragon M810 Taipan | Mouse | Lighting | `04d9:fa7e` | No |
@@ -1737,6 +1888,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Redragon M987 Reaping | Mouse | Lighting | `04d9:fc69` | No |
 | Redragon Horus K609 | Keyboard | Key assignments, Lighting | `258a:0049` | No |
 | Redragon K617 Fizz | Keyboard | Lighting | `258a:0049` | No |
+| Redragon K617M Fizz and other Witmod keyboards | Keyboard | Actuation, Lighting, Rapid Trigger, Sleep, Battery level | `0416:7372` `0416:7402` `1fc9:0091` `4a4c:e987` `4a4c:e988` `0416:7472` `0416:7473` `0416:7474` | No |
 
 ## ROCCAT
 
@@ -1757,6 +1909,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ROCCAT Kone XTD | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1e7d:2e22` | No |
 | ROCCAT Kova | Mouse | Lighting | `1e7d:2cee` | No |
 | ROCCAT Kova White | Mouse | Lighting | `1e7d:2cef` | No |
+| ROCCAT Tyon Black | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e4a` | No |
+| ROCCAT Tyon White | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e4b` | No |
+| ROCCAT Horde AIMO | Keyboard | Lighting | `1e7d:303e` | No |
 | ROCCAT Magma | Keyboard | Lighting | `1e7d:3124` | No |
 | ROCCAT Magma Mini | Keyboard | Lighting | `1e7d:69a0` | No |
 | ROCCAT Pyro | Keyboard | Lighting, Per-key lighting | `1e7d:314c` | No |
@@ -1770,6 +1925,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ROCCAT Vulcan TKL Pro | Keyboard | Lighting, Per-key lighting | `1e7d:311a` | No |
 | ROCCAT Elo 7.1 Air | Headset | Lighting, Sleep | `1e7d:3a37` | No |
 | ROCCAT Elo 7.1 USB | Headset | Lighting | `1e7d:3a34` | No |
+| Roccat Sense Aimo | Mouse mat | Lighting | `1e7d:343a` | No |
+| Roccat Sense Aimo XXL | Mouse mat | Lighting | `1e7d:343b` | No |
 
 ## Ronin
 
@@ -2055,6 +2212,15 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Arctis Pro (2019) | Headset | Microphone, Sidetone, Volume limit | `1038:1252` | No |
 | SteelSeries Arctis Pro + GameDAC | Headset | Chat mix, Lighting, Line output, Microphone, Sidetone, Volume | `1038:1280` | No |
 | SteelSeries Arctis Pro Wireless | Headset | Sidetone, Sleep, Battery level | `1038:1290` | No |
+| SteelSeries QcK Prism Cloth 3XL | Mouse mat | Lighting | `1038:1516` | No |
+| SteelSeries QcK Prism Cloth 4XL | Mouse mat | Lighting | `1038:1518` | No |
+| SteelSeries QcK Prism Cloth 5XL | Mouse mat | Lighting | `1038:151a` | No |
+| SteelSeries QcK Prism Cloth Medium | Mouse mat | Lighting | `1038:150a` | No |
+| SteelSeries QcK Prism Cloth XL | Mouse mat | Lighting | `1038:150d` | No |
+| SteelSeries QcK Prism Cloth XL CS:GO Neo Noir Edition | Mouse mat | Lighting | `1038:151c` | No |
+| SteelSeries QcK Prism Cloth XL CS:GO Neon Rider Edition | Mouse mat | Lighting | `1038:1514` | No |
+| SteelSeries QcK Prism Cloth XL Destiny 2: Lightfall Edition | Mouse mat | Lighting | `1038:1520` | No |
+| SteelSeries QcK Prism Cloth XL Destiny Edition | Mouse mat | Lighting | `1038:151e` | No |
 | SteelSeries Siberia 350 | Headset | Lighting | `1038:1229` | No |
 
 ## Strayfe
@@ -2139,6 +2305,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Turtle Beach Command Series MC7 | Mouse | Battery saver, Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Vibration, Battery level | `10f5:502c` | No |
 | Turtle Beach Vulcan II | Keyboard | Lighting, Per-key lighting | `10f5:501b` | No |
 | Turtle Beach Vulcan II TKL | Keyboard | Lighting, Per-key lighting | `10f5:5023` | No |
+| Turtle Beach Vulcan II TKL Pro | Keyboard | Lighting, Per-key lighting | `10f5:5001` | No |
 | Turtle Beach Stealth 600 Gen 2 USB | Headset | Equalizer, Sidetone, Voice prompts, Battery level | `10f5:004b` `10f5:0049` | No |
 | Turtle Beach Stealth 600 Gen 2 USB (Xbox) | Headset | Equalizer, Sidetone, Voice prompts, Battery level | `10f5:004c` | No |
 | Turtle Beach Stealth 700 Gen 3 | Headset | Battery level, read only | `10f5:2251` | No |
@@ -2162,23 +2329,45 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | VGN Dragonfly | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f50b` `3554:fb58` | No |
 | VGN Dragonfly | Mouse | Battery level, read only | `391d:1a05` | No |
+| VGN Dragonfly 3 Master | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb59` | No |
 | VGN Dragonfly 3 MasterGT | Mouse | Battery level, read only | `391d:1a1a` | No |
 | VGN Dragonfly 3 Mini SE+ | Mouse | Battery level, read only | `391d:1039` | No |
+| VGN Dragonfly 3 Pro Max | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:1004` `391d:1a04` | No |
+| VGN Dragonfly 3 Pro, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep, Battery level | `391d:1a03` | No |
+| VGN Dragonfly 3 Pro, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep | `391d:1003` | No |
+| VGN Dragonfly 3 SE, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep, Battery level | `391d:1a01` | No |
+| VGN Dragonfly 3 SE, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep | `3837:4042` | No |
+| VGN Dragonfly 3 SE, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep | `391d:1001` | No |
+| VGN Dragonfly 3 Ultra | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:1028` `391d:1a25` | No |
 | VGN Dragonfly 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f505` `3554:f506` | No |
-| VGN Dragonfly F1 SE | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb50` | No |
+| VGN Dragonfly F1 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f502` `3554:f50a` | No |
+| VGN Dragonfly F1 SE | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb50` `3554:f511` `3554:fb51` | No |
+| VGN Dragonfly F1 V2 Pro Max | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:1015` `391d:1a13` | No |
+| VGN Dragonfly F1 V2 Pro, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep, Battery level | `391d:1a14` | No |
+| VGN Dragonfly F1 V2 Pro, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep | `391d:1017` | No |
 | VGN Dragonfly F1 V2 SE+ | Mouse | Battery level, read only | `391d:1a32` | No |
+| VGN Dragonfly F1 V2 SE, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep, Battery level | `391d:1a16` | No |
+| VGN Dragonfly F1 V2 SE, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep | `391d:1019` | No |
+| VGN Dragonfly F1 V5 Ultra | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:102f` `391d:1a2b` | No |
 | VGN Dragonfly F2 MasterGT | Mouse | Battery level, read only | `391d:102d` | No |
 | VGN Dragonfly F2 Pro Max or Y2 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb3e` | No |
 | VGN Dragonfly F2 Turbo | Mouse | Battery level, read only | `391d:1a30` | No |
 | VGN Dragonfly F2 Turbo+ | Mouse | Battery level, read only | `391d:1a31` | No |
 | VGN Dragonfly F2 Ultra+ | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb49` | No |
+| VGN Dragonfly F2 V2 Ultra | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:1048` `391d:1a41` | No |
 | VGN Dragonfly Y2 V2 MasterGT | Mouse | Battery level, read only | `391d:1a2f` | No |
+| VGN Dragonfly Y2 V2 Plus, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep, Battery level | `391d:1a0a` | No |
+| VGN Dragonfly Y2 V2 Plus, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sleep | `391d:100b` | No |
+| VGN Dragonfly Y2 V2 Pro Max | Mouse | Buttons, DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `391d:1008` `391d:1a08` | No |
+| VGN Dragonfly Y2 V2 Pro, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep, Battery level | `391d:1a09` | No |
+| VGN Dragonfly Y2 V2 Pro, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Scroll wheel, Sensor, Sleep | `391d:100a` | No |
 | VGN F2 Master | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb56` `3554:fb57` | No |
 | VGN or ATK Dragonfly F1 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f503` | No |
 | VGN UFO Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb4a` | No |
 | VGN UFO Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb4b` | No |
-| VGN Y2 Master | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb52` | No |
-| VGN Y2 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb54` | No |
+| VGN Y2 Master | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb52` `3554:fb53` | No |
+| VGN Y2 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb54` `3554:fb55` | No |
+| VGN Y2 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb3d` | No |
 
 ## VKMS
 
@@ -2286,3 +2475,4 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Keyboard with Winbond chip (Hator, PCMK and others) | Keyboard | Lighting, Per-key lighting | `0416:b23c` | No |
 | Mi60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | SK61HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Holtek A1FA mouse mat | Mouse mat | Lighting | `04d9:a1fa` | No |

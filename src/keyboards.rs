@@ -19,6 +19,7 @@ mod asus_ace;
 mod asus_azoth;
 mod aula;
 mod bragi;
+mod cherry;
 mod chilkey;
 mod cooler_master;
 mod corsair;
@@ -37,6 +38,7 @@ mod macropad;
 mod models;
 mod nuphy;
 mod nuphy_io;
+mod ok_he;
 mod others;
 mod plain;
 mod roccat;
@@ -47,6 +49,7 @@ mod sonix;
 mod sonix04;
 mod sonix_aa;
 mod steelseries;
+mod witmod_he;
 mod wooting;
 
 use crate::{device::*, keys};
@@ -90,6 +93,10 @@ enum Proto {
     Corsair { tail: u8 },
     /// Effects stored in the keyboard.
     CorsairStored,
+    /// Like `Corsair`, but its keys have to be told what to do before it takes colors. `mk2`: see `corsair::take`.
+    CorsairMapped { tail: u8, mk2: bool },
+    /// The same with three zones.
+    CorsairZones,
     HyperX,
     Roccat(roccat::Kind),
     Asus(asus::Kind),
@@ -201,6 +208,8 @@ enum Step {
     Order(u8, u8, u16),
     /// Values for the profile in use: see `cooler_master::store`.
     Store(&'static cooler_master::Board, Vec<(u16, Vec<u8>)>),
+    /// Hands the lights over to the computer: see `corsair::take`.
+    Take(bool),
 }
 
 /// Zeroed `len`-byte report with these parts in place.
@@ -226,7 +235,8 @@ impl Proto {
             Proto::Apex(_) => steelseries::APEX.to_vec(),
             Proto::Apex3 | Proto::ApexOld => steelseries::FIXED.to_vec(),
             Proto::Apex3Tkl => steelseries::APEX3_TKL.to_vec(),
-            Proto::Corsair { .. } => corsair::LIVE.to_vec(),
+            Proto::Corsair { .. } | Proto::CorsairMapped { .. } => corsair::LIVE.to_vec(),
+            Proto::CorsairZones => corsair::LIVE[..2].to_vec(),
             Proto::CorsairStored => corsair::STORED.to_vec(),
             Proto::HyperX => hyperx::EFFECTS.to_vec(),
             Proto::Roccat(k) => roccat::effects(*k),
@@ -253,7 +263,7 @@ impl Proto {
             Proto::Apex(_) => Brightness::Own(10, steelseries::apex_brightness),
             Proto::Apex3Tkl => Brightness::Own(16, steelseries::apex_brightness),
             Proto::Apex3 => Brightness::Own(100, steelseries::apex3_brightness),
-            Proto::Corsair { .. } | Proto::HyperX | Proto::Ducky | Proto::Alienware | Proto::Das(_) | Proto::Plain(Plain { dims: false, .. }) => Brightness::None,
+            Proto::Corsair { .. } | Proto::CorsairMapped { .. } | Proto::CorsairZones | Proto::HyperX | Proto::Ducky | Proto::Alienware | Proto::Das(_) | Proto::Plain(Plain { dims: false, .. }) => Brightness::None,
             _ => Brightness::InEffect,
         }
     }
@@ -261,7 +271,7 @@ impl Proto {
     /// Light of each key, for those with per-key color.
     fn leds(&self) -> &'static [(u8, u8)] {
         match self {
-            Proto::Corsair { .. } => leds::CORSAIR,
+            Proto::Corsair { .. } | Proto::CorsairMapped { .. } => leds::CORSAIR,
             Proto::HyperX => leds::HYPERX,
             Proto::Roccat(k) => roccat::leds(*k),
             Proto::Cherry { .. } => leds::CHERRY,
@@ -281,6 +291,8 @@ impl Proto {
             Proto::ApexOld => steelseries::apex_old(l),
             Proto::Corsair { tail } => corsair::live(*tail, l),
             Proto::CorsairStored => corsair::stored(l),
+            Proto::CorsairMapped { tail, mk2 } => corsair::mapped(*tail, *mk2, l),
+            Proto::CorsairZones => corsair::zones(l),
             Proto::HyperX => hyperx::encode(l),
             Proto::Roccat(k) => roccat::encode(*k, l),
             Proto::Asus(k) => asus::encode(*k, l),
@@ -410,12 +422,12 @@ fn fits(at: (i32, u16, u16), d: (i32, u16, u16)) -> bool {
 /// Without that of the Redragon keyboards, which is already in `MODELS`.
 #[cfg(test)]
 pub(crate) fn ids() -> impl Iterator<Item = (u16, u16)> {
-    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).map(|l| (l.0, l.1)))
+    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).map(|l| (l.0, l.1)))
 }
 
 #[cfg(test)]
 pub(crate) fn count() -> usize {
-    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + redragon::count() + bragi::count() + 7
+    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + witmod_he::count() + redragon::count() + bragi::count() + cherry::count() + 8
 }
 
 /// How many are in `MODELS`.
@@ -451,7 +463,7 @@ pub(crate) fn listed() -> Vec<(u16, u16, String, Vec<&'static str>)> {
         });
         (m.vid, m.pid, m.name.to_string(), what)
     });
-    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).collect()
+    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).collect()
 }
 
 #[cfg(test)]
@@ -463,8 +475,11 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
         let Some(i) = i.checked_sub(aula::count()) else { return aula::fake(i, port) };
         let Some(i) = i.checked_sub(nuphy::count()) else { return nuphy::fake(i, port) };
         let Some(i) = i.checked_sub(evision::count()) else { return evision::fake(i, port) };
+        let Some(i) = i.checked_sub(cherry::count()) else { return cherry::fake(i, port) };
         let Some(i) = i.checked_sub(1) else { return alloy_origins::fake(port) };
         let Some(i) = i.checked_sub(1) else { return macropad::fake(port) };
+        let Some(i) = i.checked_sub(1) else { return ok_he::fake(port) };
+        let Some(i) = i.checked_sub(witmod_he::count()) else { return witmod_he::fake(port) };
         let Some(i) = i.checked_sub(1) else { return chilkey::fake(port) };
         let Some(i) = i.checked_sub(1) else { return dareu::fake(port) };
         let Some(i) = i.checked_sub(redragon::count()) else { return redragon::fake(i, port) };
@@ -489,7 +504,7 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 }
 
 pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
-    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| nuphy_io::link(d)).or_else(|| evision::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)).or_else(|| bragi::link(d)).or_else(|| eightbitdo::link(d)))).chain(redragon::link(all))
+    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| nuphy_io::link(d)).or_else(|| evision::link(d)).or_else(|| cherry::link(d)).or_else(|| ok_he::link(d)).or_else(|| witmod_he::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)).or_else(|| bragi::link(d)).or_else(|| eightbitdo::link(d)))).chain(redragon::link(all))
 }
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
@@ -616,6 +631,7 @@ fn run(io: &impl Port, steps: &[Step]) -> Result<()> {
             Step::Answer => drop(das::answer(io)),
             Step::Order(op, count, sum) => sonix04::order(io, *op, *count, *sum)?,
             Step::Store(board, values) => cooler_master::store(io, board, values)?,
+            Step::Take(mk2) => corsair::take(io, *mk2)?,
         }
     }
     Ok(())
@@ -840,7 +856,7 @@ mod tests {
         all.sort_unstable();
         all.dedup();
         assert_eq!((all.len(), n), (n, 105));
-        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
+        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::VULCAN2TKLPRO, leds::THOR, leds::CERBERUS, leds::B820R, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
             let mut l: Vec<u8> = t.iter().map(|p| p.1).collect();
             l.sort_unstable();
             // The layout has Fn where the right Windows key would be.
@@ -943,6 +959,78 @@ mod tests {
         assert_eq!([&s[3].0[..], &s[4].0, &s[5].0], [&[0, 7, 0x17, 9][..], &[0, 7, 0x17, 8], &[0, 7, 4, 1]]);
         assert_eq!(sent(&steps(0x1b1c, 0x1b49, json!({ "effect": "reactive", "speed": 3 }), 0.0))[2].0, [0, 0x7f, 1, 0x0d, 0, 8, 0, 1, 0, 3]);
         assert_eq!(sent(&steps(0x1b1c, 0x1b49, json!({ "effect": "spiral", "speed": 3 }), 0.0))[2].0, [0, 0x7f, 1, 0x0d, 0, 2, 3, 0, 5]);
+    }
+
+    #[test]
+    fn corsair_mapped_bytes() {
+        let go = |pid, layout: Option<u8>| {
+            let io = Fake::default();
+            let reply = |l| packet(64, &[(0, &[0x0e, 1]), (0x14, &[0xc0]), (0x17, &[l])]);
+            io.0.borrow_mut().replies = layout.map(reply).into_iter().collect();
+            let done = run(&io, &steps(0x1b1c, pid, json!({ "effect": "static", "colors": ["#010203"] }), 100.0));
+            let sent = std::mem::take(&mut io.0.borrow_mut().sent);
+            (done, sent.into_iter().map(|b| b[..b.iter().rposition(|x| *x != 0).unwrap() + 1].to_vec()).collect::<Vec<_>>())
+        };
+        let (done, s) = go(0x1b2d, Some(0));
+        assert_eq!((done, s.len()), (Ok(()), 8 + 12));
+        assert_eq!([&s[0][..], &s[1], &s[2], &s[3]], [&[0, 0x0e, 1][..], &[0, 7, 4, 2], &[0, 7, 5, 2, 0, 3], &[0, 7, 5, 8, 0, 1]]);
+        assert_eq!((&s[4][..9], &s[4][63..]), (&[0, 7, 0x40, 0x1e, 0, 0, 0xc0, 1, 0xc0][..], &[0x1d, 0xc0][..]));
+        let keys = |s: &[Vec<u8>]| s[4..8].iter().flat_map(|b| b[5..].iter().step_by(2).copied().collect::<Vec<_>>()).collect::<Vec<_>>();
+        let us = keys(&s);
+        assert_eq!((us.len(), us.last(), us.contains(&0x31), us.contains(&0x50)), (120, Some(&0x83), false, true));
+        assert_eq!((&s[8][..6], &s[10][..4], s[10].len(), &s[11][..]), (&[0, 0x7f, 1, 60, 0, 1][..], &[0, 0x7f, 3, 48][..], 53, &[0, 7, 0x28, 1, 3, 1][..]));
+        let eu = keys(&go(0x1b4f, Some(1)).1);
+        assert_eq!((eu.last(), eu.contains(&0x31), eu.contains(&0x50), eu.contains(&0x79)), (Some(&0x83), true, false, true));
+        assert_eq!((keys(&go(0x1b38, Some(1)).1).last(), go(0x1b38, Some(1)).1[10][3]), (Some(&0x88), 24));
+        assert_eq!(go(0x1b3d, Some(0)).1[8..], [vec![0, 7, 0x25, 0, 0, 1, 2, 3, 1, 2, 3, 1, 2, 3]]);
+        // Without knowing the layout nothing is changed.
+        let (done, s) = go(0x1b2d, None);
+        assert!(matches!(done, Err(Error::Rejected(_))) && s.len() == 1);
+    }
+
+    #[test]
+    fn vulcan_tkl_pro_bytes() {
+        let s = steps(0x10f5, 0x5001, json!({ "effect": "keys", "keys": { "110": "#010203", "75": "#040506" } }), 100.0);
+        let Feature(b) = &s[0] else { panic!() };
+        // Esc is light 0 and Insert, 90, the last one: each color starts 91 after the one before.
+        assert_eq!((b.len(), &b[..10]), (284, &[0x11, 0x1c, 1, 3, 1, 6, 0x45, 0x0b, 1, 1][..]));
+        assert_eq!([b[99], b[100], b[190], b[191], b[281]], [4, 2, 5, 3, 6]);
+        assert_eq!(b[282..], b[..282].iter().map(|x| *x as u16).sum::<u16>().to_le_bytes());
+        assert_eq!(s[1..], [Ready(3), Feature(vec![0x0e, 5, 0, 0, 0]), Ready(3)]);
+    }
+
+    #[test]
+    fn thor_and_cerberus_bytes() {
+        let s = |v, level| sent(&steps(0x258a, 0x0090, v, level));
+        assert_eq!(s(json!({ "effect": "off" }), 100.0), [(vec![0x0a, 3, 1], 8), (vec![0x0a, 0x0a, 0x10, 0, 2, 7], 8)]);
+        assert_eq!(s(json!({ "effect": "rotation", "speed": 3, "direction": 2 }), 50.0)[1].0, [0x0a, 0x0a, 9, 2, 4, 7]);
+        let one = model(0x258a, 0x0090).proto.effects().into_iter().find(|f| f.code == 0x0a && f.colors == 1).unwrap();
+        assert_eq!(s(json!({ "effect": one.id, "colors": ["#00ffff"], "speed": 2 }), 100.0)[1].0, [0x0a, 0x0a, 0x0a, 4, 2, 5]);
+        let k = two_keys(0x258a, 0x0090, 100.0);
+        // The mode, 103 keys, Fn and the end. Esc is light 1 and Q, 0x30.
+        assert_eq!((k.len(), k[1].0.clone(), k[106].0.clone()), (107, vec![0x0a, 0x0a, 0x13, 4, 2, 7], vec![0x0a, 0x0c, 1, 0x89]));
+        assert!(k.contains(&(vec![0x0a, 0x0c, 1, 1, 1, 2, 3], 8)) && k.contains(&(vec![0x0a, 0x0c, 1, 0x30, 4, 5, 6], 8)));
+
+        let s = |v| sent(&steps(0x195d, 0x2047, v, 100.0)).into_iter().map(|b| b.0).collect::<Vec<_>>();
+        assert_eq!(s(json!({ "effect": "static", "colors": ["#010203"] })), [vec![7, 3, 1], vec![7, 0x0a, 1], vec![7, 0x0b, 1, 0, 1, 2, 3], vec![7, 0x0c, 1, 4]]);
+        assert_eq!(s(json!({ "effect": "wave", "direction": 2 }))[1], [7, 0x0a, 1, 6, 1]);
+        let k = two_keys(0x195d, 0x2047, 100.0);
+        assert_eq!((k.len(), k[4].0.clone(), k[5].0.clone(), k[8 + 105].0.clone()), (1 + 4 + 3 + 104 + 2, vec![7, 0x0e, 1, 3], vec![7, 0x0a, 1, 7, 1], vec![7, 0x0d, 1, 255]));
+        assert!(k.contains(&(vec![7, 0x0d, 1, 0x0b, 1, 2, 3], 8)) && k.contains(&(vec![7, 0x0d, 1, 8, 4, 5, 6], 8)));
+    }
+
+    #[test]
+    fn sagaris_b820r_and_horde_bytes() {
+        let s = sent(&steps(0x0b05, 0x1835, json!({ "effect": "reactive", "colors": ["#102030"], "speed": 3 }), 100.0));
+        assert_eq!(s, [(vec![6, 0x0b, 4, 0, 0, 1, 2, 3], 65), (vec![6, 0x0b, 1, 5, 3, 3], 65)]);
+        assert_eq!(sent(&steps(0x0b05, 0x1835, json!({ "effect": "breathing", "colors": ["#102030"] }), 100.0)).len(), 8);
+        let k = two_keys(0x09da, 0xfa10, 100.0);
+        // Esc is light 0 and Q, 38.
+        assert_eq!((k.len(), k[0].0.clone(), k[1].0.clone()), (8, vec![7, 3, 6, 1], vec![7, 3, 6, 0, 0, 0, 0, 0, 1]));
+        assert_eq!([&k[2].0[..7], &k[3].0, &k[4].0[..7], &k[7].0], [&[7, 3, 6, 7, 0, 0, 1][..], &[7, 3, 6, 8], &[7, 3, 6, 9, 0, 0, 2], &[7, 3, 6, 0x0c]]);
+        assert_eq!([k[2].0[44], k[4].0[44], k[6].0[44]], [4, 5, 6]);
+        let s = sent(&steps(0x1e7d, 0x303e, json!({ "effect": "static", "colors": ["#ff0203"] }), 100.0));
+        assert_eq!((s[0].clone(), s[1].1, &s[1].0[..7], &s[1].0[22..]), ((vec![0x13, 8, 1], 8), 24, &[0x18, 24, 0xff, 0xff, 0xff, 2, 3][..], &(0x18 + 24 + 2 * 0xff + 6 * 0x104u16).to_le_bytes()[..]));
     }
 
     #[test]

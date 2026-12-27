@@ -1250,7 +1250,7 @@ async function editScene(at, then) {
   const group = (label, ...rows) => el("section", { className: "part" }, el("h3", {}, label), ...rows);
   const devices = [...new Set([...Object.keys(state.devices), ...Object.keys(scene.profiles)])].map((id) => {
     const d = state.devices[id];
-    const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller" }[d.category] ?? "Device");
+    const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", accessory: "Accessory" }[d.category] ?? "Device");
     return scenePick(d ? [d.name, kind] : away(state.names[id] ?? id), () => targets(state.devices[id]).map((o) => ({ value: o.to, label: o.label })), scene.profiles[id], put(scene.profiles, id), d && !d.offline && keepNow(id), waiting);
   });
   const plain = (name, effect, colors, level = null) => ({ name, effect, colors, level });
@@ -1610,7 +1610,7 @@ function render(force = false) {
   };
   $("devices").replaceChildren(page(HOME, "home", t("Overview")), ...all.map(([id, d]) => {
     const left = charge(d);
-    const b = page(id, d.category === "controller" ? "controllers" : d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller" }[d.category])));
+    const b = page(id, ({ controller: "controllers", accessory: "lights" })[d.category] ?? d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", accessory: "Accessory" }[d.category])));
     if (left !== null) b.append(el("small", { className: left <= (state.ui.battery || 15) ? "low" : "", title: t("Battery") }, `${left}%`));
     return b;
   }), ...(has("shortcuts") ? [page("shortcuts", "shortcuts", t("Shortcuts and scenes"))] : []), ...(state.soft && has("soft") ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), ...mine.map((id) => page(id, PARTS[id].icon, t(PARTS[id].label))), page("preferences", "settings", t("Preferences")));

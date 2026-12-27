@@ -54,3 +54,52 @@ pub fn stored(l: &Look) -> Vec<Step> {
     }
     vec![order(&[7, 5, 2, 0, l.bright(0, 3)]), order(b"\x07\x17\x05\x00lght_00.d"), Write(b), order(&[7, 0x17, 9]), order(&[7, 0x17, 8]), order(&[7, 4, 1])]
 }
+
+pub fn mapped(tail: u8, mk2: bool, l: &Look) -> Vec<Step> {
+    let mut out = live(tail, l);
+    out[0] = Take(mk2);
+    out
+}
+
+pub fn zones(l: &Look) -> Vec<Step> {
+    vec![Take(false), order(&[&[7, 0x25, 0, 0][..], &[l.color(); 3].concat()].concat())]
+}
+
+/// The order that gives the lights to the computer also takes the keys away from the keyboard, so each one is told to go on typing.
+/// Which ones exist depends on the layout that the keyboard says it has.
+pub fn take(io: &impl Port, mk2: bool) -> Result<()> {
+    const ANSI: &[u8] = &[0x31, 0x3f, 0x41, 0x42, 0x51, 0x53, 0x55, 0x6f, 0x7e, 0x7f, 0x80, 0x81];
+    const ISO: &[u8] = &[0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x7e, 0x7f, 0x80, 0x81];
+    const ISO_MK2: &[u8] = &[0x3f, 0x41, 0x42, 0x50, 0x53, 0x55, 0x6f, 0x78, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x7e, 0x7f, 0x80, 0x81];
+    let send = |data: &[u8]| io.write(&packet(65, &[(1, data)]));
+    drain(io)?;
+    send(&[0x0e, 1])?;
+    let mut layout = None;
+    for _ in 0..4 {
+        let mut b = [0; 65];
+        let n = io.read(&mut b, 1000)?;
+        if n == 0 {
+            break;
+        }
+        // 0xc0 is a keyboard.
+        if n > 0x17 && b[..2] == [0x0e, 1] && b[0x14] == 0xc0 {
+            layout = Some(b[0x17]);
+            break;
+        }
+    }
+    let missing = match layout {
+        Some(1) if mk2 => ISO_MK2,
+        Some(1) => ISO,
+        Some(_) => ANSI,
+        None => return Err(Error::Rejected("missing layout".into())),
+    };
+    send(&[7, 4, 2])?;
+    send(&[7, 5, 2, 0, 3])?;
+    send(&[7, 5, 8, 0, 1])?;
+    let keys: Vec<u8> = (0..=0xff).filter(|k| !missing.contains(k)).take(120).collect();
+    for part in keys.chunks(30) {
+        let pairs: Vec<u8> = part.iter().flat_map(|k| [*k, 0xc0]).collect();
+        send(&[&[7, 0x40, 0x1e, 0][..], &pairs].concat())?;
+    }
+    Ok(())
+}

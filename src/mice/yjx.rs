@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Alexandre Frih
 // SPDX-FileCopyrightText: 2026 Brayan Spagnol
 // SPDX-FileCopyrightText: 2026 hadoooooouken
+// SPDX-FileCopyrightText: 2026 Daniel
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -15,6 +16,9 @@ pub enum Variant {
     Ajazz,
     /// Maximum DPI. The program of MCHOSE puts fixed numbers where the other one puts a sum.
     Mchose(u16),
+    /// Maximum DPI, whether its sensor has switches, whether it has the high-speed mode and whether it goes through the receiver.
+    /// The author of vgn-tools could not try these on a real one.
+    Vgn { max: u16, sensor: bool, fast: bool, radio: bool },
 }
 use Variant::*;
 
@@ -24,12 +28,16 @@ const SLOTS: [&str; 6] = ["Left", "Right", "Wheel", "Back", "Forward", "DPI butt
 const FREE: [&str; 6] = ["", "Right", "Wheel", "Back", "Forward", ""];
 /// What an unwritten button does. The last two are the wheel.
 const DEFAULTS: [[u8; 4]; 8] = [[0x20, 1, 0, 0], [0x20, 2, 0, 0], [0x20, 4, 0, 0], [0x20, 8, 0, 0], [0x20, 16, 0, 0], [0x21, 0x55, 0, 0], [0x21, 0x38, 1, 0], [0x21, 0x38, 0xff, 0]];
+/// What each one of VGN carries when it is off.
+const NOTHING: [u8; 6] = [0, 2, 4, 8, 16, 85];
+const OFF: u32 = 0x20_00_00;
+const VGN_DPI: [Act; 2] = [(0xf0_01_01, "DPI up"), (0xf0_01_02, "DPI down")];
 const LEFT: u32 = 0x20_01_00;
 /// Type and two data bytes.
 const ACTIONS: [Act; 22] = [
     (LEFT, "Left click"), (0x20_02_00, "Right click"), (0x20_04_00, "Middle click"), (0x20_08_00, "Back"), (0x20_10_00, "Forward"), (0x21_38_01, "Scroll up"), (0x21_38_ff, "Scroll down"), (0x21_55_00, "Cycle DPI"), (0x30_cd_00, "Play/pause"),
     (0x30_b7_00, "Stop"), (0x30_b6_00, "Previous track"), (0x30_b5_00, "Next track"), (0x30_e9_00, "Volume up"), (0x30_ea_00, "Volume down"), (0x30_e2_00, "Mute"), (0x30_6f_00, "Brightness up"), (0x30_70_00, "Brightness down"),
-    (0x30_92_01, "Calculator"), (0x30_94_01, "My computer"), (0x30_23_02, "Browser"), (0x30_8a_01, "Mail"), (0x20_00_00, "Disabled"),
+    (0x30_92_01, "Calculator"), (0x30_94_01, "My computer"), (0x30_23_02, "Browser"), (0x30_8a_01, "Mail"), (OFF, "Disabled"),
 ];
 /// Keyboard type: modifiers and key.
 const KEYS: u16 = 0x10;
@@ -40,7 +48,14 @@ const FLAGS: [(&str, &str, u8); 3] = [("ripple", "Ripple control", 1), ("angle_s
 const MCHOSE_FLAGS: [(&str, &str, u8); 3] = [("angle_snap", "Angle snapping", 1), ("ripple", "Ripple control", 0x10), ("motion_sync", "Motion Sync", 0x20)];
 const FLAGS_AT: usize = 50;
 
+fn vgn(v: Variant) -> bool {
+    matches!(v, Vgn { .. })
+}
+
 fn ask(d: &Dev, v: Variant, cmd: u8, kind: u8, data: &[u8]) -> Result<Vec<u8>> {
+    if vgn(v) {
+        return d.io.ask(&[0, 0x55, cmd], 65, 64, |r| r.len() >= 64 && r[1] == cmd);
+    }
     let sum = match (v, cmd) {
         (Ajazz, _) => data.iter().fold(0u8, |a, b| a.wrapping_add(*b)),
         (_, 9) => 0x22,
@@ -50,12 +65,25 @@ fn ask(d: &Dev, v: Variant, cmd: u8, kind: u8, data: &[u8]) -> Result<Vec<u8>> {
     d.io.ask(&[&[0, 0x55, cmd, kind, sum], data].concat(), 65, 64, |r| r.len() >= 3 && r[..3] == [0xaa, cmd, kind])
 }
 
+/// Those of VGN do not promise an answer, so what was written has to be read again.
+fn put(d: &Dev, cmd: u8, head: [u8; 4], data: &[u8]) -> Result<()> {
+    d.io.send(&[&[0, 0x55, cmd, 0, 0], &head[..], data].concat(), 65)?;
+    d.port().pause(100);
+    Ok(())
+}
+
 /// Size and place of the settings block.
 fn head(v: Variant) -> [u8; 5] {
+    if vgn(v) {
+        return [0x2e, 1, 1, 0, 0];
+    }
     if v == Ajazz { [0x2f, 1, 1, 0, 0] } else { [0x30, 1, 1, 1, 0] }
 }
 
 fn config(d: &Dev, v: Variant) -> Result<Vec<u8>> {
+    if matches!(v, Vgn { radio: true, .. }) && ask(d, v, 0xed, 0, &[])?[8] <= 1 {
+        return Err(Error::Offline);
+    }
     let r = ask(d, v, 0x0e, 0xa5, &head(v))?;
     // Without the mouse, the receiver answers with a filler block.
     if v == Ajazz && r[4] != 0x2f || r[13..25].iter().all(|b| *b == 0xff) || r[13..25].iter().all(|b| *b == 0) {
@@ -66,12 +94,12 @@ fn config(d: &Dev, v: Variant) -> Result<Vec<u8>> {
 
 fn table(d: &Dev, v: Variant) -> Result<[[u8; 4]; 8]> {
     let r = ask(d, v, 8, 0xa5, &[0x20])?;
-    if r[4] != 0x20 {
+    if r[4] != 0x20 && !vgn(v) {
         return rejected("the settings block does not have the expected format");
     }
     let mut t = DEFAULTS;
     for (t, b) in t.iter_mut().zip(r[8..40].chunks(4)) {
-        if !matches!(b[0], 0 | 0xff) {
+        if b[0] != 0xff && (b[0] != 0 || vgn(v)) {
             t.copy_from_slice(b);
         }
     }
@@ -79,41 +107,54 @@ fn table(d: &Dev, v: Variant) -> Result<[[u8; 4]; 8]> {
 }
 
 fn code(b: &[u8; 4]) -> u32 {
-    if b[0] == 0x70 || b[3] != 0 { OTHER } else { u32::from_be_bytes([0, b[0], b[1], b[2]]) }
+    if b[0] == 0 { OFF } else if b[0] == 0x70 || b[3] != 0 { OTHER } else { u32::from_be_bytes([0, b[0], b[1], b[2]]) }
 }
 
 /// Bits of the sensor byte, with their id and name.
 fn flags(v: Variant) -> &'static [(&'static str, &'static str, u8)] {
     match v {
         Ajazz => &FLAGS,
-        Mchose(26000) => &MCHOSE_FLAGS,
+        Mchose(26000) | Vgn { sensor: true, .. } => &MCHOSE_FLAGS,
         Mchose(_) => &MCHOSE_FLAGS[..1],
+        Vgn { .. } => &[],
     }
 }
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let r = config(d, v)?;
     let n = r[11];
+    let hz = if matches!(v, Vgn { radio: false, .. }) { &HZ[3..] } else { &HZ[..] };
     let mut s = vec![
-        HZ.get((r[10] as usize).wrapping_sub(1)).map_or(rate(&HZ), |h| known(rate(&HZ), *h)),
+        HZ.get((r[10] as usize).wrapping_sub(1)).map_or(rate(hz), |h| known(rate(hz), *h)),
         with(span("stages", STAGES, "Number of stages", 1, 6, 1, ""), n),
         with(nth("dpi_stage", STAGES, "Active stage", n), r[12]),
     ];
-    s.extend((0..n as usize).map(|i| known(if let Mchose(max) = v { stage(i, 200, max, 50) } else { stage(i, 50, 12000, 50) }, word(&r, 13 + 2 * i))));
-    s.push(known(unread("lod", PERFORMANCE, "Lift-off distance", Kind::Choice { options: vec![opt(1, "1 mm"), opt(2, "2 mm")] }, ""), r[49]));
+    s.extend((0..n as usize).map(|i| known(match v { Mchose(max) => stage(i, 200, max, 50), Vgn { max, .. } => stage(i, 50, max, 50), Ajazz => stage(i, 50, 12000, 50) }, word(&r, 13 + 2 * i))));
+    if vgn(v) {
+        s.extend((0..n as usize).map(|i| stage_color(i, [r[25 + 3 * i], r[26 + 3 * i], r[27 + 3 * i]])));
+    }
+    let switches = !matches!(v, Vgn { sensor: false, .. });
+    s.extend(switches.then(|| known(unread("lod", PERFORMANCE, "Lift-off distance", Kind::Choice { options: vec![opt(1, "1 mm"), opt(2, "2 mm")] }, ""), r[49])));
     let flags = if r[FLAGS_AT] == 0xff { 0 } else { r[FLAGS_AT] };
     s.extend(self::flags(v).iter().map(|(id, label, bit)| with(unread(id, PERFORMANCE, label, Kind::Toggle, ""), flags & bit != 0)));
     s.push(with(unread("invert_scroll", PERFORMANCE, "Invert scrolling", Kind::Toggle, ""), r[48] == 1));
     s.push(known(span("debounce", PERFORMANCE, "Debounce time", 0, if v == Ajazz { 30 } else { 20 }, 1, "ms"), r[51]));
-    let sleeps = [0, 1, 3, 5, 10, 20, 30, 60][(v == Ajazz) as usize..].iter().map(|m| opt(*m, if *m == 0 { "Never".into() } else { format!("{m} min") })).collect();
+    let sleeps = if vgn(v) { &[1, 2, 3, 5, 10, 15, 30][..] } else { &[0, 1, 3, 5, 10, 20, 30, 60][(v == Ajazz) as usize..] };
+    let sleeps = sleeps.iter().map(|m| opt(*m, if *m == 0 { "Never".into() } else { format!("{m} min") })).collect();
     s.push(known(unread("sleep", "Power", "Sleep when idle after", Kind::Choice { options: sleeps }, ""), r[52]));
-    if v != Ajazz {
+    if matches!(v, Mchose(_) | Vgn { fast: true, .. }) {
         s.push(with(unread("high_speed", PERFORMANCE, "High-speed mode", Kind::Toggle, ""), r[53] == 1));
     }
     let t = table(d, v)?;
     let mut o = actions(&ACTIONS);
     o.extend(key_actions(KEYS));
-    s.push(buttons(if v == Ajazz { &SLOTS } else { &FREE }, o, ALONE, "0010", &[t[..6].iter().map(code).collect()]));
+    if vgn(v) {
+        o.extend(actions(&VGN_DPI));
+    }
+    s.push(buttons(if matches!(v, Mchose(_)) { &FREE } else { &SLOTS }, o, ALONE, "0010", &[t[..6].iter().map(code).collect()]));
+    if matches!(v, Vgn { radio: false, .. }) {
+        return Ok(s);
+    }
     let b = ask(d, v, 0x30, 0xa5, &[0x2e, 1, 1, (v != Ajazz) as u8, 0, 0])?;
     s.push(battery(b[8], b[9] == 1));
     Ok(s)
@@ -127,9 +168,14 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         for (_, at, c) in &i.buttons {
             let [_, kind, x, y] = c.to_be_bytes();
             match t[..6].get_mut(*at) {
+                Some(b) if vgn(v) && *c == OFF => *b = [0, NOTHING[*at], 0, 0],
                 Some(b) => *b = [kind, x, y, 0],
                 None => return invalid("unknown button"),
             }
+        }
+        if vgn(v) {
+            put(d, 9, [0x20, 0, 0, 0], t.as_flattened())?;
+            return if table(d, v)? == t { Ok(()) } else { rejected("the mouse did not store the change") };
         }
         return ask(d, v, 9, 0xa5, &[&[0x20, 0, 0, 0], t.as_flattened()].concat()).map(|_| ());
     }
@@ -138,7 +184,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         let now = if r[FLAGS_AT] == 0xff { 0 } else { r[FLAGS_AT] };
         r[FLAGS_AT] = if n != 0 { now | bit } else { now & !bit };
     } else {
-        match (id, place(&DPI[..6], id)) {
+        match (id, place(&DPI[..6], id).or(place(&COLORS[..6], id))) {
             ("rate", _) => {
                 let Some(h) = HZ.iter().position(|h| *h == i.n) else { return invalid("unknown rate") };
                 r[10] = h as u8 + 1;
@@ -154,9 +200,14 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
             ("debounce", _) => r[51] = n,
             ("sleep", _) => r[52] = n,
             ("high_speed", _) => r[53] = n,
+            (_, Some(at)) if COLORS.contains(&id) => r[25 + 3 * at..28 + 3 * at].copy_from_slice(&i.color),
             (_, Some(at)) => r[13 + 2 * at..15 + 2 * at].copy_from_slice(&i.n.to_le_bytes()),
             _ => return invalid("unknown setting"),
         }
+    }
+    if vgn(v) {
+        put(d, 0x0f, [0x2e, 1, 1, 0], &r[8..64])?;
+        return if config(d, v)?[10..54] == r[10..54] { Ok(()) } else { rejected("the mouse did not store the change") };
     }
     r[4..9].copy_from_slice(&head(v));
     if v != Ajazz {
@@ -282,6 +333,53 @@ mod tests {
         let mut m = Sim::new((c, padded(&[0xaa, 8, 0xa5, 0x0b, 0x20], 64)), mchose).mouse(Proto::Yjx(Mchose(26000)));
         m.set("motion_sync", json!(true)).unwrap();
         m.sim.edit(|s| assert_eq!(s.0[50], 0x21));
+    }
+
+    /// What vgn-tools reads and sends.
+    fn vgn_mouse(m: &mut Mem, b: &[u8]) -> Vec<Vec<u8>> {
+        assert!(b.len() == 65 && b[..2] == [0, 0x55]);
+        let r = match b[2..9] {
+            [0x0e, 0, 0, 0, 0, 0, 0] => m.0.clone(),
+            [8, 0, 0, 0, 0, 0, 0] => m.1.clone(),
+            [0xed, 0, 0, 0, 0, 0, 0] => vec![0, 0xed, 0, 0, 0, 0, 0, 0, m.0[60]],
+            [0x30, 0, 0, 0, 0, 0, 0] => vec![0, 0x30, 0, 0, 0, 0, 0, 0, 64, 0],
+            [0x0f, 0, 0, 46, 1, 1, 0] => {
+                m.0[8..].copy_from_slice(&b[9..]);
+                return vec![];
+            }
+            [9, 0, 0, 32, 0, 0, 0] => {
+                m.1[8..].copy_from_slice(&b[9..]);
+                return vec![];
+            }
+            _ => panic!("{b:02x?}"),
+        };
+        vec![vec![0xaa, 0xfa, 0xae, 1, 0x0a], padded(&r, 64)]
+    }
+
+    #[test]
+    fn vgn_mice() {
+        // The factory settings that the source writes.
+        let mut c = padded(&[0, 0x0e, 0, 0, 0, 0, 0, 0, 0, 1, 4, 6, 2, 144, 1, 32, 3, 64, 6, 128, 12, 0, 25, 0xa0, 0x8c, 144, 101], 64);
+        c[49..53].copy_from_slice(&[1, 33, 8, 3]);
+        c[60] = 2;
+        let keys = padded(&[&[0, 8, 0, 0, 0, 0, 0, 0][..], DEFAULTS.as_flattened()].concat(), 64);
+        for radio in [false, true] {
+            let mut m = Sim::new((c.clone(), keys.clone()), vgn_mouse).mouse(Proto::Yjx(Vgn { max: 36000, sensor: true, fast: false, radio }));
+            for (id, v) in [("rate", json!(1000)), ("dpi_6", json!(36000)), ("dpi_stage", json!(2)), ("lod", json!(1)), ("angle_snap", json!(true)), ("ripple", json!(false)), ("motion_sync", json!(true)), ("debounce", json!(8)), ("sleep", json!(3))] {
+                assert_eq!(m.val(id), v, "{id}");
+            }
+            assert!(m.has("battery") == radio && !m.has("high_speed"));
+            m.set("dpi_color_6", json!({"effect": "static", "colors": ["#2488fe"]})).unwrap();
+            m.sim.edit(|s| assert_eq!((&s.0[23..25], &s.0[39..44]), (&[0xa0, 0x8c][..], &[0, 0x24, 0x88, 0xfe, 0][..])));
+            m.set(BUTTONS, json!({"4": {"n": "00200000"}, "5": {"n": "00f00101"}})).unwrap();
+            m.sim.edit(|s| assert_eq!(s.1[20..28], [0, 8, 0, 0, 0xf0, 1, 1, 0]));
+            assert_eq!(m.val(BUTTONS)["4"]["n"], json!("00200000"));
+            m.round(&COLORS);
+            m.sim.edit(|s| s.0[60] = 1);
+            assert_eq!(m.fails(), radio);
+        }
+        let mut m = Sim::new((c, keys), vgn_mouse).mouse(Proto::Yjx(Vgn { max: 12000, sensor: false, fast: false, radio: true }));
+        assert!(!m.has("lod") && !m.has("motion_sync") && m.has("battery"));
     }
 
     #[test]

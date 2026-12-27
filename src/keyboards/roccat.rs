@@ -15,6 +15,8 @@ pub enum Kind {
     Two,
     Max,
     Mini2,
+    /// Turtle Beach Vulcan II TKL Pro: all the red ones together, then the green ones and the blue ones.
+    TklPro2,
     Pyro,
     /// Five zones.
     Magma,
@@ -40,6 +42,7 @@ pub fn leds(k: Kind) -> &'static [(u8, u8)] {
         Kind::Two => leds::VULCAN2,
         Kind::Max => leds::VULCAN2MAX,
         Kind::Mini2 => leds::VULCAN2MINI,
+        Kind::TklPro2 => leds::VULCAN2TKLPRO,
         Kind::Magma => &[],
     }
 }
@@ -52,6 +55,7 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
         Kind::Two => (377, 1),
         Kind::Max => (542, 1),
         Kind::Mini2 => (332, 1),
+        Kind::TklPro2 => (284, 91),
         Kind::Pyro => (365, 1),
         Kind::Magma => (26, 5),
     };
@@ -66,6 +70,9 @@ pub fn encode(k: Kind, l: &Look) -> Vec<Step> {
     b[at + if old { 4 } else { 3 }] = l.bright(1, 0x45);
     if k == Kind::Mini2 {
         (b[at], b[at + 4]) = (2, 0xfb);
+    }
+    if k == Kind::TklPro2 {
+        (b[at], b[at + 4], b[at + 5]) = (3, 0x0b, 1);
     }
     if l.fx.code == 1 {
         // Color positions do not change with the header length.

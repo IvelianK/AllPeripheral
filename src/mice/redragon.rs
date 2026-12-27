@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 dokutan
 // SPDX-FileCopyrightText: 2026 DankFrappa
+// SPDX-FileCopyrightText: 2026 redragon-gui contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -13,6 +14,8 @@ pub enum Variant {
     M719,
     M908,
     ImpactSe,
+    /// Its buttons and scroll speed are not known.
+    M721Pro,
 }
 use Variant::*;
 
@@ -36,6 +39,17 @@ const CODES: [u8; 50] = [
 const CODES_M908: [u8; 61] = [
     4, 6, 9, 11, 13, 15, 18, 20, 22, 24, 27, 29, 31, 33, 36, 38, 40, 43, 45, 47, 49, 52, 54, 56, 58, 61, 63, 65, 67, 70, 72, 74, 77, 79, 81, 83, 86, 88, 90, 92, 95, 97, 99, 102, 104, 106, 108, 111, 113, 115, 117, 120, 122, 124, 127, 129,
     131, 133, 135, 138, 140,
+];
+/// Every 100 DPI up to 16000 and every 200 after, with the second byte at 1. Of two alike, the last one is the good one.
+const CODES_M721: [u8; 240] = [
+    0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 37, 38, 39, 40, 41, 42, 44, 45,
+    46, 47, 48, 50, 51, 52, 53, 54, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 70, 71, 72, 74, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 87, 88,
+    89, 90, 92, 93, 94, 95, 96, 98, 99, 100, 101, 102, 104, 105, 106, 107, 108, 110, 111, 112, 113, 114, 116, 117, 118, 119, 120, 122, 123, 124, 125,
+    126, 128, 129, 130, 131, 132, 134, 135, 136, 137, 138, 140, 141, 142, 143, 144, 146, 147, 148, 149, 150, 152, 153, 154, 155, 156, 158, 159, 160,
+    161, 162, 164, 165, 166, 167, 168, 170, 171, 172, 173, 174, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 188, 144, 146, 147,
+    148, 149, 150, 152, 153, 154, 155, 156, 158, 159, 160, 161, 162, 164, 165, 166, 167, 168, 170, 171, 172, 173, 174, 176, 177, 178, 179, 180, 181,
+    182, 183, 184, 185, 186, 187, 188, 188, 4, 6, 9, 11, 14, 16, 18, 21, 23, 25, 27, 29, 32, 34, 36, 39, 41, 43, 46, 48, 50, 52, 55, 57, 59, 62, 64,
+    66, 69, 72, 74, 77, 78, 81, 84, 85, 88, 91, 93, 95,
 ];
 
 /// Effects with their two bytes.
@@ -65,6 +79,11 @@ const KEYS: u16 = 0x0090;
 
 const HZ: [u16; 4] = [125, 250, 500, 1000];
 
+/// Those that the source does not have for the M721 Pro.
+fn effects(v: Variant) -> Vec<(EffectOpt, [u8; 2])> {
+    EFFECTS.into_iter().filter(|e| v != M721Pro || !matches!(e.1, [1, 1] | [4, 0])).collect()
+}
+
 /// Buttons with their place in memory.
 fn slots(v: Variant) -> Vec<(usize, &'static str)> {
     const FIRST: [&str; 3] = ["Left", "Right", "Wheel"];
@@ -79,6 +98,7 @@ fn slots(v: Variant) -> Vec<(usize, &'static str)> {
             s.extend(SIDE.into_iter().enumerate().map(|(i, n)| (6 + i, n)));
             s.extend([(22, "Scroll up"), (23, "Scroll down")]);
         }
+        M721Pro => s.clear(),
     }
     s
 }
@@ -93,6 +113,14 @@ fn to_dpi(v: Variant, raw: u16) -> Option<u16> {
         return (raw <= 125).then(|| (4 * raw + 2) / 5 * 100);
     }
     let [code, double] = raw.to_le_bytes();
+    if v == M721Pro {
+        let (first, last) = CODES_M721.split_at(160);
+        return match double {
+            0 => Some((first.iter().rposition(|c| *c == code)? as u16 + 1) * 100),
+            1 => Some(16000 + (last.iter().rposition(|c| *c == code)? as u16 + 1) * 200),
+            _ => None,
+        };
+    }
     let (t, first) = codes(v);
     let dpi = (t.iter().position(|c| *c == code)? + first) as u16 * 100;
     match double {
@@ -110,14 +138,19 @@ fn from_dpi(v: Variant, dpi: u16) -> Option<u16> {
     if v == ImpactSe {
         return (2..=100).contains(&n).then(|| (5 * n as u16 + 2) / 4);
     }
+    if v == M721Pro {
+        let at = if n <= 160 { n } else { 160 + (n - 160).div_ceil(2) };
+        let raw = u16::from_le_bytes([*CODES_M721.get(at.checked_sub(1)?)?, (n > 160) as u8]);
+        return Some(raw).filter(|r| to_dpi(v, *r) == Some(dpi));
+    }
     let (t, first) = codes(v);
     let code = |n: usize, double| n.checked_sub(first).and_then(|i| t.get(i)).map(|c| u16::from_le_bytes([*c, double]));
     code(n, 0).or_else(|| n.is_multiple_of(2).then(|| code(n / 2, 1)).flatten())
 }
 
-/// At the high end only every other hundred exists.
+/// At the high end only every other hundred exists, and in the M721 Pro one of those is missing.
 pub(super) fn fit(v: Variant, dpi: u16) -> u16 {
-    if dpi == 0 || from_dpi(v, dpi).is_some() { dpi } else { Some(dpi + 100).filter(|n| from_dpi(v, *n).is_some()).unwrap_or(dpi) }
+    if dpi == 0 || from_dpi(v, dpi).is_some() { dpi } else { [100, 200, 300].into_iter().filter_map(|n| dpi.checked_add(n)).find(|n| from_dpi(v, *n).is_some()).unwrap_or(dpi) }
 }
 
 fn unpack(b: &[u8]) -> u32 {
@@ -192,13 +225,19 @@ impl Memory {
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let m = session(d, || Memory::load(d))?;
-    let max = if v == M908 { 12400 } else { 10000 };
+    let max = match v {
+        M908 => 12400,
+        M721Pro => 32000,
+        _ => 10000,
+    };
     let mut s = vec![
         profile(5, m.active as u8 + 1),
         with(rate(&HZ), 1000 / m.global[RATES + 2 * m.active] as u16),
-        known(span("scroll_speed", PERFORMANCE, "Scroll speed", 1, 0x3f, 1, ""), m.global[2 * m.active]),
         with(nth("dpi_stage", STAGES, "Active stage", 5), m.profile[START] + 1),
     ];
+    if v != M721Pro {
+        s.insert(2, known(span("scroll_speed", PERFORMANCE, "Scroll speed", 1, 0x3f, 1, ""), m.global[2 * m.active]));
+    }
     s.extend((0..5).map(|i| {
         let b = m.stage(i);
         let s = Setting { help: "0 means the stage is not used.", ..stage(i, 0, max, 100) };
@@ -210,29 +249,46 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     }));
     let mut o = actions(if v == ImpactSe { &ACTIONS } else { &ACTIONS[..26] });
     o.extend(key_actions(KEYS));
-    s.push(buttons(&slots(v).iter().map(|s| s.1).collect::<Vec<_>>(), o, ALONE, "0090", &[m.keys(v)]));
+    if v != M721Pro {
+        s.push(buttons(&slots(v).iter().map(|s| s.1).collect::<Vec<_>>(), o, ALONE, "0090", &[m.keys(v)]));
+    }
     let l = &m.light;
-    let light = effect("light", "Effect", &EFFECTS.map(|e| e.0));
-    s.push(match EFFECTS.iter().find(|e| e.1 == [l[3], l[5]]) {
+    let light = effect("light", "Effect", &effects(v).into_iter().map(|e| e.0).collect::<Vec<_>>());
+    s.push(match effects(v).iter().find(|e| e.1 == [l[3], l[5]]) {
         Some((e, _)) => with(light, json!({"effect": e.value, "colors": vec![hex(&l[..3]); e.colors as usize]})),
         None => light,
     });
-    s.push(known(span("light_speed", LIGHT, "Speed", 1, 8, 1, ""), l[4]));
+    s.push(known(span("light_speed", LIGHT, "Speed", 1, 8, 1, ""), pace_of(v, l[4])));
     s.push(known(span("brightness", LIGHT, "Brightness", 1, 3, 1, ""), l[6]));
     Ok(s)
+}
+
+/// In the M721 Pro the highest is the slowest.
+fn pace_of(v: Variant, n: u8) -> u8 {
+    if v == M721Pro && n != 0 { 9u8.saturating_sub(n) } else { n }
+}
+
+fn save(d: &Dev, (report, size): (u8, usize), all: Vec<(u16, Vec<u8>)>) -> Result<()> {
+    for (at, data) in all {
+        let [lo, hi] = at.to_le_bytes();
+        d.set(&[&[report, 0xf3, lo, hi, data.len() as u8, 0, 0, 0], &data[..]].concat(), size)?;
+        d.port().pause(10);
+    }
+    for part in [4, 1, 2, 8, 0x10] {
+        d.set(&[2, 0xf1, 2, part], 16)?;
+        d.port().pause(50);
+    }
+    Ok(())
 }
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let (report, size) = if v == ImpactSe { (3, 64) } else { (2, 16) };
     session(d, || {
-        for (at, data) in edits(&Memory::load(d)?, v, id, i)? {
-            let [lo, hi] = at.to_le_bytes();
-            d.set(&[&[report, 0xf3, lo, hi, data.len() as u8, 0, 0, 0], &data[..]].concat(), size)?;
-            d.port().pause(10);
-        }
-        for part in [4, 1, 2, 8, 0x10] {
-            d.set(&[2, 0xf1, 2, part], 16)?;
-            d.port().pause(50);
+        save(d, (report, size), edits(&Memory::load(d)?, v, id, i)?)?;
+        if v == M721Pro && id == "profile" {
+            // Without this its lights can stay as they were.
+            let m = Memory::load(d)?;
+            save(d, (report, size), vec![(LIGHTS + 8 * m.active as u16, m.light)])?;
         }
         Ok(())
     })
@@ -269,11 +325,17 @@ fn edits(m: &Memory, v: Variant, id: &str, i: &Input) -> Result<Vec<(u16, Vec<u8
         "dpi_stage" if m.stage(n as usize - 1)[0] == 0 => return invalid("that stage is not used"),
         "dpi_stage" => (base + START as u16, vec![n - 1]),
         "light" => {
-            let Some((e, [a, b])) = EFFECTS.iter().find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
+            let all = effects(v);
+            let Some((e, [a, b])) = all.iter().find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
             let [r, g, blue] = if e.colors == 0 { [m.light[0], m.light[1], m.light[2]] } else { i.color };
-            (light, vec![r, g, blue, *a, m.light[4], *b])
+            let speed = match m.light[4] {
+                // An effect that did not move keeps none. This is the one it comes with.
+                0 if v == M721Pro && !matches!([*a, *b], [0, 0] | [1, 2]) => 4,
+                n => n,
+            };
+            (light, vec![r, g, blue, *a, speed, *b])
         }
-        "light_speed" => (light + 4, vec![n]),
+        "light_speed" => (light + 4, vec![pace_of(v, n)]),
         "brightness" => (light + 6, vec![n]),
         _ => return invalid("unknown setting"),
     };
@@ -381,6 +443,42 @@ mod tests {
         let sent = m.set("dpi_2", json!(12400)).unwrap();
         assert!(sent.contains(&padded(&[2, 0xf3, 0x4a, 0, 3, 0, 0, 0, 1, 0x8c, 1], 16)));
         m.sim.edit(|s| assert_eq!(s.data[0x4a..0x4f], [1, 0x8c, 1, 0, 0]));
+    }
+
+    /// Dump of a real one, and the bytes of its software, both from redragon-mouse-linux.
+    #[test]
+    fn m721_pro() {
+        let mut data = vec![0; 0x480];
+        let mut put = |at: usize, b: &[u8]| data[at..at + b.len()].copy_from_slice(b);
+        put(0x32, &[1, 0, 2, 0, 2, 0, 8, 0, 2, 0, 0x1f]);
+        for (at, now) in [(0x42, 3), (0x102, 1), (0x1b2, 2), (0x262, 3), (0x312, 4)] {
+            put(at, &[now, 0, 1, 0x0b, 0, 0, 0, 0, 1, 0x17, 0, 0, 0, 0, 1, 0x2f, 0, 0, 0, 0, 1, 0x5f, 0, 0, 0, 0, 1, 0xbc, 0, 0, 0, 0]);
+        }
+        put(0x449, &[0, 0, 0, 1, 0, 2, 2, 0, 0xff, 0, 0, 2, 4, 0, 2]);
+        let mut m = Sim::new(Mem { data, open: false, applied: vec![] }, answer).mouse(Proto::Redragon(M721Pro));
+        assert_eq!([1, 2, 3, 4, 5].map(|n| m.val(&format!("dpi_{n}"))), [1000, 2000, 4000, 8000, 16000].map(|n| json!(n)));
+        assert_eq!((m.val("dpi_stage"), m.val("rate"), m.val("light")), (json!(4), json!(1000), json!({ "effect": "static", "colors": ["#000000"] })));
+        assert!(!m.has(BUTTONS) && !m.has("scroll_speed"));
+        m.set("light", json!({ "effect": "breathing", "colors": ["#00ff00"] })).unwrap();
+        m.set("brightness", json!(3)).unwrap();
+        m.set("dpi_2", json!(1600)).unwrap();
+        m.set("dpi_stage", json!(2)).unwrap();
+        m.sim.edit(|s| assert_eq!((&s.data[0x449..0x450], &s.data[0x4a..0x4f], s.data[0x42]), (&[0, 0xff, 0, 1, 4, 4, 3][..], &[1, 0x12, 0, 0, 0][..], 1)));
+        assert_eq!(m.val("light_speed"), json!(5));
+        m.set("light_speed", json!(8)).unwrap();
+        m.sim.edit(|s| {
+            assert_eq!(s.data[0x44d], 1);
+            s.applied.clear();
+        });
+        let sent = m.set("profile", json!(2)).unwrap();
+        // The lights of the new profile, again.
+        assert!(sent.contains(&vec![2, 0xf3, 0x51, 4, 7, 0, 0, 0, 0xff, 0, 0, 2, 4, 0, 2, 0]), "{sent:02x?}");
+        m.sim.edit(|s| assert_eq!((&s.applied[..], s.open), (&[4, 1, 2, 8, 0x10, 4, 1, 2, 8, 0x10][..], false)));
+        for (dpi, raw) in [(100, 0), (15800, 187), (16000, 188), (16200, 400), (24000, 444), (24200, 260), (32000, 351)] {
+            assert_eq!((from_dpi(M721Pro, dpi), to_dpi(M721Pro, raw)), (Some(raw), Some(dpi)));
+        }
+        assert_eq!([15900, 16100, 23800, 32100, 0].map(|n| from_dpi(M721Pro, n)), [None; 5]);
+        assert!((100..=32000).step_by(100).all(|n| from_dpi(M721Pro, fit(M721Pro, n)).is_some()));
     }
 
     #[test]

@@ -448,7 +448,7 @@ function workbench(d, list) {
     ...maps.map((s) => ({ id: s.id, label: maps.length > 1 ? t(s.label) : t("Functions"), view: () => keymap(local(s)) })),
     ...list.filter((s) => s.type === "key_travel").map((s) => ({ id: s.id, label: t("Actuation"), view: () => travel(local(s)) })),
     ...list.filter((s) => s.type === "effect" && s.options.some((o) => o.keys)).map((s) => ({ id: s.id, label: t("Colors"), view: () => painter(local(s)) })),
-    ...(["headset", "controller"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
+    ...(["headset", "controller", "accessory"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
   ];
   if (!modes.length) return null;
   const now = modes.find((m) => m.id === sessionStorage[`mode ${current}`]) ?? modes[0];
@@ -576,7 +576,7 @@ function index() {
     const buttons = list.filter((s) => s.type === "key_map").flatMap((s) => (d.category === "mouse" ? s.keys : s.keys.filter((k) => APART.test(k.label))).map((k) => ({ label: cap(k.label), extra: `${k.label} button`, where: d.name, open: async () => { sessionStorage[`mode ${id}`] = s.id; await go(id, "drawing"); picks[s.id] = new Set([k.id]); render(true); } })));
     return [{ label: d.name, extra: d.category, where: "", open: () => go(id) },
       ...list.filter((s) => s.id !== "profile" || !d.settings.some(slotOf)).map((s) => ({ label: t(s.label), extra: `${s.label} ${s.group}`, where: d.name, open: () => { if (at(s) === "drawing") sessionStorage[`mode ${id}`] = s.id; return go(id, at(s)); } })),
-      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller"].includes(d.category) || !/^test /.test(e.extra));
+      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller", "accessory"].includes(d.category) || !/^test /.test(e.extra));
   });
   return [...pages, ...devices, ...cards, ...scenes, ...prefs];
 }

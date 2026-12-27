@@ -6,8 +6,11 @@
 
 pub mod aerox;
 pub mod asus;
+mod aula;
 pub(crate) mod aurora;
 pub mod bitmouse;
+mod bykc;
+pub mod cherry;
 pub mod compx;
 pub mod corsair;
 pub mod corsair_legacy;
@@ -15,6 +18,7 @@ pub mod endgame;
 pub mod esports;
 pub mod evga;
 pub mod fusion;
+mod glorious;
 pub mod gseries;
 pub mod hyperx;
 mod incott;
@@ -25,13 +29,14 @@ pub mod lights;
 mod g3m;
 mod m3;
 mod mc7;
+pub mod mats;
 pub mod mchose;
 pub mod models;
 pub mod others;
 pub mod pending;
 pub mod rapoo;
 mod rat8;
-mod redragon;
+pub mod redragon;
 pub mod roccat;
 pub mod royuan;
 pub mod shark;
@@ -77,6 +82,12 @@ pub enum Proto {
     /// Whether it goes through the receiver.
     Aerox(aerox::Variant),
     Asus(asus::Variant),
+    /// Whether it goes through the receiver.
+    Aula(bool),
+    /// Through the receiver.
+    Bykc(bool),
+    Cherry(cherry::Variant),
+    Glorious,
     Aurora(aurora::Variant),
     SteelSeries(steelseries::Variant),
     SinoWealth,
@@ -110,7 +121,7 @@ pub enum Proto {
     Rat8,
     Redragon(redragon::Variant),
     /// Whether it goes through the receiver.
-    Royuan(bool),
+    Royuan(royuan::Variant),
     Shark(shark::Variant),
     Xctech,
     Yjx(yjx::Variant),
@@ -118,6 +129,8 @@ pub enum Proto {
     BitMouse(bitmouse::Target),
     /// Lighting only.
     Light(lights::Variant),
+    /// Not mice: mats, docks, stands and speakers with lights.
+    Mat(mats::Variant),
 }
 
 #[cfg(test)]
@@ -182,7 +195,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
             Proto::CorsairLegacy(_) => (0, 0xffc2, 0),
             Proto::Mc7 => (1, 0xff01, 0),
             Proto::Shark(_) => (own, 0x0a, 0),
-            Proto::Rapoo(rapoo::Variant::Gen2) => (own, 0xff00, 0x0f),
+            Proto::Rapoo(rapoo::Variant::Vt { .. }) => (own, 0xff00, 0x0f),
             _ => (own, 0, 0),
         };
         let back = all.iter().find(|b| page != 0 && (b.vendor_id(), b.product_id(), b.interface_number(), b.usage_page()) == (model.vid, model.pid, interface, page) && (usage == 0 || b.usage() == usage) && b.path() != d.path());
@@ -542,7 +555,7 @@ impl Driver for Mouse {
         self.model.name.into()
     }
     fn category(&self) -> &'static str {
-        "mouse"
+        if let Proto::Mat(_) = self.model.proto { "accessory" } else { "mouse" }
     }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
@@ -550,6 +563,10 @@ impl Driver for Mouse {
         let r = match self.model.proto {
             Proto::Aerox(v) => aerox::read(d, v),
             Proto::Asus(v) => asus::read(d, &v),
+            Proto::Aula(v) => aula::read(d, v),
+            Proto::Bykc(air) => bykc::read(d, air),
+            Proto::Cherry(v) => cherry::read(d, v),
+            Proto::Glorious => glorious::read(d),
             Proto::Aurora(v) => aurora::read(d, v),
             Proto::SteelSeries(v) => steelseries::read(d, v),
             Proto::SinoWealth => sinowealth::read(d, self.model.pid),
@@ -582,6 +599,7 @@ impl Driver for Mouse {
             Proto::Xctech => xctech::read(d),
             Proto::Yjx(v) => yjx::read(d, v),
             Proto::Light(v) => Ok(lights::read(v)),
+            Proto::Mat(v) => mats::read(d, v),
         };
         self.seen = r.clone().unwrap_or_default();
         r
@@ -607,12 +625,13 @@ impl Driver for Mouse {
     }
     fn reloads(&self, id: &str) -> bool {
         // Only one of them can be the one that loads the rest.
-        id == "profile" || id == "rate" && matches!(self.model.proto, Proto::Rapoo(v) if v != rapoo::Variant::Gen2)
+        id == "profile" || id == "rate" && matches!(self.model.proto, Proto::Rapoo(v) if !matches!(v, rapoo::Variant::Vt { .. }))
     }
     fn per_profile(&self, id: &str) -> bool {
         !match self.model.proto {
             Proto::Asus(_) => asus::common(id),
             Proto::Aurora(_) => aurora::common(id),
+            Proto::Bykc(_) => !matches!(id, "rate" | "rate_air" | "dpi_stage"),
             // It belongs to the receiver.
             Proto::Compx(_) => id == "long_range",
             Proto::Fusion(_) => fusion::common(id),
@@ -637,8 +656,11 @@ impl Driver for Mouse {
                 let max = self.seen.iter().find(|s| s.id == id).map_or(0.0, |s| if let Kind::Range { max, .. } = s.kind { max } else { 0.0 });
                 compx::fit(c, max, n as u16)
             }
+            Proto::Cherry(v) => cherry::fit(v, n as u16),
             Proto::Endgame(_) => endgame::fit(n as u16),
             Proto::Pending(v) => pending::fit(v, n as u16),
+            // From here on it goes in steps of 50.
+            Proto::Rapoo(rapoo::Variant::Vt { fine: true, .. }) if n >= 10050.0 => (n as u16).saturating_add(25) / 50 * 50,
             Proto::Redragon(r) => redragon::fit(r, n as u16),
             Proto::Shark(_) => shark::fit(&self.seen, id, n as u16),
             _ => n as u16,
@@ -664,6 +686,10 @@ impl Driver for Mouse {
         match self.model.proto {
             Proto::Aerox(v) => aerox::write(d, v, id, &i),
             Proto::Asus(v) => asus::write(d, &v, id, &i),
+            Proto::Aula(v) => aula::write(d, v, id, &i),
+            Proto::Bykc(air) => bykc::write(d, air, id, &i),
+            Proto::Cherry(v) => cherry::write(d, v, id, &i),
+            Proto::Glorious => glorious::write(d, id, &i),
             Proto::Aurora(v) => aurora::write(d, v, id, &i),
             Proto::SteelSeries(v) => steelseries::write(d, v, id, &i),
             Proto::SinoWealth => sinowealth::write(d, self.model.pid, id, &i),
@@ -696,6 +722,7 @@ impl Driver for Mouse {
             Proto::Xctech => xctech::write(d, id, &i),
             Proto::Yjx(v) => yjx::write(d, v, id, &i),
             Proto::Light(v) => lights::write(d, v, id, &i),
+            Proto::Mat(v) => mats::write(d, v, id, &i),
         }
     }
 }
@@ -910,7 +937,7 @@ pub(crate) mod tests {
                     self.set(s.id, v.clone()).unwrap_or_else(|e| panic!("{} {v}: {e:?}", s.id));
                     assert!(skip.contains(&s.id) || self.val(s.id) == v, "{} {v}", s.id);
                 }
-                for v in [json!(null), json!(-31), json!(70000), json!("x"), json!([])] {
+                for v in [json!(null), json!(-131), json!(70000), json!("x"), json!([])] {
                     assert!(self.set(s.id, v).is_err() && self.sim.sent().is_empty(), "{}", s.id);
                 }
             }
@@ -964,8 +991,8 @@ pub(crate) mod tests {
         for p in ids.windows(2) {
             assert_ne!(p[0], p[1], "{:04x?} duplicated", p[0]);
         }
-        // Razer and Logitech HID++ devices have their own drivers.
-        assert!(MODELS.iter().all(|m| m.vid != 0x1532 && (m.vid == 0x046d) == matches!(m.proto, Proto::GSeries(_)) && !m.name.is_empty()));
+        // Razer and Logitech HID++ mice have their own drivers.
+        assert!(MODELS.iter().all(|m| (m.vid != 0x1532 || matches!(m.proto, Proto::Mat(_))) && (m.vid == 0x046d) == matches!(m.proto, Proto::GSeries(_)) && !m.name.is_empty()));
         assert!(find(0x258a, 0x0036).is_some() && find(0x258a, 1).is_none());
     }
 
@@ -995,7 +1022,8 @@ pub(crate) mod tests {
     #[test]
     fn everything_can_be_written() {
         for m in MODELS {
-            if !matches!(m.proto, Proto::Light(_) | Proto::Other(others::Variant::Nubwo) | Proto::Roccat(roccat::Variant::BurstProAir)) {
+            let mat = matches!(m.proto, Proto::Mat(v) if !matches!(v, mats::Variant::Razer(_) | mats::Variant::SenseAimo));
+            if !mat && !matches!(m.proto, Proto::Light(_) | Proto::Other(others::Variant::Nubwo) | Proto::Roccat(roccat::Variant::BurstProAir)) {
                 continue;
             }
             let t = Test::with(m, &[]);
@@ -1025,6 +1053,7 @@ pub(crate) mod tests {
             let want: &[&str] = match m.proto {
                 Proto::Asus(_) => &["sleep"],
                 Proto::Aurora(_) => &["light"],
+                Proto::Bykc(_) => &["debounce", "sleep", "motion_sync", "lod", "dpi_1", "light", "long_range", BUTTONS],
                 Proto::Compx(_) => &["long_range"],
                 Proto::Mc7 => &["debounce", "sleep", "lod"],
                 Proto::SinoWealth => &["debounce"],

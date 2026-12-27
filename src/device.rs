@@ -189,7 +189,7 @@ pub trait Driver {
     /// Stable across reconnections. No plain-text serial number.
     fn id(&self) -> String;
     fn name(&self) -> String;
-    /// `keyboard`, `mouse`, `headset` or `controller`.
+    /// `keyboard`, `mouse`, `headset`, `controller` or `accessory`.
     fn category(&self) -> &'static str;
     /// Someone has used it on the real device.
     fn verified(&self) -> bool {

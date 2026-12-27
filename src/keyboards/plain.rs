@@ -1,16 +1,21 @@
 // SPDX-FileCopyrightText: 2019, 2023 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2021 Sergey Gavrilov (DrZlo13)
+// SPDX-FileCopyrightText: 2021, 2023 Mola19
 // SPDX-FileCopyrightText: 2022 Moon_darker (Vaker)
 // SPDX-FileCopyrightText: 2022 Chris M (DrNo)
 // SPDX-FileCopyrightText: 2022 cafeed28
+// SPDX-FileCopyrightText: 2022 Morgan Guimard (morg)
+// SPDX-FileCopyrightText: 2022 Jan Baier
 // SPDX-FileCopyrightText: 2023 Wojciech Lazarski
 // SPDX-FileCopyrightText: 2023 vlack
 // SPDX-FileCopyrightText: 2023 Daniel Gibson
+// SPDX-FileCopyrightText: 2024 Mohammed Julfikar Ali Mahbub (o-julfikar)
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! More brands with a single protocol and nothing to ask the keyboard: Corsair K55 RGB PRO XT, Anne Pro 2, AOC, Fnatic,
-//! Cougar, ZET, XPG, Thermaltake, Red Square, Dark Project, Mountain and those with a Winbond chip.
+//! Cougar, ZET, XPG, Thermaltake, Red Square, Dark Project, Mountain, Genesis,
+//! Bloody, older ASUS, ROCCAT Horde AIMO and those with a Winbond chip.
 
 use super::{*, Step::*};
 
@@ -263,6 +268,13 @@ pub const COUGAR: &Plain = &Plain {
     },
 };
 
+/// The closest of red, green, blue, yellow, magenta, cyan and white, from 1. Black is 0.
+fn seven(c: Rgb) -> u8 {
+    let max = c.into_iter().max().unwrap_or(0);
+    let bits = c.map(|v| (max > 0 && v as u16 * 2 > max as u16) as u8);
+    [0, 1, 2, 4, 3, 5, 6, 7][(bits[0] | bits[1] << 1 | bits[2] << 2) as usize]
+}
+
 pub const ZET: &Plain = &Plain {
     effects: &[
         &[
@@ -306,11 +318,7 @@ pub const ZET: &Plain = &Plain {
                 })
                 .collect();
         }
-        let c = l.color();
-        let max = c.into_iter().max().unwrap_or(0);
-        let bits = c.map(|v| (max > 0 && v as u16 * 2 > max as u16) as u8);
-        // It only has seven colors: red, green, blue, yellow, magenta, cyan and white.
-        let color = [0, 1, 2, 4, 3, 5, 6, 7][(bits[0] | bits[1] << 1 | bits[2] << 2) as usize];
+        let color = seven(l.color());
         let (color, bright) = match l.fx.code {
             2 if color == 0 => (0, 0),
             2 => (color - 1, bright),
@@ -554,5 +562,125 @@ pub const MOUNTAIN: &Plain = &Plain {
         let bright = if code == 0x0c { 100 } else { bright };
         out.extend([Write(packet(65, &[(1, &[0x14, 0x2c, code, 0, speed, bright]), (7, &rest)])), Wait(10)]);
         out
+    },
+};
+
+pub const THOR: &Plain = &Plain {
+    effects: &[
+        &[
+            fx("off", "Off", 0x10, 0, 0),
+            fx("static", "Static", 0x13, 1, 0),
+            fx("keys", "Per key", 0x13, 0, KEYS),
+            fx("rotation", "Rotation", 6, 0, SPEED | DIR),
+            fx("blossoms", "Blossoms", 3, 0, SPEED),
+            fx("wave", "Rainbow wave", 4, 0, SPEED),
+            fx("reactive-rainbow", "Reactive rainbow", 8, 0, SPEED),
+        ],
+        &both!("breathing", "Breathing", 1, SPEED),
+        &both!("neon", "Neon", 0x0d, SPEED),
+        &both!("raindrops", "Raindrops", 0x11, SPEED),
+        &both!("reactive", "Reactive", 0x0f, SPEED),
+        &both!("snake", "Snake", 0x0a, SPEED),
+        &both!("stars", "Starlight", 0x0e, SPEED),
+        &both!("tornado", "Tornado", 0x0c, SPEED),
+    ],
+    leds: leds::THOR,
+    dims: true,
+    encode: |l| {
+        let send = |data: &[u8]| Feature(packet(8, &[(0, &[0x0a]), (1, data)]));
+        let mode = |code: u8, bright: u8, speed: u8, color: u8| [send(&[3, 1]), send(&[0x0a, code, bright, speed, color])];
+        let bright = l.bright(0, 4);
+        match l.fx.code {
+            0x10 => mode(0x10, 0, 2, 7).to_vec(),
+            0x13 => {
+                let cells = l.cells(leds::THOR, 256);
+                let light = |at: u8, [r, g, b]: Rgb| send(&[0x0c, 1, at, r, g, b]);
+                let mut out = mode(0x13, bright, 2, 7).to_vec();
+                out.extend(leds::THOR.iter().map(|(_, at)| light(*at, cells[*at as usize])));
+                // The Fn key, and the end.
+                out.extend([light(0x7d, l.color()), light(0x89, [0; 3])]);
+                out
+            }
+            code => {
+                let color = if l.colors.is_empty() { 7 } else { seven(l.color()).max(1) - 1 };
+                mode(l.way([code, if code == 6 { 9 } else { code }]), bright, l.pick([0, 2, 4]), color).to_vec()
+            }
+        }
+    },
+};
+
+pub const CERBERUS: &Plain = &Plain {
+    effects: &[&[
+        STATIC,
+        fx("keys", "Per key", 7, 0, KEYS),
+        fx("breathing", "Breathing", 1, 1, 0),
+        fx("reactive", "Reactive", 2, 1, 0),
+        fx("explosion", "Reactive explosion", 3, 1, 0),
+        fx("spectrum", "Color cycle", 4, 0, 0),
+        fx("wave", "Rainbow wave", 6, 0, DIR),
+    ]],
+    leds: leds::CERBERUS,
+    dims: true,
+    encode: |l| {
+        let send = |data: &[u8]| Feature(packet(8, &[(0, &[7]), (1, data)]));
+        let [r, g, b] = if by_key(l) { [0; 3] } else { l.color() };
+        let way = if by_key(l) { 1 } else { l.back as u8 };
+        let mut out = vec![send(&[3, 1])];
+        if by_key(l) {
+            // Every key fixed, none breathing.
+            out.extend((0..4).map(|i| send(&[0x0e, 1, i])));
+        }
+        out.extend([send(&[0x0a, 1, l.fx.code, way]), send(&[0x0b, 1, l.fx.code, r, g, b]), send(&[0x0c, 1, l.bright(0, 4)])]);
+        if by_key(l) {
+            let cells = l.cells(leds::CERBERUS, 256);
+            out.extend(leds::CERBERUS.iter().map(|(_, at)| (*at, cells[*at as usize])).chain([(0x7d, [0; 3]), (255, [0; 3])]).map(|(at, [r, g, b])| send(&[0x0d, 1, at, r, g, b])));
+        }
+        out
+    },
+};
+
+pub const SAGARIS: &Plain = &Plain {
+    effects: &[&[fx("off", "Off", 0, 0, 0), fx("static", "Static", 1, 1, 0), fx("breathing", "Breathing", 4, 1, SPEED), fx("reactive", "Reactive", 5, 1, SPEED), fx("laser", "Laser", 7, 1, SPEED)]],
+    leds: &[],
+    dims: true,
+    encode: |l| {
+        let send = |data: &[u8]| Write(packet(65, &[(0, &[6, 0x0b]), (2, data)]));
+        let [r, g, b] = l.color().map(|v| v / 16);
+        // These go through seven colors.
+        let colors = match l.fx.code {
+            0 => 0,
+            4 | 7 => 7,
+            _ => 1,
+        };
+        let mut out: Vec<Step> = (0..colors).map(|i| send(&[4, 0, i, r, g, b])).collect();
+        out.extend([Drain, send(&[1, l.fx.code, l.bright(0, 3), l.pick([0, 2, 3])]), Reply(20)]);
+        out
+    },
+};
+
+pub const B820R: &Plain = &Plain {
+    effects: ONLY_KEYS,
+    leds: leds::B820R,
+    dims: false,
+    encode: |l| {
+        let cells = l.cells(leds::B820R, 104);
+        let send = |at: usize, data: &[u8], order: u8| Feature(packet(64, &[(0, &[7, 3, 6, order]), (at, data)]));
+        let mut out = vec![send(0, &[], 1), send(8, &[1], 0)];
+        for i in 0..3 {
+            out.extend(channel(&cells, i).chunks(58).enumerate().map(|(n, part)| send(6, part, 7 + 2 * i as u8 + n as u8)));
+        }
+        out
+    },
+};
+
+pub const HORDE: &Plain = &Plain {
+    effects: &[&[STATIC]],
+    leds: &[],
+    dims: false,
+    encode: |l| {
+        let mut b = [vec![0x18, 24, 0xff, 0xff], l.color().repeat(6)].concat();
+        let sum = b.iter().map(|v| *v as u16).sum::<u16>();
+        b.extend(sum.to_le_bytes());
+        vec![Feature(packet(8, &[(0, &[0x13, 8, 1])])), Feature(b)]
     },
 };

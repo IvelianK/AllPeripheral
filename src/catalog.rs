@@ -153,7 +153,7 @@ impl Hostile {
                 buf[12] = up_to(buf[11] as usize);
             }
             // The Rapoo mice with profiles.
-            [6, 0xa5, _, _, _, _, macros, ..] if len == 33 => {
+            [6, 0xa5 | 0xff, _, _, _, _, macros, ..] if len == 33 => {
                 buf[1] = 1;
                 if macros > 0 {
                     buf[5..].fill(0);
@@ -717,7 +717,7 @@ fn word(id: &str) -> &'static str {
         "mic_state" => "Microphone state",
         "keys" => "Per-key lighting",
         "stages" | "dpi_stage" => "DPI stages",
-        "rate" => "Polling rate",
+        "rate" | "rate_air" => "Polling rate",
         "keymap" | "apex_keymap" | "assign" => "Key assignments",
         "travel" => "Actuation",
         "rapid" => "Rapid Trigger",
@@ -729,8 +729,8 @@ fn word(id: &str) -> &'static str {
         "profile" | "edited_profile" => "Profiles",
         "lod" | "motion_sync" | "angle_snap" | "ripple" | "sensor" | "max_fps" | "lift" | "landing" | "rotation" | "mode" | "glass" | "scan" | "acceleration" | "deceleration" => "Sensor",
         "debounce" | "debounce_up" | "wheel_debounce" | "button_response" | "slamclick" => "Debounce",
-        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "invert_scroll" => "Scroll wheel",
-        "turbo" | "turbo_time" | "high_speed" | "tachyon" => "Performance mode",
+        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "wheel_tilt" | "invert_scroll" => "Scroll wheel",
+        "turbo" | "turbo_time" | "high_speed" | "low_latency" | "tachyon" => "Performance mode",
         "fan" => "Fan",
         "saver" => "Battery saver",
         "long_range" | "full_power" | "lan" => "Wireless range",
@@ -777,7 +777,7 @@ fn words(ids: Vec<&'static str>) -> BTreeSet<&'static str> {
 
 /// What a mouse offers, read from each driver. For a receiver, what any of its mice does.
 fn mouse(m: &mice::Model) -> Vec<&'static str> {
-    use mice::{Proto::*, aerox::Variant as A, asus, aurora, compx::{self, Buttons, Id}, endgame::{Gen, Variant as G}, esports::Variant as E, fusion::Variant as F, gseries, hyperx, keychron::Variant as K, kludge, mchose, others::Variant as O, pending::Variant as P, rapoo, roccat::Variant as R, shark, steelseries::{Dpi, Old, Variant as S}};
+    use mice::{Proto::*, aerox::Variant as A, asus, aurora, compx::{self, Buttons, Id}, endgame::{Gen, Variant as G}, esports::Variant as E, fusion::Variant as F, gseries, hyperx, keychron::Variant as K, kludge, mchose, others::Variant as O, pending::Variant as P, rapoo, roccat::Variant as R, shark, steelseries::{Dpi, Old, Variant as S}, cherry};
     let optional = |on: bool, id| if on { id } else { "" };
     let ids = match m.proto {
         Aerox(v) => match v {
@@ -792,6 +792,7 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
             "profile rate angle_snap dpi_1 buttons", optional(!lights.zones.is_empty(), "light"), optional(c.debounce, "debounce"), optional(c.battery != asus::Battery::No, "battery"),
             optional(c.sleep, "sleep"), optional(c.low, "low_battery"), optional(c.lift != asus::Lift::No, "lod"),
         ],
+        Aula(_) => vec!["rate dpi_1 stages lod motion_sync angle_snap rotation debounce sleep battery", optional(!m.name.starts_with("AULA X9"), "light")],
         Aurora(v) => vec!["profile rate dpi_1 lod debounce sleep turbo rotation buttons battery", optional(matches!(v, aurora::Variant::WlReceiver(_)), "light")],
         SteelSeries(S::V1(d, o)) => vec![optional(d != Dpi::No, "rate dpi_1"), optional(o != Old::Dark, "light"), optional(matches!(o, Old::Rival300 | Old::SenseiRaw), "buttons")],
         SteelSeries(S::V2(None) | S::V3(false)) => vec!["light"],
@@ -803,11 +804,15 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         Roccat(R::KoneXtd) => vec!["profile rate dpi_1 light buttons macros"],
         Roccat(R::KonePure) => vec!["profile rate dpi_1 buttons macros"],
         Roccat(R::KoneEmp) => vec!["profile rate dpi_1 light buttons"],
+        Roccat(R::Tyon) => vec!["profile rate dpi_1 light buttons"],
         Roccat(R::KoneXp) => vec!["profile light buttons"],
         Roccat(R::Aimo) => vec!["dpi_1 light buttons"],
         Roccat(R::AimoRemastered) => vec!["profile rate dpi_1 angle_snap light buttons"],
         KoneAir => vec!["profile rate dpi_1 angle_snap lod debounce light buttons battery"],
-        Roccat(_) | Light(_) | Evga(_) => vec!["light"],
+        Roccat(_) | Light(_) | Mat(_) | Evga(_) => vec!["light"],
+        Cherry(v) => vec![if v == cherry::Variant::Stream { "dpi_stage wheel_feel wheel_tilt" } else { "rate dpi_1 dpi_stage light brightness" }],
+        Glorious => vec!["profile rate dpi_1 dpi_color_1 stages dpi_stage lod motion_sync debounce light brightness buttons"],
+        Bykc(air) => vec!["profile rate dpi_1 light angle_snap lod ripple wake low_latency saver", optional(air, "battery")],
         Other(O::Etekcity) => vec!["profile dpi_1 buttons"],
         Other(O::GSkill) => vec!["profile rate dpi_1"],
         Other(O::MarsGaming) => vec!["profile rate dpi_1 light buttons"],
@@ -851,17 +856,23 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         HyperX(hyperx::Variant::SagaPro(_)) => vec!["rate dpi_1 light battery"],
         HyperX(hyperx::Variant::Dart) => vec!["rate dpi_1 light buttons battery"],
         HyperX(v) => vec!["rate dpi_1 lod light buttons battery", optional(v == hyperx::Variant::Haste, "low_battery")],
+        Incott(_) if m.name.starts_with("AULA") => vec!["rate dpi_1 stages lod sensor debounce sleep buttons"],
         Incott(air) => vec!["rate dpi_1 stages lod sensor debounce sleep buttons", if air { "led" } else { "battery" }],
         Kludge(kludge::Variant::Mg5(_)) => vec!["rate dpi_1 stages lod sensor debounce sleep buttons light battery"],
         Kludge(kludge::Variant::M30) => vec!["rate dpi_1 stages lod debounce sleep buttons light"],
         Keychron(v) => vec!["rate dpi_1 lod wheel_invert debounce battery", match v { K::M1 => "buttons light", K::Basic => "", K::EightK => "profile sleep buttons" }],
-        Rapoo(rapoo::Variant::Gen2) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
+        Rapoo(rapoo::Variant::Vt { .. }) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
         Rapoo(rapoo::Variant::Vt3s) => vec!["rate mode lod sleep battery"],
         Rapoo(rapoo::Variant::Vt2Rt) => vec!["rate mode lod sleep click_left_point click_left_rapid battery"],
         Rapoo(_) => vec!["rate dpi_1 lod debounce sleep battery"],
+        Redragon(mice::redragon::Variant::M721Pro) => vec!["profile rate dpi_1 light"],
         Redragon(_) => vec!["profile rate scroll_speed dpi_1 buttons light"],
-        Royuan(radio) => vec!["profile rate dpi_1 debounce lod sleep buttons", optional(radio, "battery")],
+        Royuan(v) => {
+            let yari = v.model == crate::mice::royuan::Brand::Yari;
+            vec!["rate dpi_1 debounce lod sleep buttons", optional(yari, "profile"), optional(v.radio || !yari, "battery")]
+        }
         Xctech => vec!["rate dpi_1 lod debounce sleep light buttons battery"],
+        Yjx(crate::mice::yjx::Variant::Vgn { sensor, radio, .. }) => vec!["rate dpi_1 invert_scroll debounce sleep buttons", optional(sensor, "lod"), optional(radio, "battery")],
         Yjx(_) => vec!["rate dpi_1 lod invert_scroll debounce sleep buttons battery"],
         Mchose(mchose::Variant::Realtek(..)) => vec!["rate dpi_1 ripple debounce sleep buttons battery"],
         Mchose(_) => vec!["profile rate dpi_1 lod debounce sleep battery"],
@@ -1022,7 +1033,8 @@ fn entries() -> Vec<Entry> {
                 add("Mouse", m.vid, Some(m.pid), k.name.into(), what);
             }
         } else {
-            add("Mouse", m.vid, Some(m.pid), m.name.into(), mouse(m));
+            let kind = if let mice::Proto::Mat(_) = m.proto { mice::mats::kind(m.name) } else { "Mouse" };
+            add(kind, m.vid, Some(m.pid), m.name.into(), mouse(m));
         }
     }
     for m in razer_mice::MODELS {
@@ -1109,22 +1121,22 @@ fn brands() -> Brands {
     out
 }
 
-/// Mice, keyboards, headsets and audio, and controllers.
-fn counts(all: &[Entry]) -> [usize; 4] {
+/// Mice, keyboards, headsets and audio, controllers, and mats and docks.
+fn counts(all: &[Entry]) -> [usize; 5] {
     let of = |f: fn(&str) -> bool| all.iter().filter(|e| f(e.kind)).count();
-    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller")), of(|k| k == "Controller")]
+    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller" | "Mouse mat" | "Dock or stand")), of(|k| k == "Controller"), of(|k| matches!(k, "Mouse mat" | "Dock or stand"))]
 }
 
 fn list() -> String {
     let brands = brands();
     let rows: usize = brands.values().map(Vec::len).sum();
     let number = |n: usize| if n == 0 { String::new() } else { n.to_string() };
-    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers |\n|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
+    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers | Mats and docks |\n|---|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
     for all in brands.values() {
         let b = brand(&all[0].name);
         let anchor: String = b.to_lowercase().replace(' ', "-").chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
-        let [m, k, h, c] = counts(all).map(number);
-        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} |\n");
+        let [m, k, h, c, a] = counts(all).map(number);
+        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} | {a} |\n");
     }
     out += OPEN;
     for all in brands.values() {
@@ -1163,9 +1175,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 ";
 
 /// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
-const SHARED: [u16; 47] = [
-    0x03f0, 0x0416, 0x045e, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0a12, 0x0c45, 0x0db0, 0x1189, 0x11c0, 0x12cf, 0x125f, 0x1462, 0x17ef, 0x1915, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x22d4, 0x248a, 0x249a, 0x258a, 0x25a7, 0x2dc8, 0x2ea8, 0x30fa, 0x3151, 0x3511,
-    0x320f, 0x3554, 0x36b7, 0x36bc, 0x372e, 0x3938, 0x413c, 0x413d, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
+const SHARED: [u16; 51] = [
+    0x03f0, 0x0416, 0x045e, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0a12, 0x0c45, 0x0db0, 0x1189, 0x11c0, 0x125f, 0x12cf, 0x1462, 0x17ef, 0x1915, 0x195d, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x1fc9, 0x22d4, 0x248a, 0x249a,
+    0x258a, 0x25a7, 0x2dc8, 0x2ea8, 0x30fa, 0x3151, 0x320f, 0x32c2, 0x3511, 0x3554, 0x36b7, 0x36bc, 0x372e, 0x3938, 0x413c, 0x413d, 0x4a4c, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
 ];
 
 fn rules() -> String {
