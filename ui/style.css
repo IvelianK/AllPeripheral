@@ -83,7 +83,7 @@ main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem
 .block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
 .help { color: var(--soft); font-size: .9rem; max-width: 65ch; }
 .fields { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; min-width: 0; }
-.fields label { display: flex; align-items: center; gap: .5rem; }
+.fields label { display: flex; align-items: center; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
 .field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .edit { background: var(--bg); border-radius: var(--rm); padding: 1rem; display: grid; gap: .75rem; }
 .panel > :is(.help, .steps) { max-width: none; padding-inline-end: max(0px, 100% - 65ch); }
@@ -113,7 +113,7 @@ button:disabled, select:disabled { opacity: .55; cursor: default; }
 input[type=number] { width: 7rem; }
 input[type=color] { width: 3rem; height: 2.25rem; padding: 2px; border: 1px solid var(--edge); border-radius: var(--rs); background: var(--raised); cursor: pointer; }
 input[type=range] { width: min(20rem, 55vw); height: 1.75rem; margin: 0; cursor: pointer; }
-input[type=checkbox]:not([role]) { width: 1.25rem; height: 1.25rem; }
+input[type=checkbox]:not([role]) { width: 1.25rem; height: 1.25rem; flex: none; }
 input[role=switch] { appearance: none; width: 2.75rem; height: 1.5rem; margin: 0; flex: none; border-radius: 1rem; border: 1px solid var(--edge); background: var(--raised); cursor: pointer; }
 input[role=switch]::before { content: ""; display: block; width: 1rem; height: 1rem; margin: .1875rem; border-radius: 50%; background: var(--edge); }
 input[role=switch]:checked { background: var(--accent); border-color: var(--accent); }
@@ -160,7 +160,7 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .side output { min-width: 3.1rem; }
 .sheet output { min-width: 3.5rem; }
 @media (max-width: 24rem) { .sheet .row > .fields:has(> input[type=range]) { flex-wrap: wrap; } .sheet output { min-width: 0; } .sheet input[type=range] { min-width: 0; } }
-.found > .sheet { animation: found 1.8s ease-out; }
+.found > .sheet, .row.found { animation: found 1.8s ease-out; }
 @keyframes found { from { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); } }
 .arranging { position: relative; padding-bottom: 12rem; }
 .arranging .sheet { border-style: dashed; border-color: var(--edge); cursor: grab; user-select: none; }
@@ -374,6 +374,8 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   #search { margin: 0; }
   #search kbd { display: none; }
 }
+/* With many devices too. */
+@media (min-width: 44.01rem) and (max-width: 56rem) { #devices { max-height: 40dvh; grid-auto-rows: max-content; overflow-y: auto; } }
 /* On a phone, or with the page enlarged, the list would fill the screen before the page itself. */
 @media (max-width: 44rem) {
   #menu { display: flex; gap: .6rem; min-height: 2.75rem; }

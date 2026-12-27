@@ -179,7 +179,7 @@
       if (b.gains) mine[b.name] = b.gains;
       else delete mine[b.name];
     },
-    act: (a) => perform(a),
+    act: (a) => (a.do === "open" ? fail(422, t("Not available in the demo")) : perform(a)),
     autostart: (b) => void (state.autostart = b.on),
     soft: (b) => void Object.assign(state.soft, b),
     set(b) {
@@ -204,12 +204,14 @@
       if (b.action === "delete") delete mine[b.name];
       if (b.action === "load") for (const s of d.settings) if (s.id in mine[b.name]) s.value = structuredClone(mine[b.name][s.id]);
     },
-    read: (b) => ({ status: 200, body: b }),
+    read: (b) => ({ status: 200, body: { devices: {}, ...b } }),
     import(b) {
       for (const [id, d] of Object.entries(b.devices)) {
         for (const s of state.devices[id]?.settings ?? []) if (s.id in (d.settings ?? {})) s.value = d.settings[s.id];
         Object.assign((saved[id] ??= {}), d.profiles);
       }
+      state.scenes.push(...(b.scenes ?? []).filter((s) => state.scenes.every((o) => o.name !== s.name)));
+      if (!state.shortcuts.length) actions.shortcuts({ list: b.shortcuts ?? [] });
     },
     definition: () => fail(422, "Not available in the demo"),
   };

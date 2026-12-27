@@ -1157,6 +1157,8 @@ function editShortcut(at, fixed, then, end) {
     if (action.do === "set" && !action.how.next?.length && !action.how.add) return say(t("Choose at least one value."), true);
     if (action.do === "open" && !action.target) return say(t("Write what to open."), true);
     if (!chosen) return say(t("Choose a key"), true);
+    // It would go back from the second one, and never reach what follows.
+    if (action.how?.next) action.how.next = [...new Set(action.how.next)];
     if (["profile", "set"].includes(action.do) && !(await trusted(action.device.id))) return;
     const list = [...state.shortcuts];
     list.splice(at ?? list.length, 1, { keys: keys(), action });
@@ -1398,7 +1400,7 @@ function profiles(d) {
 function batteryIcon(ui) {
   const name = t("Battery in the icon"), now = state.ui.icon;
   const all = Object.entries(state.devices).filter(([, d]) => d.settings.some((s) => /^battery(_left|_right)?$/.test(s.id))).map(([value, d]) => ({ value, label: d.name }));
-  if (now && now !== "lowest" && !all.some((o) => o.value === now)) all.push({ value: now, label: t("not connected") });
+  if (now && now !== "lowest" && !all.some((o) => o.value === now)) all.push({ value: now, label: `${state.names?.[now] ?? now} (${t("not connected")})` });
   return choice(name, [{ value: "", label: t("Off") }, { value: "lowest", label: t("The lowest one") }, ...all], now, (icon) => ui({ icon }));
 }
 
@@ -1637,11 +1639,14 @@ function render(force = false) {
   const unfolded = opened === current ? folds().filter((e) => e.open).map((e) => e.firstChild.textContent) : [];
   // Only when arriving, not each time something changes.
   $("main").classList.toggle("enter", opened !== current);
+  const down = scrollY;
   $("main").replaceChildren(...parts);
   for (const e of folds()) if (unfolded.includes(e.firstChild.textContent)) e.open = true;
   PARTS[current]?.drawn?.();
   pack();
   document.querySelectorAll(".keys").forEach((e, i) => (e.scrollLeft = scrolled[i] ?? 0));
+  // Until the cards had their place, the page was too short to stay where it was.
+  if (opened === current && scrollY !== down) scrollTo({ top: down, behavior: "instant" });
   // Redrawing gives the focus back to the same control.
   if (at >= 0) {
     const all = stops();
@@ -1649,6 +1654,8 @@ function render(force = false) {
   }
   if (problem() && problem() !== before) say(problem(), true);
   if (opened !== current) {
+    // It may have been opened from somewhere else, and the list be long.
+    $("devices").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
     PARTS[opened]?.stop?.();
     openPart(opened = current);
   }

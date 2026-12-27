@@ -544,7 +544,7 @@ function device(d) {
   return parts;
 }
 
-/// Opens a page and, in it, a card.
+/// Opens a page and, in it, a card or a row of the preferences.
 async function go(id, at) {
   if (!(await leave())) return;
   if (id !== current) { stopTest(); arranging = null; }
@@ -557,7 +557,7 @@ async function go(id, at) {
   render(true);
   // What was pressed is no longer on view.
   if (menu) $("main").focus({ preventScroll: true });
-  const e = at && [...document.querySelectorAll(".card")].find((c) => c.dataset.card === at);
+  const e = at && ([...document.querySelectorAll(".card")].find((c) => c.dataset.card === at) ?? [...$("main").querySelectorAll(".row, h3")].find((r) => (r.querySelector(".name > span, :scope > span") ?? r).textContent === at));
   if (!e) return scrollTo(0, 0);
   e.scrollIntoView({ block: "center" });
   e.classList.add("found");
@@ -567,7 +567,7 @@ async function go(id, at) {
 /// Everything that can be looked for: pages, settings of each device and scenes.
 function index() {
   const pages = [[HOME, "Overview"], ...(has("shortcuts") ? [["shortcuts", "Shortcuts and scenes"]] : []), ...(state.soft && has("soft") ? [["soft", "Software macros"]] : []), ...Object.keys(PARTS).filter(has).map((id) => [id, PARTS[id].label]), ["preferences", "Preferences"]].map(([id, label]) => ({ label: t(label), extra: label, where: "", open: () => go(id) }));
-  const prefs = ["Start with the computer", "Look for new versions", "Low battery warning", "Say when one is fully charged", "Battery in the icon", "On-screen message", "Language", "Appearance", "Light or dark", "Color", "Transparency", "Size", "Animations", "Sections", "Settings file", "Device report"].map((label) => ({ label: t(label), extra: label, where: t("Preferences"), open: () => go("preferences") }));
+  const prefs = ["Start with the computer", "Look for new versions", "Low battery warning", "Say when one is fully charged", "Battery in the icon", "On-screen message", "Language", "Appearance", "Light or dark", "Color", "Transparency", "Size", "Animations", "Sections", "Settings file", "Device report"].map((label) => ({ label: t(label), extra: label, where: t("Preferences"), open: () => go("preferences", t(label)) }));
   const cards = [...(state.audio && has("sound") ? [["audio", "Audio and microphone"]] : []), ...(has("lights") ? [["lights", "All the lights"], ["lights", "Turn them off at night"]] : [])].map(([id, label]) => ({ label: t(label), extra: label, where: t("Overview"), open: () => go(HOME, id) }));
   const scenes = (has("shortcuts") ? state.scenes : []).map((s) => ({ label: s.name, extra: "scene", where: t("Scenes"), open: () => act({ do: "scene", name: s.name }) }));
   const devices = Object.entries(state.devices).flatMap(([id, d]) => {
