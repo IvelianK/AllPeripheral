@@ -22,10 +22,15 @@ pub mod keychron;
 pub mod kludge;
 mod kone_air;
 pub mod lights;
+mod g3m;
+mod m3;
+mod mc7;
 pub mod mchose;
 pub mod models;
 pub mod others;
+pub mod pending;
 pub mod rapoo;
+mod rat8;
 mod redragon;
 pub mod roccat;
 pub mod royuan;
@@ -78,6 +83,7 @@ pub enum Proto {
     Roccat(roccat::Variant),
     KoneAir,
     Other(others::Variant),
+    Pending(pending::Variant),
     Compx(compx::Variant),
     Corsair(corsair::Variant),
     CorsairLegacy(corsair_legacy::Variant),
@@ -92,8 +98,16 @@ pub enum Proto {
     Incott(bool),
     Keychron(keychron::Variant),
     Kludge(kludge::Variant),
+    /// HECATE, through its receiver.
+    G3m,
+    /// Darmoshark, through its receiver.
+    M3,
+    /// Turtle Beach, over the cable.
+    Mc7,
     Mchose(mchose::Variant),
     Rapoo(rapoo::Variant),
+    /// Mad Catz: only its lights.
+    Rat8,
     Redragon(redragon::Variant),
     /// Whether it goes through the receiver.
     Royuan(bool),
@@ -166,6 +180,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
         let (interface, page, usage) = match model.proto {
             Proto::Compx(v) if v.reply == 9 => (own, 0xff01, 0),
             Proto::CorsairLegacy(_) => (0, 0xffc2, 0),
+            Proto::Mc7 => (1, 0xff01, 0),
             Proto::Shark(_) => (own, 0x0a, 0),
             Proto::Rapoo(rapoo::Variant::Gen2) => (own, 0xff00, 0x0f),
             _ => (own, 0, 0),
@@ -541,6 +556,7 @@ impl Driver for Mouse {
             Proto::Roccat(v) => roccat::read(d, v),
             Proto::KoneAir => kone_air::read(d),
             Proto::Other(v) => others::read(d, v),
+            Proto::Pending(v) => pending::read(d, v),
             Proto::Compx(v) => compx::read(d, v),
             Proto::BitMouse(v) => bitmouse::read(d, v),
             Proto::Corsair(v) => corsair::read(d, v),
@@ -554,8 +570,12 @@ impl Driver for Mouse {
             Proto::Incott(v) => incott::read(d, v),
             Proto::Kludge(v) => kludge::read(d, v),
             Proto::Keychron(v) => keychron::read(d, v, self.model.pid),
+            Proto::G3m => g3m::read(d),
+            Proto::M3 => m3::read(d),
+            Proto::Mc7 => mc7::read(d),
             Proto::Mchose(v) => mchose::read(d, v),
             Proto::Rapoo(v) => rapoo::read(d, v),
+            Proto::Rat8 => rat8::read(d),
             Proto::Redragon(v) => redragon::read(d, v),
             Proto::Royuan(v) => royuan::read(d, v),
             Proto::Shark(v) => shark::read(d, v),
@@ -598,6 +618,7 @@ impl Driver for Mouse {
             Proto::Fusion(_) => fusion::common(id),
             Proto::Royuan(_) => royuan::common(id),
             Proto::KoneAir => id == "light_dim",
+            Proto::Mc7 => matches!(id, "lod" | "debounce" | "sleep" | "saver" | "vibration" | "bright_screen"),
             Proto::Rapoo(_) => id == "macros",
             Proto::SinoWealth => id == "debounce",
             _ => false,
@@ -617,6 +638,7 @@ impl Driver for Mouse {
                 compx::fit(c, max, n as u16)
             }
             Proto::Endgame(_) => endgame::fit(n as u16),
+            Proto::Pending(v) => pending::fit(v, n as u16),
             Proto::Redragon(r) => redragon::fit(r, n as u16),
             Proto::Shark(_) => shark::fit(&self.seen, id, n as u16),
             _ => n as u16,
@@ -648,6 +670,7 @@ impl Driver for Mouse {
             Proto::Roccat(v) => roccat::write(d, v, id, &i),
             Proto::KoneAir => kone_air::write(d, id, &i),
             Proto::Other(v) => others::write(d, v, id, &i),
+            Proto::Pending(v) => pending::write(d, v, id, &i),
             Proto::Compx(v) => compx::write(d, v, id, &i),
             Proto::BitMouse(v) => bitmouse::write(d, v, id, &i),
             Proto::Corsair(v) => corsair::write(d, v, id, &i),
@@ -661,8 +684,12 @@ impl Driver for Mouse {
             Proto::Incott(_) => incott::write(d, id, &i),
             Proto::Kludge(v) => kludge::write(d, v, id, &i),
             Proto::Keychron(v) => keychron::write(d, v, self.model.pid, id, &i),
+            Proto::G3m => g3m::write(d, id, &i),
+            Proto::M3 => m3::write(d, id, &i),
+            Proto::Mc7 => mc7::write(d, id, &i),
             Proto::Mchose(v) => mchose::write(d, v, id, &i),
             Proto::Rapoo(v) => rapoo::write(d, v, id, &i),
+            Proto::Rat8 => rat8::write(d, id, &i),
             Proto::Redragon(v) => redragon::write(d, v, id, &i),
             Proto::Royuan(v) => royuan::write(d, v, id, &i),
             Proto::Shark(_) => shark::write(d, id, &i),
@@ -713,6 +740,14 @@ pub(crate) mod tests {
 
         pub fn replies<const N: usize>(&self, replies: [&[u8]; N]) {
             self.fake.0.borrow_mut().replies = replies.iter().map(|r| r.to_vec()).collect();
+        }
+
+        /// Reads again, as after a change that loads other settings.
+        #[track_caller]
+        pub fn again(&self) -> Vec<Setting> {
+            let s = self.mouse.borrow_mut().read().unwrap();
+            self.fake.sent();
+            s
         }
 
         pub fn has(&self, id: &str) -> bool {
@@ -991,6 +1026,7 @@ pub(crate) mod tests {
                 Proto::Asus(_) => &["sleep"],
                 Proto::Aurora(_) => &["light"],
                 Proto::Compx(_) => &["long_range"],
+                Proto::Mc7 => &["debounce", "sleep", "lod"],
                 Proto::SinoWealth => &["debounce"],
                 Proto::Fusion(_) => &ids[..4],
                 Proto::Royuan(_) => &ids[..5],

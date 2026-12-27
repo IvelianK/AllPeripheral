@@ -14,6 +14,7 @@
 03f0-068c effect:effect @0
 03f0-068e buttons:offered dpi_1:offered light:offered rate:offered
 03f0-0696 idle:range @0
+03f0-069f idle:range mic_gate:choice-bool sidetone:choice-bool sidetone_level:range @226
 03f0-06be eq:bands idle:range sidetone:choice-bool sidetone_level:range voice:choice-bool @410
 03f0-06bf dpi_1:offered light:offered rate:offered
 03f0-07b4 mic_low_cut:choice-bool mic_mute:choice-bool mic_pattern:choice-number @0
@@ -22,16 +23,22 @@
 03f0-08be eq_preset:offered sidetone:offered
 03f0-098c effect:effect @0
 03f0-098d idle:range sidetone:range voice:choice-bool @0
+03f0-0995 idle:range mic_gate:choice-bool sidetone:choice-bool sidetone_level:range @172
 03f0-09af brightness:range @0
+03f0-0ac1
 03f0-0c8c
 03f0-0c9d idle:range sidetone:choice-bool sidetone_level:range @265
 03f0-0d8b effect:effect @0
+03f0-0d93 idle:range sidetone:choice-bool @0
 03f0-0e90
 03f0-0f8b effect:effect @0
 03f0-0f98 buttons:offered dpi_1:offered light:offered lod:offered rate:offered
+03f0-0fcc idle:range sidetone:choice-bool sidetone_level:range @214
 0416-b23c brightness:range effect:effect keys:offered light:offered @0
 0416-c345 brightness:range effect:effect keys:offered light:offered @0
 041e-3256 effect:effect @0
+045e-0823 dpi:range @50
+045e-082a buttons:offered dpi:offered light:offered lod:offered rate:offered
 046a-0079 brightness:range effect:effect keys:offered light:offered @0
 046a-0083 brightness:range effect:effect keys:offered light:offered @0
 046a-00ab brightness:range effect:effect keys:offered light:offered @0
@@ -58,6 +65,7 @@
 046d-0ac4 idle:choice-number sidetone:range @0
 046d-0ade rotate_mute:choice-bool sidetone:range voice:choice-bool @0
 046d-0af7 eq:offered idle:offered sidetone:offered
+046d-0b0b
 046d-0b18 effect:offered eq:offered idle:offered mic_gain:offered saver:offered sidetone:offered voice:offered
 046d-0b1c eq:bands light:choice-bool noise:choice-number sidetone:range volume:range @162
 046d-0b21 eq:offered idle:offered noise:offered sidetone:offered voice:offered volume_limit:offered
@@ -116,6 +124,7 @@
 04f2-1830 effect:effect light:offered @0
 04f2-1968 effect:effect light:offered @0
 054c-0d5e
+054c-0df2 buttons:offered profile:offered stick_left_start:offered trigger_left_start:offered vibration:offered
 054c-0ebf mic_volume:offered sidetone:offered
 054c-0ec2 anc:offered chat_mix:offered idle:offered mic_mute:offered sidetone:offered voice:offered volume:offered
 054c-0fa8 anc:offered bt_on:offered chat_mix:offered idle:offered sidetone:offered voice:offered volume:offered
@@ -134,6 +143,8 @@
 0951-16c4
 0951-16e1 buttons:offered dpi_1:offered light:offered rate:offered
 0951-16e2 buttons:offered dpi_1:offered light:offered rate:offered
+0951-16ea idle:offered sidetone:offered
+0951-16eb idle:offered sidetone:offered
 0951-16ed sidetone:choice-bool @52
 0951-1718 idle:offered sidetone:offered
 0951-171f effect:effect @0
@@ -282,8 +293,12 @@
 0cf2-5130 brightness:range effect:effect light:offered @0
 0db0-0b30 brightness:range effect:effect light:offered @0
 0db0-0d11 brightness:range light:effect @0
+0ecb-203e
 0ecb-205c idle:offered light:offered sidetone:offered
 0ecb-2069 anc:offered idle:offered light:offered sidetone:offered
+0ecb-206b
+0ecb-2088
+0ecb-2115
 0ecb-2125 mic_mute:offered sidetone:offered
 0ecb-2126 mic_mute:offered sidetone:offered
 0ecb-2127 anc:offered chat_mix:offered spatial:offered
@@ -409,6 +424,7 @@
 1038-1876 brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number light:offered light_click:effect light_front:effect light_middle:effect light_rear:effect rate:choice-number sleep:choice-number stages:range @2,35
 1038-1878 brightness:range buttons:key_map dpi:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number light:offered light_front:effect light_middle:effect light_rear:effect rate:choice-number sleep:choice-number stages:range @0,2,17,20
 1038-187a brightness:range buttons:key_map dpi:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number light:offered light_front:effect light_middle:effect light_rear:effect rate:choice-number sleep:choice-number stages:range @0,2,8
+1038-1880 buttons:key_map debounce:range dpi:range lan:toggle led:choice-number motion_sync:toggle rate:choice-number sleep:choice-number turbo:toggle @0
 1038-1890 brightness:range dpi:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number light:offered light_front:effect light_middle:effect light_rear:effect rate:choice-number sleep:choice-number stages:range @0,1,2
 1038-2202 bt_call:choice-number bt_on:choice-bool eq:bands idle:range limiter:choice-bool mic_light:range mic_volume:range sidetone:range @1
 1038-2206 bt_call:choice-number bt_on:choice-bool eq:bands idle:range limiter:choice-bool mic_light:range mic_volume:range sidetone:range @2
@@ -448,10 +464,20 @@
 10f5-004b eq_preset:offered prompts:offered sidetone:offered
 10f5-004c eq_preset:offered prompts:offered sidetone:offered
 10f5-2251
+10f5-2283 anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
+10f5-2287 anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
+10f5-2288 anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
+10f5-2289 anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
+10f5-229b anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
+10f5-229e anc:offered anc_level:offered buttons_mode:offered buttons_wheel:offered eq:offered eq_preset:offered hearing:offered hearing_level:offered hearing_mode:offered idle:offered mic_ai:offered mic_eq:offered mic_gate:offered mic_gate_level:offered mic_preset:offered prompts:offered sidetone:offered wake_motion:offered
 10f5-501b brightness:range effect:effect keys:offered light:offered @0
 10f5-5023 brightness:range effect:effect keys:offered light:offered @0
+10f5-502c angle_snap:offered bright_screen:offered buttons:offered debounce:offered dpi_1:offered light:offered lod:offered motion_sync:offered profile:offered rate:offered rotation:offered saver:offered sleep:offered vibration:offered
+11c0-5505 buttons:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 125f-9418 effect:effect keys:offered light:offered @0
 12cf-0412 brightness:range light:offered light_base:effect light_logo:effect light_wheel:effect @0
+12cf-0436 buttons:offered rate:offered
+12cf-0c05 light:offered
 1395-0101 mic_noise:choice-bool sidetone:range @90
 1395-0303 mic_noise:offered sidetone:offered
 145f-0248 brightness:range light:effect @0
@@ -733,6 +759,8 @@
 1532-0533 brightness:range effect:effect light:offered @0
 1532-0537 brightness:range effect:effect light:offered @0
 1532-0549 brightness:range effect:effect light:offered @0
+1532-0550
+1532-0552 bt_block:offered eq:offered idle:offered
 1532-0554 brightness:range effect:effect light:offered @0
 1532-0560 brightness:range effect:effect light:offered @0
 1532-0565 bt_block:offered dongle_light:offered eq:offered idle:offered sidetone:offered
@@ -746,12 +774,15 @@
 1532-0577 anc:offered eq:offered idle:offered sidetone:offered
 1532-0579 idle:offered sidetone:offered
 1532-057a idle:offered sidetone:offered
+1532-057c
+1532-057d
 1532-0587 brightness:range effect:effect light:offered @0
 1532-0588 brightness:range effect:effect light:offered @0
 1532-0a24 brightness:range effect:effect game:toggle keys:offered light:offered @0
 1532-0a4c buttons:offered effect:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration:offered
 1532-0a57 buttons:offered profile:offered rate:offered
 1532-0a59 buttons:offered profile:offered rate:offered
+1532-0a5b eq:offered eq_preset:offered idle:offered mic_noise:offered sidetone:offered
 1532-0a79 buttons:offered profile:offered rate:offered vibration:offered
 1532-0f19 brightness:range effect:effect light:offered @0
 17ef-60d5 brightness:range effect:effect light:offered @0
@@ -960,10 +991,12 @@
 1e7d-3a37 idle:range lights:choice-bool @0
 1e7d-69a0 brightness:range effect:effect light:offered @0
 1ea7-4011 buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range profile:choice-number @1,2
+22d4-1316 angle_snap:offered buttons:offered dpi_1:offered light:offered lod:offered profile:choice-number rate:offered rotation:offered @0
 22d4-1503 brightness:range light:effect @0
 248a-5c2e buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
 248a-5d2e buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
 248a-5e2e buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
+248a-ff30 angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered rate:offered ripple:offered stages:offered
 249a-5c2f buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
 24ae-1231 debounce:offered dpi_1:offered lod:offered rate:offered sleep:offered
 24ae-1411 full_power:toggle lod:choice-number mode:choice-number motion_sync:toggle rate:choice-number sleep:choice-number @2
@@ -1008,6 +1041,8 @@
 258a-0027 buttons:offered debounce:offered dpi_1:offered light:offered profile:offered rate:offered
 258a-0029 buttons:offered debounce:offered dpi_1:offered light:offered profile:offered rate:offered
 258a-002a brightness:range effect:effect idle:choice-number light:offered sleep:offered @0
+258a-002e dpi_1:offered light:offered rate:offered
+258a-002f dpi_1:offered light:offered rate:offered
 258a-0033 buttons:offered debounce:offered dpi_1:offered light:offered profile:offered rate:offered
 258a-0036 buttons:offered debounce:offered dpi_1:offered light:offered profile:offered rate:offered
 258a-0048 brightness:range effect:effect idle:choice-number light:offered sleep:offered @0
@@ -1169,6 +1204,7 @@
 320f-5064 brightness:range effect:effect keys:offered light:offered @0
 320f-5078 brightness:range effect:effect keys:offered light:offered @0
 320f-5084 brightness:range effect:effect keys:offered light:offered @0
+320f-706e angle_snap:offered debounce:offered dpi_1:offered dpi_stage:offered lod:offered rate:offered ripple:offered
 3282-0001 brightness:range effect:effect keys:offered light:offered @0
 3299-00a7
 3302-126b eq:bands eq_freq_1:range eq_freq_2:range eq_freq_3:range eq_freq_4:range eq_freq_5:range eq_freq_6:range eq_freq_7:range eq_freq_8:range eq_preamp:range eq_q_1:range eq_q_2:range eq_q_3:range eq_q_4:range eq_q_5:range eq_q_6:range eq_q_7:range eq_q_8:range eq_type_1:choice-number eq_type_2:choice-number eq_type_3:choice-number eq_type_4:choice-number eq_type_5:choice-number eq_type_6:choice-number eq_type_7:choice-number eq_type_8:choice-number @17,26,28,29
@@ -1221,6 +1257,29 @@
 3434-d049 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered wheel_invert:offered
 3434-d050 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered wheel_invert:offered
 3434-d056 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered wheel_invert:offered
+3511-2f06 bt_focus:offered eq_preset:offered idle:offered light:offered mic_reminder:offered prompts:offered
+3537-0575 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-0913 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-0914 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-100b buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-100f buttons:key_map stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @0
+3537-101d buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-102a buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1032 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1033 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1034 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1035 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-103d buttons:offered gyro:offered profile:offered rate:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-103e buttons:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1053 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-1098 buttons:key_map stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @6
+3537-10b7 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10b9 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10c5 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10c6 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10c7 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10c8 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+3537-10ff buttons:offered gyro:offered profile:offered rate:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3554-f403 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_4:range dpi_5:range dpi_6:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_color_5:effect dpi_color_6:effect dpi_color_7:effect dpi_color_8:effect dpi_stage:choice-number led:choice-number led_brightness:range led_speed:range lod:choice-number macros:macros motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @5,11,20,47,119,422,563,653
 3554-f503 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_color_5:effect dpi_color_6:effect dpi_color_7:effect dpi_color_8:effect dpi_stage:choice-number led:choice-number led_brightness:range led_speed:range lod:choice-number macros:macros motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5,29,44,62,353,833
 3554-f505 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_4:range dpi_5:range dpi_6:range dpi_7:range dpi_8:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_color_5:effect dpi_color_6:effect dpi_color_7:effect dpi_color_8:effect dpi_stage:choice-number led:choice-number led_brightness:range led_speed:range motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle stages:range @2,5,8,14,56,497,980
@@ -1316,6 +1375,8 @@
 36a7-a885 buttons:offered debounce:offered dpi_1:offered light:offered lod:offered profile:offered rate:offered rotation:offered sleep:offered turbo:offered
 36a7-a886 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered rotation:offered sleep:offered turbo:offered
 36b7-fd16 buttons:offered dpi_1:offered light:offered profile:offered rate:offered scroll_speed:offered
+36bc-0001 eq:bands eq_preset:choice-number light:choice-bool mic_noise:choice-bool sidetone:offered @191,859
+36bc-2001 eq:bands eq_preset:choice-number light:choice-bool mic_noise:choice-bool sidetone:offered @0,110
 3710-1401 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered
 3710-1402 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered
 3710-1403 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered
@@ -1451,6 +1512,8 @@
 37b0-002e buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered rotation:offered sleep:offered turbo:offered
 37b0-0032 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered rotation:offered sleep:offered turbo:offered
 37b0-0040 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered rotation:offered sleep:offered turbo:offered
+37d7-2401 buttons:offered gyro:offered profile:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+37d7-2501 buttons:offered effect:offered gyro:offered profile:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3837-100a angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number motion_sync:toggle rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5,29
 3837-100b angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number motion_sync:toggle rate:choice-number ripple:toggle sleep:choice-number stages:range @2,8
 3837-1014 angle_snap:toggle debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2
@@ -1500,6 +1563,8 @@
 3938-1178 brightness:range effect:effect keys:offered light:offered @0
 3938-1179 brightness:range light:effect @0
 3938-1229 brightness:range effect:effect keys:offered light:offered @0
+413c-a515
+413d-2104 buttons:offered effect:offered gyro_output:offered rate:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 4e53-5406 brightness:range light:effect @0
 5253-00b0 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle rotation:range sensor:choice-number sleep:choice-number stages:range @2,11,23,59
 5253-1020 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle rotation:range sensor:choice-number sleep:choice-number stages:range @2,5

@@ -302,7 +302,7 @@ fn impossible_values() {
                 let mut d = open(i, port);
                 for s in d.read().unwrap_or_default() {
                     // These ask what is there before looking at the value: `contract` sees that nothing changes.
-                    let asks = matches!(table, 3 | 5) || s.id.starts_with("aula_") || s.id == "evision_keymap";
+                    let asks = matches!(table, 3 | 5) || table == 7 && s.id == "buttons" || s.id.starts_with("aula_") || s.id == "evision_keymap";
                     let all = bad(&s);
                     // They are many: each round takes a part.
                     for v in all.iter().skip(round as usize).step_by(3) {

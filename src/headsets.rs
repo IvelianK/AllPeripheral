@@ -6,7 +6,9 @@
 
 pub mod asus;
 pub mod audeze;
+pub mod barracuda;
 pub mod blackshark;
+pub mod blackshark_x;
 pub mod corsair;
 pub mod dac;
 pub mod hyperx;
@@ -16,6 +18,8 @@ pub mod mchose;
 pub mod models;
 pub mod others;
 pub mod razer;
+pub mod scape;
+pub mod shokz;
 pub mod shure;
 pub mod sony;
 pub mod steelseries;
@@ -57,11 +61,16 @@ pub enum Proto {
     Dac(dac::Variant),
     Sony(sony::Variant),
     Audeze { first: bool },
+    Barracuda { first: bool },
     BlackShark(blackshark::Variant),
+    /// BlackShark V3 X; `all` for the Xbox version, with more than the battery.
+    BlackSharkX { all: bool },
     Jbl(jbl::Variant),
     Logitech(logitech::Variant),
     Mchose(mchose::Variant),
     Razer(razer::Variant),
+    Scape { dongle: bool },
+    Shokz,
     Shure,
     Turtle(turtle::Variant),
     Other(others::Variant),
@@ -337,12 +346,16 @@ impl Driver for Headset {
             Proto::Sony(v) => sony::read(io, v),
             Proto::Asus(v) => asus::read(io, v),
             Proto::Audeze { first } => audeze::read(io, first),
+            Proto::Barracuda { first } => barracuda::read(io, first),
+            Proto::BlackSharkX { all } => blackshark_x::read(io, all),
             Proto::BlackShark(v) => blackshark::read(io, v),
             Proto::Jbl(v) => jbl::read(io, v),
             Proto::Logitech(v) => logitech::read(io, v),
             Proto::Mchose(v) => mchose::read(io, v),
             Proto::Razer(v) => razer::read(io, v),
             Proto::Turtle(v) => turtle::read(io, v),
+            Proto::Scape { dongle } => scape::read(io, dongle),
+            Proto::Shokz => shokz::read(io),
             Proto::Shure => shure::read(io),
             Proto::Other(v) => others::read(io, v),
         };
@@ -404,12 +417,16 @@ impl Driver for Headset {
             Proto::Sony(v) => sony::write(io, v, id, &i),
             Proto::Asus(v) => asus::write(io, v, id, &i),
             Proto::Audeze { .. } => audeze::write(io, id, &i),
+            Proto::Barracuda { .. } => barracuda::write(io, id, &i),
+            Proto::BlackSharkX { .. } => blackshark_x::write(io, id, &i),
             Proto::BlackShark(v) => blackshark::write(io, v, id, &i),
             Proto::Jbl(v) => jbl::write(io, v, id, &i),
             Proto::Logitech(v) => logitech::write(io, v, id, &i),
             Proto::Mchose(v) => mchose::write(io, v, id, &i),
             Proto::Razer(v) => razer::write(io, v, id, &i),
             Proto::Turtle(v) => turtle::write(io, v, id, &i),
+            Proto::Scape { dongle } => scape::write(io, dongle, id, &i),
+            Proto::Shokz => shokz::write(io, id, &i),
             Proto::Shure => shure::write(io, id, &i),
             Proto::Other(v) => others::write(io, v, id, &i),
         }

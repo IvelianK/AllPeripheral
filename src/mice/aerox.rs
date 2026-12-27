@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 milescoviello
 // SPDX-FileCopyrightText: 2026 Viktor Petrov
 // SPDX-FileCopyrightText: 2026 dsk1ra
+// SPDX-FileCopyrightText: 2026 alexandru-g
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT AND WTFPL
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! SteelSeries Aerox, Prime, Rival 3, Rival 5 and Sensei TEN. Their other lights are in `lights` and `steelseries`.
+//! SteelSeries Aerox, Prime, Rival 3, Rival 5, Rival Pro and Sensei TEN. Their other lights are in `lights` and `steelseries`.
 
 use super::{compx::battery, lights, steel_buttons::{self as table, Table}, *};
 
@@ -16,6 +17,8 @@ pub enum Variant {
     /// The other wireless Aerox and the Prime, which should answer the same.
     Air(Lamps, bool, Option<&'static Table>),
     Rival3Wireless,
+    /// It is always behind its receiver, that only says the battery.
+    RivalPro,
     Mute(Mute),
 }
 use Variant::*;
@@ -141,6 +144,7 @@ fn blind(v: Variant) -> Option<&'static Table> {
         Aerox9(_) => None,
         Air(.., t) => t,
         Rival3Wireless => Some(&table::RIVAL_3_WIRELESS),
+        RivalPro => Some(&table::AIR),
         Mute(m) => Some(m.buttons),
     }
 }
@@ -173,7 +177,53 @@ fn sleep(now: Option<u16>, never: bool) -> Setting {
 const DEBOUNCE: [(&str, &str); 2] = [("debounce", "Press debounce time"), ("debounce_up", "Release debounce time")];
 const HELP: &str = "The mouse does not report its DPI stages: if you change this, only this one remains.";
 
+/// Of the Rival Pro, from the fastest.
+const FAST: [u16; 7] = [8000, 4000, 2000, 1000, 500, 250, 125];
+
+fn pro(d: &Dev) -> Vec<Setting> {
+    let on = |id, label, help| unread(id, PERFORMANCE, label, Kind::Toggle, help);
+    vec![
+        rate(&FAST),
+        Setting { help: HELP, ..span("dpi", PERFORMANCE, "DPI", 50, 42000, 50, "") },
+        span("debounce", PERFORMANCE, "Debounce time", 0, 20, 1, "ms"),
+        on("motion_sync", "Motion Sync", ""),
+        on("turbo", "Performance mode", ""),
+        on("lan", "LAN mode", "For several mice of this kind close to each other. All of them need it on."),
+        table::AIR.setting(None),
+        choice("led", LIGHT, "Receiver light", &["Polling rate", "Battery", "Off"]),
+        sleep(None, false),
+        ask(d, 0x92, 0, 5).ok().filter(|r| r[2] <= 100).map_or(battery(255, false), |r| battery(r[2], false)),
+    ]
+}
+
+fn set_pro(d: &Dev, id: &str, i: &Input) -> Result<()> {
+    let n = i.n as u8;
+    let [lo, hi] = i.n.to_le_bytes();
+    let b = match id {
+        "rate" => match FAST.iter().position(|h| *h == i.n) {
+            // The sensor and the radio, alike.
+            Some(r) => vec![0x2d, 1, 0, r as u8, r as u8],
+            None => return invalid("unknown rate"),
+        },
+        // It goes with the factory distances for lifting and landing.
+        "dpi" => vec![0x34, 1, 0, lo, hi, lo, hi, 3, 3],
+        "debounce" => vec![0x1c, n],
+        "motion_sync" => vec![0x18, n],
+        "turbo" => vec![0x1b, n],
+        "lan" => vec![0x1a, n],
+        "led" => vec![0x25, n],
+        "sleep" => [&[0x29], &(i.n as u32 * 60_000).to_le_bytes()[..3]].concat(),
+        BUTTONS => table::AIR.reports(i)?.concat(),
+        _ => return invalid("unknown setting"),
+    };
+    send(d, false, &b)?;
+    send(d, false, &[9])
+}
+
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    if v == RivalPro {
+        return Ok(pro(d));
+    }
     let st = match v {
         Mute(_) => None,
         Aerox9(_) => Some(stages(d, v)?),
@@ -206,6 +256,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     match v {
         Aerox9(radio) => s.extend(lights::read(lights::Variant::AeroxWireless(radio, true))),
         Rival3Wireless => s.extend(lights::read(lights::Variant::Rival3Wireless)),
+        RivalPro => {}
         Air(lamps, ..) | Mute(Mute { lamps, .. }) => match lamps {
             Lamps::Other(l) => s.extend(lights::read(l)),
             Lamps::Sensei => s.extend(steelseries::read(d, steelseries::Variant::V2(None))?.into_iter().filter(|s| s.group == LIGHT)),
@@ -233,7 +284,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
             s.push(charge(d));
         }
         Mute(m) if m.battery => s.push(charge(d)),
-        Mute(_) => {}
+        Mute(_) | RivalPro => {}
     }
     Ok(s)
 }
@@ -259,6 +310,9 @@ pub(super) fn battery_only(d: &Dev, v: Variant, last: &[Setting]) -> Result<Vec<
 }
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
+    if v == RivalPro {
+        return set_pro(d, id, i);
+    }
     let radio = matches!(v, Aerox9(true) | Air(_, true, _));
     let n = i.n as u8;
     let save = match v {
@@ -340,6 +394,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
             let lamps = match v {
                 Aerox9(_) => Lamps::Other(lights::Variant::AeroxWireless(radio, true)),
                 Rival3Wireless => Lamps::Other(lights::Variant::Rival3Wireless),
+                    RivalPro => return invalid("unknown setting"),
                 Air(l, ..) | Mute(Mute { lamps: l, .. }) => l,
             };
             // The others save on their own.
@@ -430,6 +485,23 @@ mod tests {
             }
         }
         vec![padded(&r, 64)]
+    }
+
+    /// Values of rivalcfg.
+    #[test]
+    fn rival_pro() {
+        let t = Test::new(Proto::Aerox(RivalPro), [&[0x92, 0, 80, 0, 100]]);
+        let ok = |id: &str, v: Value, want: &[u8]| ok(&t, id, v, &[(&[&[0], want].concat(), 65), (&[0, 9], 65)]);
+        ok("rate", json!(8000), &[0x2d, 1]);
+        ok("rate", json!(125), &[0x2d, 1, 0, 6, 6]);
+        ok("dpi", json!(42000), &[0x34, 1, 0, 0x10, 0xa4, 0x10, 0xa4, 3, 3]);
+        ok("sleep", json!(20), &[0x29, 0x80, 0x4f, 0x12]);
+        ok("debounce", json!(8), &[0x1c, 8]);
+        ok("motion_sync", json!(true), &[0x18, 1]);
+        ok("led", json!(2), &[0x25, 2]);
+        ok("buttons", json!({"6": {"n": "00000000"}}), &[0x2a, 1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x31, 0, 0, 0, 0, 0x32]);
+        t.refuses("dpi", json!(42050), 65);
+        t.refuses("sleep", json!(0), 65);
     }
 
     #[test]

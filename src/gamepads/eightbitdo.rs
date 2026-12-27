@@ -168,7 +168,7 @@ struct Pad<P: Port> {
 }
 
 /// CRC-16/MODBUS.
-fn crc(data: &[u8]) -> u16 {
+pub(super) fn crc(data: &[u8]) -> u16 {
     data.iter().fold(0xffff, |c, b| (0..8).fold(c ^ *b as u16, |c, _| if c & 1 != 0 { c >> 1 ^ 0xa001 } else { c >> 1 }))
 }
 

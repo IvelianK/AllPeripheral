@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Holorigg
 // SPDX-FileCopyrightText: 2026 mstfemre
 // SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-FileCopyrightText: 2026 MertBak
 // SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Brands with a single simple protocol.
@@ -25,6 +26,8 @@ pub enum Variant {
     CreativeG6,
     /// ASUS ROG Delta S Wireless.
     RogDelta,
+    /// AW920H.
+    Alienware,
     /// Sound bar; ambient light only.
     EdifierHalo,
 }
@@ -132,6 +135,14 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
                 [0x12, _, _, _, _, level @ 1..=100, ..] => vec![battery(Ok((Some(level as u32), false)))?],
                 _ => return Err(Error::Offline),
             }
+        }
+        Alienware => {
+            let r = io.ask(&[6, 0xc0, 0x0a], 62, 14, |r| r.starts_with(&[7, 0xc0, 0x0a, 9, 0]) && r.len() > 13 && r[3..13].iter().fold(0, |x, b| x ^ b) == r[13])?;
+            if r[5] == 0 {
+                return Err(Error::Offline);
+            }
+            let level = if r[8] == 1 { r[11] } else { r[6] };
+            vec![battery(if (1..=100).contains(&level) { Ok((Some(level as u32), r[7] == 1)) } else { rejected("battery level out of range") })?]
         }
         CreativeG6 => vec![effects(&[("off", "Off", 0, false), ("static", "Static", 1, false)])],
         EdifierHalo => vec![effects(&HALO.map(|h| h.0))],
@@ -452,6 +463,16 @@ mod tests {
         assert_eq!(text(&read(&f.io(), RogDelta).unwrap(), "battery"), "64 %");
         assert_eq!(f.sent(), [(vec![0, 0x12, 7], 65)]);
         assert_eq!([(); 2].map(|()| read(&f.io(), RogDelta).unwrap_err()), [Error::Offline, Error::Offline]);
+    }
+
+    #[test]
+    fn alienware() {
+        let reply = |b: [u8; 9]| [&[7, 0xc0, 0x0a, 9, 0][..], &b[..8], &[b[..8].iter().fold(9, |x, b| x ^ b) ^ b[8]]].concat();
+        let f = Fake::new([&reply([1, 90, 0, 0, 0, 0, 0, 0, 1]), &reply([1, 77, 0, 0, 0, 0, 0, 0, 0]), &reply([1, 77, 1, 1, 0, 0, 40, 0, 0]), &reply([0, 77, 0, 0, 0, 0, 0, 0, 0])]);
+        assert_eq!(text(&read(&f.io(), Alienware).unwrap(), "battery"), "77 %");
+        assert_eq!(f.sent(), [(vec![6, 0xc0, 0x0a], 62)]);
+        assert_eq!(text(&read(&f.io(), Alienware).unwrap(), "battery"), "40 %, charging");
+        assert_eq!(read(&f.io(), Alienware).err(), Some(Error::Offline));
     }
 
     #[test]

@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1331 models of 139 brands. A row can cover several versions of the same device.
+1371 models of 148 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio | Controllers |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [AIM1Keys](#aim1keys) |  | 1 |  |  |
 | [AJAZZ](#ajazz) | 9 | 5 |  |  |
 | [Akko](#akko) | 1 | 6 |  |  |
-| [Alienware](#alienware) |  | 2 |  |  |
+| [Alienware](#alienware) |  | 2 | 1 |  |
 | [Anko](#anko) | 2 |  |  |  |
 | [Anne Pro](#anne-pro) |  | 1 |  |  |
 | [Ant Esports](#ant-esports) | 1 |  |  |  |
@@ -31,6 +31,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Audeze](#audeze) |  |  | 6 |  |
 | [Audiocular](#audiocular) |  |  | 1 |  |
 | [AULA](#aula) |  | 9 |  |  |
+| [BIGBIG WON](#bigbig-won) |  |  |  | 1 |
 | [Bloody](#bloody) | 4 |  |  |  |
 | [BYGG](#bygg) |  | 1 |  |  |
 | [CHERRY](#cherry) | 1 | 22 |  |  |
@@ -38,17 +39,18 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Clevo](#clevo) |  | 2 |  |  |
 | [Cooler Master](#cooler-master) | 5 | 22 |  |  |
 | [Corsair](#corsair) | 46 | 37 | 16 |  |
-| [Cougar](#cougar) | 3 | 1 |  |  |
+| [Cougar](#cougar) | 4 | 1 |  |  |
 | [Creative](#creative) |  |  | 1 |  |
 | [CrinEar](#crinear) |  |  | 2 |  |
 | [Dareu](#dareu) |  | 1 |  |  |
 | [Dark Project](#dark-project) | 1 | 1 |  |  |
-| [Darmoshark](#darmoshark) | 1 |  |  |  |
+| [Darmoshark](#darmoshark) | 2 |  |  |  |
 | [Das Keyboard](#das-keyboard) |  | 3 |  |  |
-| [DELUX](#delux) | 1 |  |  |  |
+| [DELUX](#delux) | 2 |  |  |  |
 | [DreamMachines](#dreammachines) | 1 |  |  |  |
 | [DrunkDeer](#drunkdeer) |  | 13 |  |  |
 | [Ducky](#ducky) |  | 3 |  |  |
+| [EasySMX](#easysmx) |  |  |  | 1 |
 | [Edifier](#edifier) |  |  | 1 |  |
 | [Endgame Gear](#endgame-gear) | 13 |  |  |  |
 | [ENDORFY](#endorfy) | 2 | 1 |  |  |
@@ -62,23 +64,26 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [FiiO](#fiio) |  |  | 3 |  |
 | [Finalmouse](#finalmouse) | 2 |  |  |  |
 | [FL ESPORTS](#fl-esports) |  | 2 |  |  |
+| [Flydigi](#flydigi) |  |  |  | 2 |
 | [Fnatic](#fnatic) |  | 3 |  |  |
 | [Force One](#force-one) | 1 |  |  |  |
+| [Fractal Design](#fractal-design) |  |  | 1 |  |
 | [G-Tune](#g-tune) |  | 1 |  |  |
 | [G-Wolves](#g-wolves) | 1 |  |  |  |
 | [G.Skill](#gskill) | 1 |  |  |  |
+| [GameSir](#gamesir) |  |  |  | 5 |
 | [Genesis](#genesis) | 1 |  |  |  |
 | [Gigabyte](#gigabyte) | 1 |  |  |  |
 | [Glorious](#glorious) | 9 |  |  |  |
 | [GravaStar](#gravastar) | 2 |  |  |  |
 | [HATOR](#hator) | 7 | 10 |  |  |
-| [HECATE](#hecate) | 1 |  |  |  |
+| [HECATE](#hecate) | 2 |  |  |  |
 | [Hitscan](#hitscan) | 2 |  |  |  |
-| [HyperX](#hyperx) | 4 | 2 | 15 |  |
+| [HyperX](#hyperx) | 4 | 2 | 19 |  |
 | [Incott](#incott) | 2 |  |  |  |
 | [IO](#io) | 2 | 1 |  |  |
 | [Jabra](#jabra) |  |  | 4 |  |
-| [JBL](#jbl) |  |  | 4 |  |
+| [JBL](#jbl) |  |  | 8 |  |
 | [KeebMonkey](#keebmonkey) |  | 1 |  |  |
 | [Keychron](#keychron) | 14 |  |  |  |
 | [Keydous](#keydous) |  | 2 |  |  |
@@ -90,14 +95,17 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [LETSHUOER](#letshuoer) |  |  | 1 |  |
 | [Lexip](#lexip) | 1 |  |  |  |
 | [Lofree](#lofree) | 1 |  |  |  |
-| [Logitech](#logitech) | 3 |  | 12 |  |
+| [Logitech](#logitech) | 3 |  | 13 |  |
 | [Machenike](#machenike) | 1 |  |  |  |
 | [Macro](#macro) |  | 1 |  |  |
+| [Mad Catz](#mad-catz) | 1 |  |  |  |
 | [Mad Dog](#mad-dog) | 1 |  |  |  |
 | [Madlions](#madlions) |  | 23 |  |  |
 | [Mars Gaming](#mars-gaming) | 1 |  |  |  |
 | [Marvo](#marvo) | 1 |  |  |  |
 | [MCHOSE](#mchose) | 24 | 3 | 7 |  |
+| [Microsoft](#microsoft) | 2 |  |  |  |
+| [Mionix](#mionix) | 1 |  |  |  |
 | [Monka](#monka) | 1 |  |  |  |
 | [MonsGeek](#monsgeek) |  | 2 |  |  |
 | [Moondrop](#moondrop) |  |  | 3 |  |
@@ -115,7 +123,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Pulsar](#pulsar) | 18 |  |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |  |
 | [Rapoo](#rapoo) | 4 |  |  |  |
-| [Razer](#razer) | 94 | 126 | 22 | 3 |
+| [Razer](#razer) | 94 | 126 | 26 | 3 |
 | [Red Square](#red-square) | 1 | 2 |  |  |
 | [Redragon](#redragon) | 19 | 2 |  |  |
 | [ROCCAT](#roccat) | 15 | 11 | 2 |  |
@@ -123,11 +131,12 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Royal](#royal) | 2 | 87 |  |  |
 | [ROYALAXE](#royalaxe) |  | 1 |  |  |
 | [Scyrox](#scyrox) | 1 |  |  |  |
+| [Shokz](#shokz) |  |  | 1 |  |
 | [Shure](#shure) |  |  | 1 |  |
 | [Skyloong](#skyloong) |  | 2 |  |  |
 | [SnowSky](#snowsky) |  |  | 1 |  |
-| [Sony](#sony) |  |  | 4 |  |
-| [SteelSeries](#steelseries) | 63 | 16 | 54 |  |
+| [Sony](#sony) |  |  | 4 | 1 |
+| [SteelSeries](#steelseries) | 64 | 16 | 54 |  |
 | [Strayfe](#strayfe) |  | 1 |  |  |
 | [Syntech](#syntech) |  | 1 |  |  |
 | [T-Dagger](#t-dagger) | 2 |  |  |  |
@@ -140,7 +149,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Trust](#trust) | 1 |  |  |  |
 | [Truthear](#truthear) |  |  | 1 |  |
 | [TTGK](#ttgk) |  |  | 1 |  |
-| [Turtle Beach](#turtle-beach) |  | 2 | 3 |  |
+| [Turtle Beach](#turtle-beach) | 1 | 2 | 7 |  |
 | [VAXEE](#vaxee) | 4 |  |  |  |
 | [VGN](#vgn) | 19 |  |  |  |
 | [VKMS](#vkms) |  | 5 |  |  |
@@ -225,6 +234,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Alienware AW410K | Keyboard | Lighting | `04f2:1968` | No |
 | Alienware AW510K | Keyboard | Lighting | `04f2:1830` | No |
+| Alienware AW920H | Headset | Battery level, read only | `413c:a515` | No |
 
 ## Anko
 
@@ -464,6 +474,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | AULA F99 | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep | `258a:010c` | No |
 | AULA F99 (receiver) | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep, Battery level | `3554:fa09` | No |
 
+## BIGBIG WON
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BIGBIG WON Rainbow 2 Pro | Controller | Buttons, Gyroscope, Lighting, Polling rate, Sticks, Triggers, Vibration, Battery level | `413d:2104` | No |
+
 ## Bloody
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -660,6 +676,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Cougar Dualblader | Mouse | Buttons, Polling rate | `12cf:0436` | No |
 | Cougar Revenger Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5dc` | No |
 | Cougar Revenger Pro 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5df` `3554:f5de` | No |
 | Cougar Revenger ST | Mouse | Lighting | `12cf:0412` | No |
@@ -696,6 +713,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Darmoshark | Mouse | Battery level, read only | `1915:0723` `1915:073c` | No |
+| Darmoshark M3 or Attack Shark M3, receiver | Mouse | DPI, Debounce, Polling rate, Sensor | `248a:ff30` | No |
 
 ## Das Keyboard
 
@@ -709,6 +727,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| DELUX M800 (2021) | Mouse | DPI, Lighting, Polling rate | `258a:002e` `258a:002f` | No |
 | DELUX, receiver | Mouse | Battery level, read only | `3554:fb23` | No |
 
 ## DreamMachines
@@ -742,6 +761,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ducky One (DKON1708ST) | Keyboard | Lighting | `04d9:0245` | No |
 | Ducky One 2 RGB TKL | Keyboard | Lighting, Per-key lighting | `04d9:0356` | No |
 | Ducky Shine 7 or One 2 RGB | Keyboard | Lighting, Per-key lighting | `04d9:0348` | No |
+
+## EasySMX
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| EasySMX D10 | Controller | Buttons, Lighting, Sticks, Triggers, Vibration, Battery level | `11c0:5505` | No |
 
 ## Edifier
 
@@ -853,6 +878,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | FL ESPORTS NX108HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | FL ESPORTS X80HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
+## Flydigi
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Flydigi Apex 5 | Controller | Buttons, Gyroscope, Lighting, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `37d7:2501` | No |
+| Flydigi Vader 5 Pro | Controller | Buttons, Gyroscope, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `37d7:2401` | No |
+
 ## Fnatic
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -866,6 +898,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Force One Phantom PRO | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5cc` `3554:f5ca` | No |
+
+## Fractal Design
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Fractal Design Scape | Headset | Equalizer, Lighting, Microphone, Sidetone, Battery level, Microphone state | `36bc:2001` `36bc:0001` | No |
 
 ## G-Tune
 
@@ -884,6 +922,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | G.Skill Ripjaws MX780 | Mouse | DPI, Polling rate, Profiles | `28da:3101` | No |
+
+## GameSir
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GameSir Cyclone 2 | Controller | Buttons, Gyroscope, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `3537:101d` `3537:1053` `3537:0575` `3537:100b` `3537:102a` | No |
+| GameSir G7 Pro 8K PC | Controller | Buttons, Gyroscope, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `3537:10c7` `3537:10c5` `3537:1032` `3537:10b7` `3537:1034` `3537:0913` `3537:10c8` `3537:10c6` `3537:1033` `3537:10b9` `3537:1035` `3537:0914` | No |
+| GameSir Nova 2 Lite | Controller | Buttons, Sticks, Triggers, Vibration, Battery level | `3537:100f` `3537:1098` | No |
+| GameSir Super Nova | Controller | Buttons, Lighting, Sticks, Triggers, Vibration, Battery level | `3537:103e` | No |
+| GameSir Tarantula Pro 8K | Controller | Buttons, Gyroscope, Polling rate, Profiles, Sticks, Triggers, Vibration | `3537:103d` `3537:10ff` | No |
 
 ## Genesis
 
@@ -945,6 +993,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | HECATE | Mouse | Battery level, read only | `35bb:d3fa` `35bb:d3fc` `35bb:d3fd` | No |
+| HECATE G3M Pro, receiver | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `320f:706e` | No |
 
 ## Hitscan
 
@@ -967,12 +1016,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | HyperX Cloud Alpha S | Headset | Sidetone, Chat mix level, Microphone state | `0951:16ed` | No |
 | HyperX Cloud Alpha Wireless | Headset | Sidetone, Sleep, Voice prompts, Battery level, Microphone state | `03f0:098d` | No |
 | HyperX Cloud Flight | Headset | Battery level, read only | `0951:16c4` `0951:1723` `0951:1749` `03f0:0c8c` `03f0:0e90` | No |
+| HyperX Cloud Flight 2 Wireless | Headset | Battery level, read only | `03f0:0ac1` | No |
+| HyperX Cloud Flight S | Headset | Sidetone, Sleep, Battery level | `0951:16ea` `0951:16eb` | No |
+| HyperX Cloud II Core Wireless | Headset | Microphone, Sidetone, Sleep, Battery level, Microphone state | `03f0:0995` `03f0:069f` | No |
 | HyperX Cloud II Wireless | Headset | Sleep, Battery level | `03f0:0696` `03f0:018b` | No |
 | HyperX Cloud II Wireless (Kingston) | Headset | Sidetone, Sleep, Battery level | `0951:1718` | No |
 | HyperX Cloud III | Headset | Sidetone | `03f0:089d` | No |
 | HyperX Cloud III (2026) | Headset | Sidetone | `03f0:03cc` | No |
 | HyperX Cloud III S Wireless | Headset | Equalizer, Sidetone, Sleep, Voice prompts, Battery level, Microphone state | `03f0:02cc` `03f0:06be` | No |
-| HyperX Cloud III Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:05b7` `03f0:0c9d` | No |
+| HyperX Cloud III Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:05b7` `03f0:0fcc` `03f0:0c9d` | No |
+| HyperX Cloud Stinger 2 Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:0d93` | No |
 | HyperX DuoCast | Microphone | Lighting | `03f0:098c` | No |
 | HyperX QuadCast 2 | Microphone | Lighting | `03f0:09af` | No |
 | HyperX QuadCast 2 (controls) | Microphone | Microphone | `03f0:07b4` | No |
@@ -1007,9 +1060,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| JBL Quantum 350 | Headset | Battery level, read only | `0ecb:206b` | No |
+| JBL Quantum 360 | Headset | Battery level, read only | `0ecb:2115` | No |
 | JBL Quantum 610 | Headset | Lighting, Sidetone, Sleep, Battery level, Chat mix level, Microphone state | `0ecb:205c` | No |
 | JBL Quantum 650 | Headset | Microphone, Sidetone, Battery level | `0ecb:2125` `0ecb:2126` | No |
+| JBL Quantum 800 | Headset | Battery level, read only | `0ecb:203e` | No |
 | JBL Quantum 810 | Headset | Lighting, Noise canceling, Sidetone, Sleep, Battery level, Chat mix level, Microphone state | `0ecb:2069` | No |
+| JBL Quantum 910 | Headset | Battery level, read only | `0ecb:2088` | No |
 | JBL Quantum 950 | Headset | Chat mix, Noise canceling, Spatial sound, Battery level, Microphone state | `0ecb:2127` | No |
 
 ## KeebMonkey
@@ -1130,6 +1187,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASTRO MixAmp Pro TR | Mixer | Chat mix, Equalizer, Microphone, Sidetone | `9886:0038` | No |
 | Logitech ASTRO A20 X | Headset | Battery level, read only | `046d:0b35` `046d:0b2e` | No |
 | Logitech ASTRO A50 Gen 5 | Headset | Equalizer, Lighting, Microphone, Sidetone, Volume, Battery level, Chat mix level | `046d:0b1c` | No |
+| Logitech ASTRO A50 X | Headset | Battery level, read only | `046d:0b0b` | No |
 | Logitech G PRO X 2 LIGHTSPEED | Headset | Equalizer, Sidetone, Sleep, Battery level | `046d:0af7` | No |
 | Logitech G PRO X 3 LIGHTSPEED | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level | `046d:0b45` | No |
 | Logitech G325 LIGHTSPEED | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Volume limit, Battery level | `046d:0b21` | No |
@@ -1150,6 +1208,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Macro pad with CH57x chip | Keyboard | Key assignments, Lighting | `1189:8830` `1189:8831` `1189:8832` `1189:8833` `1189:8840` `1189:8842` `1189:8850` `1189:8851` `514c:8850` `514c:8851` | No |
+
+## Mad Catz
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Mad Catz R.A.T. 8+ | Mouse | Lighting | `12cf:0c05` | No |
 
 ## Mad Dog
 
@@ -1235,6 +1299,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | MCHOSE V9 Turbo+ | Headset | Equalizer, Sleep, Voice prompts, Battery level | `3837:600a` | No |
 | MCHOSE V9 Turbo+ charging dock | Headset | Lighting | `3837:6008` | No |
 | MCHOSE X9 | Headset | Equalizer, Lighting, Battery level | `3837:6045` | No |
+
+## Microsoft
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Microsoft Classic IntelliMouse | Mouse | DPI | `045e:0823` | No |
+| Microsoft Pro IntelliMouse | Mouse | Buttons, DPI, Lighting, Polling rate, Sensor | `045e:082a` | No |
+
+## Mionix
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Mionix Castor | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Sensor | `22d4:1316` | No |
 
 ## Monka
 
@@ -1597,12 +1674,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Tartarus Pro | Keyboard | Lighting | `1532:0244` | No |
 | Razer Tartarus V2 | Keyboard | Game mode, Lighting | `1532:022b` | No |
 | Razer Tartarus V2 Pro | Keyboard | Lighting | `1532:02eb` | No |
+| Razer Barracuda X (2022) | Headset | Battery level, read only | `1532:0550` | No |
+| Razer Barracuda X (2022) | Headset | Bluetooth, Equalizer, Sleep, Battery level | `1532:0552` | No |
 | Razer Barracuda X Chroma | Headset | Equalizer, Lighting, Sidetone, Battery level | `1532:0574` | No |
 | Razer BlackShark V2 HyperSpeed | Headset | Bluetooth, Equalizer, Lighting, Sidetone, Sleep, Battery level, Microphone state | `1532:0565` | No |
 | Razer BlackShark V2 HyperSpeed (wired) | Headset | Bluetooth, Equalizer, Sidetone, Sleep, Battery level, Microphone state | `1532:0566` `1532:056e` | No |
 | Razer BlackShark V2 Pro (2020) | Headset | Sidetone, Sleep, Battery level | `1532:0528` | No |
 | Razer BlackShark V3 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1532:057a` `1532:0579` | No |
 | Razer BlackShark V3 Pro | Headset | Equalizer, Noise canceling, Sidetone, Sleep, Battery level, Microphone state | `1532:0577` `1532:0576` | No |
+| Razer BlackShark V3 X HyperSpeed | Headset | Battery level, read only | `1532:057d` `1532:057c` | No |
+| Razer BlackShark V3 X HyperSpeed (Xbox) | Headset | Equalizer, Microphone, Sidetone, Sleep, Battery level | `1532:0a5b` | No |
 | Razer Kraken 7.1 | Headset | Lighting | `1532:0501` `1532:0506` | No |
 | Razer Kraken 7.1 Chroma | Headset | Lighting | `1532:0504` | No |
 | Razer Kraken 7.1 V2 | Headset | Lighting | `1532:0510` | No |
@@ -1802,6 +1883,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Scyrox V6 or V8 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5f7` | No |
 
+## Shokz
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Shokz OpenMeet | Headset | Bluetooth, Equalizer, Lighting, Microphone, Sleep, Voice prompts, Battery level | `3511:2f06` | No |
+
 ## Shure
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1825,6 +1912,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Sony DualSense Edge | Controller | Buttons, Profiles, Sticks, Triggers, Vibration | `054c:0df2` | No |
 | Sony INZONE Buds | Earbuds | Chat mix, Microphone, Noise canceling, Sidetone, Sleep, Voice prompts, Volume, Battery level | `054c:0ec2` | No |
 | Sony INZONE H5 | Headset | Microphone, Sidetone, Battery level, Chat mix level | `054c:0ebf` | No |
 | Sony INZONE H9 II | Headset | Bluetooth, Chat mix, Noise canceling, Sidetone, Sleep, Voice prompts, Volume, Battery level, Microphone state | `054c:0fa8` | No |
@@ -1888,6 +1976,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Rival 95 MSI | Mouse | DPI, Polling rate | `1038:1707` | No |
 | SteelSeries Rival 95 PC Bang | Mouse | DPI, Polling rate | `1038:1704` | No |
 | SteelSeries Rival Dota 2 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1392` | No |
+| SteelSeries Rival Pro | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Sensor, Sleep, Wireless range, Battery level | `1038:1880` | No |
 | SteelSeries Sensei 310 | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1722` | No |
 | SteelSeries Sensei Raw | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:1369` | No |
 | SteelSeries Sensei Raw Black Ops II | Mouse | Buttons, DPI, Lighting, Polling rate | `1038:136f` | No |
@@ -2047,11 +2136,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Turtle Beach Command Series MC7 | Mouse | Battery saver, Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Vibration, Battery level | `10f5:502c` | No |
 | Turtle Beach Vulcan II | Keyboard | Lighting, Per-key lighting | `10f5:501b` | No |
 | Turtle Beach Vulcan II TKL | Keyboard | Lighting, Per-key lighting | `10f5:5023` | No |
 | Turtle Beach Stealth 600 Gen 2 USB | Headset | Equalizer, Sidetone, Voice prompts, Battery level | `10f5:004b` `10f5:0049` | No |
 | Turtle Beach Stealth 600 Gen 2 USB (Xbox) | Headset | Equalizer, Sidetone, Voice prompts, Battery level | `10f5:004c` | No |
 | Turtle Beach Stealth 700 Gen 3 | Headset | Battery level, read only | `10f5:2251` | No |
+| Turtle Beach Stealth Pro II (PC) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:2287` `10f5:2288` | No |
+| Turtle Beach Stealth Pro II (PC, wired) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:2289` | No |
+| Turtle Beach Stealth Pro II (Xbox) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:2283` `10f5:229b` | No |
+| Turtle Beach Stealth Pro II (Xbox, wired) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:229e` | No |
 
 ## VAXEE
 

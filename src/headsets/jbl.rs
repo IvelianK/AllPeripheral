@@ -4,9 +4,12 @@
 // SPDX-FileCopyrightText: 2026 Thiago Vespa
 // SPDX-FileCopyrightText: 2026 Matheus Nicéas
 // SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-FileCopyrightText: 2026 Cluxnei
+// SPDX-FileCopyrightText: 2026 Visner-org
+// SPDX-FileCopyrightText: 2026 MertBak
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! JBL Quantum 610, 650, 810 and 950.
+//! JBL Quantum 350, 360, 610, 650, 800, 810, 910 and 950.
 //!
 //! The colors of the 610 and 810 are left out: a wrong number of segments damages the lighting controller of the 810.
 use super::*;
@@ -16,6 +19,8 @@ pub enum Variant {
     /// One report for each setting.
     Q610,
     Q810,
+    /// Like the 610, but only its battery is known. Also the 350, 800 and 910.
+    Q360,
     /// Numbered settings inside a single report.
     Q650,
     Q950,
@@ -43,8 +48,8 @@ fn anc() -> Setting {
 
 pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     match v {
-        Q610 | Q810 => {
-            if matches!(v, Q610) && report(io, 0x68)? == 0 {
+        Q360 | Q610 | Q810 => {
+            if !matches!(v, Q810) && report(io, 0x68)? == 0 {
                 return Err(Error::Offline);
             }
             let level = match report(io, 0x49)? {
@@ -52,6 +57,9 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
                 p @ 0..=100 => Ok((Some(p as u32), false)),
                 _ => rejected("battery level out of range"),
             };
+            if matches!(v, Q360) {
+                return Ok(vec![battery(level)?]);
+            }
             let mut s = vec![battery(level)?, mic_state(report(io, 0x67)? == 0)];
             let mix = report(io, 0x62)? as u32;
             if mix <= 16 {
@@ -204,6 +212,13 @@ mod tests {
         write(&f.io(), Q610, "idle", &n(120)).unwrap();
         assert_eq!(f.sent(), [(vec![0x75, 24], 2)]);
         assert_eq!(read(&Fake::new([&[0x68, 0]]).io(), Q610).err(), Some(Error::Offline));
+    }
+
+    #[test]
+    fn only_the_battery() {
+        let s = read(&Fake::new([&[0x68, 1], &[0x49, 85]]).io(), Q360).unwrap();
+        assert_eq!((s.len(), text(&s, "battery")), (1, json!("85 %")));
+        assert_eq!(read(&Fake::new([&[0x68, 0], &[0x49, 85]]).io(), Q360).err(), Some(Error::Offline));
     }
 
     fn r(kind: u8, id: u16, v: u8) -> Vec<u8> {

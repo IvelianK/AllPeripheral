@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Game controllers that keep their settings in their own memory. Reading, testing and emulating any controller is in `controllers`.
 
+mod bigbigwon;
+mod easysmx;
+mod edge;
 mod eightbitdo;
+mod flydigi;
+mod gamesir;
+mod nova;
 mod wolverine;
 
 use crate::{device::*, keyboards::Port};
@@ -12,28 +18,45 @@ use serde_json::{Map, Value, json};
 const CATEGORY: &str = "controller";
 const PROFILE: &str = "profile";
 const BUTTONS: &str = "buttons";
+const OTHERS: &str = "that comes from another program and could not be restored";
+const MOTORS: [(&str, &str); 2] = [("vibration_left", "Left motor"), ("vibration_right", "Right motor")];
+/// Sticks and triggers. Of each one, where it starts, where it ends and the output it starts from.
+type Zone = ([&'static str; 3], [&'static str; 3], &'static str);
+const ZONES: [Zone; 4] = [
+    (["stick_left_start", "stick_left_end", "stick_left_least"], ["Left stick: dead zone", "Left stick: where it reaches the maximum", "Left stick: least output"], "Sticks"),
+    (["stick_right_start", "stick_right_end", "stick_right_least"], ["Right stick: dead zone", "Right stick: where it reaches the maximum", "Right stick: least output"], "Sticks"),
+    (["trigger_left_start", "trigger_left_end", "trigger_left_least"], ["Left trigger: dead zone", "Left trigger: where it reaches the maximum", "Left trigger: least output"], "Triggers"),
+    (["trigger_right_start", "trigger_right_end", "trigger_right_least"], ["Right trigger: dead zone", "Right trigger: where it reaches the maximum", "Right trigger: least output"], "Triggers"),
+];
 
 pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
-    eightbitdo::links(all).chain(wolverine::links(all))
+    eightbitdo::links(all).chain(wolverine::links(all)).chain(gamesir::links(all)).chain(nova::links(all)).chain(flydigi::links(all)).chain(bigbigwon::links(all)).chain(easysmx::links(all)).chain(edge::links(all))
 }
 
 #[cfg(test)]
 pub fn count() -> usize {
-    eightbitdo::IDS.len() + wolverine::MODELS.len()
+    eightbitdo::IDS.len() + wolverine::MODELS.len() + gamesir::COUNT + nova::COUNT + flydigi::COUNT + bigbigwon::COUNT + easysmx::COUNT + edge::COUNT
 }
 
 #[cfg(test)]
 pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
-    match i.checked_sub(eightbitdo::IDS.len()) {
-        None => eightbitdo::fake(i, port),
-        Some(i) => wolverine::fake(i, port),
+    let Some(mut i) = i.checked_sub(eightbitdo::IDS.len()) else { return eightbitdo::fake(i, port) };
+    macro_rules! of {
+        ($($m:ident $n:expr),*) => {
+            $(if i < $n {
+                return $m::fake(i, port);
+            }
+            i -= $n;)*
+        };
     }
+    of!(wolverine wolverine::MODELS.len(), gamesir gamesir::COUNT, nova nova::COUNT, flydigi flydigi::COUNT, bigbigwon bigbigwon::COUNT, easysmx easysmx::COUNT, edge edge::COUNT);
+    unreachable!("{i}")
 }
 
 /// Ids, name and what can be changed, in the order of `fake`.
 #[cfg(test)]
 pub fn listed() -> Vec<(u16, u16, &'static str, Vec<&'static str>)> {
-    eightbitdo::listed().chain(wolverine::listed()).collect()
+    eightbitdo::listed().chain(wolverine::listed()).chain(gamesir::listed()).chain(nova::listed()).chain(flydigi::listed()).chain(bigbigwon::listed()).chain(easysmx::listed()).chain(edge::listed()).collect()
 }
 
 fn open_path(api: &HidApi, d: &DeviceInfo) -> Result<HidDevice> {
@@ -50,6 +73,11 @@ fn percent(id: &'static str, group: &'static str, label: &str, value: Value) -> 
 
 fn toggle(v: &Value) -> Result<bool> {
     v.as_bool().map_or_else(|| invalid("expected on or off"), Ok)
+}
+
+/// Which of `ZONES`, and which of its three.
+fn zone(id: &str) -> Option<(usize, usize)> {
+    ZONES.iter().enumerate().find_map(|(i, z)| Some((i, z.0.iter().position(|n| *n == id)?)))
 }
 
 /// `rows`: id and name of each button, by rows. `now`: function of each id, in `mice::text` form.
@@ -78,4 +106,24 @@ fn look(s: &[EffectOpt], v: &Value) -> Result<(&'static str, Vec<[u8; 3]>)> {
 fn pace(v: &Value, of: [u8; 3]) -> Result<u8> {
     let n = number(v.get("speed").unwrap_or(&json!(2)), 1.0, 3.0)?;
     if n.fract() == 0.0 { Ok(of[n as usize - 1]) } else { invalid("must be a whole number") }
+}
+
+/// Degrees, and saturation and brightness in percentages.
+fn hue(c: [u8; 3]) -> (u16, u8, u8) {
+    let [r, g, b] = c.map(|v| v as f64);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let d = max - min;
+    if d == 0.0 {
+        return (0, 0, (max / 2.55).round() as u8);
+    }
+    let h = if max == r { (g - b) / d } else if max == g { 2.0 + (b - r) / d } else { 4.0 + (r - g) / d };
+    ((h.rem_euclid(6.0) * 60.0).round() as u16 % 360, (100.0 * d / max).round() as u8, (max / 2.55).round() as u8)
+}
+
+fn rgb(h: u16, s: u8, v: u8) -> [u8; 3] {
+    let (h, s, v) = (h as f64 / 60.0, s.min(100) as f64 / 100.0, v.min(100) as f64 * 2.55);
+    [5.0, 3.0, 1.0].map(|n: f64| {
+        let k = (n + h).rem_euclid(6.0);
+        (v - v * s * k.min(4.0 - k).clamp(0.0, 1.0)).round() as u8
+    })
 }

@@ -79,14 +79,14 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,300 models from over 130 brands:
+More than 1,350 models from over 140 brands:
 
 | | Brands with the most models |
 |---|---|
 | **Mice** (over 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **Keyboards** (over 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Headsets and audio** (over 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
-| **Controllers** (4) | Razer and 8BitDo, the ones that keep their settings themselves |
+| **Controllers** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX and the Sony DualSense Edge, the ones that keep their settings themselves |
 
 How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
 

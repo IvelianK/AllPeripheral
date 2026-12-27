@@ -18,6 +18,8 @@ pub enum Variant {
     G325,
     A20x { wired: bool },
     A50Gen5,
+    /// Only its battery is known.
+    A50X,
     A50Gen4,
     MixAmp,
     G535,
@@ -40,6 +42,10 @@ const GATES: [&str; 3] = ["Off", "Night", "Tournament"];
 
 pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     match v {
+        A50X => {
+            let r = gen5(io, 6, 0x0c)?;
+            Ok(vec![battery(if r[6] <= 100 { Ok((Some(r[6] as u32), r[8] != 0)) } else { rejected("battery level out of range") })?])
+        }
         A50Gen5 => {
             let r = gen5(io, 6, 0x0c)?;
             let mut s = vec![battery(Ok((Some(r[6] as u32), r[8] != 0)))?];
@@ -1158,5 +1164,13 @@ mod tests {
         let model = MODELS.iter().find(|m| matches!(m.proto, Proto::Logitech(MixAmp))).unwrap();
         let memory = Memory(RefCell::new((0, [[12; 5], [13; 5], [14; 5], [15; 5]], [50; 10], vec![])));
         crate::fuzz::contract(&mut Headset::new(model, Io::new(Box::new(memory), None)), &["noise"]); // The one it has is fixed.
+    }
+
+    #[test]
+    fn a50_x() {
+        let f = Fake::new([&[2, 0x0c, 6, 0, 6, 1, 88, 0, 1]]);
+        let s = read(&f.io(), A50X).unwrap();
+        assert_eq!((s.len(), text(&s, "battery")), (1, json!("88 %, charging")));
+        assert_eq!(f.sent(), [(vec![2, 0x0c, 3, 0, 6, 0x0c], 64)]);
     }
 }

@@ -4,6 +4,8 @@
 // SPDX-FileCopyrightText: 2026 omarafifi-1
 // SPDX-FileCopyrightText: 2026 Just-Haze
 // SPDX-FileCopyrightText: 2026 IvelianK
+// SPDX-FileCopyrightText: 2023 Lennard Kittner
+// SPDX-FileCopyrightText: 2026 Battery Hub contributors
 // SPDX-License-Identifier: GPL-3.0-only AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 use super::{others::effects, *};
@@ -12,6 +14,8 @@ use super::{others::effects, *};
 pub enum Variant {
     Cloud2,
     Cloud2Kingston,
+    Cloud2Core,
+    Stinger2,
     Cloud3,
     Cloud3Wireless,
     Cloud3S,
@@ -19,6 +23,7 @@ pub enum Variant {
     CloudAlpha2,
     CloudAlphaS,
     CloudFlight,
+    CloudFlight2,
     /// Microphones: lighting only.
     QuadCastS,
     QuadCast2,
@@ -42,6 +47,37 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             with(sidetone_toggle(), cloud3(io, 6)?.map(|v| v != 0)),
             known(sidetone_level(-60, -6, "dB"), cloud3(io, 5)?.map(|v| v as i8)),
         ],
+        Stinger2 => {
+            let ask = |cmd| stinger(io, cmd);
+            let r = ask(2)?;
+            let get = |cmd| ask(cmd).ok().map(|r| r[4]);
+            // Without the millivolts there is no reading.
+            let level = if r[5..7] != [0, 0] && r[7] <= 100 { Ok((Some(r[7] as u32), ask(3)?[4] == 1)) } else { rejected("battery level out of range") };
+            vec![
+                battery(level)?,
+                with(sidetone_toggle(), get(6).filter(|v| *v < 2).map(|v| v == 1)),
+                known(idle(90, 1), get(7)),
+            ].into_iter().chain(get(5).filter(|v| *v < 2).map(|v| mic_state(v == 1))).collect()
+        }
+        Cloud2Core => {
+            let ask = |cmd| core(io, cmd);
+            if ask(0x82)?[2] != 1 {
+                return Err(Error::Offline);
+            }
+            let r = ask(0x89)?;
+            let get = |cmd| ask(cmd).ok().map(|r| r[2]);
+            vec![
+                battery(if r[2..4] != [0, 0] && r[4] <= 100 { Ok((Some(r[4] as u32), get(0x8a) == Some(1))) } else { rejected("battery level out of range") })?,
+                with(sidetone_toggle(), get(0x84).filter(|v| *v < 2).map(|v| v == 1)),
+                known(sidetone_level(-5, 5, ""), get(0x88).map(|v| v as i8)),
+                with(toggle("mic_gate", MIC, "Noise gate"), get(0x8d).filter(|v| *v < 2).map(|v| v == 1)),
+                known(idle(90, 1), get(0x85)),
+            ].into_iter().chain(get(0x86).filter(|v| *v < 2).map(|v| mic_state(v == 1))).collect()
+        }
+        CloudFlight2 => {
+            let r = io.ask(&[0x50, 2], 2, 4, |r| r.starts_with(&[0x51, 2]))?;
+            vec![battery(if (1..=100).contains(&r[2]) { Ok((Some(r[2] as u32), r[3] == 1)) } else { rejected("battery level out of range") })?]
+        }
         Cloud3Wireless => {
             if cloud3w(io, 0x82)?[2] != 1 {
                 return Err(Error::Offline);
@@ -141,6 +177,12 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         },
         (Cloud2Kingston, "idle") => kingston(io, 0x18, n).map(drop),
         (Cloud2Kingston, "sidetone") => kingston_send(io, 0x19, n),
+        (Stinger2, "sidetone") => io.send(&[6, 0xff, 0xbb, 0x21, n], 20),
+        (Stinger2, "idle") => io.send(&[6, 0xff, 0xbb, 0x22, n], 20),
+        (Cloud2Core, "sidetone") => io.send(&[0x66, 1, n], 64),
+        (Cloud2Core, "sidetone_level") => io.send(&[0x66, 5, n], 64),
+        (Cloud2Core, "mic_gate") => io.send(&[0x66, 0x0f, n], 64),
+        (Cloud2Core, "idle") => io.send(&[0x66, 2, n], 64),
         (Cloud3, "sidetone") => io.main.feature(&padded(&[0x20, 0x86, n], 62)),
         (Cloud3, "sidetone_level") => io.main.feature(&padded(&[0x20, 0x85, n], 62)),
         (Cloud3Wireless, "sidetone") => cloud3w_send(io, 1, n),
@@ -222,6 +264,14 @@ fn cloud3w_send(io: &Io, cmd: u8, value: u8) -> Result<()> {
 
 fn cloud3w(io: &Io, cmd: u8) -> Result<Vec<u8>> {
     io.ask(&[0x66, cmd], 62, 5, |r| r.starts_with(&[0x66, cmd]))
+}
+
+fn core(io: &Io, cmd: u8) -> Result<Vec<u8>> {
+    io.ask(&[0x66, cmd], 64, 5, |r| r.starts_with(&[0x66, cmd]))
+}
+
+fn stinger(io: &Io, cmd: u8) -> Result<Vec<u8>> {
+    io.ask(&[6, 0xff, 0xbb, cmd], 20, 8, |r| r.starts_with(&[6, 0xff, 0xbb, cmd]))
 }
 
 /// Stored in the microphone. With the light off, both colors arrive as black.
@@ -443,6 +493,40 @@ mod tests {
         assert_eq!(f.sent(), [([&head[..], &[2]].concat(), 62), ([&head[..], &[3]].concat(), 62), ([&head[..], &[0x1a]].concat(), 62)]);
         write(&f.io(), Cloud2Kingston, "sidetone", &n(1)).unwrap();
         assert_eq!(f.sent(), [([&head[..], &[0x19, 1]].concat(), 62)]);
+    }
+
+    #[test]
+    fn stinger_2() {
+        let r = |cmd, v, level| vec![6, 0xff, 0xbb, cmd, v, 0x0f, 0xa0, level];
+        let f = Fake::new([&r(2, 0, 73)[..], &r(3, 1, 0), &r(6, 1, 0), &r(7, 20, 0), &r(5, 1, 0)]);
+        let s = read(&f.io(), Stinger2).unwrap();
+        assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "idle"), text(&s, "mic_state")), (json!("73 %, charging"), json!(true), json!(20), json!("Muted")));
+        writable(&s, |id, i| write(&Fake::default().io(), Stinger2, id, i));
+        assert_eq!(f.sent()[0], (vec![6, 0xff, 0xbb, 2], 20));
+        write(&f.io(), Stinger2, "idle", &n(30)).unwrap();
+        write(&f.io(), Stinger2, "sidetone", &n(1)).unwrap();
+        assert_eq!(f.sent(), [(vec![6, 0xff, 0xbb, 0x22, 30], 20), (vec![6, 0xff, 0xbb, 0x21, 1], 20)]);
+    }
+
+    #[test]
+    fn cloud_2_core() {
+        let f = Fake::new([&[0x66, 0x82, 1, 0, 0], &[0x66, 0x89, 0x0f, 0xa0, 71], &[0x66, 0x8a, 1, 0, 0], &[0x66, 0x84, 1, 0, 0], &[0x66, 0x88, 0xfb, 0, 0], &[0x66, 0x8d, 1, 0, 0], &[0x66, 0x85, 20, 0, 0], &[0x66, 0x86, 0, 0, 0]]);
+        let s = read(&f.io(), Cloud2Core).unwrap();
+        assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "sidetone_level")), (json!("71 %, charging"), json!(true), json!(-5)));
+        assert_eq!((text(&s, "mic_gate"), text(&s, "idle"), text(&s, "mic_state")), (json!(true), json!(20), json!("Active")));
+        writable(&s, |id, i| write(&Fake::default().io(), Cloud2Core, id, i));
+        f.sent();
+        write(&f.io(), Cloud2Core, "sidetone_level", &n(-5i16 as u16)).unwrap();
+        write(&f.io(), Cloud2Core, "mic_gate", &n(0)).unwrap();
+        assert_eq!(f.sent(), [(vec![0x66, 5, 0xfb], 64), (vec![0x66, 0x0f], 64)]);
+        assert_eq!(read(&Fake::new([&[0x66, 0x82, 0, 0, 0]]).io(), Cloud2Core).err(), Some(Error::Offline));
+    }
+
+    #[test]
+    fn cloud_flight_2() {
+        let f = Fake::new([&[0xfb, 0x0a, 0, 1], &[0x51, 2, 80, 1]]);
+        assert_eq!(text(&read(&f.io(), CloudFlight2).unwrap(), "battery"), "80 %, charging");
+        assert_eq!(f.sent(), [(vec![0x50, 2], 2)]);
     }
 
     #[test]

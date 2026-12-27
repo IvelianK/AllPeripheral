@@ -79,18 +79,18 @@ pub struct Memory {
     macros: Area,
 }
 
-/// CRC-CCITT, seed 0xFFFF.
-fn crc(data: &[u8]) -> u16 {
-    data.iter().fold(0xffff, |crc, b| (0..8).fold(crc ^ (*b as u16) << 8, |c, _| if c & 0x8000 != 0 { c << 1 ^ 0x1021 } else { c << 1 }))
+/// CRC-CCITT.
+pub fn crc(seed: u16, data: &[u8]) -> u16 {
+    data.iter().fold(seed, |crc, b| (0..8).fold(crc ^ (*b as u16) << 8, |c, _| if c & 0x8000 != 0 { c << 1 ^ 0x1021 } else { c << 1 }))
 }
 
 pub fn sealed(sector: &[u8]) -> bool {
-    sector.split_last_chunk::<2>().is_some_and(|(data, sum)| crc(data).to_be_bytes() == *sum)
+    sector.split_last_chunk::<2>().is_some_and(|(data, sum)| crc(0xffff, data).to_be_bytes() == *sum)
 }
 
 pub fn seal(sector: &mut [u8]) {
     if let Some((data, sum)) = sector.split_last_chunk_mut::<2>() {
-        *sum = crc(data).to_be_bytes();
+        *sum = crc(0xffff, data).to_be_bytes();
     }
 }
 

@@ -116,7 +116,7 @@ fn is(m: &[u8], kind: u8, command: [u8; 2]) -> bool {
 }
 
 /// Responses do not arrive on their own: the input report must be requested until it carries them.
-fn request(io: &Io, to: u8, command: [u8; 2], args: &[u8], attempts: u8, accept: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
+pub(super) fn request(io: &Io, to: u8, command: [u8; 2], args: &[u8], attempts: u8, accept: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
     let len = (2 + args.len()) as u8;
     let message = [&[6, 4 + len, to, 5, REQUEST, len, 0], &command[..], args].concat();
     for _ in 0..attempts {

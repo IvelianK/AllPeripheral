@@ -6,7 +6,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Mouse table: USB id, how to talk to it and which protocol it uses.
 
-use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, kludge, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
+use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, kludge, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, pending::Variant as P, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: super::At, proto: Proto) -> Model {
     Model { vid, pid, name, at, proto }
@@ -258,6 +258,7 @@ pub const MODELS: &[Model] = &[
     mouse_1038(0x1856, "SteelSeries Prime CS:GO Neo Noir", Interface(0), aerox::MUTE_PRIME),
     mouse_1038(0x182c, "SteelSeries Prime+", Interface(0), aerox::MUTE_PRIME),
     aerox(0x184d, "SteelSeries Prime Mini", aerox::MUTE_PRIME_MINI),
+    aerox(0x1880, "SteelSeries Rival Pro", aerox::Variant::RivalPro),
     aerox(0x1840, "SteelSeries Prime Wireless", aerox::prime(true)),
     aerox(0x1842, "SteelSeries Prime Wireless, wired", aerox::prime(false)),
     aerox(0x1848, "SteelSeries Prime Mini Wireless", aerox::prime(true)),
@@ -308,6 +309,14 @@ pub const MODELS: &[Model] = &[
     sino(0x258a, 0x1007, "SinoWealth mouse (T-TGM301 or Marvo G961)"),
     m(0x258a, 0x0012, "Nubwo X7", Report(2), Proto::Other(O::Nubwo)),
     m(0x1ea7, 0x4011, "Etekcity Scroll Alpha", Report(7), Proto::Other(O::Etekcity)),
+    m(0x045e, 0x0823, "Microsoft Classic IntelliMouse", Exact(1, 0x0c, 1), Proto::Pending(P::Classic)),
+    m(0x045e, 0x082a, "Microsoft Pro IntelliMouse", Exact(1, 0xff07, 0x0212), Proto::Pending(P::Pro)),
+    m(0x22d4, 0x1316, "Mionix Castor", Vendor(0xff01), Proto::Pending(P::Castor)),
+    m(0x12cf, 0x0436, "Cougar Dualblader", Report(0x0c), Proto::Pending(P::Dualblader)),
+    m(0x12cf, 0x0c05, "Mad Catz R.A.T. 8+", Report(0x0c), Proto::Rat8),
+    m(0x258a, 0x002e, "DELUX M800 (2021), wired", Report(8), Proto::Pending(P::M800(false))),
+    m(0x258a, 0x002f, "DELUX M800 (2021), receiver", Report(8), Proto::Pending(P::M800(true))),
+    m(0x10f5, 0x502c, "Turtle Beach Command Series MC7", Exact(2, 0xff01, 1), Proto::Mc7),
     m(0x28da, 0x3101, "G.Skill Ripjaws MX780", Report(5), Proto::Other(O::GSkill)),
     m(0x04d9, 0xfc30, "Redragon M711 Cobra", Page(2, 0xffa0), Proto::Redragon(Red::M711)),
     m(0x04d9, 0xfc4f, "Redragon M719 Invader", Page(2, 0xffa0), Proto::Redragon(Red::M719)),
@@ -721,6 +730,8 @@ pub const MODELS: &[Model] = &[
     aurora(0x36a7, 0xa857, "WLmouse Beast X V2, wired", Wlmouse(26000, false, 1000)),
     m(0x1915, 0x0723, "Darmoshark, receiver", Usage(0xff0a, 1), Proto::Esports(E::Darmoshark(0x41))),
     m(0x1915, 0x073c, "Darmoshark, wired", Usage(0xff0a, 1), Proto::Esports(E::Darmoshark(1))),
+    m(0x320f, 0x706e, "HECATE G3M Pro, receiver", Usage(0xff1c, 0x92), Proto::G3m),
+    m(0x248a, 0xff30, "Darmoshark M3 or Attack Shark M3, receiver", Report(0x51), Proto::M3),
     m(0x249a, 0x5c2f, "AJAZZ AJ179 or AJ159, receiver", Interface(2), Proto::Xctech),
     m(0x248a, 0x5c2e, "AJAZZ AJ179 or AJ159, wired", Interface(2), Proto::Xctech),
     m(0x248a, 0x5d2e, "AJAZZ AJ179, wired (5D2E)", Interface(2), Proto::Xctech),

@@ -88,7 +88,7 @@ pub fn write(io: &Io, id: &str, i: &Input) -> Result<()> {
 }
 
 /// CRC-16/ANSI.
-fn crc(data: &[u8]) -> [u8; 2] {
+pub(super) fn crc(data: &[u8]) -> [u8; 2] {
     let step = |c: u16, _| if c & 1 != 0 { c >> 1 ^ 0xa001 } else { c >> 1 };
     data.iter().fold(0u16, |c, b| (0..8).fold(c ^ *b as u16, step)).to_be_bytes()
 }
