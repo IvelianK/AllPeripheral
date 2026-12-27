@@ -13,6 +13,7 @@ pub const MAX: u8 = 12;
 const F13: u8 = 0x68;
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
+#[serde(default)]
 pub struct Soft {
     pub on: bool,
     pub macros: Vec<Macro>,

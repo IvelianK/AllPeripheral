@@ -2,23 +2,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Saved settings, in a JSON file in the user's configuration folder.
 
+mod rescue;
+
 use crate::{actions::{Scene, Shortcut}, cameras, controllers, parts, soft::Soft, sound};
-use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs, io, io::Write, path::{Path, PathBuf}};
+use rescue::Rest;
+use std::{collections::{BTreeMap, BTreeSet}, env, fs, hash::{DefaultHasher, Hash, Hasher}, io, io::Write, path::{Path, PathBuf}};
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Config {
     pub version: u32,
+    /// The version of the program that wrote it. The first ones did not say.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub app: String,
     #[serde(default)]
     pub devices: BTreeMap<String, Saved>,
     #[serde(default)]
     pub soft: Soft,
     #[serde(default)]
     pub ui: Ui,
-    #[serde(default, deserialize_with = "known", skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shortcuts: Vec<Shortcut>,
-    #[serde(default, deserialize_with = "known", skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenes: Vec<Scene>,
     /// Order and size of the cards of each page that was rearranged.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -41,11 +47,6 @@ pub struct Card {
     /// Where it was left on a page of that many columns: its first column, and the space above in steps.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub at: BTreeMap<u8, (u8, u8)>,
-}
-
-/// Leaves out what this version does not understand: one from a newer version must not make the whole file unreadable.
-fn known<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D::Error> {
-    Ok(Vec::<Value>::deserialize(d)?.into_iter().filter_map(|v| serde_json::from_value(v).ok()).collect())
 }
 
 /// Interface preferences. They live here because the port, and with it the browser storage, changes on every start.
@@ -144,6 +145,7 @@ impl Ui {
 
 #[derive(Serialize, Deserialize, Clone, Default, Debug, PartialEq)]
 pub struct Saved {
+    #[serde(default)]
     pub name: String,
     #[serde(default)]
     pub settings: Map<String, Value>,
@@ -176,9 +178,22 @@ pub struct Saved {
 pub struct Store {
     path: PathBuf,
     pub config: Config,
-    /// Name given to a file that could not be read, if there was one.
-    pub aside: Option<String>,
+    rest: Rest,
+    /// The file that could not be read whole, if there was one.
+    pub aside: Option<Aside>,
 }
+
+/// A copy of a file that could not be read whole.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Aside {
+    pub file: String,
+    /// What is in use: the `rest` of it, the last `copy`, or `none`.
+    pub now: &'static str,
+}
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// How many copies from before an update are kept.
+const COPIES: usize = 5;
 
 /// Where the programs of this user keep their settings.
 pub fn base() -> io::Result<PathBuf> {
@@ -209,80 +224,135 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     o.write(true).create(true).truncate(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
-    let mut f = o.open(&tmp)?;
-    f.write_all(data)?;
-    f.sync_all()?;
-    drop(f);
-    fs::rename(tmp, path)
+    let done = (|| {
+        let mut f = o.open(&tmp)?;
+        f.write_all(data)?;
+        f.sync_all()?;
+        drop(f);
+        fs::rename(&tmp, path)
+    })();
+    if done.is_err() {
+        // Half of it would take up the space that is missing.
+        let _ = fs::remove_file(&tmp);
+    }
+    done
 }
 
+/// A file to import: whoever chose it has to know if something in it is wrong. The preferences do not come in.
 pub fn parse(data: &[u8]) -> Result<Config, String> {
-    let c: Config = serde_json::from_slice(data).map_err(|e| e.to_string())?;
-    if c.version == 1 { Ok(c) } else { Err(format!("unsupported version {}", c.version)) }
+    let r = rescue::read(data)?;
+    match r.bad.iter().find(|(at, _)| !["shortcuts", "scenes", "ui"].contains(&at.split('/').next().unwrap_or_default())) {
+        Some((at, _)) => Err(format!("{at} is not valid")),
+        None => Ok(r.config),
+    }
+}
+
+/// The copies next to the settings, by the moment they were made.
+fn copies(path: &Path) -> Vec<(u64, PathBuf)> {
+    let all = path.parent().and_then(|d| fs::read_dir(d).ok()).into_iter().flatten().flatten();
+    let mut all: Vec<_> = all.filter_map(|f| Some((f.file_name().to_str()?.strip_prefix("config.backup-")?.strip_suffix(".json")?.parse().ok()?, f.path()))).collect();
+    all.sort();
+    all
+}
+
+/// Keeps a copy of the settings, unless there is one already.
+fn back_up(path: &Path, data: &[u8]) -> io::Result<()> {
+    let all = copies(path);
+    if all.iter().any(|(_, p)| fs::read(p).is_ok_and(|d| d == data)) {
+        return Ok(());
+    }
+    let now = all.last().map_or(0, |l| l.0.saturating_add(1)).max(seconds());
+    write_atomic(&path.with_extension(format!("backup-{now}.json")), data)?;
+    for (_, old) in all.iter().rev().skip(COPIES - 1) {
+        let _ = fs::remove_file(old);
+    }
+    Ok(())
+}
+
+fn seconds() -> u64 {
+    std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.as_secs())
+}
+
+/// Puts back a copy, or the last one that is not what there is now, which is kept as another copy. The program has to be closed.
+pub fn restore(path: &Path, from: Option<&Path>) -> io::Result<()> {
+    let now = match fs::read(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        r => Some(r?),
+    };
+    let data = match from {
+        Some(p) => fs::read(p)?,
+        None => copies(path).iter().rev().filter_map(|(_, p)| fs::read(p).ok()).find(|d| Some(d) != now.as_ref() && rescue::read(d).is_ok()).ok_or_else(|| io::Error::other("there is no other copy of the settings"))?,
+    };
+    rescue::read(&data).map_err(io::Error::other)?;
+    if let Some(now) = now {
+        back_up(path, &now)?;
+    }
+    write_atomic(path, &data)
 }
 
 impl Store {
-    /// An unreadable file is set aside, not overwritten.
+    /// What cannot be read is set aside, not overwritten.
     pub fn open(path: PathBuf) -> io::Result<Self> {
-        let mut aside = None;
-        let config = match fs::read(&path) {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Config { version: 1, ..Default::default() },
-            Err(e) => return Err(e),
-            Ok(data) => match parse(&data) {
-                Ok(c) => c,
-                // Starting without it would lose the original values.
-                Err(_) if serde_json::from_slice::<Value>(&data).is_ok_and(|v| v["version"].as_u64() > Some(1)) => {
-                    return Err(io::Error::other("the settings were saved by a newer version of AllPeripheral: install it again, or move config.json somewhere else"));
-                }
-                Err(_) => {
-                    let secs = std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.as_secs());
-                    let to = path.with_extension(format!("unreadable-{secs}.json"));
-                    fs::rename(&path, &to)?;
-                    aside = Some(to.display().to_string());
-                    Config { version: 1, ..Default::default() }
-                }
-            },
+        let data = match fs::read(&path) {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Store { path, config: Config { version: 1, app: VERSION.into(), ..Default::default() }, rest: Rest::default(), aside: None }),
+            r => r?,
         };
-        Ok(Store { path, config, aside })
+        let read = match rescue::read(&data) {
+            Ok(r) => r,
+            // Starting without it would lose the original values.
+            Err(_) if rescue::value(&data).is_ok_and(|v| v["version"].as_u64() > Some(1)) => {
+                return Err(io::Error::other("the settings were saved by a newer version of AllPeripheral: install it again, or move config.json somewhere else"));
+            }
+            Err(_) => return Self::start_over(path),
+        };
+        let mut aside = None;
+        if !read.bad.is_empty() {
+            // What is not understood stays in the file while nothing takes its place: once is enough to tell.
+            let mut h = DefaultHasher::new();
+            serde_json::to_string(&read.bad)?.hash(&mut h);
+            let to = path.with_extension(format!("unreadable-{:016x}.json", h.finish()));
+            if !to.exists() {
+                write_atomic(&to, &data)?;
+                aside = Some(Aside { file: to.display().to_string(), now: "rest" });
+            }
+        }
+        let mut s = Store { path, config: read.config, rest: read.rest, aside };
+        if s.config.app != VERSION {
+            let from = std::mem::replace(&mut s.config.app, VERSION.into());
+            // Without room for the copy the program still works, and it is tried again next time.
+            if let Err(e) = back_up(&s.path, &data).and_then(|()| s.save()) {
+                eprintln!("could not keep a copy of the settings: {e}");
+                s.config.app = from;
+            }
+        }
+        Ok(s)
+    }
+
+    /// Nothing can be read: the last copy, or else empty settings.
+    fn start_over(path: PathBuf) -> io::Result<Self> {
+        let to = path.with_extension(format!("unreadable-{}.json", seconds()));
+        let copy = copies(&path).iter().rev().find_map(|(_, p)| rescue::read(&fs::read(p).ok()?).ok());
+        fs::rename(&path, &to)?;
+        let aside = Some(Aside { file: to.display().to_string(), now: if copy.is_some() { "copy" } else { "none" } });
+        let Some(r) = copy else { return Ok(Store { path, config: Config { version: 1, app: VERSION.into(), ..Default::default() }, rest: Rest::default(), aside }) };
+        let s = Store { path, config: Config { app: VERSION.into(), ..r.config }, rest: r.rest, aside };
+        // Otherwise the next start would find nothing.
+        s.save().inspect_err(|_| drop(fs::rename(&to, &s.path)))?;
+        Ok(s)
     }
 
     pub fn save(&self) -> io::Result<()> {
-        let data = serde_json::to_vec_pretty(&self.config)?;
+        let mut data = serde_json::to_vec_pretty(&self.config)?;
         // What could not be read back, such as values nested too deep, never replaces a good file.
-        parse(&data).map_err(io::Error::other)?;
+        serde_json::from_slice::<Config>(&data)?;
+        if !self.rest.is_empty() {
+            let mut all = serde_json::to_value(&self.config)?;
+            self.rest.put_back(&mut all);
+            data = serde_json::to_vec_pretty(&all)?;
+        }
         write_atomic(&self.path, &data)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn save_and_load() {
-        let d = env::temp_dir().join(format!("allperipheral-{}", std::process::id()));
-        fs::create_dir_all(&d).unwrap();
-        let p = d.join("config.json");
-        let mut s = Store::open(p.clone()).unwrap();
-        s.config.devices.insert("a".into(), Saved { name: "A".into(), settings: Map::from_iter([("x".into(), 5.into())]), ..Default::default() });
-        s.save().unwrap();
-        s.save().unwrap();
-        assert_eq!(Store::open(p.clone()).unwrap().config, s.config);
-        fs::write(&p, "{broken").unwrap();
-        let s2 = Store::open(p).unwrap();
-        assert!(s2.config.devices.is_empty() && s2.aside.is_some_and(|a| a.contains("unreadable-")));
-        let kept = fs::read_dir(&d).unwrap().any(|f| fs::read(f.unwrap().path()).unwrap() == b"{broken");
-        assert!(kept, "the unreadable file is kept");
-        fs::remove_dir_all(d).unwrap();
-        assert!(parse(br#"{"version":2}"#).is_err());
-        let some = parse(br#"{"version":1,"shortcuts":[{"keys":{"key":104},"action":{"do":"fly"}},{"keys":{"key":104},"action":{"do":"mute"}}],"ui":{"lang":"es"}}"#).unwrap();
-        assert!(some.shortcuts.len() == 1 && some.ui.battery == 15 && some.ui.sign && !some.ui.updates);
-        let newer = std::env::temp_dir().join(format!("allperipheral-newer-{}.json", std::process::id()));
-        fs::write(&newer, r#"{"version":2}"#).unwrap();
-        assert!(Store::open(newer.clone()).is_err() && newer.exists());
-        fs::remove_file(newer).unwrap();
-        let deep = (0..200).fold(serde_json::Value::Null, |v, _| serde_json::json!([v]));
-        s.config.devices.insert("b".into(), Saved { settings: Map::from_iter([("x".into(), deep)]), ..Default::default() });
-        assert!(s.save().is_err());
-    }
-}
+mod tests;

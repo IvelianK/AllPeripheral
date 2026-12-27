@@ -1,0 +1,570 @@
+{
+  "version": 1,
+  "devices": {
+    "046d-c54d-01-pro-x-superlight-2c": {
+      "name": "Logitech PRO X SUPERLIGHT 2c",
+      "settings": {
+        "dpi": 1600,
+        "dpi_y": 1600,
+        "lod": 1,
+        "managed": true,
+        "rate": 6
+      },
+      "original": {
+        "managed": false,
+        "memory_1_dpi_1": 800,
+        "memory_1_rate": 3,
+        "memory_macros": []
+      },
+      "onboard": {
+        "1": {
+          "dpi": 800,
+          "dpi_y": 800,
+          "lod": 2,
+          "rate": 3
+        }
+      },
+      "slot": "1",
+      "profiles": {
+        "Preciso": {
+          "dpi": 800,
+          "dpi_y": 800,
+          "rate": 6
+        },
+        "Rápido": {
+          "dpi": 3200,
+          "dpi_y": 3200,
+          "rate": 3
+        }
+      }
+    },
+    "1038-2202": {
+      "name": "SteelSeries Arctis Nova 7",
+      "settings": {
+        "bt_call": 1,
+        "bt_on": false,
+        "eq": [
+          4.0,
+          3.0,
+          1.5,
+          0.0,
+          -1.0,
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          3.5
+        ],
+        "idle": 30,
+        "limiter": true,
+        "mic_light": 2,
+        "mic_volume": 5,
+        "sidetone": 1
+      },
+      "original": {
+        "bt_call": null,
+        "bt_on": null,
+        "eq": null,
+        "idle": null,
+        "limiter": null,
+        "mic_light": null,
+        "mic_volume": null,
+        "sidetone": null
+      },
+      "imported": true,
+      "profiles": {
+        "Cine": {
+          "eq": [
+            6.0,
+            5.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            2.0,
+            2.0
+          ]
+        }
+      },
+      "curves": {
+        "Pasos": [
+          -3.0,
+          -2.0,
+          0.0,
+          1.0,
+          2.5,
+          4.0,
+          5.5,
+          4.0,
+          2.0,
+          0.0
+        ],
+        "Plana": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "1532-00b6": {
+      "name": "Razer DeathAdder V3 Pro (Wired)",
+      "settings": {
+        "dpi": 1600,
+        "idle": 5.0,
+        "low_battery": 15.0,
+        "rate": 1000
+      },
+      "original": {
+        "dpi": 800,
+        "idle": 15.0,
+        "low_battery": 10.0,
+        "rate": 1000
+      }
+    },
+    "1532-02a7": {
+      "name": "Razer Huntsman V3 Pro TKL",
+      "settings": {
+        "brightness": 80.0,
+        "effect": {
+          "colors": [
+            "#ff7a33"
+          ],
+          "effect": "static"
+        },
+        "keymap": {
+          "2": {
+            "n": "0202021e"
+          },
+          "58": {
+            "f": "0202e052",
+            "n": "02020039"
+          }
+        },
+        "macros": [
+          {
+            "events": [
+              {
+                "key": 225,
+                "t": "down"
+              },
+              {
+                "key": 11,
+                "t": "down"
+              },
+              {
+                "key": 11,
+                "t": "up"
+              },
+              {
+                "key": 225,
+                "t": "up"
+              },
+              {
+                "ms": 40,
+                "t": "wait"
+              },
+              {
+                "key": 18,
+                "t": "down"
+              },
+              {
+                "key": 18,
+                "t": "up"
+              }
+            ],
+            "id": 1,
+            "name": "Saludo"
+          }
+        ],
+        "profile": 2,
+        "rt_continuous": true,
+        "snap_tap": {
+          "a": 31,
+          "b": 33,
+          "on": true
+        },
+        "travel": {
+          "18": {
+            "act": 1.2,
+            "down": 0.3,
+            "rel": 1.1,
+            "rt": true,
+            "up": 0.3
+          }
+        }
+      },
+      "original": {
+        "macros": [],
+        "profile": 1
+      },
+      "onboard": {
+        "1": {
+          "brightness": 100.0,
+          "effect": {
+            "direction": 1,
+            "effect": "wave"
+          },
+          "keymap": {
+            "2": {
+              "f": "0202001e",
+              "n": "0202001e"
+            },
+            "58": {
+              "f": "02020039",
+              "n": "02020039"
+            }
+          },
+          "rt_continuous": false,
+          "snap_tap": {
+            "a": 31,
+            "b": 33,
+            "on": false
+          },
+          "travel": {
+            "18": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            },
+            "31": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            }
+          }
+        },
+        "2": {
+          "brightness": 50.0,
+          "effect": {
+            "direction": 1,
+            "effect": "wave"
+          },
+          "keymap": {
+            "2": {
+              "f": "0202001e",
+              "n": "0202001e"
+            },
+            "58": {
+              "f": "02020039",
+              "n": "02020039"
+            }
+          },
+          "rt_continuous": false,
+          "snap_tap": {
+            "a": 31,
+            "b": 33,
+            "on": false
+          },
+          "travel": {
+            "18": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            },
+            "31": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            }
+          }
+        }
+      },
+      "memory": {
+        "3": {
+          "brightness": 100.0,
+          "effect": null,
+          "keymap": {
+            "2": {
+              "f": "0202001e",
+              "n": "0202001e"
+            },
+            "58": {
+              "f": "02020039",
+              "n": "02020039"
+            }
+          },
+          "rt_continuous": false,
+          "snap_tap": {
+            "a": 31,
+            "b": 33,
+            "on": false
+          },
+          "travel": {
+            "18": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            },
+            "31": {
+              "act": 2.0,
+              "down": 0.7,
+              "rel": 1.9,
+              "rt": false,
+              "up": 0.7
+            }
+          }
+        }
+      },
+      "others": {
+        "1": {
+          "brightness": 35.0,
+          "effect": {
+            "effect": "off"
+          },
+          "travel": {
+            "31": {
+              "act": 0.4,
+              "down": 0.1,
+              "rel": 0.3,
+              "rt": true,
+              "up": 0.1
+            }
+          }
+        }
+      },
+      "slot": "2",
+      "profiles": {
+        "Copy of onboard profile 3": {
+          "brightness": 100.0
+        },
+        "Juegos": {
+          "brightness": 100.0,
+          "effect": {
+            "colors": [
+              "#00ff00"
+            ],
+            "effect": "reactive",
+            "speed": 3
+          },
+          "rt_continuous": true
+        },
+        "Trabajo ñ 日本": {
+          "brightness": 20.0,
+          "effect": {
+            "colors": [
+              "#010203",
+              "#040506"
+            ],
+            "effect": "breathing"
+          }
+        }
+      }
+    }
+  },
+  "soft": {
+    "on": true,
+    "macros": [
+      {
+        "id": 1,
+        "name": "Saludo",
+        "events": [
+          {
+            "t": "down",
+            "key": 11
+          },
+          {
+            "t": "up",
+            "key": 11
+          },
+          {
+            "t": "wait",
+            "ms": 30
+          },
+          {
+            "t": "down",
+            "key": 12
+          },
+          {
+            "t": "up",
+            "key": 12
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Ratón",
+        "events": [
+          {
+            "t": "press",
+            "button": 1
+          },
+          {
+            "t": "wait",
+            "ms": 25
+          },
+          {
+            "t": "release",
+            "button": 1
+          },
+          {
+            "t": "wheel",
+            "up": false
+          }
+        ]
+      },
+      {
+        "id": 12,
+        "name": "Copiar",
+        "events": [
+          {
+            "t": "down",
+            "key": 224
+          },
+          {
+            "t": "down",
+            "key": 6
+          },
+          {
+            "t": "up",
+            "key": 6
+          },
+          {
+            "t": "up",
+            "key": 224
+          }
+        ]
+      }
+    ]
+  },
+  "ui": {
+    "lang": "es",
+    "theme": "dark",
+    "updates": true,
+    "battery": 20,
+    "sign": false
+  },
+  "shortcuts": [
+    {
+      "keys": {
+        "mods": 5,
+        "key": 58
+      },
+      "action": {
+        "do": "scene",
+        "name": "Partida"
+      }
+    },
+    {
+      "keys": {
+        "mods": 5,
+        "key": 59
+      },
+      "action": {
+        "do": "audio",
+        "input": false,
+        "role": "both",
+        "step": "next",
+        "devices": [
+          {
+            "id": "{0.0.0.00000000}.{6e1c1ab0-0a51-4f6b-9f3e-1d2c3b4a5f60}",
+            "name": "Altavoces"
+          },
+          {
+            "id": "auriculares",
+            "name": "Arctis Nova 7"
+          }
+        ]
+      }
+    },
+    {
+      "keys": {
+        "mods": 0,
+        "key": 104
+      },
+      "action": {
+        "do": "mute"
+      }
+    },
+    {
+      "keys": {
+        "mods": 1,
+        "key": 60
+      },
+      "action": {
+        "do": "profile",
+        "device": {
+          "id": "1532-02a7",
+          "name": "Razer Huntsman V3 Pro TKL"
+        },
+        "to": {
+          "step": "previous"
+        }
+      }
+    },
+    {
+      "keys": {
+        "mods": 1,
+        "key": 61
+      },
+      "action": {
+        "do": "profile",
+        "device": {
+          "id": "046d-c54d-01-pro-x-superlight-2c",
+          "name": "Logitech PRO X SUPERLIGHT 2c"
+        },
+        "to": {
+          "saved": "Preciso"
+        }
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Partida",
+      "profiles": {
+        "1038-2202": {
+          "saved": "Cine"
+        },
+        "1532-02a7": {
+          "onboard": 2
+        }
+      },
+      "audio": [
+        {
+          "input": false,
+          "role": "both",
+          "device": {
+            "id": "auriculares",
+            "name": "Arctis Nova 7"
+          }
+        },
+        {
+          "input": true,
+          "role": "calls",
+          "device": {
+            "id": "{0.0.1.00000000}.{0f5d7c11-88f2-4a4e-8f0b-7a6b5c4d3e2f}",
+            "name": "Micrófono"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Oficina",
+      "profiles": {
+        "1532-02a7": {
+          "saved": "Trabajo ñ 日本"
+        }
+      },
+      "audio": []
+    }
+  ]
+}

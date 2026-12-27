@@ -1424,7 +1424,10 @@ function render(force = false) {
     : [title(seen.name), trouble(OFFLINE)];
   const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
   if (state.update?.version) parts.unshift(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
-  if (state.aside) notice(t("Your settings could not be read. They were set aside in {} and the program started without them.", state.aside));
+  if (state.aside) {
+    const { now, file } = state.aside;
+    notice(now === "rest" ? t("Some of your settings could not be read. The others are in use, and the file as it was is in {}.", file) : now === "copy" ? t("Your settings could not be read. They were set aside in {} and the last copy is in use.", file) : t("Your settings could not be read. They were set aside in {} and the program started without them.", file));
+  }
   for (const k in drafts) if (!boards.has(k)) delete drafts[k];
   const scrolled = [...document.querySelectorAll(".keys")].map((e) => e.scrollLeft);
   // The ones that do not remember it themselves.

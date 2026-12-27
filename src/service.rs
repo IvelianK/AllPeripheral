@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{cameras, controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Ui, Config, Saved, Store}};
+use crate::{cameras, controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -564,19 +564,37 @@ impl Service {
 
     fn bring_from(&self, d: &mut dyn Driver, saved: &Saved, mut now: Vec<Setting>) -> Result<Vec<Setting>> {
         self.save(d, |s| originals(s, d, &now))?;
+        let mut refused = None;
         if let Some((id, got)) = loader(d, &now) {
             // The profile chosen here, if any. An import also has to reach its own.
             let own = || saved.slot.as_ref().filter(|_| saved.imported).and_then(|s| serde_json::from_str(s).ok());
             if let Some(v) = saved.settings.get(id).cloned().or_else(own).filter(|v| !matches(v, &got)) {
-                now = change(d, &now, id, &v)?;
+                match change(d, &now, id, &v) {
+                    Ok(n) => now = n,
+                    Err(e @ (Error::Offline | Error::Io(_))) => return Err(e),
+                    // One that no longer exists: what belongs to it is put away, and the rest is applied to the one in use.
+                    Err(e) => {
+                        now = d.read()?;
+                        self.save(d, |s| {
+                            s.slot.get_or_insert_with(|| v.to_string());
+                        })?;
+                        refused = Some((id, v, e));
+                    }
+                }
             }
         }
         self.save(d, |s| {
             enter(s, d, &now);
             originals(s, d, &now);
+            // It is still what was chosen.
+            if let Some((id, v, _)) = &refused
+                && let Some(chosen) = s.settings.get_mut(*id)
+            {
+                *chosen = v.clone();
+            }
         })?;
         let want = self.saved(d).settings;
-        apply(d, now, &want)
+        apply(d, now, &want).and_then(|n| refused.map_or(Ok(n), |(.., e)| Err(e)))
     }
 
     fn saved(&self, d: &dyn Driver) -> Saved {
@@ -727,7 +745,13 @@ impl Service {
         }
         if let Some((id, here)) = here {
             let home = left.original.get(id).cloned().unwrap_or(here);
-            let mut slots: Vec<(Value, Map<String, Value>)> = std::mem::take(&mut left.onboard).into_iter().filter_map(|(p, m)| Some((serde_json::from_str(&p).ok()?, m))).collect();
+            let mut slots: Vec<(Value, Map<String, Value>)> = vec![];
+            for (p, m) in std::mem::take(&mut left.onboard) {
+                match serde_json::from_str(&p) {
+                    Ok(v) => slots.push((v, m)),
+                    Err(_) => drop(left.onboard.insert(p, m)),
+                }
+            }
             if slots.iter().all(|(p, _)| *p != home) {
                 slots.push((home.clone(), Map::new()));
             }
@@ -911,8 +935,8 @@ impl Service {
         }
     }
 
-    /// The settings file that could not be read when starting.
-    pub fn aside(&self) -> Option<String> {
+    /// The settings file that could not be read whole when starting.
+    pub fn aside(&self) -> Option<Aside> {
         lock(&self.store).aside.clone()
     }
 
@@ -2375,6 +2399,92 @@ pub(crate) mod tests {
         s.reset(&mut d, &l).unwrap();
         assert_eq!(d.writes.len(), 2);
         assert_eq!(shown(&s), [json!(null), json!(null)]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Mouse with onboard profiles, each with its own `x`. The light is the same in all of them.
+    struct Strict {
+        at: u64,
+        top: u64,
+        x: Vec<u64>,
+        light: u64,
+    }
+    impl Driver for Strict {
+        fn id(&self) -> String {
+            "strict".into()
+        }
+        fn name(&self) -> String {
+            "Strict".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let s = |id, value: u64| Setting { id, group: "", label: "".into(), kind: Kind::Range { min: 0.0, max: 9.0, step: 1.0, unit: "" }, value: value.into(), help: "" };
+            Ok(vec![s("profile", self.at), s("x", self.x[self.at as usize]), s("light", self.light)])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            let n = number(v, 0.0, if id == "profile" { self.top as f64 } else { 9.0 })? as u64;
+            match id {
+                "profile" => self.at = n,
+                "x" => self.x[self.at as usize] = n,
+                "light" => self.light = n,
+                _ => return invalid("unknown setting"),
+            }
+            Ok(())
+        }
+        fn stored(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn reloads(&self, id: &str) -> bool {
+            id == "profile"
+        }
+        fn per_profile(&self, id: &str) -> bool {
+            id != "light"
+        }
+    }
+
+    fn with_saved(name: &str, saved: Value) -> (Service, std::path::PathBuf) {
+        let (s, dir) = service(name);
+        s.alter(|c| {
+            c.devices.insert("strict".into(), serde_json::from_value(saved).unwrap());
+            Ok(())
+        })
+        .unwrap();
+        (s, dir)
+    }
+
+    #[test]
+    fn an_onboard_profile_that_is_gone_does_not_stop_the_rest() {
+        let profiles = json!({"P": {"x": 1, "gone": 2}});
+        let (s, dir) = with_saved("gone-profile", json!({"name": "Strict", "settings": {"profile": 3, "x": 5, "gone": 1, "light": 7}, "slot": "3", "others": {"1": {"x": 4}, "odd": {"x": 2}}, "profiles": profiles}));
+        let mut d = Strict { at: 1, top: 2, x: vec![0; 4], light: 0 };
+        s.restore(&mut d, &link());
+        // What belongs to the one that is gone does not go to another one.
+        assert_eq!((d.at, &d.x[..], d.light), (1, &[0, 4, 0, 0][..], 7));
+        assert!(s.views()["strict"].error.is_some());
+        let kept = s.saved(&d);
+        assert_eq!((json!(kept.settings), json!(kept.others), json!(kept.profiles)), (json!({"profile": 3, "x": 4, "light": 7}), json!({"3": {"x": 5, "gone": 1}, "odd": {"x": 2}}), profiles));
+        // With a version that has it again, everything is in its place.
+        d.top = 3;
+        s.restore(&mut d, &link());
+        assert_eq!((d.at, &d.x[..], s.views()["strict"].error.as_ref()), (3, &[0, 4, 0, 5][..], None));
+        assert_eq!(json!(s.saved(&d).settings), json!({"profile": 3, "x": 5, "gone": 1, "light": 7}));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_value_that_is_no_longer_valid_stays_saved_and_does_not_stop_the_rest() {
+        let settings = json!({"x": "fast", "gone": {"a": [1]}, "light": 7});
+        let (s, dir) = with_saved("gone-value", json!({"name": "Strict", "settings": settings, "original": {"light": 2, "gone": 0}, "onboard": {"not json": {"x": 1}}, "profiles": {"P": {"x": 99, "gone": 1, "light": 3}}}));
+        let mut d = Strict { at: 1, top: 2, x: vec![0; 4], light: 0 };
+        s.restore(&mut d, &link());
+        assert_eq!((d.x[1], d.light, json!(s.saved(&d).settings)), (0, 7, settings));
+        let _ = s.profile(&mut d, &link(), ProfileOp::Load("P".into()));
+        assert_eq!((d.x[1], d.light, json!(s.saved(&d).profiles["P"])), (0, 3, json!({"x": 99, "gone": 1, "light": 3})));
+        // What can be put back is put back. The rest is still there, and it says so.
+        assert!(s.reset(&mut d, &link()).is_err());
+        assert_eq!((d.light, &s.saved(&d).original["gone"], &s.saved(&d).onboard["not json"]["x"]), (2, &json!(0), &json!(1)));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

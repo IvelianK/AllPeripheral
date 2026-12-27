@@ -3,7 +3,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use allperipheral::{controllers, service::Service, sound, store::{self, Store}, tray, web::{self, Applied, Web}};
-use std::{error::Error, ffi::OsString, fs, io, path::Path, sync::mpsc::channel, thread::{self, sleep}, time::Duration};
+use std::{error::Error, ffi::OsString, fs, io, path::{Path, PathBuf}, sync::mpsc::channel, thread::{self, sleep}, time::Duration};
 
 fn main() -> Result<(), Box<dyn Error>> {
     // Before the rest, which could be the name of a scene.
@@ -16,7 +16,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         let hidden = store::dir().and_then(|d| Store::open(d.join("config.json"))).map_err(|e| e.to_string()).and_then(|s| controllers::clean(s).map_err(|e| e.to_string()));
         return sound::clean().map_err(|e| e.to_string()).and(hidden).map_err(Into::into);
     }
-    let r = run(has("--background"), has("--quit"));
+    // `--restore` goes back to the last copy of the settings, or to the one that follows it.
+    let restore = std::env::args_os().skip_while(|a| a != "--restore").nth(1).filter(|a| !a.to_string_lossy().starts_with("--")).map(PathBuf::from);
+    let r = if has("--restore") { quit().and_then(|()| run(has("--background"), Some(restore.as_deref()))) } else if has("--quit") { quit() } else { run(has("--background"), None) };
     if let Err(e) = &r
         && !has("--background")
         && !has("--quit")
@@ -86,33 +88,42 @@ fn address(path: &Path) -> io::Result<String> {
     fs::read_to_string(path)
 }
 
-fn run(background: bool, quit: bool) -> Result<(), Box<dyn Error>> {
+/// The system releases the lock when the process ends, even if it crashes.
+fn lock(dir: &Path) -> io::Result<fs::File> {
+    fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("lock"))
+}
+
+fn quit() -> Result<(), Box<dyn Error>> {
     let dir = store::dir()?;
-    // The system releases the lock when the process ends, even if it crashes.
-    let lock = fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("lock"))?;
-    let file = dir.join("address");
-    if quit {
+    let lock = lock(&dir)?;
+    if lock.try_lock().is_ok() {
+        return Ok(());
+    }
+    web::quit(&address(&dir.join("address"))?)?;
+    // The system releases the lock once the other process is gone.
+    for _ in 0..300 {
         if lock.try_lock().is_ok() {
             return Ok(());
         }
-        web::quit(&address(&file)?)?;
-        // The system releases the lock once the other process is gone.
-        for _ in 0..300 {
-            if lock.try_lock().is_ok() {
-                return Ok(());
-            }
-            sleep(Duration::from_millis(100));
-        }
-        return Err("the running copy does not close".into());
+        sleep(Duration::from_millis(100));
     }
+    Err("the running copy does not close".into())
+}
+
+/// `restore`, to put back a copy of the settings first.
+fn run(background: bool, restore: Option<Option<&Path>>) -> Result<(), Box<dyn Error>> {
+    let dir = store::dir()?;
+    let lock = lock(&dir)?;
+    let file = dir.join("address");
     match lock.try_lock() {
         Ok(()) => {}
-        Err(fs::TryLockError::WouldBlock) => {
+        Err(fs::TryLockError::WouldBlock) if restore.is_none() => {
             if !background {
                 web::open(&address(&file)?)?;
             }
             return Ok(());
         }
+        Err(fs::TryLockError::WouldBlock) => return Err("the running copy does not close".into()),
         Err(fs::TryLockError::Error(e)) => return Err(e.into()),
     }
     // The one from last time leads nowhere.
@@ -120,7 +131,11 @@ fn run(background: bool, quit: bool) -> Result<(), Box<dyn Error>> {
     let web = Web::bind()?;
     store::write_atomic(&file, web.url().as_bytes())?;
     tray::hold();
-    let service = Service::start(Store::open(dir.join("config.json"))?);
+    let settings = dir.join("config.json");
+    if let Some(from) = restore {
+        store::restore(&settings, from)?;
+    }
+    let service = Service::start(Store::open(settings)?);
     // Without a browser the service is still useful.
     if !background && let Err(e) = tray::open(&web.url()) {
         eprintln!("could not open the browser: {e}");
