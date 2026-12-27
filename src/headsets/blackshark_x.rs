@@ -101,8 +101,9 @@ mod tests {
     }
 
     /// Keeps what it is told, starting with what the captures of the source show.
-    #[derive(Clone)]
-    struct Memory(std::rc::Rc<RefCell<(Vec<(u8, u8, Vec<u8>)>, Vec<u8>)>>);
+    struct Memory(RefCell<(Commands, Vec<u8>)>);
+    /// Class, command and data.
+    type Commands = Vec<(u8, u8, Vec<u8>)>;
 
     impl Port for Memory {
         fn feature(&self, f: &[u8]) -> Result<()> {
@@ -134,7 +135,7 @@ mod tests {
     #[test]
     fn everything_comes_back() {
         let all = [(7, 0, vec![0, 92]), (7, 4, vec![0, 0]), (0x18, 1, vec![0, 1, 1, 2, 3, 4, 5, 6, 0x81, 0x82, 0x83, 0x84]), (7, 3, vec![0x0e, 0x10]), (7, 8, vec![0, 1]), (0x18, 0, vec![0, 1, 0, 2]), (0x18, 3, vec![0, 3, 0]), (0x18, 0x0f, vec![0, 1])];
-        let memory = Memory(std::rc::Rc::new(RefCell::new((all.into(), vec![]))));
+        let memory = Memory(RefCell::new((all.into(), vec![])));
         let model = models::MODELS.iter().find(|m| matches!(m.proto, Proto::BlackSharkX { all: true })).unwrap();
         crate::fuzz::contract(&mut Headset::new(model, Io::new(Box::new(memory), None)), &[]);
     }

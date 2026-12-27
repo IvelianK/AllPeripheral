@@ -288,6 +288,9 @@ pub(crate) struct Shaky<P> {
     cable: Rc<Cable>,
 }
 
+/// What was sent, and its answers.
+type Exchange = (Vec<u8>, Vec<Vec<u8>>);
+
 #[derive(Default)]
 pub(crate) struct Cable {
     plan: Cell<Option<(Trouble, usize)>>,
@@ -295,7 +298,7 @@ pub(crate) struct Cable {
     coming: RefCell<VecDeque<Vec<u8>>>,
     late: RefCell<Vec<Vec<u8>>>,
     /// The answers to the last order, and those to the last one that was different.
-    before: RefCell<[(Vec<u8>, Vec<Vec<u8>>); 2]>,
+    before: RefCell<[Exchange; 2]>,
     /// What the next reading of a feature report gets.
     next: Cell<Option<Trouble>>,
     feature: RefCell<Vec<u8>>,
