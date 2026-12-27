@@ -17,7 +17,7 @@ pub enum Error {
     TooLong,
     NotSupported,
     Failed(u8),
-    /// Still busy: unknown whether the command was applied. Read again.
+    /// Still busy, without what was asked for.
     Busy,
     NoReply,
 }
@@ -93,7 +93,11 @@ pub fn exchange(send: impl Fn(&[u8]) -> Result<(), Error>, get: impl Fn(&mut [u8
             None => {}
         }
     }
-    Err(last)
+    match last {
+        // Some orders answer busy although they are done.
+        Error::Busy if id < 0x80 => Ok(req[8..8 + ARGS].to_vec()),
+        e => Err(e),
+    }
 }
 
 #[cfg(test)]
@@ -117,5 +121,21 @@ mod tests {
         assert_eq!(decode(&req, &r).unwrap().unwrap()[0], 3);
         assert_eq!(decode(&req, &r[..50]), None);
         assert_eq!(encode(0, 0, 0, 81, &[]), Err(Error::TooLong));
+    }
+
+    /// As OpenRazer: "Some commands respond with 'busy' but succeed."
+    #[test]
+    fn busy_to_the_end() {
+        let ask = |id| {
+            let mut r = encode(0x1f, 0x05, id, 1, &[2]).unwrap();
+            r[0] = 1;
+            let get = move |b: &mut [u8]| {
+                b[1..].copy_from_slice(&r);
+                Ok(b.len())
+            };
+            exchange(|_| Ok(()), get, 0x1f, 0x05, id, 1, &[2])
+        };
+        assert_eq!(ask(0x02).map(|r| r[0]), Ok(2));
+        assert_eq!(ask(0x82), Err(Error::Busy));
     }
 }

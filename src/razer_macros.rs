@@ -18,11 +18,7 @@ const BLOCK: usize = 256;
 type Known = BTreeMap<u8, Macro>;
 
 fn ask(hid: &dyn Port, cmd: u8, size: usize, args: &[u8]) -> Result<Vec<u8>> {
-    match razer::request(hid, 0x1f, 6, cmd, size as u8, args) {
-        // It has taken the piece even if it still says it is busy. What was written is read back later.
-        Err(razer::Error::Busy) if cmd == 9 => Ok(vec![]),
-        r => Ok(r?),
-    }
+    Ok(razer::request(hid, 0x1f, 6, cmd, size as u8, args)?)
 }
 
 fn be16(b: &[u8]) -> usize {
