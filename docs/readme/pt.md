@@ -59,7 +59,7 @@ Também há páginas para o resto da mesa, e você pode desativar as que não us
 
 E mais: seus próprios perfis para cada dispositivo, que você pode compartilhar um a um em um arquivo, exportação e importação, início com o computador, dez temas com suas próprias cores, transparência e tamanhos, e dez idiomas.
 
-O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de cada dispositivo e os dispositivos de áudio do sistema. Atalhos globais mudam de perfil, trocam a saída ou a entrada de áudio padrão (para som, para chamadas ou para ambos) e silenciam o microfone, e uma cena muda várias coisas de uma vez. No Linux e no macOS, o painel é o menu do ícone. O equalizador traz seis curvas prontas e guarda as suas.
+O ícone ao lado do relógio abre um pequeno painel com o perfil e a bateria de cada dispositivo e os dispositivos de áudio do sistema. Ao passar o mouse sobre ele, aparecem todas as baterias, e no lugar do logo (no macOS, ao lado dele) ele pode mostrar o nível de um dispositivo, ou o mais baixo: escolha em **Preferências > Bateria no ícone**. Atalhos globais mudam de perfil, aumentam, diminuem ou alternam uma configuração de um dispositivo (o DPI, o brilho, o retorno do microfone), trocam a saída ou a entrada de áudio padrão (para som, para chamadas ou para ambos), silenciam o microfone e abrem um programa, um arquivo ou uma página da web, e uma cena muda várias coisas de uma vez. No Linux e no macOS, o painel é o menu do ícone. O equalizador traz seis curvas prontas e guarda as suas.
 
 <table>
   <tr>
@@ -126,6 +126,18 @@ Em um terminal, `--background` o inicia sem abrir o navegador e `--quit` fecha a
 `allperipheral --restore [arquivo]` inicia com a última cópia das suas configurações, ou com esse arquivo. Repetir alterna entre as duas últimas. As cópias ficam ao lado de `config.json` e são feitas sozinhas quando a versão muda.
 
 `--scene "Nome"` aplica uma cena na cópia em execução, para um atalho na área de trabalho, um Stream Deck ou uma tarefa agendada. A página das cenas tem um botão que copia o comando completo; no PowerShell, escreva `&` antes dele. Ele espera a cena ser aplicada e termina com 0 se tudo deu certo, 1 se algo falhou, 2 se o AllPeripheral não está em execução, 3 se não há nenhuma cena com esse nome e 4 se, depois de dois minutos e meio, ainda não terminou.
+
+`--set DISPOSITIVO CONFIGURAÇÃO MUDANÇA` muda uma configuração na cópia em execução, mostra o valor que ela tem agora e termina com os mesmos números, com 3 se o dispositivo, a configuração ou a mudança não fizer sentido. O dispositivo é o identificador dele em `--status` ou o nome, e, se a configuração não existir, aparece a lista das que há. A mudança pode ser:
+
+| Mudança | O que faz |
+|---|---|
+| `800`, `on`, `off` ou uma opção | Define esse valor |
+| `+100` ou `-100` | Aumenta ou diminui o valor, até o limite |
+| `800 1600 3200` | O próximo da lista a cada uso |
+| `next` ou `previous` | A opção seguinte ou a anterior |
+| `=-3` | Define um valor negativo |
+
+Por exemplo, `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. A página dos atalhos copia o comando completo dos que mudam uma configuração. Um modelo que ninguém testou só é alterado por aqui depois que você aceita o aviso na página dele.
 
 `--status` mostra seus dispositivos em JSON, com a bateria, se estão carregando e o perfil, para uma barra de status ou um script. Ele termina com 0, com 2 se o AllPeripheral não está em execução e com 1 se algo falhou. No Windows, envie a saída para outro programa ou para um arquivo, por exemplo `allperipheral --status | ConvertFrom-Json`.
 

@@ -59,7 +59,7 @@ Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celle
 
 Et aussi : vos propres profils pour chaque appareil, que vous pouvez partager un par un dans un fichier, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
 
-L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Des raccourcis globaux changent de profil, changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux) et coupent le microphone, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
+L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Au passage de la souris, elle affiche toutes les batteries, et elle peut montrer le niveau d'un appareil, ou le plus bas, à la place du logo (sous macOS, à côté) : choisissez-le dans **Préférences > Batterie dans l'icône**. Des raccourcis globaux changent de profil, augmentent, diminuent ou alternent un réglage d'un appareil (les DPI, la luminosité, le retour voix), changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux), coupent le microphone et ouvrent un programme, un fichier ou une page web, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
 
 <table>
   <tr>
@@ -126,6 +126,18 @@ Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--q
 `allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version.
 
 `--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. La commande attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
+
+`--set APPAREIL RÉGLAGE CHANGEMENT` change un réglage dans l'instance en cours, affiche la valeur qu'il a maintenant et se termine avec les mêmes numéros, avec 3 si l'appareil, le réglage ou le changement n'a pas de sens. L'appareil est son identifiant dans `--status` ou son nom, et si le réglage n'existe pas, la commande donne la liste de ceux qui existent. Le changement peut être :
+
+| Changement | Effet |
+|---|---|
+| `800`, `on`, `off` ou une option | Applique cette valeur |
+| `+100` ou `-100` | L'augmente ou la diminue, jusqu'à sa limite |
+| `800 1600 3200` | La suivante de la liste à chaque utilisation |
+| `next` ou `previous` | L'option suivante ou la précédente |
+| `=-3` | Applique une valeur négative |
+
+Par exemple, `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. La page des raccourcis copie la commande complète de ceux qui changent un réglage. Un modèle que personne n'a testé ne peut être modifié d'ici qu'une fois que vous avez accepté l'avertissement dans sa page.
 
 `--status` affiche vos appareils en JSON, avec leur batterie, s'ils sont en charge et leur profil, pour une barre d'état ou un script. La commande se termine avec 0, avec 2 si AllPeripheral n'est pas en cours d'exécution et avec 1 si quelque chose a échoué. Sous Windows, envoyez le résultat vers un autre programme ou un fichier, par exemple `allperipheral --status | ConvertFrom-Json`.
 

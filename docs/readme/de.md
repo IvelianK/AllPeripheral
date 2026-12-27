@@ -59,7 +59,7 @@ Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauc
 
 Außerdem: eigene Profile für jedes Gerät, die du einzeln als Datei weitergeben kannst, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
 
-Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Globale Tastenkürzel wechseln Profile, die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides) und schalten das Mikrofon stumm; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
+Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Zeigst du mit der Maus darauf, siehst du alle Akkustände, und statt des Logos (unter macOS daneben) kann es den Akkustand eines Geräts oder den niedrigsten anzeigen: Das wählst du unter **App-Einstellungen > Akku im Symbol**. Globale Tastenkürzel wechseln Profile, erhöhen, verringern oder schalten eine Einstellung eines Geräts um (DPI, Helligkeit, Mithörton), wechseln die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides), schalten das Mikrofon stumm und öffnen ein Programm, eine Datei oder eine Webseite; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
 
 <table>
   <tr>
@@ -126,6 +126,18 @@ Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, un
 `allperipheral --restore [Datei]` startet mit der letzten Kopie deiner Einstellungen oder mit dieser Datei. Wiederholst du es, wechselt es zwischen den beiden letzten. Die Kopien liegen neben `config.json` und entstehen bei jedem Versionswechsel von selbst.
 
 `--scene "Name"` wendet eine Szene in der laufenden Instanz an, etwa für eine Desktopverknüpfung, ein Stream Deck oder eine geplante Aufgabe. Auf der Seite der Szenen kopiert eine Schaltfläche den ganzen Befehl; in PowerShell schreibst du `&` davor. Der Befehl wartet, bis die Szene angewendet ist, und endet mit 0, wenn alles geklappt hat, 1, wenn etwas fehlgeschlagen ist, 2, wenn AllPeripheral nicht läuft, 3, wenn es keine Szene mit diesem Namen gibt, und 4, wenn es nach zweieinhalb Minuten noch daran arbeitet.
+
+`--set GERÄT EINSTELLUNG ÄNDERUNG` ändert eine Einstellung in der laufenden Instanz, gibt den jetzigen Wert aus und endet mit denselben Zahlen, mit 3, wenn das Gerät, die Einstellung oder die Änderung keinen Sinn ergibt. Das Gerät ist seine Kennung in `--status` oder sein Name, und wenn es die Einstellung nicht gibt, werden die vorhandenen aufgelistet. Die Änderung kann sein:
+
+| Änderung | Was sie bewirkt |
+|---|---|
+| `800`, `on`, `off` oder eine Option | Stellt diesen Wert ein |
+| `+100` oder `-100` | Erhöht oder verringert ihn, bis zu seiner Grenze |
+| `800 1600 3200` | Bei jedem Aufruf der nächste aus der Liste |
+| `next` oder `previous` | Die nächste oder die vorherige Option |
+| `=-3` | Stellt einen negativen Wert ein |
+
+Zum Beispiel `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. Die Seite der Tastenkürzel kopiert den ganzen Befehl für diejenigen, die eine Einstellung ändern. Ein Modell, das niemand getestet hat, lässt sich von hier aus erst ändern, wenn du den Hinweis auf seiner Seite bestätigt hast.
 
 `--status` gibt deine Geräte als JSON aus, mit Akkustand, Ladezustand und Profil, für eine Statusleiste oder ein Skript. Der Befehl endet mit 0, mit 2, wenn AllPeripheral nicht läuft, und mit 1, wenn etwas fehlgeschlagen ist. Unter Windows leitest du die Ausgabe an ein anderes Programm oder in eine Datei, zum Beispiel `allperipheral --status | ConvertFrom-Json`.
 

@@ -59,7 +59,7 @@ También hay páginas para el resto del escritorio, y puedes desactivar las que 
 
 Además: perfiles propios para cada dispositivo, que puedes compartir uno a uno en un archivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
 
-El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada dispositivo y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
+El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada dispositivo y los dispositivos de audio del sistema. Al poner el ratón encima se ven todas las baterías, y en lugar del logotipo (en macOS, a su lado) puede mostrar el nivel de un dispositivo, o el más bajo: elígelo en **Preferencias > Batería en el icono**. Los atajos globales cambian de perfil, suben, bajan o alternan un ajuste de un dispositivo (los DPI, el brillo, el retorno del micrófono), cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas), silencian el micrófono y abren un programa, un archivo o una página web, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
 <table>
   <tr>
@@ -126,6 +126,18 @@ Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` ci
 `allperipheral --restore [archivo]` arranca con la última copia de tus ajustes, o con ese archivo. Repetirlo alterna entre las dos últimas. Las copias están junto a `config.json` y se hacen solas al cambiar de versión.
 
 `--scene "Nombre"` aplica una escena en la copia en ejecución, para un acceso directo, un Stream Deck o una tarea programada. La página de las escenas tiene un botón que copia la orden completa; en PowerShell, escribe `&` delante. Espera a que la escena se aplique y termina con 0 si todo fue bien, 1 si algo falló, 2 si AllPeripheral no está en marcha, 3 si no hay ninguna escena con ese nombre y 4 si pasados dos minutos y medio sigue en ello.
+
+`--set DISPOSITIVO AJUSTE CAMBIO` cambia un ajuste en la copia en ejecución, escribe el valor que tiene ahora y termina con los mismos números, con 3 si el dispositivo, el ajuste o el cambio no tienen sentido. El dispositivo es su identificador en `--status` o su nombre, y si el ajuste no existe, muestra la lista de los que hay. El cambio puede ser:
+
+| Cambio | Qué hace |
+|---|---|
+| `800`, `on`, `off` o una opción | Pone ese valor |
+| `+100` o `-100` | Lo sube o lo baja, hasta su límite |
+| `800 1600 3200` | El siguiente de la lista en cada uso |
+| `next` o `previous` | La opción siguiente o la anterior |
+| `=-3` | Pone un valor negativo |
+
+Por ejemplo, `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. La página de los atajos copia la orden completa de los que cambian un ajuste. Un modelo que nadie ha probado solo se cambia desde aquí cuando ya has aceptado el aviso en su página.
 
 `--status` escribe tus dispositivos en JSON, con su batería, si se están cargando y su perfil, para una barra de estado o un script. Termina con 0, con 2 si AllPeripheral no está en marcha y con 1 si algo falló. En Windows, envíalo a otro programa o a un archivo, por ejemplo `allperipheral --status | ConvertFrom-Json`.
 

@@ -59,7 +59,7 @@ Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che
 
 Inoltre: profili personali per ogni dispositivo, che puoi condividere uno alla volta in un file, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
 
-L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Le scorciatoie globali cambiano profilo, cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi) e silenziano il microfono, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
+L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Passandoci sopra il mouse si vedono tutte le batterie, e al posto del logo (su macOS, accanto) può mostrare il livello di un dispositivo, o il più basso: sceglilo in **Preferenze > Batteria nell'icona**. Le scorciatoie globali cambiano profilo, aumentano, riducono o alternano un'impostazione di un dispositivo (i DPI, la luminosità, il sidetone), cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi), silenziano il microfono e aprono un programma, un file o una pagina web, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
 
 <table>
   <tr>
@@ -126,6 +126,18 @@ Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiu
 `allperipheral --restore [file]` si avvia con l'ultima copia delle tue impostazioni, o con quel file. Ripeterlo alterna tra le ultime due. Le copie sono accanto a `config.json` e si creano da sole quando cambia la versione.
 
 `--scene "Nome"` applica una scena nell'istanza in esecuzione, per un collegamento sul desktop, uno Stream Deck o un'attività pianificata. La pagina delle scene ha un pulsante che copia il comando completo; in PowerShell, scrivi `&` davanti. Aspetta che la scena sia applicata e termina con 0 se è andato tutto bene, 1 se qualcosa non è riuscito, 2 se AllPeripheral non è in esecuzione, 3 se non c'è nessuna scena con quel nome e 4 se dopo due minuti e mezzo non ha ancora finito.
+
+`--set DISPOSITIVO IMPOSTAZIONE MODIFICA` cambia un'impostazione nell'istanza in esecuzione, mostra il valore che ha adesso e termina con gli stessi numeri, con 3 se il dispositivo, l'impostazione o la modifica non hanno senso. Il dispositivo è il suo identificativo in `--status` o il suo nome, e se l'impostazione non esiste viene mostrato l'elenco di quelle che ci sono. La modifica può essere:
+
+| Modifica | Che cosa fa |
+|---|---|
+| `800`, `on`, `off` o un'opzione | Imposta quel valore |
+| `+100` o `-100` | Lo aumenta o lo riduce, fino al suo limite |
+| `800 1600 3200` | Il successivo dell'elenco a ogni uso |
+| `next` o `previous` | L'opzione successiva o la precedente |
+| `=-3` | Imposta un valore negativo |
+
+Per esempio, `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. La pagina delle scorciatoie copia il comando completo di quelle che cambiano un'impostazione. Un modello che nessuno ha testato si modifica da qui solo dopo che hai accettato l'avviso nella sua pagina.
 
 `--status` mostra i tuoi dispositivi in JSON, con la batteria, se sono in carica e il profilo, per una barra di stato o uno script. Termina con 0, con 2 se AllPeripheral non è in esecuzione e con 1 se qualcosa non è riuscito. Su Windows, invia il risultato a un altro programma o a un file, per esempio `allperipheral --status | ConvertFrom-Json`.
 
