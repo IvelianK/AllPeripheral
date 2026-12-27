@@ -1130,10 +1130,14 @@ function sceneLight() {
   };
 }
 
+let opening;
 /// `then` receives the name of the scene once saved.
 async function editScene(at, then) {
+  const mine = (opening = {});
   // They are only asked for in their pages.
   await Promise.all(["controllers", "sound"].filter(has).map((id) => loadPart(id).catch(() => {})));
+  // Asked for twice, or from a dialog that was closed meanwhile.
+  if (mine !== opening || (then && !$("edit").open)) return;
   const old = state.scenes[at];
   const scene = structuredClone(old ?? { name: "", profiles: {}, audio: [] });
   scene.controllers ??= {};

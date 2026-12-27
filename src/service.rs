@@ -476,38 +476,26 @@ impl Service {
                     }
                 }
                 Ok(Job::Retry) => (open, retries) = (true, 5),
-                Ok(Job::Dark(false)) => self.relight(&mut devices, &mut dark, l),
+                // They belong to whoever is in front.
+                Ok(Job::Dark(_)) if away => {}
+                // What does not take them back gets everything again.
+                Ok(Job::Dark(false)) => {
+                    if !self.relight(&mut devices, &mut dark, l) {
+                        (open, retries) = (true, 5);
+                    }
+                }
                 Ok(Job::Dark(true)) => devices.iter_mut().for_each(|d| self.dusk(d.as_mut(), &mut dark)),
                 Ok(Job::Undo { device, reply }) => {
-                    let r = devices.iter_mut().find(|d| d.id() == device).map_or(Err(Error::Offline), |d| self.step_back(d.as_mut(), l));
-                    let _ = reply.send(r);
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.step_back(d, l)));
                 }
                 Ok(Job::Set { device, id, value, reply }) => {
-                    let r = match devices.iter_mut().find(|d| d.id() == device) {
-                        Some(d) => {
-                            self.restore_late(d.as_mut(), l, &mut dark);
-                            self.set(d.as_mut(), l, &id, &value)
-                        }
-                        None => Err(Error::Offline),
-                    };
-                    let _ = reply.send(r);
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.set(d, l, &id, &value)));
                 }
                 Ok(Job::Profile { device, op, reply }) => {
-                    let r = match devices.iter_mut().find(|d| d.id() == device) {
-                        Some(d) => {
-                            self.restore_late(d.as_mut(), l, &mut dark);
-                            self.profile(d.as_mut(), l, op)
-                        }
-                        None => Err(Error::Offline),
-                    };
-                    let _ = reply.send(r);
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.profile(d, l, op)));
                 }
                 Ok(Job::Reset { device, reply }) => {
-                    let r = match devices.iter_mut().find(|d| d.id() == device) {
-                        Some(d) => self.reset(d.as_mut(), l),
-                        None => Err(Error::Offline),
-                    };
-                    let _ = reply.send(r);
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.reset(d, l)));
                 }
             }
         }
@@ -627,20 +615,34 @@ impl Service {
     }
 
     /// Whoever is not here gets its lights with the rest of its settings when it comes back.
-    fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link) {
-        for (id, off) in std::mem::take(dark).into_iter().filter(|(_, off)| !off.is_empty()) {
+    /// Gives back whether all the others have theirs.
+    fn relight(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link) -> bool {
+        for (id, mut off) in std::mem::take(dark).into_iter().filter(|(_, off)| !off.is_empty()) {
             let Some(d) = devices.iter_mut().find(|d| d.id() == id) else { continue };
             // Its button may have changed the onboard profile, whose lights were never turned off.
             if let Ok(now) = d.read() {
                 let _ = self.save(d.as_ref(), |s| enter(s, d.as_ref(), &now));
                 let saved = self.saved(d.as_ref()).settings;
-                for (id, v) in off.into_iter().filter_map(|id| Some((id, saved.get(id)?))) {
-                    let _ = d.write(id, v);
-                }
+                // Something else may have been chosen meanwhile.
+                off.retain(|o| saved.get(o.id).is_some_and(|now| d.write(o.id, if *now == o.saved { &o.was } else { now }).is_err()));
             }
             let r = d.read();
             self.publish(d.as_ref(), l, r);
+            if !off.is_empty() {
+                dark.insert(id, off);
+            }
         }
+        dark.is_empty()
+    }
+
+    /// Does something to a device with its lights as they were: turned off for a while, that would pass for what it had.
+    fn lit(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link, id: &str, f: impl FnOnce(&mut dyn Driver) -> Result<()>) -> Result<()> {
+        let Some(at) = devices.iter().position(|d| d.id() == id) else { return Err(Error::Offline) };
+        self.relight(devices, dark, l);
+        self.restore_late(devices[at].as_mut(), l, dark);
+        let r = f(devices[at].as_mut());
+        devices.iter_mut().for_each(|d| self.dusk(d.as_mut(), dark));
+        r
     }
 
     fn set(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
@@ -1416,8 +1418,24 @@ pub(crate) mod tests {
         assert_eq!(s.bring(&mut lamp).unwrap()[0].value, red);
         let mut all: Devices = vec![Box::new(Lamp(json!({"effect": "off"})))];
         assert!(s.darken(all[0].as_mut()).unwrap().is_empty());
-        s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), off)]), &link());
+        assert!(s.relight(&mut all, &mut extras::Dark::from([("lamp".into(), off)]), &link()));
         assert_eq!(all[0].read().unwrap()[0].value, red);
+        // Another program had changed the light: it comes back as it was, and what was chosen is still saved.
+        let blue = json!({"effect": "static", "colors": ["#0000ff"]});
+        all[0].write("effect", &blue).unwrap();
+        let mut dark = extras::Dark::from([("lamp".into(), s.darken(all[0].as_mut()).unwrap())]);
+        assert_eq!(s.saved(all[0].as_ref()).settings["effect"], red);
+        assert!(s.relight(&mut all, &mut dark, &link()));
+        assert_eq!(all[0].read().unwrap()[0].value, blue);
+        // Changed while they are off: what it had is not the darkness, and it is dark again afterwards.
+        *lock(&s.control.dark) = true;
+        s.dusk(all[0].as_mut(), &mut dark);
+        s.lit(&mut all, &mut dark, &link(), "lamp", |d| s.set(d, &link(), "effect", &red)).unwrap();
+        assert_eq!((&all[0].read().unwrap()[0].value["effect"], &s.saved(all[0].as_ref()).settings["effect"]), (&json!("off"), &red));
+        s.lit(&mut all, &mut dark, &link(), "lamp", |d| s.step_back(d, &link())).unwrap();
+        *lock(&s.control.dark) = false;
+        assert!(s.relight(&mut all, &mut dark, &link()));
+        assert_eq!(all[0].read().unwrap()[0].value, blue);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

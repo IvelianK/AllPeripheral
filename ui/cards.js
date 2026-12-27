@@ -340,7 +340,7 @@ function lightCard() {
     el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value) })), el("label", { className: "fields" }, color, t("Color"))),
     hint(t("The same light on every device that has it.")),
     line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
-    ...(state.system === "windows" ? [line(t("Turn them off when the computer is not used"), choice(t("Turn them off when the computer is not used"), [...new Set([0, 5, 10, 15, 30, 60, state.ui.idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), state.ui.idle, (idle) => send("ui", { ...state.ui, idle })))] : []));
+    ...(state.system === "windows" ? [line(t("Turn them off when the computer is not used"), choice(t("Turn them off when the computer is not used"), [...new Set([0, 5, 10, 15, 30, 60, state.ui.idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), state.ui.idle, (idle) => send("ui", { ...state.ui, idle }))), hint(t("Playing with a controller does not count as using it."))] : []));
 }
 
 const WHY = {

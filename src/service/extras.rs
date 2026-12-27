@@ -30,8 +30,14 @@ pub struct Step {
     at: u64,
 }
 
-/// Lights turned off in each device. What they had is with its saved settings.
-pub(super) type Dark = BTreeMap<String, Vec<&'static str>>;
+/// A light that was turned off, what it had and what was saved for it.
+pub(super) struct Off {
+    pub id: &'static str,
+    pub was: Value,
+    pub saved: Value,
+}
+
+pub(super) type Dark = BTreeMap<String, Vec<Off>>;
 
 /// An effect in one color, at medium speed.
 pub(super) fn plain(o: &EffectOpt, color: &str) -> Value {
@@ -244,8 +250,8 @@ impl Service {
         done
     }
 
-    /// Turns the lights off for a while and says which. If the program ends meanwhile, what they had comes back when it starts again.
-    pub(super) fn darken(&self, d: &mut dyn Driver) -> Result<Vec<&'static str>> {
+    /// Turns the lights off for a while. If the program ends meanwhile, what they had comes back when it starts again.
+    pub(super) fn darken(&self, d: &mut dyn Driver) -> Result<Vec<Off>> {
         let now = d.read()?;
         let saved = self.saved(d).settings;
         let known = |s: &Setting| Some(s.value.clone()).filter(|v| !v.is_null()).or_else(|| saved.get(s.id).cloned());
@@ -260,10 +266,12 @@ impl Service {
             enter(s, d, &now);
             originals(s, d, &now);
             for (id, was, _) in &lit {
-                s.settings.insert((*id).into(), was.clone());
+                // Another program may have put it there: it does not take the place of what was chosen.
+                s.settings.entry(*id).or_insert_with(|| was.clone());
             }
         })?;
-        Ok(lit.into_iter().filter(|(id, _, off)| d.write(id, off).is_ok()).map(|l| l.0).collect())
+        let saved = self.saved(d).settings;
+        Ok(lit.into_iter().filter(|(id, _, off)| d.write(id, off).is_ok()).map(|(id, was, _)| Off { id, was, saved: saved.get(id).cloned().unwrap_or_default() }).collect())
     }
 
     pub(super) fn dim(&self, on: bool) {

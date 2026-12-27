@@ -15,6 +15,8 @@ SetCompressor /SOLID lzma
 
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\AllPeripheral"
 !define RUN "Software\Microsoft\Windows\CurrentVersion\Run"
+!define APPROVED "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+Var CleanCode
 
 Name "AllPeripheral"
 OutFile "${OUT}"
@@ -55,6 +57,8 @@ LangString NeedNewer ${LANG_ENGLISH} "AllPeripheral requires Windows 10 version 
 LangString NeedNewer ${LANG_SPANISH} "AllPeripheral necesita Windows 10 versión 1607 o posterior, o Windows 11 en ARM."
 LangString Autostart ${LANG_ENGLISH} "Start with the computer"
 LangString Autostart ${LANG_SPANISH} "Iniciar con el ordenador"
+LangString CleanFailed ${LANG_ENGLISH} "Equalizer APO or HidHide could not be left as they were: a controller may still be hidden. Your settings are kept. Install AllPeripheral again and open it to undo it."
+LangString CleanFailed ${LANG_SPANISH} "No se ha podido dejar Equalizer APO o HidHide como estaban: puede quedar un mando oculto. Se conservan tus ajustes. Vuelve a instalar AllPeripheral y ábrelo para deshacerlo."
 LangString DeleteSettings ${LANG_ENGLISH} "Also delete my settings"
 LangString DeleteSettings ${LANG_SPANISH} "Borrar también mis ajustes"
 
@@ -140,8 +144,16 @@ Section "un.AllPeripheral"
   SectionIn RO
   !insertmacro CloseRunning
   ; Takes its equalizer out of Equalizer APO, and what it left hidden out of HidHide.
-  ExecWait '"$INSTDIR\allperipheral.exe" --uninstall'
+  ClearErrors
+  ExecWait '"$INSTDIR\allperipheral.exe" --uninstall' $CleanCode
+  ${If} ${Errors}
+    StrCpy $CleanCode 1
+  ${EndIf}
+  ${If} $CleanCode <> 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(CleanFailed)" /SD IDOK
+  ${EndIf}
   DeleteRegValue HKCU "${RUN}" "AllPeripheral"
+  DeleteRegValue HKCU "${APPROVED}" "AllPeripheral"
   DeleteRegKey HKCU "${UNINSTALL}"
   Delete "$SMPROGRAMS\AllPeripheral.lnk"
   Delete "$INSTDIR\allperipheral.exe"
@@ -153,15 +165,18 @@ Section "un.AllPeripheral"
 SectionEnd
 
 Section /o "un.$(DeleteSettings)"
-  Delete "$APPDATA\AllPeripheral\config.json"
-  Delete "$APPDATA\AllPeripheral\equalizer-apo-config.txt"
-  Delete "$APPDATA\AllPeripheral\config.unreadable-*.json"
-  Delete "$APPDATA\AllPeripheral\config.backup-*.json"
-  Delete "$APPDATA\AllPeripheral\*.tmp"
-  Delete "$APPDATA\AllPeripheral\via\*.tmp"
-  Delete "$APPDATA\AllPeripheral\address"
-  Delete "$APPDATA\AllPeripheral\lock"
-  Delete "$APPDATA\AllPeripheral\via\????-????.json"
-  RMDir "$APPDATA\AllPeripheral\via"
-  RMDir "$APPDATA\AllPeripheral"
+  ; They say what is still hidden.
+  ${If} $CleanCode == 0
+    Delete "$APPDATA\AllPeripheral\config.json"
+    Delete "$APPDATA\AllPeripheral\equalizer-apo-config.txt"
+    Delete "$APPDATA\AllPeripheral\config.unreadable-*.json"
+    Delete "$APPDATA\AllPeripheral\config.backup-*.json"
+    Delete "$APPDATA\AllPeripheral\*.tmp"
+    Delete "$APPDATA\AllPeripheral\via\*.tmp"
+    Delete "$APPDATA\AllPeripheral\address"
+    Delete "$APPDATA\AllPeripheral\lock"
+    Delete "$APPDATA\AllPeripheral\via\????-????.json"
+    RMDir "$APPDATA\AllPeripheral\via"
+    RMDir "$APPDATA\AllPeripheral"
+  ${EndIf}
 SectionEnd
