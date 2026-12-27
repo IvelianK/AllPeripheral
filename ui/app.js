@@ -1400,7 +1400,7 @@ function profiles(d) {
 function batteryIcon(ui) {
   const name = t("Battery in the icon"), now = state.ui.icon;
   const all = Object.entries(state.devices).filter(([, d]) => d.settings.some((s) => /^battery(_left|_right)?$/.test(s.id))).map(([value, d]) => ({ value, label: d.name }));
-  if (now && now !== "lowest" && !all.some((o) => o.value === now)) all.push({ value: now, label: `${state.names?.[now] ?? now} (${t("not connected")})` });
+  if (now && now !== "lowest" && !all.some((o) => o.value === now)) all.push({ value: now, label: state.names?.[now] ? `${state.names[now]} (${t("not connected")})` : t("not connected") });
   return choice(name, [{ value: "", label: t("Off") }, { value: "lowest", label: t("The lowest one") }, ...all], now, (icon) => ui({ icon }));
 }
 
