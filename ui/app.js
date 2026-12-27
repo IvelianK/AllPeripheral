@@ -1304,6 +1304,8 @@ function orderOf(a) {
   // A number with a sign goes up or down.
   const word = (v) => (typeof v === "boolean" ? (v ? "on" : "off") : v < 0 ? `=${v}` : String(v));
   const words = a.do === "scene" ? ["--scene", a.name] : ["--set", a.device.id, a.setting.id, ...(a.how.add === undefined ? a.how.next.map(word) : [`${a.how.add > 0 ? "+" : ""}${a.how.add}`])];
+  // PowerShell and the command prompt read these even between quotes, and a name can come from someone else's file.
+  if (state.system === "windows" && words.some((w) => /["\u201c-\u201e%$`]/.test(w))) throw new Error(t("The name has signs that a terminal would misread. Change it first."));
   const quoted = (s) => (state.system === "windows" ? `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/\\+$/, "$&$&")}"` : `'${s.replaceAll("'", "'\\''")}'`);
   return [state.program ?? "allperipheral", ...words].map((w) => (/^--?\w+$/.test(w) ? w : quoted(w))).join(" ");
 }
@@ -1472,7 +1474,7 @@ async function importProfiles(e) {
   if (!file) return;
   let version, devices;
   try {
-    ({ version, devices } = JSON.parse(await file.text()));
+    ({ version, devices } = await api("read", JSON.parse(await file.text())));
     if (!version || !devices) throw 0;
   } catch {
     return say(t("The file is not an AllPeripheral export."), true);
@@ -1491,7 +1493,7 @@ async function importSettings(e) {
   e.target.value = "";
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
+    const data = await api("read", JSON.parse(await file.text()));
     const lines = Object.entries(data.devices).flatMap(([id, d]) => {
       const profiles = Object.keys(d.profiles ?? {}).map(flat);
       const here = state.devices[id];

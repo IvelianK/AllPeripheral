@@ -204,6 +204,7 @@
       if (b.action === "delete") delete mine[b.name];
       if (b.action === "load") for (const s of d.settings) if (s.id in mine[b.name]) s.value = structuredClone(mine[b.name][s.id]);
     },
+    read: (b) => ({ status: 200, body: b }),
     import(b) {
       for (const [id, d] of Object.entries(b.devices)) {
         for (const s of state.devices[id]?.settings ?? []) if (s.id in (d.settings ?? {})) s.value = d.settings[s.id];

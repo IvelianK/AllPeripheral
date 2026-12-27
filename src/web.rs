@@ -210,7 +210,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         if r.header("content-type") != Some("application/json") {
             return Err((415, "Expected JSON".into()));
         }
-        let b = r.body(if path == "/api/import" { MAX_IMPORT } else { MAX_BODY }).map_err(|e| (400, e.to_string()))?.ok_or((413, "Too large".to_string()))?;
+        let b = r.body(if ["/api/import", "/api/read"].contains(&path.as_str()) { MAX_IMPORT } else { MAX_BODY }).map_err(|e| (400, e.to_string()))?.ok_or((413, "Too large".to_string()))?;
         serde_json::from_slice(&b).map_err(|e| (400, format!("Invalid JSON: {e}")))?
     };
     let left = match obey(&r.method, &path, body, s)? {
@@ -250,6 +250,11 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
             Ok(Err(e)) => Err((502, e.to_string())),
             Err(why) => Err((422, why)),
         };
+    }
+    let file = |body: &Value| store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")));
+    // What the page shows before importing has to be what is understood here, not what the file seems to say.
+    if path == "/api/read" && method != "GET" {
+        return Ok(Done::Text(serde_json::to_string(&file(&body)?).map_err(|e| (500, e.to_string()))?));
     }
     if path == "/api/status" {
         return Ok(Done::Text(serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
@@ -300,8 +305,7 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
         // Once answered, in `handle`.
         ("POST", "/api/quit") => {}
         ("POST", "/api/import") => {
-            let c = store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")))?;
-            s.import(c).map_err(device)?;
+            s.import(file(&body)?).map_err(device)?;
             // It may bring cameras to look after.
             parts::begin(s, "cameras");
         }
@@ -329,6 +333,26 @@ mod tests {
         }
         all.extend(include_str!("../ui/index.html").split(" data-t>").skip(1).map(|t| t.split('<').next().unwrap().to_string()));
         all
+    }
+
+    /// The lists that a file can have in place of objects reach the page with their names, so that it warns of what they open.
+    #[test]
+    fn the_page_sees_what_would_be_imported() {
+        let (s, dir) = crate::service::tests::service("read");
+        let s = Arc::new(s);
+        let target = "https://example.com/";
+        let plain = json!({ "keys": { "mods": 3, "key": 65 }, "action": { "do": "open", "target": target } });
+        let read = |shortcut: Value| match obey("POST", "/api/read", json!({ "version": 1, "devices": {}, "shortcuts": [shortcut] }), &s) {
+            Ok(Done::Text(t)) => serde_json::from_str::<Value>(&t).unwrap()["shortcuts"].clone(),
+            _ => panic!(),
+        };
+        let seen = read(plain.clone());
+        assert_eq!(seen[0]["action"], plain["action"]);
+        let list = read(json!([plain["keys"], ["open", { "target": target }]]));
+        assert!(list.is_null() || list == seen, "{list}");
+        assert_eq!(read(json!([plain["keys"], plain["action"]])), seen);
+        assert!(s.export().shortcuts.is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// The scripts share one scope: a name declared in two of them leaves the page blank.
