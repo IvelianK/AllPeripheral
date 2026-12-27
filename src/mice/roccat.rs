@@ -775,7 +775,7 @@ mod tyon {
         let map = get(d, 7)?;
         let mut o = actions(&ACTIONS.map(|a| (a.0 << 24, a.1)));
         o.extend(actions(&[(0, "Nothing")]));
-        o.extend(key_actions(0x0500));
+        o.extend(FIRST.keys());
         s.push(buttons(&NAMES, o, LAYERS, COMBO, &codes(&map)));
         Ok(s)
     }
@@ -909,6 +909,12 @@ mod aimo {
             u32::from_be_bytes([KEY, 0, mods, b[2]])
         }
 
+        /// Those that `raw` takes.
+        pub fn keys(&self) -> impl Iterator<Item = Action> {
+            let all = self.remastered();
+            key_actions(0x0500).filter(move |a| all || !matches!(a.value.as_bytes(), [_, _, _, _, b'1'..=b'9', b'0', ..]))
+        }
+
         pub fn raw(&self, code: u32) -> Result<[u8; 3]> {
             match (code.to_be_bytes(), self.remastered()) {
                 ([_, _, mods, _], false) if mods > 0x0f => invalid("this mouse only stores the modifiers of the left side"),
@@ -952,7 +958,7 @@ mod aimo {
         s.push(known(brightness(255), b[m.bright]));
         let map = m.get(d, 7)?;
         let mut o = actions(&ACTIONS.iter().filter(|a| !matches!(a.0, 6 | 26)).map(|a| (a.0 << 24, a.1)).chain([(0, "Disabled")]).collect::<Vec<_>>());
-        o.extend(key_actions(0x0500));
+        o.extend(m.keys());
         s.push(buttons(&NAMES, o, LAYERS, COMBO, &m.codes(&map)));
         Ok(s)
     }
@@ -1269,6 +1275,66 @@ mod tests {
         bad[7] ^= 1;
         t.replies([P2, OK, &bad, OK]);
         t.refuses("dpi_2", json!(1600), 30);
+    }
+
+    /// A Tyon with its five profiles, which answers by the number of the report.
+    struct Tyons(std::cell::RefCell<(u8, u8, Vec<Vec<u8>>)>);
+
+    impl Port for Tyons {
+        fn write(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn feature(&self, b: &[u8]) -> Result<()> {
+            let s = &mut *self.0.borrow_mut();
+            match *b {
+                [4, p, 0x80 | 0x90] => s.1 = p,
+                [5, 3, p] => s.0 = p,
+                [id @ (6 | 7), len, p, ..] => {
+                    assert!(b.len() == len as usize && (id == 7 || b[28..] == sum(b)));
+                    s.2[2 * p as usize + id as usize - 6] = b.to_vec();
+                }
+                _ => panic!("{b:02x?}"),
+            }
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            let s = self.0.borrow();
+            let r = match b[0] {
+                4 => vec![4, 1, 0],
+                5 => vec![5, 3, s.0],
+                id => s.2[2 * s.1 as usize + id as usize - 6].clone(),
+            };
+            b[..r.len()].copy_from_slice(&r);
+            Ok(r.len())
+        }
+        fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+            Ok(0)
+        }
+        fn input(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    #[test]
+    fn tyon_what_is_offered_and_only_that() {
+        let mouse = |fill: Option<u8>| {
+            let blocks = (0..5).flat_map(|p| {
+                let mut b = vec![0; 30];
+                b[..19].copy_from_slice(&[6, 30, p, 0, 0, 0, 0x1f, 8, 16, 32, 64, 164, 1, 0x13, 0x13, 1, 3, 2, 0]);
+                b[23] = 1;
+                let mut m = vec![0; 99];
+                (m[0], m[1], m[2], m[3], m[6]) = (7, 99, p, 1, 2);
+                match fill {
+                    Some(n) => [vec![n; 30], vec![n; 99]],
+                    None => [sealed(b), m],
+                }
+            });
+            let io = Io::new(Box::new(Tyons(std::cell::RefCell::new((0, 0, blocks.collect())))), None);
+            crate::mice::tests::Sim::new((), |_, _| vec![]).mouse_at(Proto::Roccat(Tyon), Dev::new(io, vec![8]))
+        };
+        crate::fuzz::contract(mouse(None).driver(), &[]);
+        assert!(mouse(Some(0)).fails() && mouse(Some(0xff)).fails());
     }
 
     #[test]

@@ -419,6 +419,19 @@ mod tests {
     }
 
     #[test]
+    fn what_is_offered_and_only_that() {
+        // The stage in use cannot be removed, nor one that is not there chosen.
+        let stages = ["dpi_stage", "dpi_1", "dpi_2", "dpi_3", "dpi_4", "dpi_5"];
+        crate::fuzz::contract(Sim::new(mem(), answer).mouse(Proto::Redragon(ImpactSe)).driver(), &stages);
+        for v in [ImpactSe, M721Pro] {
+            for filler in [0, 0xff] {
+                let mut m = Sim::new(Mem { data: vec![filler; 0x480], ..mem() }, answer).mouse(Proto::Redragon(v));
+                assert!(m.fails());
+            }
+        }
+    }
+
+    #[test]
     fn dpi_codes() {
         for v in [M711, M719, M908, ImpactSe] {
             for n in 1..=130 {
@@ -479,6 +492,7 @@ mod tests {
         }
         assert_eq!([15900, 16100, 23800, 32100, 0].map(|n| from_dpi(M721Pro, n)), [None; 5]);
         assert!((100..=32000).step_by(100).all(|n| from_dpi(M721Pro, fit(M721Pro, n)).is_some()));
+        crate::fuzz::contract(m.driver(), &["dpi_stage", "dpi_1", "dpi_2", "dpi_3", "dpi_4", "dpi_5"]);
     }
 
     #[test]
