@@ -162,6 +162,12 @@ fn cell(place: usize) -> [u8; 2] {
     [(place / COLUMNS) as u8, (place % COLUMNS) as u8]
 }
 
+fn distances(b: &[u8]) -> Value {
+    let mm = |at: usize| u16::from_le_bytes([b[at], b[at + 1]]) as f64 / 1000.0;
+    let rapid = b[at::RAPID] == 1;
+    json!({ "act": mm(if rapid { at::FIRST } else { at::POINT }), "rt": rapid, "down": mm(at::DOWN), "up": mm(at::UP) })
+}
+
 impl<P: Port> OkHe<P> {
     /// The first `same` bytes of the reply are those of the question.
     fn ask(&self, b: &[u8], same: usize) -> Result<Vec<u8>> {
@@ -329,18 +335,23 @@ impl<P: Port> OkHe<P> {
     fn read_travel(&self) -> Result<Setting> {
         let mut value = Map::new();
         for (k, p) in &self.keys {
-            let b = self.travel(*p)?;
-            let mm = |at: usize| u16::from_le_bytes([b[at], b[at + 1]]) as f64 / 1000.0;
-            let rapid = b[at::RAPID] == 1;
-            value.insert(k.id.to_string(), json!({ "act": mm(if rapid { at::FIRST } else { at::POINT }), "rt": rapid, "down": mm(at::DOWN), "up": mm(at::UP) }));
+            value.insert(k.id.to_string(), distances(&self.travel(*p)?));
         }
         Ok(Setting { id: TRAVEL, group: "Keys", label: "Actuation and Rapid Trigger".into(), kind: Kind::KeyTravel { keys: self.keys.iter().map(|k| k.0.clone()).collect(), max: MAX }, value: value.into(), help: "" })
     }
 
     fn put_travel(&self, v: &Value) -> Result<()> {
-        let wanted = changes(&self.keys, v)?;
+        let mut wanted = vec![];
+        for (p, fields) in changes(&self.keys, v)? {
+            let old = self.travel(p)?;
+            let now = distances(&old);
+            // What it already has can come back in a saved profile, even if it is not a distance to choose, like the zero of a key never set.
+            let same = |f: &str, v: &Value| now.get(f).is_some_and(|n| n == v || n.is_number() && n.as_f64() == v.as_f64());
+            wanted.push((old, fields.iter().filter(|(f, v)| !same(f, v)).collect::<Vec<_>>()));
+        }
+        let wanted: Vec<_> = wanted.into_iter().filter(|w| !w.1.is_empty()).collect();
         let distance = |v: &Value, min: f64| number(v, min, MAX);
-        for (f, v) in wanted.iter().flat_map(|w| w.1) {
+        for (f, v) in wanted.iter().flat_map(|w| &w.1) {
             match f.as_str() {
                 "act" => drop(distance(v, 0.1)?),
                 "rt" if v.is_boolean() => {}
@@ -354,11 +365,11 @@ impl<P: Port> OkHe<P> {
             n @ 1..=100 => n as f64,
             _ => return unknown(),
         };
-        for (p, fields) in wanted {
-            let old = self.travel(p)?;
+        let stored = |mm: f64| (((mm * 1000.0 / step).round().max(1.0) * step) as u16).to_le_bytes();
+        for (old, fields) in wanted {
             let mut b = old.clone();
             for (f, v) in fields {
-                let n = (((v.as_f64().unwrap_or_default() * 1000.0 / step).round().max(1.0) * step) as u16).to_le_bytes();
+                let n = stored(v.as_f64().unwrap_or_default());
                 match f.as_str() {
                     // One for the fixed point and another for Rapid Trigger.
                     "act" => [at::POINT, at::FIRST].into_iter().for_each(|at| b[at..at + 2].copy_from_slice(&n)),
@@ -370,9 +381,20 @@ impl<P: Port> OkHe<P> {
             if b == old {
                 continue;
             }
+            if b[at::RAPID] == 1 {
+                // With these at zero the key would press itself.
+                if b[at::FIRST..at::DOWN] == [0, 0] {
+                    b.copy_within(at::POINT..at::POINT + 2, at::FIRST);
+                }
+                for at in [at::FIRST, at::DOWN, at::UP] {
+                    if b[at..at + 2] == [0, 0] {
+                        b[at..at + 2].copy_from_slice(&stored(0.1));
+                    }
+                }
+            }
             b[1] = op::SET_TRAVEL[1];
             self.ask(&b[..at::END], 2)?;
-            if self.travel(p)?[at::RAPID..at::UP + 2] != b[at::RAPID..at::UP + 2] {
+            if self.travel(b[2] as usize * COLUMNS + b[3] as usize)?[at::RAPID..at::UP + 2] != b[at::RAPID..at::UP + 2] {
                 return stays();
             }
         }
@@ -659,6 +681,16 @@ mod tests {
         k.write(TRAVEL, &json!({ "17": { "act": 2.0, "rt": false, "up": 0.304 } })).unwrap();
         assert_eq!(f.0.borrow().writes[0][..27], [4, 2, 2, 1, 0, 0xd0, 7, 0, 0, 0xd0, 7, 200, 0, 0x2c, 1, 0, 0, 0, 0, 3, 0, 7, 0, 0xac, 13, 9, 0]);
         assert_eq!(value(&mut k, TRAVEL)["17"], json!({ "act": 2.0, "rt": false, "down": 0.2, "up": 0.3 }));
+        // A key never set: its profile comes back whole, and Rapid Trigger does not start at zero.
+        f.0.borrow_mut().memory.insert(vec![4, 1, 2, 1], packet(64, &[(0, &[4, 1, 2, 1, 0, 0xb0, 4])]));
+        f.0.borrow_mut().writes.clear();
+        let all = value(&mut k, TRAVEL);
+        assert_eq!(all["17"], json!({ "act": 1.2, "rt": false, "down": 0.0, "up": 0.0 }));
+        k.write(TRAVEL, &all).unwrap();
+        k.write(TRAVEL, &json!({ "17": { "act": 1.2, "rt": false, "down": 0, "up": 0 } })).unwrap();
+        assert!(f.0.borrow().writes.is_empty() && k.write(TRAVEL, &json!({ "17": { "up": 0.0, "act": 0 } })).is_err());
+        k.write(TRAVEL, &json!({ "17": { "rt": true } })).unwrap();
+        assert_eq!(value(&mut k, TRAVEL)["17"], json!({ "act": 1.2, "rt": true, "down": 0.1, "up": 0.1 }));
         f.0.borrow_mut().stuck = true;
         assert!(matches!(k.write(TRAVEL, &json!({ "17": { "act": 1.0 } })), Err(Error::Rejected(_))));
     }
