@@ -1101,7 +1101,7 @@ function editShortcut(at, fixed, then, end) {
     const exact = (label, value, min, set) => { const e = el("input", { type: "number", min, max: s.max, step: s.step, value, required: true, ariaLabel: label }); e.oninput = () => set(e.valueAsNumber); return e; };
     const now = Math.min(s.max, Math.max(s.min, s.value ?? s.min));
     return [
-      line(t("Change"), choice(t("Change"), [{ value: "up", label: t("Raise") }, { value: "down", label: t("Lower") }, { value: "values", label: t("Choose values") }], way, (v) => {
+      line(t("How it changes"), choice(t("How it changes"), [{ value: "up", label: t("Raise") }, { value: "down", label: t("Lower") }, { value: "values", label: t("Choose values") }], way, (v) => {
         const by = Math.abs(a.how.add || s.step);
         a.how = v === "values" ? { next: [now] } : { add: v === "up" ? by : -by };
         draw();
