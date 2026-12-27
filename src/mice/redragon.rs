@@ -223,10 +223,11 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
 }
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
+    let (report, size) = if v == ImpactSe { (3, 64) } else { (2, 16) };
     session(d, || {
         for (at, data) in edits(&Memory::load(d)?, v, id, i)? {
             let [lo, hi] = at.to_le_bytes();
-            d.set(&[&[2, 0xf3, lo, hi, data.len() as u8, 0, 0, 0], &data[..]].concat(), 16)?;
+            d.set(&[&[report, 0xf3, lo, hi, data.len() as u8, 0, 0, 0], &data[..]].concat(), size)?;
             d.port().pause(10);
         }
         for part in [4, 1, 2, 8, 0x10] {
@@ -299,8 +300,8 @@ mod tests {
                 assert!(m.open && b.len() == 64 && b[4] <= 0x20);
                 return vec![padded(&[&[3, 8, b[2], b[3], b[4], 0, 0xfa, 0xfa], &m.data[at..at + b[4] as usize]].concat(), 64)];
             }
-            [2, 0xf3] => {
-                assert!(m.open && b.len() == 16 && b[4] <= 8 && b[5..8] == [0; 3]);
+            [2 | 3, 0xf3] => {
+                assert!(m.open && b.len() == if b[0] == 2 { 16 } else { 64 } && b[4] <= 8 && b[5..8] == [0; 3]);
                 m.data[at..at + b[4] as usize].copy_from_slice(&b[8..8 + b[4] as usize]);
             }
             [2, 0xf1] => m.applied.push(b[3]),
@@ -331,7 +332,8 @@ mod tests {
             assert_eq!(m.val(id), v, "{id}");
         }
         assert_eq!((&m.val(BUTTONS)["4"]["n"], &m.val(BUTTONS)["7"]["n"]), (&json!("84000000"), &json!("0090001e")));
-        m.set("dpi_3", json!(900)).unwrap();
+        let sent = m.set("dpi_3", json!(900)).unwrap();
+        assert!(sent.contains(&padded(&[3, 0xf3, 0x50, 0, 5, 0, 0, 0, 1, 11, 0, 11, 0], 64)));
         m.sim.edit(|s| assert_eq!((&s.data[0x50..0x55], &s.applied[..], s.open), (&[1, 11, 0, 11, 0][..], &[4, 1, 2, 8, 0x10][..], false)));
         // They depend on another setting, so the service can try again.
         for (id, n) in [("dpi_2", 0), ("dpi_stage", 4)] {
@@ -376,7 +378,8 @@ mod tests {
         let mut m = Sim::new(mem(), answer).mouse(Proto::Redragon(M908));
         m.sim.edit(|s| s.data[0x4a..0x4f].copy_from_slice(&[1, 0x12, 0, 0, 0]));
         assert_eq!(m.val("dpi_2"), 800);
-        m.set("dpi_2", json!(12400)).unwrap();
+        let sent = m.set("dpi_2", json!(12400)).unwrap();
+        assert!(sent.contains(&padded(&[2, 0xf3, 0x4a, 0, 3, 0, 0, 0, 1, 0x8c, 1], 16)));
         m.sim.edit(|s| assert_eq!(s.data[0x4a..0x4f], [1, 0x8c, 1, 0, 0]));
     }
 
