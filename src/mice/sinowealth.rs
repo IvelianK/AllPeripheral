@@ -125,11 +125,10 @@ fn active(d: &Dev, k: &Known) -> Result<u8> {
     }
 }
 
-/// Step and axes of the DPI stages, if the sensor is known.
+/// Step and axes of the eight DPI stages, if the sensor is known.
 struct Stages {
     max: u16,
     less: u16,
-    /// Each stage holds two values.
     axes: usize,
 }
 
@@ -138,19 +137,28 @@ fn stages(c: &[u8]) -> Option<Stages> {
     Some(Stages { max: s.1, less: s.2, axes: 1 + (c[10] & 0x80 != 0) as usize })
 }
 
-impl Stages {
-    fn count(&self) -> usize {
-        8 / self.axes
-    }
-}
-
 fn swap(order: Order, c: [u8; 3]) -> [u8; 3] {
     if order == Rbg { [c[0], c[2], c[1]] } else { c }
 }
 
+type Effect = (EffectOpt, u8, usize, usize);
+/// Number of colors of the seven-color breathing.
+const COUNT: usize = 61;
+
 /// Effects whose data fits in this mouse's configuration.
-fn effects(len: usize) -> impl Iterator<Item = &'static (EffectOpt, u8, usize, usize)> {
-    EFFECTS.iter().filter(move |e| e.2 < len && e.3 + 3 * e.0.colors as usize <= len)
+fn effects(k: &Known, len: usize) -> Vec<Effect> {
+    let mut all = EFFECTS;
+    // These have no breathing of a single color: the seven-color one does it.
+    if [b"3106", b"3110"].contains(&k.firmware) {
+        let e = all.last_mut().unwrap();
+        (e.1, e.2, e.3) = (3, 60, 62);
+    }
+    all.into_iter().filter(|e| e.2 < len && e.3 + 3 * e.0.colors as usize <= len).collect()
+}
+
+fn current<'a>(all: &'a [Effect], c: &[u8]) -> Option<&'a Effect> {
+    let mut found = all.iter().filter(|e| e.1 == c[53]);
+    if c[53] == 3 && c[COUNT] == 1 { found.next_back() } else { found.next() }
 }
 
 fn code(b: &[u8]) -> u32 {
@@ -182,7 +190,7 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
         s.push(known(unread("debounce", PERFORMANCE, "Debounce time", Kind::Choice { options: (2..=8).map(|i| opt(i * 2, format!("{} ms", i * 2))).collect() }, ""), r[2] as u16 * 2));
     }
     if let Some(t) = stages(&c) {
-        let on: Vec<usize> = (0..t.count()).filter(|i| c[12] & (1 << i) == 0).collect();
+        let on: Vec<usize> = (0..DPI.len()).filter(|i| c[12] & (1 << i) == 0).collect();
         let now = on.get((c[11] >> 4).wrapping_sub(1) as usize);
         s.push(known(unread("dpi_stage", STAGES, "Active stage", Kind::Choice { options: on.iter().map(|i| opt(i + 1, (i + 1).to_string())).collect() }, ""), now.map_or(0, |i| i + 1)));
         for i in on {
@@ -190,8 +198,9 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
         }
     }
     if k.color != Order::None {
-        let o: Vec<EffectOpt> = effects(c.len()).map(|e| e.0.clone()).collect();
-        let now = effects(c.len()).find(|e| e.1 == c[53]);
+        let all = effects(k, c.len());
+        let o: Vec<EffectOpt> = all.iter().map(|e| e.0.clone()).collect();
+        let now = current(&all, &c);
         let v = now.map_or(Value::Null, |e| {
             let colors: Vec<String> = (0..e.0.colors as usize).map(|i| hex(&swap(k.color, [c[e.3 + 3 * i], c[e.3 + 3 * i + 1], c[e.3 + 3 * i + 2]]))).collect();
             let mut v = json!({"effect": e.0.value, "colors": colors});
@@ -210,6 +219,9 @@ pub(super) fn read(d: &Dev, pid: u16) -> Result<Vec<Setting>> {
     }
     if let Ok(m) = mapping(d, p) {
         let mut o = actions(&ACTIONS);
+        if k.profiles == 1 {
+            o.retain(|a| a.label != "Cycle profile");
+        }
         o.extend(key_actions(0x2100));
         let mut names = NAMES;
         // The Lieutenant has its side buttons the other way round.
@@ -235,22 +247,29 @@ pub(super) fn write(d: &Dev, pid: u16, id: &str, i: &Input) -> Result<()> {
         let mut m = mapping(d, p)?;
         remap(&mut codes(&m, k.buttons), i, LEFT)?;
         for (_, at, code) in &i.buttons {
+            if code >> 16 == 0x2100 && code & 0xf000 != 0 {
+                return invalid("this mouse only stores the modifiers of the left side");
+            }
             m[8 + 4 * at..12 + 4 * at].copy_from_slice(&raw(*code));
         }
         return store(d, m);
     }
     let mut c = config(d, p)?;
+    let all = effects(k, c.len());
     match id {
         "rate" => c[10] = c[10] & 0xf0 | (RATES.iter().position(|r| *r == i.n).unwrap_or(3) as u8 + 1),
         "dpi_stage" => c[11] = c[11] & 15 | ((0..n).filter(|b| c[12] & (1 << b) == 0).count() as u8) << 4,
-        "brightness" => match effects(c.len()).find(|e| e.1 == c[53] && e.2 != 0) {
+        "brightness" => match current(&all, &c).filter(|e| e.2 != 0) {
             Some(e) => c[e.2] = c[e.2] & 15 | n << 4,
             None => return invalid("the current effect has no brightness"),
         },
         "light" => {
-            let Some(e) = effects(c.len()).find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
+            let Some(e) = all.iter().find(|e| e.0.value == i.effect) else { return invalid("unknown effect") };
             // The previous effect's brightness is kept.
-            let bright = effects(c.len()).find(|e| e.1 == c[53] && e.2 != 0).map_or(4, |e| (c[e.2] >> 4).min(4));
+            let bright = current(&all, &c).filter(|e| e.2 != 0).map_or(4, |e| (c[e.2] >> 4).min(4));
+            if e.1 == 3 && (e.3 != 0 || c[COUNT] == 1) {
+                c[COUNT] = if e.3 != 0 { 1 } else { 7 };
+            }
             c[53] = e.1;
             if e.2 != 0 {
                 c[e.2] = bright << 4 | if e.0.speed { i.speed } else { c[e.2] & 15 };
@@ -263,7 +282,7 @@ pub(super) fn write(d: &Dev, pid: u16, id: &str, i: &Input) -> Result<()> {
             }
         }
         _ => match (place(&DPI, id), stages(&c)) {
-            (Some(at), Some(t)) if at < t.count() => c[13 + at * t.axes..13 + (at + 1) * t.axes].fill((i.n / 100 - t.less) as u8),
+            (Some(at), Some(t)) => c[13 + at * t.axes..13 + (at + 1) * t.axes].fill((i.n / 100 - t.less) as u8),
             _ => return invalid("unknown setting"),
         },
     }
@@ -336,5 +355,31 @@ mod tests {
         // Nor is one from unknown firmware.
         t.replies([b"\x05\x01V999", &[5, 2, 1, 0, 0, 0], &c]);
         t.refuses("rate", json!(500), 520);
+        // Nor are the modifiers of the right side.
+        t.replies([FIRMWARE, &[5, 2, 1, 0, 0, 0], &m]);
+        t.refuses("buttons", json!({"4": {"n": "2100103a"}}), 520);
+    }
+
+    #[test]
+    fn dm5_blink() {
+        let mut c = config();
+        (c[10], c[11], c[12], c[53], c[60], c[61]) = (0x84, 0x55, 0xe0, 3, 0x32, 7);
+        c[21..23].copy_from_slice(&[9, 9]);
+        let (fw, one): (&[u8], &[u8]) = (b"\x05\x013106", &[5, 2, 1, 0, 0, 0]);
+        let t = Test::pid(Proto::SinoWealth, 0x0027, [fw, one, &c]);
+        assert_eq!((val(&t, "light"), val(&t, "dpi_5"), val(&t, "dpi_stage")), (json!({"effect": "breathing_7", "colors": [], "speed": 2}), json!(1000), json!(5)));
+
+        let mut want = c.clone();
+        (want[3], want[60], want[61]) = (123, 0x33, 1);
+        want[62..65].copy_from_slice(&[9, 8, 7]);
+        let ask: [(&[u8], usize); 3] = [(&[5, 1], 6), (&[5, 2], 6), (&[5, 0x11], 6)];
+        let one_color = json!({"effect": "breathing", "colors": ["#090807"], "speed": 3});
+        t.replies([fw, one, &c]);
+        ok(&t, "light", one_color.clone(), &[&ask[..], &[(&want, 520)]].concat());
+        let t = Test::pid(Proto::SinoWealth, 0x0027, [fw, one, &want]);
+        assert_eq!(val(&t, "light"), one_color);
+        t.replies([fw, one, &want]);
+        (want[60], want[61]) = (0x32, 7);
+        ok(&t, "light", json!({"effect": "breathing_7", "speed": 2}), &[&ask[..], &[(&want, 520)]].concat());
     }
 }
