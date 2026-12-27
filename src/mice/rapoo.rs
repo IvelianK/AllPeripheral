@@ -16,16 +16,25 @@ pub enum Variant {
     /// VT3 PRO, by cable or through its receiver.
     Wired,
     Receiver,
-    /// Every VT since the 2nd generation. The fine ones have a PAW3950U or a PAW3955U, and the others a PAW3398.
+    /// VT3 of the 2nd generation.
+    Gen2 { wired: bool },
+    /// The other VT with its memory. The fine ones have a PAW3950U or a PAW3955U, and the others a PAW3398.
     Vt { wired: bool, fine: bool },
     Vt3s,
     Vt2Rt,
 }
 use Variant::*;
 
+impl Variant {
+    /// Whether it has eight profiles, with buttons and macros.
+    pub fn full(self) -> bool {
+        matches!(self, Gen2 { .. } | Vt { .. })
+    }
+}
+
 /// Way to the mouse, at the start of every request.
 fn way(v: Variant) -> u8 {
-    if matches!(v, Wired | Vt { wired: true, .. }) { 0xff } else { 0xa5 }
+    if matches!(v, Wired | Gen2 { wired: true } | Vt { wired: true, .. }) { 0xff } else { 0xa5 }
 }
 
 const REPORT: u8 = 0xba;
@@ -124,10 +133,10 @@ const CLICKS: [(&str, &str, u16, u16); 6] = [
     ("click_left_point", "Left click: actuation point", 744, 0), ("click_left_rapid", "Left click: Rapid Trigger", 745, 740), ("click_left_haptic", "Left click: vibration", 756, 0),
     ("click_right_point", "Right click: actuation point", 752, 0), ("click_right_rapid", "Right click: Rapid Trigger", 753, 748), ("click_right_haptic", "Right click: vibration", 760, 0),
 ];
-/// The last one says whether the bit turns it off.
-const SWITCHES: [(&str, &str, &str, u16, u8, bool); 5] = [
-    ("angle_snap", PERFORMANCE, "Angle snapping", 707, 1, true), ("ripple", PERFORMANCE, "Ripple control", 707, 2, true), ("glass", PERFORMANCE, "Work on glass", 709, 1, false),
-    ("full_power", "Power", "Full radio power", 728, 1, false), ("low_light", LIGHT, "Low battery light", 729, 1, false),
+const CORRECTIONS: u16 = 707;
+const SWITCHES: [(&str, &str, &str, u16, u8); 5] = [
+    ("angle_snap", PERFORMANCE, "Angle snapping", CORRECTIONS, 1), ("ripple", PERFORMANCE, "Ripple control", CORRECTIONS, 2), ("glass", PERFORMANCE, "Work on glass", 709, 1), ("full_power", "Power", "Full radio power", 728, 1),
+    ("low_light", LIGHT, "Low battery light", 729, 1),
 ];
 const FINEST: u16 = 45000;
 /// By place in the memory. The nameless ones are not on this mouse.
@@ -164,7 +173,7 @@ fn exchange(d: &Dev, v: Variant, cmd: u8, at: u32, len: usize, data: &[u8]) -> R
     for _ in 0..50 {
         d.port().pause(10);
         let mut b = [0; 33];
-        let feature = matches!(v, Vt { .. });
+        let feature = v.full();
         b[0] = if feature { 8 } else { 6 };
         let id = b[0];
         let n = if feature { d.port().get_feature(&mut b)? } else { d.port().input(&mut b)? };
@@ -182,6 +191,12 @@ fn exchange(d: &Dev, v: Variant, cmd: u8, at: u32, len: usize, data: &[u8]) -> R
 
 fn peek(d: &Dev, v: Variant, at: impl Into<u32>, len: usize) -> Result<Vec<u8>> {
     Ok(exchange(d, v, READ, at.into(), len, &[])?[4..4 + len].to_vec())
+}
+
+/// Twice, because its answers do not say what they answer: one from before must not end up written.
+fn steady(d: &Dev, v: Variant, at: u16, len: usize) -> Result<Vec<u8>> {
+    let b = peek(d, v, at, len)?;
+    if peek(d, v, at, len)? == b { Ok(b) } else { rejected("the mouse repeats an earlier response") }
 }
 
 fn poke(d: &Dev, v: Variant, at: impl Into<u32>, data: &[u8]) -> Result<()> {
@@ -369,14 +384,14 @@ fn base(n: u8) -> u16 {
 
 /// Active profile and where it starts.
 fn active(d: &Dev, v: Variant) -> Result<(u8, u16)> {
-    let n = peek(d, v, PROFILE_AT, 1)?[0];
+    let n = steady(d, v, PROFILE_AT, 1)?[0];
     if n < PROFILES { Ok((n, base(n))) } else { rejected("unknown profile") }
 }
 
 fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let (now, base) = active(d, v)?;
     let get = |at: u16, len| peek(d, v, base + at, len);
-    let (full, fine) = (matches!(v, Vt { .. }), matches!(v, Vt { fine: true, .. }));
+    let (full, fine) = (v.full(), matches!(v, Vt { fine: true, .. }));
     let mut s = vec![];
     if full {
         s.push(profile(PROFILES, now + 1));
@@ -399,10 +414,11 @@ fn read_slots(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     minutes.push(NEVER);
     let sleep = minutes.iter().map(|m| opt(*m, if *m == NEVER { "Never".into() } else { format!("{m} min") })).collect();
     s.push(known(unread("sleep", "Power", "Sleep", Kind::Choice { options: sleep }, ""), timing[2]));
-    for (id, group, label, at, bit, off) in SWITCHES {
-        if full || id == "full_power" {
+    for (id, group, label, at, bit) in SWITCHES {
+        // For some sources the bits of the corrections turn them on, and for others off.
+        if full && (at != CORRECTIONS || matches!(v, Gen2 { .. })) || id == "full_power" {
             let b = if at < 728 { timing[at as usize - 704] } else { radio[at as usize - 728] };
-            s.push(with(unread(id, group, label, Kind::Toggle, ""), (b & bit != 0) != off));
+            s.push(with(unread(id, group, label, Kind::Toggle, ""), b & bit != 0));
         }
     }
     if full {
@@ -455,8 +471,8 @@ fn write_slots(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let base = active(d, v)?.1;
     let put = |at: u16, n: u8| poke(d, v, base + at, &[n]);
     if let Some(s) = SWITCHES.iter().find(|s| s.0 == id) {
-        let now = peek(d, v, base + s.3, 1)?[0];
-        return put(s.3, if (n > 0) != s.5 { now | s.4 } else { now & !s.4 });
+        let now = steady(d, v, base + s.3, 1)?[0];
+        return put(s.3, if n > 0 { now | s.4 } else { now & !s.4 });
     }
     if let Some((_, _, at)) = TIMES.into_iter().find(|t| t.0 == id) {
         return put(704 + at as u16, n);
@@ -470,7 +486,7 @@ fn write_slots(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     match id {
         "rate" => put(640, HZ.iter().find(|h| h.1 == i.n).map_or(1, |h| h.0)),
         "mode" => {
-            let rate = peek(d, v, base + 640, 1)?[0];
+            let rate = steady(d, v, base + 640, 1)?[0];
             match HZ.iter().position(|h| h.0 == rate) {
                 Some(h) if (ALLOWED[h].0..=ALLOWED[h].1).contains(&(n as usize)) => put(732 + h as u16, n),
                 _ => invalid("the current polling rate does not have that mode"),
@@ -493,13 +509,13 @@ fn write_slots(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         }
         _ => {
             let Some(at) = place(&DPI, id).filter(|at| *at < 7) else { return invalid("unknown setting") };
-            let (mut x, mut y) = (peek(d, v, base + 648, 14)?, peek(d, v, base + 712, 14)?);
+            let (mut x, mut y) = (steady(d, v, base + 648, 14)?, steady(d, v, base + 712, 14)?);
             let new = vertical(word(&x, 2 * at), word(&y, 2 * at), i.n);
             x[2 * at..][..2].copy_from_slice(&i.n.to_le_bytes());
             y[2 * at..][..2].copy_from_slice(&new.to_le_bytes());
             let empty = |s: &[u8]| matches!(word(s, 0), 0 | 0xffff);
             // Last of the stages in use, which only grows: how many there were is the owner's choice.
-            let last = peek(d, v, base + 662, 1)?[0] as usize;
+            let last = steady(d, v, base + 662, 1)?[0] as usize;
             let used = if last < 7 { last + 1 } else { (0..at).take_while(|i| !empty(&x[2 * i..])).count() };
             for axis in [&mut x, &mut y] {
                 fill(axis, 2, used, at, empty);
@@ -639,9 +655,9 @@ mod tests {
         m.sim.edit(|m| assert_eq!((m.mem[0x881], m.mem[0x886], m.mem[0x896], m.mem[0x899], m.mem[0x8a0]), (7, 6, 0x5a, 0x5a, 0x5a)));
     }
 
-    const GEN2: Variant = Vt { wired: false, fine: false };
-    /// Memory, which report the answer comes in, and the way it expects.
-    type Slots = (Vec<u8>, u8, u8);
+    const GEN2: Variant = Gen2 { wired: false };
+    /// Memory, which report the answer comes in, the way it expects, and after how many requests it answers to the one before.
+    type Slots = (Vec<u8>, u8, u8, usize, Vec<u8>);
 
     fn slots(m: &mut Slots, b: &[u8]) -> Vec<Vec<u8>> {
         assert!(b.len() == 33 && b[0] == 6 && b[1] == m.2 && b[7] == 0);
@@ -656,7 +672,10 @@ mod tests {
             0xaa => r[1..3].copy_from_slice(&[3, 88]),
             c => panic!("command {c:02x}"),
         }
-        vec![padded(&[m.1, 2], 33), if m.1 == 8 { padded(&[&[8], &r[..]].concat(), 33) } else { padded(&r, 33) }]
+        let now = if m.1 == 8 { padded(&[&[8], &r[..]].concat(), 33) } else { padded(&r, 33) };
+        let before = std::mem::replace(&mut m.4, now.clone());
+        m.3 = m.3.saturating_sub(1);
+        vec![padded(&[m.1, 2], 33), if m.3 == 0 { before } else { now }]
     }
 
     fn other(v: Variant) -> SimMouse<Slots> {
@@ -677,13 +696,13 @@ mod tests {
         for (at, n) in [(740, 1), (744, 3), (745, 4), (748, 0), (752, 5), (753, 6), (756, 7), (760, 8)] {
             put(at, &[n]);
         }
-        Sim::new((mem, if matches!(v, Vt { .. }) { 8 } else { 6 }, way(v)), slots).mouse(Proto::Rapoo(v))
+        Sim::new((mem, if v.full() { 8 } else { 6 }, way(v), usize::MAX, vec![]), slots).mouse(Proto::Rapoo(v))
     }
 
     #[test]
     fn profiles() {
         let mut m = other(GEN2);
-        for (id, v) in [("profile", json!(2)), ("rate", json!(8000)), ("mode", json!(5)), ("lod", json!(1)), ("scan", json!(6)), ("sleep", json!(10)), ("debounce_up", json!(16)), ("rotation", json!(-2)), ("angle_snap", json!(false)), ("ripple", json!(true)), ("glass", json!(true)), ("full_power", json!(true)), ("dpi_stage", json!(3)), ("dpi_7", json!(2800)), ("battery", json!("88 %, charging"))] {
+        for (id, v) in [("profile", json!(2)), ("rate", json!(8000)), ("mode", json!(5)), ("lod", json!(1)), ("scan", json!(6)), ("sleep", json!(10)), ("debounce_up", json!(16)), ("rotation", json!(-2)), ("angle_snap", json!(true)), ("ripple", json!(false)), ("glass", json!(true)), ("full_power", json!(true)), ("dpi_stage", json!(3)), ("dpi_7", json!(2800)), ("battery", json!("88 %, charging"))] {
             assert_eq!(m.val(id), v, "{id}");
         }
         m.round(&["mode"]);
@@ -691,7 +710,7 @@ mod tests {
         assert_eq!((&m.val(BUTTONS)["6"]["n"], &m.val(BUTTONS)["7"]["n"]), (&json!("00020106"), &json!("0002003e")));
         let write = |s: Vec<Vec<u8>>| s.into_iter().filter(|b| b[2] == 0xa5).map(|b| (b[3], word(&b, 4), b[8..12].to_vec())).collect::<Vec<_>>();
         assert_eq!(write(m.set("mode", json!(3)).unwrap()), [(1, 0xa00 + 738, vec![3, 0, 0, 0])]);
-        assert_eq!(write(m.set("ripple", json!(false)).unwrap()), [(1, 0xa00 + 707, vec![3, 0, 0, 0])]);
+        assert_eq!(write(m.set("ripple", json!(true)).unwrap()), [(1, 0xa00 + 707, vec![3, 0, 0, 0])]);
         assert_eq!(write(m.set(BUTTONS, json!({"3": {"n": "0002010a"}})).unwrap()), [(4, 0xa00 + 8, vec![2, 0x0a, 1, 0])]);
         assert_eq!(write(m.set(BUTTONS, json!({"3": {"n": "0002000a"}})).unwrap()), [(4, 0xa00 + 8, vec![0, 0, 0x0a, 0])]);
         assert!(m.set(BUTTONS, json!({"1": {"n": "07000000"}})).is_err());
@@ -717,11 +736,35 @@ mod tests {
         m.sim.edit(|m| assert_eq!((m.0[0x600 + 662], m.0[0x600 + 712..][..2].to_vec()), (0, 800u16.to_le_bytes().to_vec())));
     }
 
+    #[test]
+    fn answers_to_the_request_before() {
+        for late in 1..24 {
+            for (id, n) in [("dpi_2", 900), ("glass", 0)] {
+                let m = other(GEN2);
+                let mut want = vec![];
+                m.sim.edit(|m| {
+                    m.3 = late;
+                    m.4 = padded(&[8, 1], 33);
+                    want = m.0.clone();
+                });
+                let _ = write(&m.sim.dev(), GEN2, id, &Input { n, ..Default::default() });
+                m.sim.edit(|m| {
+                    // Each axis is stored on its own, but nothing else changes.
+                    for at in [0xa00 + 650, 0xa00 + 651, 0xa00 + 714, 0xa00 + 715, 0xa00 + 709] {
+                        want[at] = m.0[at];
+                    }
+                    assert!(m.0 == want, "{id} {late}");
+                });
+            }
+        }
+    }
+
     /// Steps, heights and way of a VT2 MAX by cable.
     #[test]
     fn fine_sensor_by_cable() {
         let mut m = other(Vt { wired: true, fine: true });
         assert_eq!(m.val("lod"), 1);
+        assert!(!m.has("angle_snap") && !m.has("ripple") && m.has("glass"));
         assert!(m.all().iter().any(|s| s.id == "lod" && matches!(&s.kind, Kind::Choice { options } if options[0].label == "0.7 mm" && options[10].label == "1.7 mm")));
         m.round(&["mode"]);
         m.set("dpi_1", json!(45000)).unwrap();

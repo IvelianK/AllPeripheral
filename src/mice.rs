@@ -195,7 +195,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
             Proto::CorsairLegacy(_) => (0, 0xffc2, 0),
             Proto::Mc7 => (1, 0xff01, 0),
             Proto::Shark(_) => (own, 0x0a, 0),
-            Proto::Rapoo(rapoo::Variant::Vt { .. }) => (own, 0xff00, 0x0f),
+            Proto::Rapoo(v) if v.full() => (own, 0xff00, 0x0f),
             _ => (own, 0, 0),
         };
         let back = all.iter().find(|b| page != 0 && (b.vendor_id(), b.product_id(), b.interface_number(), b.usage_page()) == (model.vid, model.pid, interface, page) && (usage == 0 || b.usage() == usage) && b.path() != d.path());
@@ -625,7 +625,7 @@ impl Driver for Mouse {
     }
     fn reloads(&self, id: &str) -> bool {
         // Only one of them can be the one that loads the rest.
-        id == "profile" || id == "rate" && matches!(self.model.proto, Proto::Rapoo(v) if !matches!(v, rapoo::Variant::Vt { .. }))
+        id == "profile" || id == "rate" && matches!(self.model.proto, Proto::Rapoo(v) if !v.full())
     }
     fn per_profile(&self, id: &str) -> bool {
         !match self.model.proto {

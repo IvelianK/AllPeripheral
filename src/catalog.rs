@@ -864,7 +864,7 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         Kludge(kludge::Variant::Mg5(_)) => vec!["rate dpi_1 stages lod sensor debounce sleep buttons light battery"],
         Kludge(kludge::Variant::M30) => vec!["rate dpi_1 stages lod debounce sleep buttons light"],
         Keychron(v) => vec!["rate dpi_1 lod wheel_invert debounce battery", match v { K::M1 => "buttons light", K::Basic => "", K::EightK => "profile sleep buttons" }],
-        Rapoo(rapoo::Variant::Vt { .. }) => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
+        Rapoo(v) if v.full() => vec!["profile rate mode lod debounce sleep dpi_1 dpi_stage buttons macros battery"],
         Rapoo(rapoo::Variant::Vt3s) => vec!["rate mode lod sleep battery"],
         Rapoo(rapoo::Variant::Vt2Rt) => vec!["rate mode lod sleep click_left_point click_left_rapid battery"],
         Rapoo(_) => vec!["rate dpi_1 lod debounce sleep battery"],
