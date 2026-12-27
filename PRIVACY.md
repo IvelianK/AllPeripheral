@@ -1,6 +1,6 @@
 # Privacy
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-27.
 
 AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and it only connects to the internet if you turn on "Look for new versions" or, on Linux, if you ask it to look for firmware with fwupd. The author receives no data about you. [You can check it](docs/verify.md).
 
@@ -20,7 +20,7 @@ If you turn on Equalizer APO, its folder gets the file `AllPeripheral.txt` with 
 
 While the emulation hides a controller from games, a file in the folder of AllPeripheral says which one, so that it can be shown again. It is not part of what you export.
 
-The start entry of your user is created if you leave that box ticked in the Windows installer or turn on "Start with the computer". If the settings file gets damaged, it is set aside in the same folder and a new one is started, without the original values: after that, "Restore original" goes back to what the device had at that moment.
+The start entry of your user is created if you leave that box ticked in the Windows installer or turn on "Start with the computer". The first time a new version starts, it keeps a copy of the settings file in the same folder, named `config.backup-` and a number. The last five are kept, and `--restore` adds one too. If the settings file gets damaged, it is set aside in the same folder, named `config.unreadable-` and a code, and the last copy is used. Without any copy a new file is started, without the original values: after that, "Restore original" goes back to what the device had at that moment.
 
 The file is not encrypted. Any program that runs as your user can read it.
 
@@ -62,6 +62,7 @@ Downloads, issues and pull requests go through GitHub, which applies its [privac
 
 ## Changes
 
+- 2026-12-27: the copies of the settings file, and what happens if it gets damaged.
 - 2026-12-26: equalizers, controllers, cameras and themes among what is stored; what is written for Equalizer APO; the microphone and camera tests; firmware with fwupd.
 - 2026-12-26: "Look for new versions", which is off by default, and the shortcuts, scenes and curves among what is stored.
 

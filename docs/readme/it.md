@@ -44,7 +44,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Controller** (Xbox, PlayStation, Nintendo e compatibili) | Prova di pulsanti, levette e deriva, vibrazione, luci, zone morte, curve, grilletti, funzione di ogni pulsante |
 | **Videocamere** | Esposizione, colore, messa a fuoco, zoom, campo visivo e HDR, profili, anteprima con griglia e istogramma |
 
-Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato e, su Windows, quando il computer non è in uso.
+Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato e, su Windows, quando il computer non è in uso. Puoi anche spegnere le luci di notte, tra gli orari che scegli, o con una scorciatoia.
 
 Un pulsante o un tasto configurabile può anche avviare una scorciatoia, una scena o una macro del programma. Quelle macro esistono solo su Windows e sono disattivate per impostazione predefinita. Mentre prepari una scorciatoia puoi creare la scena o la macro che le serve.
 
@@ -57,7 +57,7 @@ Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che
 - **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md). I quattro modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno.
 - **Aggiornamenti:** la versione di ogni dispositivo e la pagina ufficiale del suo produttore. Su Linux può anche installare firmware tramite fwupd.
 
-Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
+Inoltre: profili personali per ogni dispositivo, che puoi condividere uno alla volta in un file, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
 
 L'icona accanto all'orologio apre un piccolo pannello con il profilo e la batteria di ogni dispositivo e i dispositivi audio del sistema. Le scorciatoie globali cambiano profilo, cambiano l'uscita o l'ingresso audio predefinito (per l'audio, per le chiamate o per entrambi) e silenziano il microfono, e una scena cambia più cose insieme. Su Linux e macOS il pannello è il menu dell'icona. L'equalizzatore ha sei curve pronte e salva le tue.
 
@@ -92,7 +92,7 @@ Oltre 1300 modelli di più di 130 marche:
 
 Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
-Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Anche le luci dei dispositivi che seguono lo standard di illuminazione dinamica di Windows 11 (HID LampArray) funzionano senza elenco, e nemmeno queste sono state testate su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installazione
 
@@ -126,6 +126,8 @@ Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiu
 `allperipheral --restore [file]` si avvia con l'ultima copia delle tue impostazioni, o con quel file. Ripeterlo alterna tra le ultime due. Le copie sono accanto a `config.json` e si creano da sole quando cambia la versione.
 
 `--scene "Nome"` applica una scena nell'istanza in esecuzione, per un collegamento sul desktop, uno Stream Deck o un'attività pianificata. La pagina delle scene ha un pulsante che copia il comando completo; in PowerShell, scrivi `&` davanti. Aspetta che la scena sia applicata e termina con 0 se è andato tutto bene, 1 se qualcosa non è riuscito, 2 se AllPeripheral non è in esecuzione, 3 se non c'è nessuna scena con quel nome e 4 se dopo due minuti e mezzo non ha ancora finito.
+
+`--status` mostra i tuoi dispositivi in JSON, con la batteria, se sono in carica e il profilo, per una barra di stato o uno script. Termina con 0, con 2 se AllPeripheral non è in esecuzione e con 1 se qualcosa non è riuscito. Su Windows, invia il risultato a un altro programma o a un file, per esempio `allperipheral --status | ConvertFrom-Json`.
 
 ## Giochi e anti-cheat
 

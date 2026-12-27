@@ -42,7 +42,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Controllers** (Xbox, PlayStation, Nintendo and compatible) | Test of buttons, sticks and drift, vibration, lights, dead zones, curves, triggers, what each button does |
 | **Cameras** | Exposure, color, focus, zoom, field of view and HDR, profiles, preview with grid and histogram |
 
-Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked and, on Windows, when the computer is not used.
+Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked and, on Windows, when the computer is not used. You can also turn them off at night, between the hours you choose, or with a shortcut.
 
 A configurable button or key can also launch a shortcut, a scene or a macro of the program. Those macros only exist on Windows and are off by default. While you set up a shortcut you can create the scene or the macro it needs.
 
@@ -55,7 +55,7 @@ There are pages for the rest of the desk too, and you can turn off the ones you 
 - **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md). The four models in the list of devices keep them themselves and do not need it.
 - **Updates:** the version each device has and the official page of its maker. On Linux it can also install firmware through fwupd.
 
-Also: your own profiles for each device, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
+Also: your own profiles for each device, which you can share one by one in a file, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
 
 The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Global shortcuts change profiles, switch the default audio output or input (for sound, for calls or for both) and mute the microphone, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
 
@@ -90,7 +90,7 @@ More than 1,300 models from over 130 brands:
 
 How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
 
-Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. The lights of devices that follow the dynamic lighting standard of Windows 11 (HID LampArray) work without a list too, and have not been tested on real hardware either. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Install
 
@@ -124,6 +124,8 @@ From a terminal, `--background` starts it without opening the browser and `--qui
 `allperipheral --restore [file]` starts with the last copy of your settings, or with that file. Repeating it switches between the last two. The copies are next to `config.json` and are made by themselves when the version changes.
 
 `--scene "Name"` applies a scene in the copy that is running, for a shortcut of the desktop, a Stream Deck or a scheduled task. The page of the scenes has a button that copies the whole command; in PowerShell, write `&` before it. It waits until the scene is applied and ends with 0 if all went well, 1 if something failed, 2 if AllPeripheral is not running, 3 if there is no scene with that name and 4 if after two and a half minutes it is still at it.
+
+`--status` prints your devices in JSON, with their battery, whether they are charging and their profile, for a status bar or a script. It ends with 0, with 2 if AllPeripheral is not running and with 1 if something failed. On Windows, send it to another program or to a file, for example `allperipheral --status | ConvertFrom-Json`.
 
 ## Games and anti-cheat
 

@@ -44,7 +44,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Controller** (Xbox, PlayStation, Nintendo und kompatible) | Test von Tasten, Sticks und Drift, Vibration, Beleuchtung, Totzonen, Kurven, Trigger, Belegung jeder Taste |
 | **Kameras** | Belichtung, Farbe, Fokus, Zoom, Sichtfeld und HDR, Profile, Vorschau mit Hilfsraster und Histogramm |
 
-Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm und, unter Windows, bei Nichtbenutzung des Computers ausschalten.
+Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm und, unter Windows, bei Nichtbenutzung des Computers ausschalten. Du kannst die Lichter auch nachts, zwischen den Uhrzeiten deiner Wahl, oder mit einem Tastenkürzel ausschalten.
 
 Eine konfigurierbare Taste kann auch ein Tastenkürzel, eine Szene oder ein Makro des Programms auslösen. Diese Makros gibt es nur unter Windows, und sie sind standardmäßig aus. Beim Einrichten eines Tastenkürzels kannst du die Szene oder das Makro dafür gleich anlegen.
 
@@ -57,7 +57,7 @@ Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauc
 - **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md). Die vier Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht.
 - **Aktualisierungen:** die Version jedes Geräts und die offizielle Seite seines Herstellers. Unter Linux lässt sich über fwupd auch Firmware installieren.
 
-Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
+Außerdem: eigene Profile für jedes Gerät, die du einzeln als Datei weitergeben kannst, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
 
 Das Symbol neben der Uhr öffnet ein kleines Fenster mit Profil und Akkustand jedes Geräts und den Audiogeräten des Systems. Globale Tastenkürzel wechseln Profile, die Standard-Audioausgabe oder -eingabe (für Ton, für Anrufe oder für beides) und schalten das Mikrofon stumm; eine Szene ändert mehrere Dinge auf einmal. Unter Linux und macOS ist das Fenster das Menü des Symbols. Der Equalizer hat sechs fertige Kurven und speichert deine eigenen.
 
@@ -92,7 +92,7 @@ Mehr als 1300 Modelle von über 130 Marken:
 
 Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
-Zwei Treiber kommen ohne Liste aus, weil das Gerät selbst mitteilt, was es kann: Logitech HID++ und Tastaturen jeder Marke mit VIA- oder Vial-Firmware. Der zweite wurde nicht auf echter Hardware getestet. Einstellungen werden je Modell gespeichert: Zwei gleiche Geräte, die gleichzeitig angeschlossen sind, erscheinen als eines, und ein zweites Exemplar erhält die Einstellungen und die Originalwerte des ersten. Fehlt deines, [frag danach](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Zwei Treiber kommen ohne Liste aus, weil das Gerät selbst mitteilt, was es kann: Logitech HID++ und Tastaturen jeder Marke mit VIA- oder Vial-Firmware. Der zweite wurde nicht auf echter Hardware getestet. Auch die Beleuchtung von Geräten, die dem Standard der dynamischen Beleuchtung von Windows 11 folgen (HID LampArray), funktioniert ohne Liste und wurde ebenfalls nicht auf echter Hardware getestet. Einstellungen werden je Modell gespeichert: Zwei gleiche Geräte, die gleichzeitig angeschlossen sind, erscheinen als eines, und ein zweites Exemplar erhält die Einstellungen und die Originalwerte des ersten. Fehlt deines, [frag danach](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installation
 
@@ -126,6 +126,8 @@ Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, un
 `allperipheral --restore [Datei]` startet mit der letzten Kopie deiner Einstellungen oder mit dieser Datei. Wiederholst du es, wechselt es zwischen den beiden letzten. Die Kopien liegen neben `config.json` und entstehen bei jedem Versionswechsel von selbst.
 
 `--scene "Name"` wendet eine Szene in der laufenden Instanz an, etwa für eine Desktopverknüpfung, ein Stream Deck oder eine geplante Aufgabe. Auf der Seite der Szenen kopiert eine Schaltfläche den ganzen Befehl; in PowerShell schreibst du `&` davor. Der Befehl wartet, bis die Szene angewendet ist, und endet mit 0, wenn alles geklappt hat, 1, wenn etwas fehlgeschlagen ist, 2, wenn AllPeripheral nicht läuft, 3, wenn es keine Szene mit diesem Namen gibt, und 4, wenn es nach zweieinhalb Minuten noch daran arbeitet.
+
+`--status` gibt deine Geräte als JSON aus, mit Akkustand, Ladezustand und Profil, für eine Statusleiste oder ein Skript. Der Befehl endet mit 0, mit 2, wenn AllPeripheral nicht läuft, und mit 1, wenn etwas fehlgeschlagen ist. Unter Windows leitest du die Ausgabe an ein anderes Programm oder in eine Datei, zum Beispiel `allperipheral --status | ConvertFrom-Json`.
 
 ## Spiele und Anti-Cheat
 

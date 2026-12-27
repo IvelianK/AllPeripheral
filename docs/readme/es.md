@@ -44,7 +44,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Mandos** (Xbox, PlayStation, Nintendo y compatibles) | Prueba de botones, sticks y deriva, vibración, luces, zonas muertas, curvas, gatillos, qué hace cada botón |
 | **Cámaras** | Exposición, color, enfoque, zoom, campo de visión y HDR, perfiles, vista previa con cuadrícula e histograma |
 
-Cada dispositivo tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus dispositivos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus dispositivos o apagarla con la pantalla bloqueada y, en Windows, cuando no se usa el equipo.
+Cada dispositivo tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus dispositivos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus dispositivos o apagarla con la pantalla bloqueada y, en Windows, cuando no se usa el equipo. También puedes apagar las luces por la noche, entre las horas que elijas, o con un atajo.
 
 Un botón o una tecla configurable también puede lanzar un atajo, una escena o una macro del programa. Esas macros solo existen en Windows y vienen desactivadas. Mientras preparas un atajo puedes crear la escena o la macro que necesita.
 
@@ -57,7 +57,7 @@ También hay páginas para el resto del escritorio, y puedes desactivar las que 
 - **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md). Los cuatro modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan.
 - **Actualizaciones:** la versión que tiene cada dispositivo y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
 
-Además: perfiles propios para cada dispositivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
+Además: perfiles propios para cada dispositivo, que puedes compartir uno a uno en un archivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
 
 El icono junto al reloj abre un panel pequeño con el perfil y la batería de cada dispositivo y los dispositivos de audio del sistema. Los atajos globales cambian de perfil, cambian la salida o la entrada de audio predeterminada (para sonido, para llamadas o para ambas) y silencian el micrófono, y una escena cambia varias cosas a la vez. En Linux y macOS el panel es el menú del icono. El ecualizador trae seis curvas listas y guarda las tuyas.
 
@@ -92,7 +92,7 @@ Más de 1300 modelos de más de 130 marcas:
 
 Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 
-Dos controladores funcionan sin lista, porque el propio dispositivo dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Los ajustes se guardan por modelo: dos dispositivos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu dispositivo no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Dos controladores funcionan sin lista, porque el propio dispositivo dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Las luces de los dispositivos que siguen el estándar de iluminación dinámica de Windows 11 (HID LampArray) también funcionan sin lista, y tampoco se han probado con hardware real. Los ajustes se guardan por modelo: dos dispositivos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu dispositivo no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Instalación
 
@@ -126,6 +126,8 @@ Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` ci
 `allperipheral --restore [fichero]` arranca con la última copia de tus ajustes, o con ese fichero. Repetirlo alterna entre las dos últimas. Las copias están junto a `config.json` y se hacen solas al cambiar de versión.
 
 `--scene "Nombre"` aplica una escena en la copia en ejecución, para un acceso directo, un Stream Deck o una tarea programada. La página de las escenas tiene un botón que copia la orden completa; en PowerShell, escribe `&` delante. Espera a que la escena se aplique y termina con 0 si todo fue bien, 1 si algo falló, 2 si AllPeripheral no está en marcha, 3 si no hay ninguna escena con ese nombre y 4 si pasados dos minutos y medio sigue en ello.
+
+`--status` escribe tus dispositivos en JSON, con su batería, si se están cargando y su perfil, para una barra de estado o un script. Termina con 0, con 2 si AllPeripheral no está en marcha y con 1 si algo falló. En Windows, envíalo a otro programa o a un archivo, por ejemplo `allperipheral --status | ConvertFrom-Json`.
 
 ## Juegos y anti-cheat
 

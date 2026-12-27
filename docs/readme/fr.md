@@ -44,7 +44,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Manettes** (Xbox, PlayStation, Nintendo et compatibles) | Test des boutons, des sticks et de la dérive, vibration, éclairage, zones mortes, courbes, gâchettes, fonction de chaque bouton |
 | **Caméras** | Exposition, couleur, focus, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
 
-Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé et, sous Windows, quand l'ordinateur n'est pas utilisé.
+Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé et, sous Windows, quand l'ordinateur n'est pas utilisé. Vous pouvez aussi éteindre les lumières la nuit, entre les heures de votre choix, ou avec un raccourci.
 
 Un bouton ou une touche configurable peut aussi lancer un raccourci, une scène ou une macro du programme. Ces macros n'existent que sous Windows et sont désactivées par défaut. En préparant un raccourci, vous pouvez créer la scène ou la macro dont il a besoin.
 
@@ -57,7 +57,7 @@ Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celle
 - **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md). Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin.
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
 
-Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
+Et aussi : vos propres profils pour chaque appareil, que vous pouvez partager un par un dans un fichier, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
 
 L'icône à côté de l'horloge ouvre un petit panneau avec le profil et la batterie de chaque appareil et les périphériques audio du système. Des raccourcis globaux changent de profil, changent la sortie ou l'entrée audio par défaut (pour le son, pour les appels ou pour les deux) et coupent le microphone, et une scène change plusieurs choses à la fois. Sous Linux et macOS, le panneau est le menu de l'icône. L'égaliseur propose six courbes prêtes à l'emploi et enregistre les vôtres.
 
@@ -92,7 +92,7 @@ Plus de 1300 modèles de plus de 130 marques :
 
 L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
-Deux pilotes fonctionnent sans liste, car l'appareil indique lui-même ce qu'il sait faire : Logitech HID++, et les claviers de toute marque dotés d'un firmware VIA ou Vial. Le second n'a pas été testé sur du matériel réel. Les réglages sont conservés par modèle : deux appareils identiques branchés en même temps apparaissent comme un seul, et un second exemplaire reçoit les réglages et les valeurs d'origine du premier. Si le vôtre n'y est pas, [demandez-le](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Deux pilotes fonctionnent sans liste, car l'appareil indique lui-même ce qu'il sait faire : Logitech HID++, et les claviers de toute marque dotés d'un firmware VIA ou Vial. Le second n'a pas été testé sur du matériel réel. L'éclairage des appareils qui suivent la norme d'éclairage dynamique de Windows 11 (HID LampArray) fonctionne aussi sans liste, et n'a pas non plus été testé sur du matériel réel. Les réglages sont conservés par modèle : deux appareils identiques branchés en même temps apparaissent comme un seul, et un second exemplaire reçoit les réglages et les valeurs d'origine du premier. Si le vôtre n'y est pas, [demandez-le](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installation
 
@@ -126,6 +126,8 @@ Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--q
 `allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version.
 
 `--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. Elle attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
+
+`--status` affiche vos appareils en JSON, avec leur batterie, s'ils sont en charge et leur profil, pour une barre d'état ou un script. La commande se termine avec 0, avec 2 si AllPeripheral n'est pas en cours d'exécution et avec 1 si quelque chose a échoué. Sous Windows, envoyez le résultat vers un autre programme ou un fichier, par exemple `allperipheral --status | ConvertFrom-Json`.
 
 ## Jeux et anti-triche
 

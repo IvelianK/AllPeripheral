@@ -19,7 +19,7 @@ Each language is a file in `ui/lang/`, with the English text on the left and the
 
 1. Edit the file of your language, or copy `ui/lang/es.json` to start a new one and add it to `LANGS` in `ui/app.js` and `src/web.rs`.
 2. Keep each `{}`: the program replaces it with a value, in order.
-3. `cargo test translations` checks that nothing is missing. `python3 tools/strings.py es` lists the texts of the drivers that a language lacks. Names of light effects and of technologies stay in English.
+3. `cargo test translations` checks that nothing is missing. `python3 tools/strings.py es` lists the texts of the drivers that a language lacks. Names of technologies and of some light effects stay in English: they are in `ENGLISH`, in `src/catalog.rs`.
 
 ## Send code
 
