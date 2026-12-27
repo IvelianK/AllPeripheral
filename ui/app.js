@@ -78,7 +78,7 @@ function cap(label) {
 }
 
 /// The legend of a key of the device on view. The buttons of a controller are not keys: they do not follow the layout, and these three go by their name.
-const padCap = (label) => (["Home", "Menu", "View"].includes(label) ? label : t(label));
+const padCap = (label) => (["Home", "Menu", "Start", "View"].includes(label) ? label : t(label));
 const faceCap = (k) => (state.devices[current]?.category === "controller" ? padCap(k.label) : cap(k.label));
 
 async function setLang(wanted) {

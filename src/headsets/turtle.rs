@@ -181,7 +181,7 @@ fn pro2(io: &Io) -> Result<Vec<Setting>> {
         switch(toggle("mic_gate", super::MIC, "Noise gate"), sound, 0x700),
         number(range("mic_gate_level", super::MIC, "Noise gate level", 100), sound, 0x710),
         switch(toggle("mic_ai", super::MIC, "AI noise reduction"), mic, 0x630),
-        number(preset("mic_preset", super::MIC, "Microphone equalizer", ["Signature Sound", "Full sound", "Clear", "Smooth"]), voice, 0x1310),
+        number(preset("mic_preset", super::MIC, "Microphone equalizer", ["Signature Sound", "Full sound", "Clear voice", "Smooth"]), voice, 0x1310),
         bands(tones("mic_eq", super::MIC, "Microphone custom equalizer", [100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300]), voice, VOICE),
         place(choice("buttons_wheel", "Buttons", "Left wheel", &["Sidetone", "Bass", "Treble", "Noise gate"]), number_at(wheels, 0xa20).and_then(|n| JOBS.iter().position(|j| *j as i32 == n))),
         number(choice("buttons_mode", "Buttons", "Button of the left earcup", &["Noise cancellation", "Next equalizer preset", "Noise gate"]), buttons, 0xb20),

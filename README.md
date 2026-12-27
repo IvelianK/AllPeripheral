@@ -52,7 +52,7 @@ There are pages for the rest of the desk too, and you can turn off the ones you 
 
 - **Sound:** volume, balance and default device of each output and microphone, a speaker test and a microphone test. If you install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), also an equalizer for the whole computer, noise reduction and voice effects. It is optional.
 - **Lights:** one effect, palette or saved look for all your devices.
-- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md). The four models in the list of devices keep them themselves and do not need it.
+- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md). The models in the list of devices keep them themselves and do not need it.
 - **Updates:** the version each device has and the official page of its maker. On Linux it can also install firmware through fwupd.
 
 Also: your own profiles for each device, which you can share one by one in a file, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
@@ -79,16 +79,17 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,350 models from over 140 brands:
+More than 1,500 models from over 140 brands:
 
 | | Brands with the most models |
 |---|---|
-| **Mice** (over 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Keyboards** (over 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Headsets and audio** (over 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
+| **Mice** (over 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Keyboards** (over 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Headsets and audio** (over 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
 | **Controllers** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX and the Sony DualSense Edge, the ones that keep their settings themselves |
+| **Mats, docks and stands** (over 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: only their lights |
 
-How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
+How much you can change varies a lot. In about 400 of them it is only the lighting or the battery level: look yours up before you install.
 
 Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. The lights of devices that follow the dynamic lighting standard of Windows 11 (HID LampArray) work without a list too, and have not been tested on real hardware either. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
