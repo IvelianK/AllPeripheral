@@ -6,7 +6,7 @@ AllPeripheral runs on your computer. It has no accounts, ads or telemetry, and i
 
 ## What it stores
 
-One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them, the equalizers of your audio devices, the profiles of your controllers and cameras, your preferences and themes, and the notices you closed or accepted, by model.
+One file with the settings of your devices: identifier and name of the model, the values you chose, those the device had before the first change, your profiles, equalizer curves, macros, shortcuts and scenes, with the names of the audio devices you choose in them and the paths or addresses they open, the equalizers of your audio devices, the profiles of your controllers and cameras, your preferences and themes, and the notices you closed or accepted, by model.
 
 | System | Folder |
 |---|---|
@@ -62,6 +62,7 @@ Downloads, issues and pull requests go through GitHub, which applies its [privac
 
 ## Changes
 
+- 2026-12-27: the paths or addresses that a shortcut opens are stored with it.
 - 2026-12-27: the copies of the settings file, and what happens if it gets damaged.
 - 2026-12-26: equalizers, controllers, cameras and themes among what is stored; what is written for Equalizer APO; the microphone and camera tests; firmware with fwupd.
 - 2026-12-26: "Look for new versions", which is off by default, and the shortcuts, scenes and curves among what is stored.

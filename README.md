@@ -57,7 +57,7 @@ There are pages for the rest of the desk too, and you can turn off the ones you 
 
 Also: your own profiles for each device, which you can share one by one in a file, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
 
-The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Global shortcuts change profiles, switch the default audio output or input (for sound, for calls or for both) and mute the microphone, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
+The icon next to the clock opens a small panel with the profile and battery of each device and the audio devices of the system. Pointing at it shows every battery, and it can show the level of one device, or the lowest one, in place of the logo (on macOS, next to it): choose it in **Preferences > Battery in the icon**. Global shortcuts change profiles, raise, lower or switch one setting of a device (the DPI, the brightness, the sidetone), switch the default audio output or input (for sound, for calls or for both), mute the microphone and open a program, a file or a web page, and a scene changes several things at once. On Linux and macOS the panel is the menu of the icon. The equalizer has six ready-made curves and keeps your own.
 
 <table>
   <tr>
@@ -124,6 +124,18 @@ From a terminal, `--background` starts it without opening the browser and `--qui
 `allperipheral --restore [file]` starts with the last copy of your settings, or with that file. Repeating it switches between the last two. The copies are next to `config.json` and are made by themselves when the version changes.
 
 `--scene "Name"` applies a scene in the copy that is running, for a shortcut of the desktop, a Stream Deck or a scheduled task. The page of the scenes has a button that copies the whole command; in PowerShell, write `&` before it. It waits until the scene is applied and ends with 0 if all went well, 1 if something failed, 2 if AllPeripheral is not running, 3 if there is no scene with that name and 4 if after two and a half minutes it is still at it.
+
+`--set DEVICE SETTING CHANGE` changes one setting in the copy that is running, prints the value it has now and ends with the same numbers, with 3 if the device, the setting or the change makes no sense. The device is its identifier in `--status` or its name, and if the setting does not exist it lists those there are. The change can be:
+
+| Change | What it does |
+|---|---|
+| `800`, `on`, `off` or an option | Sets that value |
+| `+100` or `-100` | Raises or lowers it, up to its limit |
+| `800 1600 3200` | The next one of the list on each use |
+| `next` or `previous` | The next or the previous option |
+| `=-3` | Sets a negative value |
+
+For example, `allperipheral --set "Razer Huntsman V3 Pro TKL" brightness +10`. The page of the shortcuts copies the whole command of those that change a setting. A model that nobody has tested is only changed from here once you have accepted its notice in its page.
 
 `--status` prints your devices in JSON, with their battery, whether they are charging and their profile, for a status bar or a script. It ends with 0, with 2 if AllPeripheral is not running and with 1 if something failed. On Windows, send it to another program or to a file, for example `allperipheral --status | ConvertFrom-Json`.
 
