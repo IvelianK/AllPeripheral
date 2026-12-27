@@ -647,8 +647,10 @@ mod tests {
             (0x53, _) => m.dpi.clone(),
             (0x54, _) => [&[0x54, 0, 0, 18], &m.buttons[..]].concat(),
             (0x59, _) => vec![0x59, 0, 0, 3, 0x55, m.count, 0x23],
-            (0x5a, n) => {
-                assert_eq!((n, b[3]), (m.count, 60));
+            // Whoever was told another number of them asks for another number.
+            (0x5a, n) if n != m.count => vec![],
+            (0x5a, _) => {
+                assert_eq!(b[3], 60);
                 [&b[..4], &m.frames[60 * b[2] as usize..][..60]].concat()
             }
             (op, sub) => {

@@ -867,18 +867,19 @@ pub(crate) mod tests {
         #[track_caller]
         fn spoiled(&mut self) {
             let before = json!(self.all());
-            for how in 0..crate::fuzz::SPOILS {
-                for at in 0.. {
+            for at in 0.. {
+                let mut reached = false;
+                // The first ones say what the rest is like: later, taking turns.
+                for how in (0..crate::fuzz::SPOILS).filter(|how| at < 8 || how % 12 == at % 12) {
                     self.sim.0.borrow_mut().spoil = Some((at, how));
                     let _ = self.mouse.read();
                     let mut s = self.sim.0.borrow_mut();
                     s.queue.clear();
-                    let reached = s.spoil.take().is_none();
-                    drop(s);
-                    assert_eq!(json!(self.all()), before, "answer {at}, {how}");
-                    if !reached {
-                        break;
-                    }
+                    reached |= s.spoil.take().is_none();
+                }
+                assert_eq!(json!(self.all()), before, "answer {at}");
+                if !reached {
+                    break;
                 }
             }
         }

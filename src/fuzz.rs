@@ -326,21 +326,29 @@ fn impossible_values() {
 }
 
 /// Ways of spoiling an answer that was right until then.
-pub(crate) const SPOILS: usize = 8;
+const CUTS: [usize; 12] = [0, 1, 2, 3, 4, 6, 8, 9, 10, 12, 16, 24];
+pub(crate) const SPOILS: usize = CUTS.len() + 6 + 24;
 pub(crate) fn spoil(b: &mut Vec<u8>, how: usize) {
     let n = b.len();
-    match how {
-        0 => b.clear(),
-        1 => b.truncate(1),
-        2 => b.truncate(n / 2),
-        3 => b.truncate(n.saturating_sub(1)),
+    if let Some(cut) = CUTS.get(how) {
+        return b.truncate(*cut);
+    }
+    match how - CUTS.len() {
+        0 => b.truncate(n / 2),
+        1 => b.truncate(n.saturating_sub(1)),
         // The start is what the drivers check.
-        4 => b[n.min(8)..].fill(0),
-        5 => b[n.min(8)..].fill(0xff),
-        6 => b[n.min(4)..].fill(0xff),
-        _ => {
+        2 => b[n.min(8)..].fill(0),
+        3 => b[n.min(8)..].fill(0xff),
+        4 => b[n.min(4)..].fill(0xff),
+        5 => {
             let mut dice = Dice(n as u64 + 1);
             b[n.min(6)..].fill_with(|| dice.next(256) as u8);
+        }
+        // Among the first ones there is usually a length.
+        at => {
+            if let Some(b) = b.get_mut((at - 6) / 2) {
+                *b = if at % 2 == 0 { b.wrapping_sub(1) } else { 0xff };
+            }
         }
     }
 }
