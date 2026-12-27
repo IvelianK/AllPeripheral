@@ -483,7 +483,7 @@ impl Mouse {
         }
         if m.rotates()
             && let Ok(r) = self.ask(0x1f, 0x0b, 0x94, 3, &[1])
-            && (r[2] as i8).abs() <= 30
+            && (-30..=30).contains(&(r[2] as i8))
         {
             s("rotation", "Performance", "Sensor rotation", Kind::Range { min: -30.0, max: 30.0, step: 1.0, unit: "°" }, json!(if r[1] != 0 { r[2] as i8 } else { 0 }), "Makes up for holding the mouse at an angle.");
         }
