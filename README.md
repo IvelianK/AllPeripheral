@@ -121,7 +121,7 @@ It does not install drivers or look at other processes. Controllers are read wit
 
 From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
 
-`allperipheral --restore [file]` starts with the last copy of your settings, or with that file. Repeating it switches between the last two. The copies are next to `config.json` and are made by themselves when the version changes.
+`allperipheral --restore [file]` starts with the last copy of your settings, or with that file. Repeating it switches between the last two. The copies are next to `config.json` and are made by themselves when the version changes. Do not use it with a file from someone else: import that one from Preferences, which first shows what it brings.
 
 `--scene "Name"` applies a scene in the copy that is running, for a shortcut of the desktop, a Stream Deck or a scheduled task. The page of the scenes has a button that copies the whole command; in PowerShell, write `&` before it. It waits until the scene is applied and ends with 0 if all went well, 1 if something failed, 2 if AllPeripheral is not running, 3 if there is no scene with that name and 4 if after two and a half minutes it is still at it.
 
