@@ -89,7 +89,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let model = MODELS.iter().position(|m| m.0 == d.product_id()).ok_or(Error::Offline)?;
-    Ok(vec![Box::new(Legion::new(d.open_device(api).map_err(io)?, model))])
+    Ok(vec![Box::new(Legion::new(crate::device::open(api, d).map_err(io)?, model))])
 }
 
 #[cfg(test)]

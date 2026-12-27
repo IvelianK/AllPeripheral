@@ -84,7 +84,7 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1500 modelli di più di 140 marche:
+Oltre 1500 modelli di più di 150 marche:
 
 | | Marche con più modelli |
 |---|---|

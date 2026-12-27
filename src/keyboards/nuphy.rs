@@ -92,8 +92,8 @@ fn asks(data: &str) -> Option<String> {
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let find = |path: &str| all.iter().find(|d| d.path().to_string_lossy().eq_ignore_ascii_case(path)).ok_or(Error::Offline);
     let d = find(key)?;
-    let ask = asks(key).filter(|_| cfg!(windows)).map(|p| find(&p)?.open_device(api).map_err(io)).transpose()?;
-    Ok(vec![Box::new(NuPhy { data: d.open_device(api).map_err(io)?, ask, model: model(d).ok_or(Error::Offline)? })])
+    let ask = asks(key).filter(|_| cfg!(windows)).map(|p| crate::device::open(api, find(&p)?).map_err(io)).transpose()?;
+    Ok(vec![Box::new(NuPhy { data: crate::device::open(api, d).map_err(io)?, ask, model: model(d).ok_or(Error::Offline)? })])
 }
 
 #[cfg(test)]

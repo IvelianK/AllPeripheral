@@ -84,7 +84,7 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1500 Modelle von über 140 Marken:
+Mehr als 1500 Modelle von über 150 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|

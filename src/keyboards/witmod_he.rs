@@ -103,7 +103,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    let io = d.open_device(api).map_err(io)?;
+    let io = crate::device::open(api, d).map_err(io)?;
     let mut b = [0; 4096];
     let ids = io.get_report_descriptor(&mut b).map(|n| crate::mice::report_ids(&b[..n.min(b.len())])).unwrap_or_default();
     let report = if ids.contains(&6) && !ids.contains(&1) { 6 } else { 1 };

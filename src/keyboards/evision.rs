@@ -130,7 +130,7 @@ pub fn known(d: &DeviceInfo) -> bool {
 pub fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let model = model(d).ok_or(Error::Offline)?;
-    Ok(vec![Box::new(EVision::new(d.open_device(api).map_err(io)?, model)?)])
+    Ok(vec![Box::new(EVision::new(crate::device::open(api, d).map_err(io)?, model)?)])
 }
 
 #[cfg(test)]

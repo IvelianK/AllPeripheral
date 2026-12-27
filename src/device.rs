@@ -247,10 +247,26 @@ pub struct Link {
     pub open: fn(&HidApi, &[DeviceInfo], &str) -> Result<Devices>,
 }
 
+static ONE: Mutex<()> = Mutex::new(());
+
+/// One at a time on macOS, where hidapi keeps the last error in one place for every thread.
+fn alone() -> Option<std::sync::MutexGuard<'static, ()>> {
+    cfg!(target_os = "macos").then(|| ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+}
+
+pub fn open(api: &HidApi, d: &DeviceInfo) -> hidapi::HidResult<hidapi::HidDevice> {
+    let _guard = alone();
+    d.open_device(api)
+}
+
+pub fn open_path(api: &HidApi, path: &std::ffi::CStr) -> hidapi::HidResult<hidapi::HidDevice> {
+    let _guard = alone();
+    api.open_path(path)
+}
+
 /// On macOS every caller shares one IOKit manager, tied to the first thread that lists devices: once that thread ends, listing
 /// them again crashes the program. So the first one never ends, and they go one at a time.
 pub fn hid() -> hidapi::HidResult<HidApi> {
-    static ONE: Mutex<()> = Mutex::new(());
     let _guard = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     #[cfg(target_os = "macos")]
     {
@@ -281,7 +297,7 @@ pub fn opener() -> hidapi::HidResult<&'static HidApi> {
 
 /// Another way in to a device already open, for a thread that waits for what it says.
 pub fn reopen(path: &std::ffi::CStr) -> Result<hidapi::HidDevice> {
-    opener().and_then(|api| api.open_path(path)).map_err(|e| Error::Io(e.to_string()))
+    opener().and_then(|api| open_path(api, path)).map_err(|e| Error::Io(e.to_string()))
 }
 
 pub fn links(all: &[DeviceInfo]) -> Vec<Link> {

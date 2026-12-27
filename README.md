@@ -82,7 +82,7 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,500 models from over 140 brands:
+More than 1,500 models from over 150 brands:
 
 | | Brands with the most models |
 |---|---|

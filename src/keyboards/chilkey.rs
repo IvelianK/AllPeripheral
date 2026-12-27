@@ -97,7 +97,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    let k = Chilkey { io: d.open_device(api).map_err(io)?, resting: BTreeMap::new() };
+    let k = Chilkey { io: crate::device::open(api, d).map_err(io)?, resting: BTreeMap::new() };
     k.check()?;
     Ok(vec![Box::new(k)])
 }

@@ -187,7 +187,7 @@ fn open_hid(f: &Found, proto: Proto) -> Result<Hid> {
         // On Linux, the kernel gives the same controller by both ways.
         _ => api.device_list().find(|d| (d.vendor_id(), d.product_id()) == (f.vid, f.pid) && same(f, d.path())).ok_or(Error::Offline)?.path().into(),
     };
-    let mut h = Hid::new(Box::new(api.open_path(&path).map_err(io)?), proto, f.pid, f.bluetooth == Some(true));
+    let mut h = Hid::new(Box::new(crate::device::open_path(&api, &path).map_err(io)?), proto, f.pid, f.bluetooth == Some(true));
     h.start()?;
     Ok(h)
 }

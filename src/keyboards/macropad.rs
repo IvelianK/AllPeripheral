@@ -54,7 +54,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    let io = d.open_device(api).map_err(io)?;
+    let io = crate::device::open(api, d).map_err(io)?;
     let shape = identify(&io)?;
     Ok(vec![Box::new(Pad { io, shape, id: format!("{:04x}:{:04x}", d.vendor_id(), d.product_id()) })])
 }

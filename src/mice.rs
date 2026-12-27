@@ -176,7 +176,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let model = find(d.vendor_id(), d.product_id()).ok_or(Error::Offline)?;
     let mut failed = None;
     for d in candidates(all, model) {
-        let dev = match d.open_device(api) {
+        let dev = match crate::device::open(api, d) {
             Ok(dev) => dev,
             Err(e) => {
                 failed.get_or_insert(io(e));
@@ -200,13 +200,13 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
         };
         let back = all.iter().find(|b| page != 0 && (b.vendor_id(), b.product_id(), b.interface_number(), b.usage_page()) == (model.vid, model.pid, interface, page) && (usage == 0 || b.usage() == usage) && b.path() != d.path());
         let port: Box<dyn Port> = match back {
-            Some(b) => Box::new(Split { out: port, back: Hid { dev: b.open_device(api).map_err(io)?, path: b.path().into() }, features: usage != 0 }),
+            Some(b) => Box::new(Split { out: port, back: Hid { dev: crate::device::open(api, b).map_err(io)?, path: b.path().into() }, features: usage != 0 }),
             None => Box::new(port),
         };
         let model = match (model.vid, model.pid) {
             (0x0b05, models::OMNI) => {
                 let same = all.iter().filter(|o| (o.vendor_id(), o.product_id(), o.interface_number()) == (model.vid, model.pid, d.interface_number()));
-                let mut open = std::iter::once(d).chain(same).filter_map(|o| Some(Hid { dev: o.open_device(api).ok()?, path: o.path().into() }));
+                let mut open = std::iter::once(d).chain(same).filter_map(|o| Some(Hid { dev: crate::device::open(api, o).ok()?, path: o.path().into() }));
                 let Some(list) = open.find(|h| declared(&h.dev).contains(&1)) else { return Ok(vec![]) };
                 let Some(m) = asus::paired(&Io::new(Box::new(list), None))? else { return Ok(vec![]) };
                 m

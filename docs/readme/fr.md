@@ -84,7 +84,7 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1500 modèles de plus de 140 marques :
+Plus de 1500 modèles de plus de 150 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|

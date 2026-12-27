@@ -199,7 +199,7 @@ pub fn links(all: &[DeviceInfo], other: impl Fn(&[DeviceInfo]) -> bool) -> Vec<L
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    let dev = d.open_device(api).map_err(|e| Error::Io(e.to_string()))?;
+    let dev = crate::device::open(api, d).map_err(|e| Error::Io(e.to_string()))?;
     let mut b = [0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
     let n = dev.get_report_descriptor(&mut b).map_err(|e| Error::Io(e.to_string()))?;
     let id = format!("{:04x}-{:04x}-lamps", d.vendor_id(), d.product_id());

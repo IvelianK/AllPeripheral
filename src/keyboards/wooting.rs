@@ -347,7 +347,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let name = d.product_string().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Wooting keyboard").to_string();
     // The last digit changes with the kind of gamepad it emulates.
-    Ok(vec![Box::new(Wooting::new(d.open_device(api).map_err(io)?, d.product_id() & 0xfff0, name))])
+    Ok(vec![Box::new(Wooting::new(crate::device::open(api, d).map_err(io)?, d.product_id() & 0xfff0, name))])
 }
 
 #[cfg(test)]

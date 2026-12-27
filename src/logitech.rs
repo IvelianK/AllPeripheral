@@ -86,8 +86,8 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key && long(d).is_some()).ok_or(Error::Offline)?;
     let io = |e: hidapi::HidError| Error::Io(e.to_string());
     let same = |s: &&DeviceInfo| (s.vendor_id(), s.product_id(), s.interface_number(), s.serial_number()) == (d.vendor_id(), d.product_id(), d.interface_number(), d.serial_number());
-    let side = |page, usage: u16| all.iter().filter(same).find(|s| s.path() != d.path() && s.usage_page() == page && s.usage() & 0xff == usage).and_then(|s| s.open_device(api).ok());
-    let port = Rc::new(Port { out: d.open_device(api).map_err(io)?, short: side(0xff00, 1), wide: side(0xff43, 4) });
+    let side = |page, usage: u16| all.iter().filter(same).find(|s| s.path() != d.path() && s.usage_page() == page && s.usage() & 0xff == usage).and_then(|s| crate::device::open(api, s).ok());
+    let port = Rc::new(Port { out: crate::device::open(api, d).map_err(io)?, short: side(0xff00, 1), wide: side(0xff43, 4) });
     let mut out: Devices = Vec::new();
     for &addr in long(d).unwrap_or(&[]) {
         match Logitech::new(port.clone(), addr, d.product_id()) {

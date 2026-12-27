@@ -84,7 +84,7 @@ Estas capturas muestran dispositivos de ejemplo, los mismos que la [demo en vivo
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
-Más de 1500 modelos de más de 140 marcas:
+Más de 1500 modelos de más de 150 marcas:
 
 | | Marcas con más modelos |
 |---|---|

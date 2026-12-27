@@ -60,7 +60,7 @@ pub fn listed() -> Vec<(u16, u16, &'static str, Vec<&'static str>)> {
 }
 
 fn open_path(api: &HidApi, d: &DeviceInfo) -> Result<HidDevice> {
-    d.open_device(api).map_err(|e| Error::Io(e.to_string()))
+    crate::device::open(api, d).map_err(|e| Error::Io(e.to_string()))
 }
 
 fn setting(id: &'static str, group: &'static str, label: &str, kind: Kind, value: Value) -> Setting {

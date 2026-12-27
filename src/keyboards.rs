@@ -529,7 +529,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
             None => return Ok(vec![]),
         }
     } else {
-        d.open_device(api).map_err(io)?
+        crate::device::open(api, d).map_err(io)?
     };
     let mut lights = Lights::new(model, dev, d.release_number());
     lights.identify(d.product_string().unwrap_or_default())?;
@@ -551,7 +551,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 fn with_report(api: &HidApi, all: &[DeviceInfo], d: &DeviceInfo, report: u8) -> Option<HidDevice> {
     let id = |d: &DeviceInfo| (d.vendor_id(), d.product_id(), d.interface_number());
     all.iter().filter(|o| id(o) == id(d) && !matches!((o.usage_page(), o.usage()), (1, 2 | 6))).find_map(|o| {
-        let dev = o.open_device(api).ok()?;
+        let dev = crate::device::open(api, o).ok()?;
         let mut b = [0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
         let n = dev.get_report_descriptor(&mut b).ok()?;
         crate::mice::report_ids(&b[..n.min(b.len())]).contains(&report).then_some(dev)

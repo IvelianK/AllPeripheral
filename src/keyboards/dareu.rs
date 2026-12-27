@@ -103,7 +103,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    let k = Dareu::new(d.open_device(api).map_err(io)?);
+    let k = Dareu::new(crate::device::open(api, d).map_err(io)?);
     k.steps()?;
     Ok(vec![Box::new(k)])
 }

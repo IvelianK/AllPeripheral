@@ -414,7 +414,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
     let (name, proto) = known(d).ok_or(Error::Offline)?;
     let path = d.path().to_owned();
-    let io = d.open_device(api).map_err(|e| Error::Io(e.to_string()))?;
+    let io = crate::device::open(api, d).map_err(|e| Error::Io(e.to_string()))?;
     let hear = move || Ok(Box::new(reopen(&path)?) as Box<dyn Port + Send>);
     Ok(vec![Box::new(Deck::new(Box::new(io), Box::new(hear), proto, name_of(d), name))])
 }
