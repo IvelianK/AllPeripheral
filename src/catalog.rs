@@ -19,6 +19,8 @@ struct Hostile {
     habit: Option<Habit>,
     /// The number a Royuan keyboard has to say.
     board: u32,
+    /// In a healthy device, the limit of the values.
+    fair: Option<usize>,
 }
 
 /// What stays the same in every answer. Reading everything takes many in a row, which noise alone seldom gets right.
@@ -34,7 +36,7 @@ struct Habit {
 
 impl Hostile {
     fn new(seed: u64) -> Self {
-        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0 }
+        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None }
     }
 
     fn steady(seed: u64) -> Self {
@@ -44,6 +46,147 @@ impl Hostile {
         p.habit = Some(Habit { head: 1 + p.dice(8), from: p.dice(2), state, top: [2, 5, 16, 256][p.dice(4)] });
         p.left = Cell::new(2000);
         p
+    }
+
+    /// Answers right to the families it knows, with values below a limit.
+    fn fair(seed: u64) -> Self {
+        let mut p = Self::steady(seed);
+        p.fair = Some([5, 16, 256][p.dice(3)]);
+        p
+    }
+
+    /// What a healthy device says to `last`, with noise for the values.
+    fn answer(&self, last: &[u8], buf: &mut [u8], top: usize) -> Option<usize> {
+        let (report, len) = (buf[0], buf.len());
+        let up_to = |n: usize| 1 + self.dice(n) as u8;
+        buf.fill_with(|| self.dice(top) as u8);
+        buf[0] = report;
+        match *last {
+            // Compx: in its memory every value goes with its complement, and the stages in groups of four.
+            [8, cmd, _, high, low, n, ..] if last.len() == 17 && len >= 17 => {
+                let at = u16::from_be_bytes([high, low]);
+                buf[..6].copy_from_slice(&[8 + self.dice(2) as u8, cmd, 0, high, low, n]);
+                let size = match at {
+                    0x0c..0x4c | 0x60..0xa0 => 4,
+                    0x1b00.. => 6,
+                    _ => 2,
+                };
+                if cmd == 8 {
+                    let first = if size == 4 { at as usize % 4 } else { 0 };
+                    let n = up_to(8);
+                    for (i, b) in buf[6..16].iter_mut().enumerate() {
+                        *b = match (first + i) % size {
+                            0 => n,
+                            1 if size == 4 => n,
+                            i if i == size - 1 => 0x55 - if size == 4 { 2 * n } else { n },
+                            _ => 0,
+                        };
+                    }
+                }
+                seal(buf);
+            }
+            // BitMouse, and what the A9 Pro Max says it is.
+            [8, _, 0x72, _, _, _, cmd, _, a, b, c, ..] if len >= 64 => {
+                (buf[0], buf[1], buf[2], buf[5]) = (8, 0x72, 0, cmd);
+                match cmd {
+                    0x17 => buf[7..10].copy_from_slice(&[a, b, c]),
+                    0x4a => buf[8..13].copy_from_slice(&[2, 1, 0, 0, 0]),
+                    _ => {}
+                }
+            }
+            // MCHOSE V3 and Realtek, which inverts every byte.
+            [0x4d, _, _, n, low, high, ..] if len >= 64 => {
+                (buf[0], buf[4], buf[5]) = (0x4d, low, high);
+                buf[8..][..n as usize].copy_from_slice(&last[8..][..n as usize]);
+                if low == 3 {
+                    buf[10] = up_to(6);
+                    buf[11] = self.dice(buf[10] as usize) as u8;
+                }
+            }
+            [0x11 | 0x12, cmd, ..] if matches!(len, 21 | 65) => {
+                buf[1] = !cmd;
+                if len == 21 { buf[10] |= 8 } else { buf[18] = up_to(6) }
+                buf[1..].iter_mut().for_each(|b| *b = !*b);
+            }
+            // The Yjx mice.
+            [0, 0x55, cmd, kind, _, size, ..] if last.len() == 65 && len >= 64 => {
+                (buf[0], buf[1], buf[2], buf[4], buf[11]) = (0xaa, cmd, kind, size, up_to(6));
+                buf[12] = up_to(buf[11] as usize);
+            }
+            // The Rapoo mice with profiles.
+            [6, 0xa5, _, _, _, _, macros, ..] if len == 33 => {
+                buf[1] = 1;
+                if macros > 0 {
+                    buf[5..].fill(0);
+                }
+            }
+            // Corsair, headsets and keyboards.
+            [2, target @ (8 | 9), cmd, ..] if last.len() == 64 && len >= 8 => {
+                buf[..4].copy_from_slice(&[1, (target == 9) as u8, cmd, 0]);
+                (buf[6], buf[7]) = (0, 0);
+            }
+            [_, 8, cmd @ (1 | 2), _, ..] if last.len() > 64 && len == last.len() => {
+                buf[..3].copy_from_slice(&[0, cmd, 0]);
+                buf[4..7].fill(0);
+            }
+            // Razer: the first bytes say what it is about, and one of its commands answers with the onboard profile.
+            [_, 0, _, _, _, _, _, class, cmd, ..] if last.len() == 91 && len >= 91 => {
+                let head = if class == 2 { 12 } else { 11 };
+                buf[..head].copy_from_slice(&last[..head]);
+                buf[1] = 2;
+                if (class, cmd) == (5, 0x84) {
+                    buf[9] = up_to(5);
+                }
+                buf[89] = buf[3..89].iter().fold(0, |a, b| a ^ b);
+            }
+            // Endgame Gear.
+            [0xa1, ..] if last.len() == 64 && report & 0xfe == 0xa0 => {
+                buf[1] = 1;
+                buf[30] = up_to(4);
+                buf[29] = self.dice(buf[30] as usize) as u8;
+            }
+            // Keychron.
+            [id @ (0x51 | 0x52), cmd, slot, ..] if report == id => {
+                (buf[1], buf[17]) = (cmd, up_to(5));
+                if id == 0x52 {
+                    buf[2] = slot;
+                } else if cmd == 7 {
+                    for i in 0..5 {
+                        buf[3 + i % 3] = self.dice(buf[17] as usize) as u8;
+                        buf[6 + 2 * i] |= 0x40;
+                    }
+                }
+            }
+            // SteelSeries mice.
+            [0, cmd @ (0xad | 0xab | 0xaa | 0xa9 | 0x92 | 0xd2), ..] if last.len() == 65 => {
+                buf[0] = cmd;
+                if cmd == 0xad {
+                    buf[1] = up_to(5);
+                    buf[2] = self.dice(buf[1] as usize) as u8;
+                }
+            }
+            // The functions of the Arctis GameBuds, the same with both connections.
+            [0, 0xb0, ..] if len >= 40 => {
+                buf[0] = 0xb0;
+                for at in [14, 17, 23, 26] {
+                    let n = [0, 0xcd, 0xe9, 0xb5][self.dice(4)];
+                    buf[at..at + 2].fill(n);
+                }
+            }
+            // Glorious.
+            [0, 0, 0, 2, 2, 0, 0x83, ..] if len == 65 => (buf[1], buf[6]) = (0xa1, 0x83),
+            // AULA.
+            [6, 0x84, ..] if len == 520 => {
+                buf[9] = up_to(3);
+                buf[134..136].copy_from_slice(&[0x5a, 0xa5]);
+            }
+            // The memory of the DrunkDeer keyboards.
+            [4, 0x55, area, _, _, n, low, high, ..] if len >= 64 => {
+                buf[..7].copy_from_slice(&[0xaa, area, 0, 0, n, low, high]);
+            }
+            _ => return None,
+        }
+        Some(len)
     }
 
     /// Below `n`.
@@ -62,6 +205,11 @@ impl Hostile {
         }
         self.left.set(self.left.get() - 1);
         let last = self.last.borrow();
+        if let Some(top) = self.fair
+            && let Some(n) = self.answer(&last, buf, top)
+        {
+            return n;
+        }
         // Before and after each request, a Royuan keyboard has to say its number. It answers with the command or with a bare page.
         if self.board != 0 && last.len() == 65 {
             let top = [2, 5, 256][self.dice(3)];
@@ -260,7 +408,7 @@ impl via::Io for Hostile {
         }
         self.left.set(self.left.get() - 1);
         // Reading everything takes many requests: only some answers fail to repeat the start of theirs.
-        if self.dice(200) == 0 {
+        if self.fair.is_none() && self.dice(200) == 0 {
             self.fill(&mut b);
         } else {
             b.iter_mut().zip(&*self.last.borrow()).for_each(|(b, l)| *b = *l);
@@ -272,6 +420,15 @@ impl via::Io for Hostile {
             let bare = vial || b[1..4] == [0; 3];
             let (from, top) = (if bare || self.dice(200) == 0 { 1 + self.dice(3) } else { 4 }, [6, 12, 256][self.dice(3)]);
             b[from..].fill_with(|| self.dice(top) as u8);
+            // The pairs of opposite keys of a Keychron.
+            if self.fair.is_some() && b[0] == 0xa7 {
+                b[2] = 0;
+                match b[1] {
+                    7 => b[3] = 1 + self.dice(12) as u8,
+                    8 => b[3..30].fill_with(|| 4 + self.dice(20) as u8),
+                    _ => {}
+                }
+            }
         }
         Ok(Some(b))
     }
@@ -882,6 +1039,16 @@ const OFFERED: &str = "offered";
 /// Enough for the list not to grow with more.
 const ROUNDS: u64 = 1000;
 
+/// What was offered by mistake and is not any more, on purpose. Nothing else may leave the list.
+const RETIRED: [(&str, &[&str]); 2] = [
+    // They had the commands of the wireless Arctis 7, as in HeadsetControl, on a page (0xff43) that they do not seem to have. SteelSeries' own
+    // specification, as read by Arctis Sound Manager and Linux Arctis Manager, says that the Arctis Pro is an Arctis 5, and in HeadsetControl's
+    // issue 265 the sidetone of a real one does not change. Both are wired and do not sleep. `sidetone` is still there, with four levels.
+    ("1038-1252", &["idle:range", "lights:choice-bool", "mic_volume:range", "sidetone:range"]),
+    // The GameDAC has a specification of its own. The microphone volume is in it, but not its unit nor its limits.
+    ("1038-1280", &["idle:range", "lights:choice-bool", "mic_volume:range", "sidetone:range"]),
+];
+
 fn ids(settings: &[Setting]) -> Ids {
     let one = |s: &Setting| match &s.kind {
         Kind::Info => vec![],
@@ -891,18 +1058,17 @@ fn ids(settings: &[Setting]) -> Ids {
     settings.iter().flat_map(one).collect()
 }
 
-/// Everything a model is seen to offer in `rounds`, or until there is all of `want`. Without it, in all of them.
-fn offered(id: &str, seed: u64, model: usize, open: Open, want: Option<&Ids>, rounds: std::ops::Range<u64>) -> Ids {
-    let mut found = Ids::new();
-    for n in rounds {
-        if n >= 5 && want.is_some_and(|w| w.is_subset(&found)) {
-            break;
-        }
-        let mut port = if n % 2 == 0 { Hostile::new(seed + n / 2) } else { Hostile::steady(seed + n / 2) };
-        port.board = id.strip_prefix("royuan-").and_then(|b| b.parse().ok()).unwrap_or(0);
-        found.extend(ids(&open(model, port).read().unwrap_or_default()));
-    }
-    found
+/// The same for a model whatever is before it in its table. Those that share the id differ in the name.
+fn seed(d: &dyn Driver) -> u64 {
+    (d.id() + &d.name()).bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+}
+
+/// What a model offers in one round.
+fn offered(id: &str, seed: u64, model: usize, open: Open, round: u64) -> Ids {
+    let seed = seed.wrapping_add(round / 3);
+    let mut port = [Hostile::new, Hostile::steady, Hostile::fair][round as usize % 3](seed);
+    port.board = id.strip_prefix("royuan-").and_then(|b| b.parse().ok()).unwrap_or(0);
+    ids(&open(model, port).read().unwrap_or_default())
 }
 
 /// Every text of a setting that a person reads.
@@ -1031,14 +1197,25 @@ fn translations_of_what_the_drivers_say() {
 }
 
 /// The settings file goes by these: one that disappears or changes its kind leaves without them whoever had saved it.
-/// With `UPDATE` in the environment the new ones are added. The ones that are there never go away by themselves.
+/// With `UPDATE` in the environment the new ones are added. None leaves the file: the ones no longer offered go in `RETIRED`.
+/// Each line ends with the rounds in which its settings are seen, so as not to look for them in all.
 #[test]
 fn ids_of_the_files_made_from_the_tables() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/store/saved/ids.txt");
-    let known: BTreeMap<String, Ids> = std::fs::read_to_string(&path).unwrap_or_default().lines().filter_map(|l| {
+    let mut known = BTreeMap::<String, Ids>::new();
+    let mut seen = BTreeMap::<String, BTreeSet<u64>>::new();
+    for l in std::fs::read_to_string(&path).unwrap_or_default().lines() {
         let mut all = l.split(' ').map(String::from);
-        Some((all.next()?, all.collect()))
-    }).collect();
+        let id = all.next().unwrap();
+        let (rounds, all): (Vec<_>, Vec<_>) = all.partition(|s| s.starts_with('@'));
+        seen.insert(id.clone(), rounds.iter().flat_map(|r| r[1..].split(',')).map(|n| n.parse().unwrap()).collect());
+        known.insert(id, all.into_iter().collect());
+    }
+    let mut retired = BTreeSet::new();
+    for (id, s) in RETIRED.iter().flat_map(|(id, all)| all.iter().map(move |s| (*id, *s))) {
+        assert!(known.get_mut(id).is_some_and(|k| k.remove(s)), "{id} never had {s}");
+        retired.insert((id.to_string(), s.to_string()));
+    }
     let update = std::env::var_os("UPDATE").is_some();
     // Some only know their id once they are really opened.
     let named = |d: &dyn Driver| Some(d.id()).filter(|id| !id.is_empty()).unwrap_or_else(|| "-".into());
@@ -1046,35 +1223,44 @@ fn ids_of_the_files_made_from_the_tables() {
     let boards = keyboards::listed();
     let mut offers = BTreeMap::<String, Ids>::new();
     let mut models: BTreeMap<String, Vec<(u64, usize, Open)>> = BTreeMap::new();
-    for (table, (count, open)) in (0..).zip(tables().into_iter().chain([(2, logitech)])) {
+    for (table, (count, open)) in tables().into_iter().chain([(2, logitech)]).enumerate() {
         for i in 0..count {
-            let id = named(&*open(i, Hostile::new(1)));
-            let all = listed(&boards, table as usize, i).filter(|_| id != "-").unwrap_or_default();
+            let d = open(i, Hostile::new(1));
+            let id = named(&*d);
+            let all = listed(&boards, table, i).filter(|_| id != "-").unwrap_or_default();
             offers.entry(id.clone()).or_default().extend(all.iter().flat_map(|w| w.split(' ')).filter(|w| !READ_ONLY.contains(&word(w))).map(|w| format!("{w}:{OFFERED}")));
-            models.entry(id).or_default().push((table, i, open));
+            models.entry(id).or_default().push((seed(&*d), i, open));
         }
     }
     let mut remembered = crate::logitech::tests::remembered();
     let now = Mutex::new(BTreeMap::from([(remembered.id(), ids(&remembered.read().unwrap()))]));
-    let (models, next) = (models.into_iter().collect::<Vec<_>>(), AtomicUsize::new(0));
+    let (models, next, rounds) = (models.into_iter().collect::<Vec<_>>(), AtomicUsize::new(0), Mutex::new(BTreeMap::new()));
     std::thread::scope(|s| {
         for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
             s.spawn(|| {
                 while let Some((id, list)) = models.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let mut left: Ids = known.get(id).into_iter().flatten().filter(|s| !s.ends_with(OFFERED)).cloned().collect();
                     // Several models can have the same id, and then each one offers a part.
-                    for limits in [0..ROUNDS, ROUNDS..if update { ROUNDS } else { 2 * ROUNDS }] {
-                        for (table, i, open) in list {
-                            let found = offered(id, (table << 40 | (*i as u64) << 20) + 1, *i, *open, (!update).then_some(&left), limits.clone());
-                            left.retain(|s| !found.contains(s));
-                            now.lock().unwrap().entry(id.clone()).or_default().extend(found);
+                    let round = |n| list.iter().flat_map(|(seed, i, open)| offered(id, *seed, *i, *open, n)).collect::<Ids>();
+                    let want: Ids = known.get(id).into_iter().flatten().filter(|s| !s.ends_with(OFFERED)).cloned().collect();
+                    let (mut found, mut good) = (now.lock().unwrap().get(id).cloned().unwrap_or_default(), vec![]);
+                    for n in seen.get(id).into_iter().flatten().copied().filter(|_| !update).chain(0..ROUNDS) {
+                        // After the ones that are known, the others are for when the driver has changed the way it reads.
+                        if !update && want.is_subset(&found) {
+                            break;
+                        }
+                        let all = round(n);
+                        if !all.is_subset(&found) {
+                            good.push(n.to_string());
+                            found.extend(all);
                         }
                     }
+                    now.lock().unwrap().entry(id.clone()).or_default().extend(found);
+                    rounds.lock().unwrap().insert(id, good);
                 }
             });
         }
     });
-    let mut now = now.into_inner().unwrap();
+    let (mut now, rounds) = (now.into_inner().unwrap(), rounds.into_inner().unwrap());
     // The noise does not get to read every model. Of the others, at least what the catalog says.
     let name = |s: &str| s.split(':').next().unwrap_or_default().to_string();
     for (id, all) in offers {
@@ -1088,16 +1274,18 @@ fn ids_of_the_files_made_from_the_tables() {
         None => vec![id.clone()],
     }).collect();
     assert!(missing.is_empty(), "no longer there, or of another kind: {missing:?}");
-    let new = now.iter().any(|(id, all)| known.get(id).is_none_or(|k| !all.is_subset(k)));
+    for (id, s) in retired {
+        assert!(now.entry(id.clone()).or_default().insert(s.clone()), "{id} offers {s} again");
+        known.entry(id).or_default().insert(s);
+    }
     if update {
-        for (id, all) in known {
-            let n = now.entry(id).or_default();
-            let all: Vec<_> = all.into_iter().filter(|s| !kept(n, s)).collect();
-            n.extend(all);
-        }
-        let text: String = now.iter().map(|(id, all)| [id].into_iter().chain(all).map(String::as_str).collect::<Vec<_>>().join(" ") + "\n").collect();
-        std::fs::write(&path, text).unwrap();
+        let line = |(id, all): (&String, &Ids)| {
+            let at = rounds.get(id).filter(|r| !r.is_empty()).map(|r| format!("@{}", r.join(",")));
+            [id].into_iter().chain(all).chain(&at).map(String::as_str).collect::<Vec<_>>().join(" ") + "\n"
+        };
+        std::fs::write(&path, now.iter().map(line).collect::<String>()).unwrap();
     } else {
-        assert!(!new, "there are new settings. CONTRIBUTING.md, \"Add a model\", says how to add them to the list");
+        let new: Vec<_> = now.iter().filter(|(id, all)| known.get(*id).is_none_or(|k| !all.iter().all(|s| kept(k, s)))).map(|n| n.0).collect();
+        assert!(new.is_empty(), "there are new settings. CONTRIBUTING.md, \"Add a model\", says how to add them to the list: {new:?}");
     }
 }

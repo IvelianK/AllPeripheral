@@ -56,7 +56,7 @@ $env:UPDATE = 1; cargo test --lib files_made_from_the_tables; Remove-Item Env:UP
 
 If the test says "a setting without a word", give the new setting its word in `word()`, in `src/catalog.rs`.
 
-An id in `ids.txt`, or its kind, never changes: the saved settings of people go by it. The same folder has a settings file for each published version, which every later one has to read whole. After raising the version in `Cargo.toml`, the same command writes the one of the new version: add to it what that version can save.
+An id in `ids.txt`, or its kind, never changes: the saved settings of people go by it. One that was a mistake goes in `RETIRED`, in `src/catalog.rs`, with the reason. The same folder has a settings file for each published version, which every later one has to read whole. After raising the version in `Cargo.toml`, the same command writes the one of the new version: add to it what that version can save.
 
 ### Mark a model as tested
 

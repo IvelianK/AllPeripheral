@@ -143,10 +143,10 @@ fn one_wrong_value_does_not_take_the_others_with_it() {
     let mut all = vec![];
     places(&whole, String::new(), &mut all);
     assert!(all.len() > 300);
-    for at in all {
+    let check = |at: &String| {
         for wrong in [json!(null), json!(-1), json!("?"), json!([[]]), json!({"?": 1})] {
             let mut damaged = whole.clone();
-            *damaged.pointer_mut(&at).unwrap() = wrong.clone();
+            *damaged.pointer_mut(at).unwrap() = wrong.clone();
             let r = rescue::read(&serde_json::to_vec(&damaged).unwrap()).unwrap_or_else(|e| panic!("{at} {wrong}: {e}"));
             let mut now = serde_json::to_value(&r.config).unwrap();
             assert!(r.bad.len() <= 1, "{at} {wrong}: {:?}", r.bad);
@@ -154,11 +154,13 @@ fn one_wrong_value_does_not_take_the_others_with_it() {
             let gone = lost(&damaged, &now, "");
             // A list like the bands of an equalizer goes whole.
             let part = r.bad.first().map_or(at.clone(), |b| format!("/{}", b.0));
-            assert!((at.starts_with(&part) || part.starts_with(&at)) && gone.iter().all(|g| at.starts_with(g.as_str()) || g.starts_with(&part)), "{at} {wrong}: {part} {gone:?}");
+            assert!((at.starts_with(&part) || part.starts_with(at)) && gone.iter().all(|g| at.starts_with(g.as_str()) || g.starts_with(&part)), "{at} {wrong}: {part} {gone:?}");
             let again = rescue::read(&serde_json::to_vec(&now).unwrap()).unwrap();
             assert_eq!(again.config, r.config, "{at} {wrong}");
         }
-    }
+    };
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    std::thread::scope(|s| all.chunks(all.len().div_ceil(cores)).for_each(|part| drop(s.spawn(|| part.iter().for_each(check)))));
 }
 
 #[test]
