@@ -177,22 +177,24 @@ impl<P: Port> Witmod<P> {
         self.io.write(&packet(64, &[(0, &[self.report]), (1, data)]))
     }
 
-    fn ask(&self, data: &[u8], mine: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
-        for _ in 0..2 {
-            drain(&self.io)?;
-            self.send(data)?;
-            for _ in 0..64 {
-                let mut r = [0; 65];
-                let n = self.io.read(&mut r, 1000)?;
-                if n == 0 {
-                    break;
-                }
-                if n >= at::END && r[0] == self.report && mine(&r[..n]) {
-                    return Ok(r[..64].to_vec());
-                }
+    fn once(&self, data: &[u8], mine: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
+        drain(&self.io)?;
+        self.send(data)?;
+        for _ in 0..64 {
+            let mut r = [0; 65];
+            let n = self.io.read(&mut r, 1000)?;
+            if n == 0 {
+                break;
+            }
+            if n >= at::END && r[0] == self.report && mine(&r[..n]) {
+                return Ok(r[..64].to_vec());
             }
         }
         Err(Error::Offline)
+    }
+
+    fn ask(&self, data: &[u8], mine: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
+        self.once(data, &mine).or_else(|_| self.once(data, &mine))
     }
 
     /// It does not answer to some changes, and it can take a moment to store them.
@@ -206,19 +208,17 @@ impl<P: Port> Witmod<P> {
         stays()
     }
 
-    fn hall(&self, what: u8, data: [u8; 2]) -> Result<Vec<u8>> {
-        self.ask(&[op::TRAVEL, 0, 0, 0, 0x18, what, data[0], data[1]], |r| r[1] == op::TRAVEL && r[6] == what)
-    }
-
     fn limit(&self) -> Result<u8> {
-        match self.hall(LIMIT, [0; 2])?[7] {
+        match self.ask(&[op::TRAVEL, 0, 0, 0, 0x18, LIMIT], |r| r[1] == op::TRAVEL && r[6] == LIMIT)?[7] {
             0 => unknown(),
             n => Ok(n),
         }
     }
 
     fn point(&self, place: usize) -> Result<Point> {
-        let r = self.hall(KEY, [(place / COLUMNS) as u8, (place % COLUMNS) as u8])?;
+        let ask = || self.once(&[op::TRAVEL, 0, 0, 0, 0x18, KEY, (place / COLUMNS) as u8, (place % COLUMNS) as u8], |r| r[1] == op::TRAVEL && r[6] == KEY);
+        // The answer does not say which key it is from: another question in between takes away the late one.
+        let r = ask().or_else(|_| self.limit().and_then(|_| ask()))?;
         let p = [r[7], r[8], r[9], r[10], r[11]];
         if matches!(p[0] & !APART, 0 | RAPID) { Ok(p) } else { unknown() }
     }
@@ -444,6 +444,8 @@ mod tests {
         replies: VecDeque<Vec<u8>>,
         writes: Vec<Vec<u8>>,
         stuck: bool,
+        /// Answer of a key that arrives after the wait is over, with the next one.
+        late: Option<Vec<Vec<u8>>>,
     }
     struct Fake(RefCell<State>);
 
@@ -488,6 +490,14 @@ mod tests {
                 }
                 c => panic!("{c:?}"),
             }
+            match &mut s.late {
+                Some(late) if late.is_empty() && (d[1], d[6]) == (0x21, 5) => late.extend(s.replies.drain(..)),
+                Some(late) if !late.is_empty() => {
+                    late.drain(..).rev().for_each(|r| s.replies.push_front(r));
+                    s.late = None;
+                }
+                _ => {}
+            }
             Ok(())
         }
         fn feature(&self, _: &[u8]) -> Result<()> {
@@ -507,7 +517,7 @@ mod tests {
     fn device(family: &'static str) -> Fake {
         // The key, the light and the sleep of the source's tests.
         let lights = [vec![3, 3, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9], vec![2, 3, 1, 1, 2, 3, 4, 5, 6, 0, 0, 9]];
-        Fake(RefCell::new(State { family, keys: vec![[13, 31, 30, 2, 3]; ROWS * COLUMNS], lights, sleep: [2, 0x58, 0, 30, 1], radio: 0, replies: VecDeque::new(), writes: vec![], stuck: false }))
+        Fake(RefCell::new(State { family, keys: vec![[13, 31, 30, 2, 3]; ROWS * COLUMNS], lights, sleep: [2, 0x58, 0, 30, 1], radio: 0, replies: VecDeque::new(), writes: vec![], stuck: false, late: None }))
     }
 
     fn value(k: &mut Witmod<&Fake>, id: &str) -> Value {
@@ -560,6 +570,17 @@ mod tests {
         assert!(matches!(k.write(TRAVEL, &json!({ "17": { "act": 1.0 } })), Err(Error::Rejected(_))));
         f.0.borrow_mut().keys[COLUMNS] = [2, 1, 1, 1, 1];
         assert!(k.read().is_err());
+    }
+
+    #[test]
+    fn an_answer_that_arrives_late_is_not_of_another_key() {
+        let f = device(REDRAGON);
+        let mut k = Witmod::new(&f, 1).unwrap();
+        f.0.borrow_mut().keys[COLUMNS] = [0, 9, 9, 1, 1];
+        let right = value(&mut k, TRAVEL);
+        f.0.borrow_mut().late = Some(vec![]);
+        assert_eq!(value(&mut k, TRAVEL), right);
+        assert!(f.0.borrow().late.is_none());
     }
 
     #[test]
