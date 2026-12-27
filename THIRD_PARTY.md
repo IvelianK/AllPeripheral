@@ -178,7 +178,7 @@ Adapted to Rust and modified in 2026.
 | [impactse-control](https://github.com/DankFrappa/impactse-control/tree/205f8517c2756e7a180c217d99fef0b5a0b06797) | 2026 DankFrappa | MIT | Redragon Impact SE |
 | [hxflight](https://github.com/lozymon/hxflight/tree/caeec2687b7040600b70cb8da2f7c4ad0c6a5cd3) | 2026 Kim Andre Furevikstrand | MIT | HyperX Cloud Flight ids |
 | [Linux Arctis Manager](https://github.com/elegos/Linux-Arctis-Manager/tree/1ccd4e47c2f4daf714c0dde88287c2b8b352070b) | 2022 Giacomo Furlan and contributors | GPL-3.0-only | SteelSeries Arctis headsets: settings, how to read them and new models |
-| [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/tree/b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d) | 2026 loteran | GPL-3.0-or-later | SteelSeries Arctis GameBuds, Nova 4, Arctis 5, GameDAC, and the equalizer of the Nova 7 Gen 2 and Nova Elite |
+| [Arctis Sound Manager](https://github.com/loteran/Arctis-Sound-Manager/tree/b77fe7e6400691efa0e9fc9bfa3cb2fe8f1d839d) | 2026 loteran | GPL-3.0-or-later | SteelSeries Arctis GameBuds, Nova 4, Arctis 5, Arctis 9, GameDAC, and the equalizer of the Nova 7 Gen 2 and Nova Elite |
 | [BaseDeck](https://github.com/OverbuiltWorks/BaseDeck/tree/3bb409556dc916cbf18a9c6b629bc603f7daff47) | 2026 Overbuilt Works | MIT | SteelSeries Arctis Nova Pro, Nova Elite and Nova 5: range of each command |
 | [JBL Quantum 610 Linux](https://github.com/thiagovespa/jblquantumonlinux/tree/740ea346c6db11d746501bb65d9b4e660b3b0ad6) | 2026 Thiago Vespa | MIT | JBL Quantum 610 |
 | [jblq-650-linux](https://github.com/mniceas/jblq-650-linux/tree/db41fcb45bd57a4239a093763947bb27713900a9) | 2026 Matheus Nicéas | MIT | JBL Quantum 650 |

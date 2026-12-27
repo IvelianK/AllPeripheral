@@ -263,14 +263,19 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
         }
         Arctis9 => {
             let r = io.ask(&[0, 0x20], 2, 11, |_| true)?;
-            let level = percent(r[3], 0x64, 0x9a);
-            vec![battery(Ok((Some(level), r[4] == 1)))?, chatmix(percent(r[9], 0, 19), percent(r[10], 0, 19)), sidetone(61), idle(90, 1)]
-        }
-        ArctisPro => {
-            if io.ask(&[0x41, 0xaa], 31, 1, |_| true)?[0] == 2 {
+            if r[1] != 1 {
                 return Err(Error::Offline);
             }
-            let level = io.ask(&[0x40, 0xaa], 31, 1, |_| true)?[0];
+            let level = percent(r[3], 0x64, 0x9a);
+            // Steps each side is lowered by: chat first, both 0 with the dial in the middle.
+            let side = |v| 100 - percent(v, 0, 19);
+            vec![battery(Ok((Some(level), r[4] == 1)))?, chatmix(side(r[10]), side(r[9])), sidetone(61), idle(90, 1)]
+        }
+        ArctisPro => {
+            if io.ask(&[0, 0x41, 0xaa], 32, 1, |_| true)?[0] == 2 {
+                return Err(Error::Offline);
+            }
+            let level = io.ask(&[0, 0x40, 0xaa], 32, 1, |_| true)?[0];
             vec![battery(Ok((Some(percent(level, 0, 4)), false)))?, sidetone(9), idle(90, 10)]
         }
         GameBuds => {
@@ -502,7 +507,9 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         Arctis5 { .. } => 39,
         GameDac => 65,
         Siberia350 => 16,
-        Arctis1 | Arctis7 | Arctis9 | ArctisPro | NovaPro | NovaProWired => 31,
+        // These two do not number their reports, which Windows wants said with a zero.
+        Arctis9 | ArctisPro => 32,
+        Arctis1 | Arctis7 | NovaPro | NovaProWired => 31,
         _ => 64,
     };
     for r in &reports {
@@ -541,8 +548,8 @@ fn reports(v: Variant, id: &str, i: &Input) -> Option<Vec<Vec<u8>>> {
     let save: &[&[u8]] = match v {
         // The official program follows each of these with the first one.
         Arctis5 { .. } => &[&[4, 0x40, 1, 0x11, 0x54, 0x9b], &[6, 9]],
-        Arctis9 => &[&[0x90, 0]],
-        ArctisPro => &[&[0x90, 0xaa]],
+        Arctis9 => &[&[0, 0x90, 0]],
+        ArctisPro => &[&[0, 0x90, 0xaa]],
         Arctis7Plus | Nova3P | Nova4 | Nova5 | Nova7 { .. } | Nova7Gen2 { .. } | GameBuds => &[&[0, 9]],
         NovaProOmni => &[&[1, 9]],
         // It has no command to save.
@@ -581,10 +588,10 @@ fn reports(v: Variant, id: &str, i: &Input) -> Option<Vec<Vec<u8>>> {
         (Arctis1, "idle") => (vec![6, 0x53, n], true),
         (Arctis7, "idle") => (vec![6, 0x51, n], true),
         (Arctis7, "lights") => (vec![6, 0x55, 1, n * 2], true),
-        (Arctis9, "sidetone") => (vec![6, 0, 0xc0 + n], true),
-        (Arctis9, "idle") => ([&[4, 0], &(i.n * 60).to_be_bytes()[..]].concat(), true),
-        (ArctisPro, "sidetone") => (vec![0x39, 0xaa, n], true),
-        (ArctisPro, "idle") => (vec![0x3c, 0xaa, n / 10], true),
+        (Arctis9, "sidetone") => (vec![0, 6, 0, 0xc0 + n], true),
+        (Arctis9, "idle") => ([&[0, 4, 0], &(i.n * 60).to_be_bytes()[..]].concat(), true),
+        (ArctisPro, "sidetone") => (vec![0, 0x39, 0xaa, n], true),
+        (ArctisPro, "idle") => (vec![0, 0x3c, 0xaa, n / 10], true),
         (Nova3, "sidetone") => (vec![6, 0x39, n], true),
         (Nova3, "mic_volume") => (vec![6, 0x37, n], true),
         (Nova3, "mic_light") => (vec![6, 0xae, n], true),
@@ -707,19 +714,26 @@ mod tests {
         sends(Arctis1, "idle", n(90), &[&[6, 0x53, 0x5a], &[6, 9]], 31);
         sends(Arctis7, "idle", n(30), &[&[6, 0x51, 30], &[6, 9]], 31);
         sends(Arctis7, "lights", n(1), &[&[6, 0x55, 1, 2], &[6, 9]], 31);
-        sends(Arctis9, "sidetone", n(61), &[&[6, 0, 0xfd], &[0x90, 0]], 31);
-        sends(Arctis9, "idle", n(90), &[&[4, 0, 0x15, 0x18], &[0x90, 0]], 31);
-        sends(ArctisPro, "sidetone", n(9), &[&[0x39, 0xaa, 9], &[0x90, 0xaa]], 31);
-        sends(ArctisPro, "idle", n(30), &[&[0x3c, 0xaa, 3], &[0x90, 0xaa]], 31);
+        sends(Arctis9, "sidetone", n(61), &[&[0, 6, 0, 0xfd], &[0, 0x90, 0]], 32);
+        sends(Arctis9, "idle", n(90), &[&[0, 4, 0, 0x15, 0x18], &[0, 0x90, 0]], 32);
+        sends(ArctisPro, "sidetone", n(9), &[&[0, 0x39, 0xaa, 9], &[0, 0x90, 0xaa]], 32);
+        sends(ArctisPro, "idle", n(30), &[&[0, 0x3c, 0xaa, 3], &[0, 0x90, 0xaa]], 32);
         level(Arctis1, &[6, 0x12, 3, 64, 0, 0, 0, 0], "64 %");
         offline(Arctis1, &[6, 0x12, 1, 64, 0, 0, 0, 0]);
-        level(Arctis9, &[0, 0, 0, 0x9a, 1, 0, 0, 0, 0, 19, 0, 0], "100 %, charging");
+        level(Arctis9, &[0xaa, 1, 1, 0x9a, 1, 0, 0, 0, 0, 19, 0, 0], "100 %, charging");
+        for (chat, game, want) in [(0, 0, "Game 100 %, chat 100 %"), (19, 0, "Game 100 %, chat 0 %"), (0, 19, "Game 0 %, chat 100 %")] {
+            assert_eq!(text(&read(&Fake::new([&[0xaa, 1, 1, 0x9a, 0, 0, 0, 0, 0, chat, game, 0]]).io(), Arctis9).unwrap(), "chatmix"), want);
+        }
+        // What one that is off left behind.
+        offline(Arctis9, &[0xaa, 3, 1, 0x9c, 0, 0, 0, 1, 0xe8, 0, 0, 0]);
         let f = Fake::new([&[6, 0x18, 50], &[6, 0x24, 0, 223]]);
         let s = read_all(&f, |io| read(io, Arctis7));
         writable(&s, |id, i| write(&Fake::default().io(), Arctis7, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("50 %"), json!("Game 100 %, chat 50 %")));
         assert_eq!(f.sent(), [(vec![6, 0x18], 2), (vec![6, 0x24], 2)]);
-        let s = read(&Fake::new([&[4], &[3]]).io(), ArctisPro).unwrap();
+        let f = Fake::new([&[4], &[3]]);
+        let s = read(&f.io(), ArctisPro).unwrap();
+        assert_eq!(f.sent(), [(vec![0, 0x41, 0xaa], 32), (vec![0, 0x40, 0xaa], 32)]);
         assert_eq!(text(&s, "battery"), "75 %");
         writable(&s, |id, i| write(&Fake::default().io(), ArctisPro, id, i));
         offline(ArctisPro, &[2]);
