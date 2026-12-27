@@ -448,7 +448,7 @@ function workbench(d, list) {
     ...maps.map((s) => ({ id: s.id, label: maps.length > 1 ? t(s.label) : t("Functions"), view: () => keymap(local(s)) })),
     ...list.filter((s) => s.type === "key_travel").map((s) => ({ id: s.id, label: t("Actuation"), view: () => travel(local(s)) })),
     ...list.filter((s) => s.type === "effect" && s.options.some((o) => o.keys)).map((s) => ({ id: s.id, label: t("Colors"), view: () => painter(local(s)) })),
-    ...(["headset", "controller", "accessory"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
+    ...(["headset", "controller", "deck", "accessory"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
   ];
   if (!modes.length) return null;
   const now = modes.find((m) => m.id === sessionStorage[`mode ${current}`]) ?? modes[0];
@@ -520,14 +520,14 @@ function sections(d) {
     const together = steps.length > 1 ? steps : [];
     const rest = bySides(some.filter((s) => !together.includes(s)), draw);
     const wide = together.length || some.some((s) => s.type === "bands") || rest.some((e) => e.className === "sides");
-    return card(group, t(group), wide ? 2 : 1, ...(together.length ? [stages(together)] : []), ...rest);
+    return card(group, t(group), some.some((s) => s.type === "deck") ? 4 : wide ? 2 : 1, ...(together.length ? [stages(together)] : []), ...rest);
   });
   const facts = info.filter((s) => s.id !== "battery");
   const about = card("Information", t("Information"), 1, el("div", { className: `summary ${d.category}` }, ...(bench ? [] : [picture(d)]), el("div", { className: "block" }, ...battery(d), el("dl", {}, ...facts.flatMap((s) => [el("dt", {}, t(s.label)), el("dd", {}, t(s.value ?? "Unknown"))])))));
   const own = d.settings.some((s) => s.type !== "info") ? [card("Profiles", t("Profiles"), 1, ...profiles(d))] : [];
   const past = changes(d);
   // The one that grows goes last, so that the rest stay where they were.
-  return [...(bench ? [bench] : [about]), ...cards, ...own, ...(bench && facts.length ? [about] : []), card("changes", t("Recent changes"), 1, ...(past.length ? past : [hint(t("What you change shows up here, to undo it."))]))];
+  return [...(bench ? [bench] : d.category === "deck" ? [] : [about]), ...cards, ...own, ...(bench && facts.length ? [about] : []), card("changes", t("Recent changes"), 1, ...(past.length ? past : [hint(t("What you change shows up here, to undo it."))]))];
 }
 
 function device(d) {
@@ -576,7 +576,7 @@ function index() {
     const buttons = list.filter((s) => s.type === "key_map").flatMap((s) => (d.category === "mouse" ? s.keys : s.keys.filter((k) => APART.test(k.label))).map((k) => ({ label: cap(k.label), extra: `${k.label} button`, where: d.name, open: async () => { sessionStorage[`mode ${id}`] = s.id; await go(id, "drawing"); picks[s.id] = new Set([k.id]); render(true); } })));
     return [{ label: d.name, extra: d.category, where: "", open: () => go(id) },
       ...list.filter((s) => s.id !== "profile" || !d.settings.some(slotOf)).map((s) => ({ label: t(s.label), extra: `${s.label} ${s.group}`, where: d.name, open: () => { if (at(s) === "drawing") sessionStorage[`mode ${id}`] = s.id; return go(id, at(s)); } })),
-      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller", "accessory"].includes(d.category) || !/^test /.test(e.extra));
+      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller", "deck", "accessory"].includes(d.category) || !/^test /.test(e.extra));
   });
   return [...pages, ...devices, ...cards, ...scenes, ...prefs];
 }

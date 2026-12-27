@@ -3,6 +3,7 @@
 //! Reads what can be read of a settings file, and remembers the rest so that saving does not take it away.
 
 use super::Config;
+use crate::decks;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -26,6 +27,8 @@ pub struct Read {
     pub rest: Rest,
     /// Where each value that was not understood is, and what it was.
     pub bad: Vec<(String, Value)>,
+    /// How many of the last ones are keys of a deck, which stand on their own.
+    pub keys: usize,
 }
 
 /// Notepad and PowerShell put a mark at the start.
@@ -41,12 +44,24 @@ pub fn read(data: &[u8]) -> Result<Read, String> {
     let mut lost = Lost::default();
     let good = lost.mend(&mut vec![], &raw).ok_or("nothing in it is understood")?;
     let mut config: Config = serde_json::from_value(good).map_err(|e| e.to_string())?;
+    let known = lost.bad.len();
+    for (id, d) in &mut config.devices {
+        let sets = [("settings".to_string(), &mut d.settings), ("original".into(), &mut d.original)].into_iter()
+            .chain(d.onboard.iter_mut().map(|(n, s)| (format!("onboard/{n}"), s)))
+            .chain(d.memory.iter_mut().map(|(n, s)| (format!("memory/{n}"), s)))
+            .chain(d.others.iter_mut().map(|(n, s)| (format!("others/{n}"), s)))
+            .chain(d.profiles.iter_mut().map(|(n, s)| (format!("profiles/{n}"), s)));
+        for (place, set) in sets {
+            lost.bad.extend(decks::tidy(set).into_iter().map(|(at, v)| (format!("devices/{id}/{place}/{at}"), v)));
+        }
+    }
+    let keys = lost.bad.len() - known;
     // The page needs them in order, and one that comes back may have another in its place.
     config.soft.macros.sort_by_key(|m| m.id);
     let mut rest = vec![];
     let now = serde_json::to_value(&config).map_err(|e| e.to_string())?;
     lost.compare(&mut vec![], None, &raw, &now, &mut rest);
-    Ok(Read { config, rest: Rest(rest), bad: lost.bad })
+    Ok(Read { config, rest: Rest(rest), bad: lost.bad, keys })
 }
 
 /// Lists whose items stand on their own. The others, such as the steps of a macro, are read whole or not at all.

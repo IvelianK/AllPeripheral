@@ -3,9 +3,11 @@
 //! What the shortcuts, the scenes and the icon do, and what the program tells without being asked.
 
 use super::*;
-use crate::{controllers, launch, sound, actions::{self, Action, Combo, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
+use crate::{buttons::{self, Press}, controllers, decks, launch, sound, actions::{self, Action, Combo, How, Named, Role, Scene, Shortcut, Step, To}, audio, hotkeys, tray, updates::{self, Update}, web::text};
 
 const ADVICE: &str = "Close the program of its maker if it is open, and try again.";
+
+const SCENES_OFF: &str = "Shortcuts and scenes are turned off in Preferences.";
 
 /// Something for the icon to show.
 pub enum Note {
@@ -244,14 +246,19 @@ impl Service {
         *lock(&self.control.queue) = Some(self.queue());
         self.rearm();
         let (tx, keys) = channel();
-        crate::buttons::listen(tx);
+        buttons::listen(tx);
+        let me = Arc::downgrade(self);
+        decks::name_with(Box::new(move |a| me.upgrade().map_or_else(String::new, |me| me.brief(a))));
         let me = Arc::downgrade(self);
         thread::spawn(move || {
-            while let Ok(key) = keys.recv() {
+            while let Ok(press) = keys.recv() {
                 let Some(me) = me.upgrade() else { return };
-                let all = me.meant(key);
-                if lock(&me.control.heard).note(Combo { mods: 0, key })
-                    && !all.is_empty()
+                let (all, wanted, deck) = match press {
+                    Press::Key(key) => (me.meant(key), lock(&me.control.heard).note(Combo { mods: 0, key }), false),
+                    Press::Do(a) => (vec![a], true, true),
+                };
+                let all = if wanted { me.allowed(all, deck, extras::locked) } else { vec![] };
+                if !all.is_empty()
                     && let Some(q) = &*lock(&me.control.queue)
                 {
                     let _ = q.send(all);
@@ -293,11 +300,30 @@ impl Service {
         tx
     }
 
-    /// What a button handed over by a device does: the shortcuts or the macro of the key it stands for.
-    fn meant(&self, key: u8) -> Vec<Action> {
-        if lock(&self.control.pause).0 {
+    /// Which of those the press of a device can do now. With the computer locked it can be anyone who presses.
+    /// If the system does not say, a deck does as if it were; the buttons go on as they always have.
+    fn allowed(&self, mut all: Vec<Action>, deck: bool, locked: impl FnOnce() -> Option<bool>) -> Vec<Action> {
+        if !self.in_front() || lock(&self.control.pause).0 {
             return vec![];
         }
+        if !all.iter().all(|a| self.harmless(a)) && locked().unwrap_or(deck) {
+            all.retain(|a| self.harmless(a));
+        }
+        all
+    }
+
+    /// The page of a deck, the brightness, the lights and where the sound comes out.
+    fn harmless(&self, a: &Action) -> bool {
+        match a {
+            Action::Lights | Action::Audio { input: false, .. } => true,
+            Action::Set { setting, .. } => setting.id == "brightness" || setting.id.ends_with("_brightness"),
+            Action::Profile { device, .. } => lock(&self.views).get(&device.id).is_some_and(|v| v.category == decks::CATEGORY),
+            Action::Audio { .. } | Action::Scene { .. } | Action::Mute | Action::Macro { .. } | Action::Open { .. } => false,
+        }
+    }
+
+    /// What a button handed over by a device does: the shortcuts or the macro of the key it stands for.
+    fn meant(&self, key: u8) -> Vec<Action> {
         let store = lock(&self.store);
         let c = &store.config;
         let mut all: Vec<_> = c.shortcuts.iter().filter(|s| c.ui.has("shortcuts") && s.keys == Combo { mods: 0, key }).map(|s| s.action.clone()).collect();
@@ -313,7 +339,7 @@ impl Service {
             return Err(None);
         }
         if !self.ui().has("shortcuts") {
-            return Err(Some(self.t("Shortcuts and scenes are turned off in Preferences.")));
+            return Err(Some(self.t(SCENES_OFF)));
         }
         self.carry_out(&[Action::Scene { name: name.into() }]).map_or(Ok(()), |e| Err(Some(e)))
     }
@@ -343,7 +369,7 @@ impl Service {
                 (name, self.change_profile(&device.id, to))
             }
             Action::Audio { input, role, step, devices } => (self.side(*input, *role), self.change_audio(*input, *role, *step, devices)),
-            Action::Scene { name } => (self.t("Scene"), self.change_scene(name).map(|()| name.clone())),
+            Action::Scene { name } => (self.t("Scene"), if self.ui().has("shortcuts") { self.change_scene(name).map(|()| name.clone()) } else { Err(Error::Busy(SCENES_OFF.into())) }),
             Action::Macro { id } => (self.t("Macro"), self.launch(*id)),
             Action::Lights => (self.t("Lights"), self.change_lights().map(|off| self.t(if off { "Off" } else { "On" }))),
             Action::Set { device, setting, how } => {
@@ -750,6 +776,32 @@ impl Service {
         }
     }
 
+    /// The same in the few words that fit in a key.
+    fn brief(&self, a: &Action) -> String {
+        match a {
+            Action::Profile { to: To::Saved(name), .. } | Action::Scene { name } => name.clone(),
+            Action::Profile { to: To::Step(Step::Next), .. } => self.t("Next profile"),
+            Action::Profile { to: To::Step(Step::Previous), .. } => self.t("Previous profile"),
+            Action::Profile { to: To::Onboard(v), .. } => self.tf("Onboard profile {}", v.as_str().map_or_else(|| v.to_string(), String::from)),
+            Action::Audio { devices, .. } if devices.len() == 1 => endpoint(&devices[0].name).into(),
+            Action::Audio { input, role, .. } => self.side(*input, *role),
+            Action::Mute => self.t("Microphone"),
+            Action::Lights => self.t("Lights"),
+            Action::Macro { id } => self.look(|c| c.soft.macros.iter().find(|m| m.id == *id).map(|m| m.name.clone())).unwrap_or_else(|| self.t("Macro")),
+            Action::Set { setting, how, .. } => {
+                let name = self.option(&setting.name);
+                match how {
+                    How::Add(n) => format!("{name} {n:+}"),
+                    How::Next(all) => match &all[..] {
+                        [v] if v.is_number() => format!("{name} {v}"),
+                        _ => name,
+                    },
+                }
+            }
+            Action::Open { target } => launch::name(target).into(),
+        }
+    }
+
     pub fn set_shortcuts(&self, v: &Value) -> Result<()> {
         let new: Vec<Shortcut> = actions::shortcuts(v)?;
         {
@@ -769,9 +821,10 @@ impl Service {
         Ok(())
     }
 
-    /// A shortcut to a scene follows its new name if only that changed.
+    /// A shortcut or a key of a deck with a scene follows its new name if only that changed.
     pub fn set_scenes(&self, v: &Value) -> Result<()> {
         let new: Vec<Scene> = actions::scenes(v)?;
+        let mut moved = BTreeSet::new();
         self.alter(|c| {
             if new.len() == c.scenes.len() {
                 for (old, new) in c.scenes.iter().zip(&new).filter(|(o, n)| o.name != n.name && o.alike(n)) {
@@ -782,11 +835,21 @@ impl Service {
                             *name = new.name.clone();
                         }
                     }
+                    for (id, d) in &mut c.devices {
+                        for key in d.profiles.values_mut().chain([&mut d.settings]).filter_map(|s| s.get_mut(decks::KEYS)?.as_object_mut()).flat_map(|keys| keys.values_mut()) {
+                            if key["do"]["do"] == "scene" && key["do"]["name"] == *old.name {
+                                key["do"]["name"] = json!(new.name);
+                                moved.insert(id.clone());
+                            }
+                        }
+                    }
                 }
             }
             c.scenes = new;
             Ok(())
         })?;
+        let links: Vec<String> = lock(&self.views).iter().filter(|(id, _)| moved.contains(*id)).map(|(_, v)| v.link.clone()).collect();
+        lock(&self.links).iter().filter(|(l, _)| links.contains(l)).for_each(|(_, t)| drop(t.send(Job::Apply)));
         self.rearm();
         Ok(())
     }
@@ -886,12 +949,12 @@ impl Service {
         if views.values().any(|v| v.error.is_some() && !v.offline) {
             out.push(Section { title: self.t("Close the maker's program and try again"), click: Some(Click::Retry), ..Default::default() });
         }
-        let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset", "controller", "accessory"].iter().position(|c| *c == v.category), id, v)).collect();
+        let mut all: Vec<_> = views.iter().map(|(id, v)| (["mouse", "keyboard", "headset", "controller", "deck", "accessory"].iter().position(|c| *c == v.category), id, v)).collect();
         all.sort_by_key(|(place, ..)| *place);
         let names = shorten(&all.iter().map(|(.., v)| &*v.name).collect::<Vec<_>>(), model);
         for ((place, id, v), name) in all.iter().zip(names) {
             // With only one mouse, "Mouse" is enough.
-            let kind = ["Mouse", "Keyboard", "Headset", "Controller", "Accessory"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
+            let kind = ["Mouse", "Keyboard", "Headset", "Controller", "Stream controller", "Accessory"].get(place.unwrap_or(9)).filter(|_| all.iter().filter(|o| o.0 == *place).count() == 1);
             out.push(Section { short: kind.map_or(name, |k| self.t(k)), ..self.device(id, v) });
         }
         let ui = self.ui();
@@ -1077,6 +1140,34 @@ mod tests {
         assert_eq!(told.recv_timeout(Duration::from_secs(5)).unwrap(), "Macro");
         drop(job);
         assert_eq!(told.recv_timeout(Duration::from_secs(5)).unwrap(), "Mouse");
+    }
+
+    #[test]
+    fn what_a_press_can_do_with_the_computer_locked() {
+        let mut s = with("locked", &[view("Deck", "deck", vec![]), view("Mouse", "mouse", vec![])], |_| {});
+        s.here = || true;
+        let named = |id: &str| Named { id: id.into(), name: id.into() };
+        let page = |id: &str| Action::Profile { device: named(id), to: To::Step(Step::Next) };
+        let set = |id: &str| Action::Set { device: named("1"), setting: named(id), how: How::Add(10.0) };
+        let sound = |input| Action::Audio { input, role: Role::Both, step: Step::Next, devices: vec![named("a")] };
+        let safe = [page("0"), set("brightness"), set("logo_brightness"), Action::Lights, sound(false)];
+        let risky = [Action::Open { target: "https://example.com/".into() }, Action::Macro { id: 1 }, Action::Scene { name: "x".into() }, Action::Mute, sound(true), page("1"), page("gone"), set("dpi")];
+        let all: Vec<Action> = risky.iter().zip(safe.iter().cycle()).flat_map(|(r, s)| [r.clone(), s.clone()]).collect();
+        let kept: Vec<Action> = all.iter().filter(|a| safe.contains(a)).cloned().collect();
+        for (deck, state, whole) in [(true, Some(false), true), (true, None, false), (true, Some(true), false), (false, Some(false), true), (false, None, true), (false, Some(true), false)] {
+            assert_eq!(s.allowed(all.clone(), deck, || state), if whole { all.clone() } else { kept.clone() }, "{deck} {state:?}");
+            for a in &risky {
+                assert_eq!(s.allowed(vec![a.clone()], deck, || state).is_empty(), !whole, "{deck} {state:?} {a:?}");
+            }
+        }
+        for deck in [true, false] {
+            lock(&s.control.pause).0 = true;
+            assert!(s.allowed(all.clone(), deck, || Some(false)).is_empty());
+            lock(&s.control.pause).0 = false;
+            s.here = || false;
+            assert!(s.allowed(all.clone(), deck, || Some(false)).is_empty());
+            s.here = || true;
+        }
     }
 
     #[test]
@@ -1332,5 +1423,28 @@ mod tests {
         // Where the system does not tell them apart there is one line.
         a.calls = false;
         assert_eq!(look(&a).len(), 2);
+    }
+
+    #[test]
+    fn a_scene_with_another_name_stays_in_its_key() {
+        let keys = |name: &str| json!({"1": {"do": {"do": "scene", "name": name}, "text": "Dusk"}, "2": {"do": {"do": "scene", "name": "Day"}}, "3": {"color": "#ff0000"}});
+        let dir = std::env::temp_dir().join(format!("allperipheral-scene-keys-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Service::new(Store::open(dir.join("config.json")).unwrap());
+        {
+            let c = &mut lock(&s.store).config;
+            c.scenes = vec![Scene { name: "Night".into(), audio: vec![actions::Sound { input: false, role: Role::Both, device: Named { id: "a".into(), name: "a".into() } }], ..Default::default() }, Scene { name: "Day".into(), audio: vec![actions::Sound { input: true, role: Role::Both, device: Named { id: "b".into(), name: "b".into() } }], ..Default::default() }];
+            let d = c.devices.entry("deck".into()).or_default();
+            d.settings.insert(decks::KEYS.into(), keys("Night"));
+            d.profiles.insert("Work".into(), std::iter::once((decks::KEYS.to_string(), keys("Night"))).collect());
+        }
+        let mut scenes = json!(lock(&s.store).config.scenes);
+        scenes[0]["name"] = json!("Late");
+        s.set_scenes(&scenes).unwrap();
+        {
+            let d = &lock(&s.store).config.devices["deck"];
+            assert_eq!((&d.settings[decks::KEYS], &d.profiles["Work"][decks::KEYS]), (&keys("Late"), &keys("Late")));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

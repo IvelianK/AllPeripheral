@@ -13,7 +13,7 @@ macro_rules! langs {
 macro_rules! scripts {
     ($($l:literal)*) => { &[$(($l, include_str!(concat!("../ui/", $l)))),*] };
 }
-const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "look.js" "lights.js" "controllers.js" "sound.js" "cameras.js" "firmware.js" "app.js");
+const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "look.js" "lights.js" "controllers.js" "sound.js" "cameras.js" "firmware.js" "deck.js" "app.js");
 /// English is the language of the code and needs no file.
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.
@@ -251,10 +251,13 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
             Err(why) => Err((422, why)),
         };
     }
-    let file = |body: &Value| store::parse(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")));
+    let file = |body: &Value| store::look(body.to_string().as_bytes()).map_err(|e| (422, format!("Invalid file: {e}")));
     // What the page shows before importing has to be what is understood here, not what the file seems to say.
     if path == "/api/read" && method != "GET" {
-        return Ok(Done::Text(serde_json::to_string(&file(&body)?).map_err(|e| (500, e.to_string()))?));
+        let (config, lost) = file(&body)?;
+        let mut seen = serde_json::to_value(&config).map_err(|e| (500, e.to_string()))?;
+        seen["lost_keys"] = json!(lost);
+        return Ok(Done::Text(seen.to_string()));
     }
     if path == "/api/status" {
         s.catch_up();
@@ -306,7 +309,7 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
         // Once answered, in `handle`.
         ("POST", "/api/quit") => {}
         ("POST", "/api/import") => {
-            s.import(file(&body)?).map_err(device)?;
+            s.import(file(&body)?.0).map_err(device)?;
             // It may bring cameras to look after.
             parts::begin(s, "cameras");
         }
@@ -353,6 +356,35 @@ mod tests {
         assert!(list.is_null() || list == seen, "{list}");
         assert_eq!(read(json!([plain["keys"], plain["action"]])), seen);
         assert!(s.export().shortcuts.is_empty());
+
+        // The keys of a deck, in each place a file can have them.
+        let open = json!({ "do": "open", "target": target });
+        let file = |place: &str, keys: &Value| {
+            let mut d = json!({ "name": "Deck", "settings": {}, "others": { "1": {} }, "profiles": { "Work": {} } });
+            d.pointer_mut(place).unwrap()["deck_keys"] = keys.clone();
+            json!({ "version": 1, "devices": { "deck": d } })
+        };
+        for place in ["/settings", "/others/1", "/profiles/Work"] {
+            let at = format!("/devices/deck{place}/deck_keys");
+            let read = |keys: Value| match obey("POST", "/api/read", file(place, &keys), &s) {
+                Ok(Done::Text(t)) => serde_json::from_str::<Value>(&t).map(|v| (v.pointer(&at).cloned(), v["lost_keys"].clone())).unwrap(),
+                _ => panic!(),
+            };
+            let good = json!({ "1": { "do": open, "text": "Web" } });
+            for action in [open.clone(), json!(["open", { "target": target }]), json!(["open", target]), json!(["open", [target]])] {
+                let (seen, lost) = read(json!({ "1": { "do": action, "text": "Web" } }));
+                // Either as the page expects it, or it does not come in and it is said.
+                assert!((&seen, &lost) == (&Some(good.clone()), &json!(false)) || (&seen, &lost) == (&Some(json!({})), &json!(true)), "{place} {action}: {seen:?} {lost}");
+            }
+            assert_eq!(read(json!({ "1": good["1"], "2": { "do": ["open", { "target": target }] } })).0.unwrap()["1"], good["1"]);
+            for wrong in [json!({ "do": { "do": "open", "target": "calc" } }), json!({ "do": { "do": "fly" } }), json!({ "text": "x".repeat(61) }), json!(["open"]), json!(null)] {
+                let keys = json!({ "1": good["1"], "2": wrong });
+                assert_eq!(read(keys.clone()), (Some(good.clone()), json!(true)), "{place} {wrong}");
+                assert!(obey("POST", "/api/import", file(place, &keys), &s).is_ok());
+                assert_eq!(json!(s.export()).pointer(&at), Some(&good), "{place} {wrong}");
+            }
+            assert_eq!(read(json!([["open", target]])), (None, json!(true)), "{place}");
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 

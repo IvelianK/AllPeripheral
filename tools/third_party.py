@@ -275,6 +275,10 @@ ADAPTED = [
     ("Facecam Control", "animatek/Facecam-Control", "abcdde413be24918daff7c06349c04e477843739", "GPL-3.0-only", "2026 animatek", "Shutter time of the Elgato Facecam"),
     ("OpenCamKit C200", "philippschein/opencamkit-c200", "217bf8887c64b1fc826382d04801cbd98ef67853", "Apache-2.0", "2026 Philipp Schein", "Anker PowerConf C200"),
     ("logitech-c922-led-windows", "solareonk/logitech-c922-led-windows", "537bb67a6fddef9519b89f51b0ca820251bd2a87", "MIT", "2026 solareonk", "Activity light of the Logitech C922"),
+    ("node-elgato-stream-deck", "Julusian/node-elgato-stream-deck", "628f9b495d27c801df2d67118f04472af9d5c2ab", "MIT", "2021 Julian Waller", "Elgato Stream Deck"),
+    ("companion-surface-mirabox-stream-dock", "bitfocus/companion-surface-mirabox-stream-dock", "5013fd1fd0af60a6a8c6f16ffa7e544c35d8f765", "MIT", "2022 Bitfocus AS", "Commands of the stream controllers made by Mirabox"),
+    ("opendeck-akp153", "4ndv/opendeck-akp153", "8755c6352086fbd01648c8990e68ff10bfc49d06", "GPL-3.0-only", "2026 Andrey Viktorov", "Models, keys and images of the Ajazz AKP153 and its relatives"),
+    ("opendeck-akp03", "4ndv/opendeck-akp03", "e2858c2e5b71fbf5152678f0dce7fe9a93e45e7d", "GPL-3.0-only", "2026 Andrey Viktorov", "Models, keys and images of the Ajazz AKP03 and its relatives"),
 ]
 
 # The MIT license of adapted code requires including its text.

@@ -95,7 +95,7 @@ const headsetPicture = () => shape("svg", { class: "headset", viewBox: "0 0 240 
   shape("rect", { class: "body", x: 24, y: 112, width: 38, height: 66, rx: 15 }), shape("rect", { class: "body", x: 178, y: 112, width: 38, height: 66, rx: 15 }),
   shape("path", { class: "crease", d: "M43 178C50 192 72 194 96 190" }), shape("rect", { class: "body", x: 94, y: 183, width: 22, height: 11, rx: 5.5 }));
 
-const picture = (d) => (d.category === "mouse" ? mousePicture() : d.category === "headset" ? headsetPicture() : icon({ controller: "controllers", accessory: "lights" }[d.category] ?? "keyboard"));
+const picture = (d) => (d.category === "mouse" ? mousePicture() : d.category === "headset" ? headsetPicture() : icon({ controller: "controllers", deck: "deck", accessory: "lights" }[d.category] ?? "keyboard"));
 
 /// Knobs, wheels and buttons that are not keys.
 const APART = /^(Knob|Lever|Dial|Wheel|Roller|Encoder|Media button|Button M\d)\b/;

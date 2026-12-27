@@ -104,6 +104,13 @@ fn good(s: &Setting) -> Vec<Value> {
             let tap = json!([{ "t": "down", "key": key }, { "t": "wait", "ms": 20 }, { "t": "up", "key": key }]);
             vec![one(id, tap), json!([])]
         }
+        Kind::Deck { keys, screens, lights, .. } => {
+            let first = keys[0].id.to_string();
+            let mut out = vec![json!({}), json!({ &first: { "do": { "do": "mute" } } }), json!({ &first: { "do": null } })];
+            out.extend(screens.first().map(|id| json!({ id.to_string(): { "text": "Hello", "color": "#102030" } })));
+            out.extend(lights.first().map(|id| json!({ id.to_string(): { "color": "#ff0000" } })));
+            out
+        }
     }
 }
 
@@ -189,6 +196,13 @@ fn bad(s: &Setting) -> Vec<Value> {
             out.extend([json!({}), json!([one(0, "x", tap())]), json!([one(*max as u32 + 1, "x", tap())]), json!([one(257, "x", tap())]), json!([one(1, "x", tap()), one(1, "x", tap())])]);
             out.extend([json!([]), json!([{ "t": "down", "key": 4 }]), json!([{ "t": "wait", "ms": 0 }]), json!([{ "t": "wait", "ms": u32::MAX }]), json!([{ "t": "wait", "ms": 1u64 << 32 }]), json!(vec![json!({ "t": "wheel", "up": true }); 20_000])].map(|e| json!([one(1, "x", e)])));
             out.push(json!([one(1, &"x".repeat(5_000), tap())]));
+        }
+        Kind::Deck { keys, screens, .. } => {
+            let none = (0..=255).find(|i| keys.iter().all(|k| k.id != *i)).unwrap_or(0);
+            let id = keys[0].id.to_string();
+            out.extend([json!([]), json!(5), json!({ none.to_string(): {} }), json!({ "300": {} }), json!({ "": {} }), json!({ format!("0{id}"): {} })]);
+            out.extend([json!(5), json!(null), json!({ "do": 5 }), json!({ "do": { "do": "nothing" } }), json!({ "do": { "do": "macro", "id": 0 } }), json!({ "do": { "do": "open", "target": "" } }), json!({ "more": 1 }), json!({ "text": 5 }), json!({ "text": "x".repeat(5_000) }), json!({ "text": "a\u{7}" }), json!({ "color": "red" }), json!({ "color": 5 })].map(|v| json!({ &id: v })));
+            out.extend(keys.iter().find(|k| !screens.contains(&k.id)).map(|k| json!({ k.id.to_string(): { "text": "x" } })));
         }
     }
     out

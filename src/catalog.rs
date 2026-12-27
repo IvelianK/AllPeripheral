@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
 
-use crate::{device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
+use crate::{decks, device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
 use serde_json::{Map, Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -544,7 +544,7 @@ impl crate::logitech::Wire for Hostile {
 pub(crate) type Open = fn(usize, Hostile) -> Box<dyn Driver>;
 
 /// Each table: how many models it has and how to open one.
-pub(crate) fn tables() -> [(usize, Open); 8] {
+pub(crate) fn tables() -> [(usize, Open); 9] {
     [
         (mice::models::MODELS.len(), |i, p| mice::fake(i, Box::new(p))),
         (headsets::models::MODELS.len(), |i, p| headsets::fake(i, Box::new(p))),
@@ -554,6 +554,7 @@ pub(crate) fn tables() -> [(usize, Open); 8] {
         (via::count(), |i, p| via::fake(i, p)),
         (razer_mice::MODELS.len(), |i, p| razer_mouse::fake(i, p)),
         (gamepads::count(), |i, p| gamepads::fake(i, p)),
+        (decks::count(), |i, p| decks::fake(i, p)),
     ]
 }
 
@@ -577,6 +578,7 @@ fn listed(boards: &[(u16, u16, String, Vec<&'static str>)], table: usize, i: usi
         4 => razer_lights::offers(&razer_boards::MODELS[i]),
         6 => razer_mouse::offers(&razer_mice::MODELS[i]),
         7 => gamepads::listed()[i].3.clone(),
+        8 => decks::listed()[i].3.clone(),
         _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
     })
 }
@@ -716,6 +718,7 @@ fn word(id: &str) -> &'static str {
         "chatmix" => "Chat mix level",
         "mic_state" => "Microphone state",
         "keys" => "Per-key lighting",
+        "deck_keys" => "Keys",
         "stages" | "dpi_stage" => "DPI stages",
         "rate" | "rate_air" => "Polling rate",
         "keymap" | "apex_keymap" | "assign" => "Key assignments",
@@ -1060,6 +1063,9 @@ fn entries() -> Vec<Entry> {
     for (vid, pid, name, what) in gamepads::listed() {
         add("Controller", vid, Some(pid), name.into(), what);
     }
+    for (vid, pid, name, what) in decks::listed() {
+        add(DECK, vid, Some(pid), name.into(), what);
+    }
     // It names itself.
     add("Mouse", 0x046d, None, "Logitech PRO X SUPERLIGHT 2c".into(), vec!["dpi rate lod buttons macros profile battery"]);
     out
@@ -1093,6 +1099,8 @@ fn rows() -> Vec<Entry> {
     out
 }
 
+const DECK: &str = "Stream controller";
+
 fn brand(name: &str) -> &str {
     const LONG: [&str; 17] = [
         "Anne Pro", "Ant Esports", "Ardor Gaming", "Attack Shark", "BIGBIG WON", "Cooler Master", "Dark Project", "Das Keyboard", "Endgame Gear", "FL ESPORTS", "Force One", "Fractal Design", "Mad Catz", "Mad Dog", "Mars Gaming", "Red Square", "Turtle Beach",
@@ -1121,22 +1129,22 @@ fn brands() -> Brands {
     out
 }
 
-/// Mice, keyboards, headsets and audio, controllers, and mats and docks.
-fn counts(all: &[Entry]) -> [usize; 5] {
+/// Mice, keyboards, headsets and audio, controllers, stream controllers, and mats and docks.
+fn counts(all: &[Entry]) -> [usize; 6] {
     let of = |f: fn(&str) -> bool| all.iter().filter(|e| f(e.kind)).count();
-    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller" | "Mouse mat" | "Dock or stand")), of(|k| k == "Controller"), of(|k| matches!(k, "Mouse mat" | "Dock or stand"))]
+    [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller" | DECK | "Mouse mat" | "Dock or stand")), of(|k| k == "Controller"), of(|k| k == DECK), of(|k| matches!(k, "Mouse mat" | "Dock or stand"))]
 }
 
 fn list() -> String {
     let brands = brands();
     let rows: usize = brands.values().map(Vec::len).sum();
     let number = |n: usize| if n == 0 { String::new() } else { n.to_string() };
-    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers | Mats and docks |\n|---|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
+    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |\n|---|---|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
     for all in brands.values() {
         let b = brand(&all[0].name);
         let anchor: String = b.to_lowercase().replace(' ', "-").chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
-        let [m, k, h, c, a] = counts(all).map(number);
-        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} | {a} |\n");
+        let [m, k, h, c, d, a] = counts(all).map(number);
+        out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} | {d} | {a} |\n");
     }
     out += OPEN;
     for all in brands.values() {
@@ -1175,7 +1183,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 ";
 
 /// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
-const SHARED: [u16; 51] = [
+const SHARED: [u16; 66] = [
+    0x0100, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0a00, 0x0b00, 0x0c00, 0x0fd9, 0x1200, 0x1500, 0x5548, 0x6602, 0x6603, // Elgato and the makers of decks
     0x03f0, 0x0416, 0x045e, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0a12, 0x0c45, 0x0db0, 0x1189, 0x11c0, 0x125f, 0x12cf, 0x1462, 0x17ef, 0x1915, 0x195d, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x1fc9, 0x22d4, 0x248a, 0x249a,
     0x258a, 0x25a7, 0x2dc8, 0x2ea8, 0x30fa, 0x3151, 0x320f, 0x32c2, 0x3511, 0x3554, 0x36b7, 0x36bc, 0x372e, 0x3938, 0x413c, 0x413d, 0x4a4c, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
 ];
@@ -1367,7 +1376,7 @@ fn translations_of_what_the_drivers_say() {
     all.retain(|t| !t.contains(char::is_control));
     // The noise does not get to read every model, and errors are not in what is read.
     let mut left = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
-    const DRIVERS: [&str; 17] = ["buttons", "device", "gamepads", "headsets", "hidpp", "keyboards", "keychron", "keymap", "keys", "lamps", "logitech", "macros", "madlions", "mice", "razer", "usages", "via"];
+    const DRIVERS: [&str; 18] = ["buttons", "decks", "device", "gamepads", "headsets", "hidpp", "keyboards", "keychron", "keymap", "keys", "lamps", "logitech", "macros", "madlions", "mice", "razer", "usages", "via"];
     while let Some(dir) = left.pop() {
         let top = dir.ends_with("src");
         for path in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {

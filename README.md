@@ -40,11 +40,14 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 | **Headsets** | Equalizer, sidetone, microphone, game and chat mix, noise canceling, auto power off, lighting, battery |
 | **USB adapters for wired earphones** | Equalizer by bands, with the frequency and width of each one, saved in the adapter |
 | **Controllers** (Xbox, PlayStation, Nintendo and compatible) | Test of buttons, sticks and drift, vibration, lights, dead zones, curves, triggers, what each button does |
+| **Stream controllers** (Elgato Stream Deck, Ajazz, Mirabox and relatives) | What each key, dial or pedal does, its text and its color, brightness |
 | **Cameras** | Exposure, color, focus, zoom, field of view and HDR, profiles, preview with grid and histogram |
 
 Every device has its own page with a drawing of it: press a button, a key or the wheel to change what it does. The other settings are in cards that you can move, resize and hide, and an overview gathers your devices, the audio and the scenes. You can search any setting (Ctrl+K), undo changes, test buttons and keys, and set the same light on all your devices or turn it off while the screen is locked and, on Windows, when the computer is not used. You can also turn them off at night, between the hours you choose, or with a shortcut.
 
 A configurable button or key can also launch a shortcut, a scene or a macro of the program. Those macros only exist on Windows and are off by default. While you set up a shortcut you can create the scene or the macro it needs.
+
+The keys of a stream controller do the same as a shortcut: change a profile, apply a scene, switch the audio, mute the microphone, turn the lights off, change a setting, launch a macro or open something. The program draws the name of what each one does, or the text and color you choose; pictures of your own are not supported. Each profile keeps all the keys, so a key that changes the profile of the stream controller gives you pages. The screens go off with the other lights, while the computer is locked the keys only change the page, the brightness, the lights and the audio output and, when the program closes, the device goes back to its own screen. Close the program of its maker first: both would answer to the same keys. On a Linux system that does not say whether it is locked (without logind), they are always limited to that: they do not open anything, launch macros or scenes or mute the microphone. None of them has been tested on real hardware yet.
 
 Some models have a second layer of functions, used while a key or button is held: Fn on keyboards, and G-Shift (Logitech), Hypershift (Razer) or Easy-Shift (ROCCAT) on mice. If a connected device cannot be set up, the overview says so and why: its model is not known yet, another program is using it or permission is missing.
 
@@ -87,11 +90,12 @@ More than 1,500 models from over 140 brands:
 | **Keyboards** (over 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Headsets and audio** (over 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
 | **Controllers** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX and the Sony DualSense Edge, the ones that keep their settings themselves |
+| **Stream controllers** (over 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **Mats, docks and stands** (over 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: only their lights |
 
 How much you can change varies a lot. In about 400 of them it is only the lighting or the battery level: look yours up before you install.
 
-Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. The lights of devices that follow the dynamic lighting standard of Windows 11 (HID LampArray) work without a list too, and have not been tested on real hardware either. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. The lights of devices that follow the dynamic lighting standard of Windows 11 (HID LampArray) work without a list too, and have not been tested on real hardware either. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. Stream Decks are told apart. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Install
 

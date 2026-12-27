@@ -258,6 +258,10 @@ Adapted to Rust and modified in 2026.
 | [Facecam Control](https://github.com/animatek/Facecam-Control/tree/abcdde413be24918daff7c06349c04e477843739) | 2026 animatek | GPL-3.0-only | Shutter time of the Elgato Facecam |
 | [OpenCamKit C200](https://github.com/philippschein/opencamkit-c200/tree/217bf8887c64b1fc826382d04801cbd98ef67853) | 2026 Philipp Schein | Apache-2.0 | Anker PowerConf C200 |
 | [logitech-c922-led-windows](https://github.com/solareonk/logitech-c922-led-windows/tree/537bb67a6fddef9519b89f51b0ca820251bd2a87) | 2026 solareonk | MIT | Activity light of the Logitech C922 |
+| [node-elgato-stream-deck](https://github.com/Julusian/node-elgato-stream-deck/tree/628f9b495d27c801df2d67118f04472af9d5c2ab) | 2021 Julian Waller | MIT | Elgato Stream Deck |
+| [companion-surface-mirabox-stream-dock](https://github.com/bitfocus/companion-surface-mirabox-stream-dock/tree/5013fd1fd0af60a6a8c6f16ffa7e544c35d8f765) | 2022 Bitfocus AS | MIT | Commands of the stream controllers made by Mirabox |
+| [opendeck-akp153](https://github.com/4ndv/opendeck-akp153/tree/8755c6352086fbd01648c8990e68ff10bfc49d06) | 2026 Andrey Viktorov | GPL-3.0-only | Models, keys and images of the Ajazz AKP153 and its relatives |
+| [opendeck-akp03](https://github.com/4ndv/opendeck-akp03/tree/e2858c2e5b71fbf5152678f0dce7fe9a93e45e7d) | 2026 Andrey Viktorov | GPL-3.0-only | Models, keys and images of the Ajazz AKP03 and its relatives |
 
 NOTICE of libyolk: libyolk. Copyright (c) 2026 Inho Kim
 
@@ -269,6 +273,8 @@ NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the
 
 | Component | Version | License |
 |---|---|---|
+| [ab_glyph](https://github.com/alexheretic/ab-glyph) | 0.2.33 | Apache-2.0 |
+| [ab_glyph_rasterizer](https://github.com/alexheretic/ab-glyph) | 0.1.10 | Apache-2.0 |
 | [async-trait](https://github.com/dtolnay/async-trait) | 0.1.92 | MIT OR Apache-2.0 |
 | [basic-udev](https://github.com/xobs/basic-udev) | 0.1.3 | MIT OR Apache-2.0 |
 | [bitflags](https://github.com/bitflags/bitflags) | 2.13.2 | MIT OR Apache-2.0 |
@@ -306,6 +312,7 @@ NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the
 | [objc2-encode](https://github.com/madsmtm/objc2) | 4.1.0 | MIT |
 | [objc2-foundation](https://github.com/madsmtm/objc2) | 0.3.2 | MIT |
 | [ordered-stream](https://github.com/z-galaxy/ordered-stream) | 0.2.1 | MIT OR Apache-2.0 |
+| [owned_ttf_parser](https://github.com/alexheretic/owned-ttf-parser) | 0.25.3 | Apache-2.0 |
 | [pastey](https://github.com/as1100k/pastey) | 0.2.4 | MIT OR Apache-2.0 |
 | [pin-project-lite](https://github.com/taiki-e/pin-project-lite) | 0.2.19 | Apache-2.0 OR MIT |
 | [proc-macro2](https://github.com/dtolnay/proc-macro2) | 1.0.107 | MIT OR Apache-2.0 |
@@ -326,6 +333,7 @@ NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the
 | [tracing](https://github.com/tokio-rs/tracing) | 0.1.45 | MIT |
 | [tracing-attributes](https://github.com/tokio-rs/tracing) | 0.1.32 | MIT |
 | [tracing-core](https://github.com/tokio-rs/tracing) | 0.1.37 | MIT |
+| [ttf-parser](https://github.com/harfbuzz/ttf-parser) | 0.25.1 | MIT OR Apache-2.0 |
 | [unicode-ident](https://github.com/dtolnay/unicode-ident) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | [uuid](https://github.com/uuid-rs/uuid) | 1.30.0 | Apache-2.0 OR MIT |
 | [windows-link](https://github.com/microsoft/windows-rs) | 0.101.0 | MIT OR Apache-2.0 |
@@ -377,7 +385,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, ArduinoHidForWindows, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, Rapoo Linux, Rapoo Mouse Driver, cherryctl, VGN Tools, open-inphic-driver, redragon-mouse-linux, RoccatMouse, quackctl, incott-mouse-driver, incott-mouse-tui, 8bitdo-ultimate2-linux, wolverine-ctl, hyprdeck-razer, Deadband, gamesir-cyclone2-linux, supernova-ctl, vader-linux, FlyHub, PadTune, EasySMX D10 Studio, dualsense-tester, DualSense Edge Profile Web Application, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, libratbag pull request 1900, libratbag pull request 1901, libratbag pull request 1902, libratbag pull request 1904, Pro IntelliMouse Control Panel, intellimouse, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, stealthbar, swarm2linux, g3mpro-macos, darmoshark-m3-configurator, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, omarchy-jbl-quantum, blackshark-linux, BatTray, HyperHeadset, Battery Hub, Barracuda Linux, Scape Local, OpenMeet Web, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, ViGEmClient, HidHide, insta360-link-control, link2ctl, obsbot-meetse, obsbot-tiny3-protocol, logitech-c922-led-windows
+## Madlions Control, steelmc, Apex Control, DrunkDeerSDK, DrunkDeer Control, AULA Keyboard Software, AULA F87 Pro for Linux, nuphy-mcp, nuphyctl, ak820-rs, Macropad Rebind, Keymotion, aula-s75-pro-web-driver, Aula F75 Max Driver, ajazz-ak820-max-he, Omarchy support for ROG Falchion Ace 75 HE, OpenAzoth, ROG Azoth Control, Slice75 HE Control, Cool 68 Open Driver, K609 Keyboard Control, redragon-k617, f108-pro, GX87 Studio, mchose-hub-rs, mchose-linux, Hubless, ArduinoHidForWindows, pulsar-mouse-linux, python-pulsar-mouse-tool, lamzu-cfg, atkctl, cheddar, lamzu-hub-linux, BeastHub, softwares, openl7, openmhub, m-rusthub, h-mouse-config, shark-config-mac, attack-shark-r1-linux, attack-shark-x11-driver, xm2we-linux, Tailless, Rapoo Linux, Rapoo Mouse Driver, cherryctl, VGN Tools, open-inphic-driver, redragon-mouse-linux, RoccatMouse, quackctl, incott-mouse-driver, incott-mouse-tui, 8bitdo-ultimate2-linux, wolverine-ctl, hyprdeck-razer, Deadband, gamesir-cyclone2-linux, supernova-ctl, vader-linux, FlyHub, PadTune, EasySMX D10 Studio, dualsense-tester, DualSense Edge Profile Web Application, mousectl, proto-finalmouse, FinalmousePollingRateSwitcher, mousebatt, glorious-gui, squeak, omarchy-keychron-mouse, hyperlight-tray, ardor-mouse, aj199-control, opendragon, omarchy-atk-a9, ajazz-linux, MyATxMouseControl, haste-control, ngenuity-linux-cli, roccat-mouse, Kone-AIMO-Config, kone-xp-configurator-macos, dartctl, PlasmaNGenuity, pulsefire-saga-pro-control, hyperx-saga-control, haste2-control, Razer-BSK-V3-X-HS-on-Mac, rz3, freenapse, basilisk-v4-pro-macos, libratbag pull request 1900, libratbag pull request 1901, libratbag pull request 1902, libratbag pull request 1904, Pro IntelliMouse Control Panel, intellimouse, G-Lite, razerqdhid, razerqdhid for the Basilisk V3 35K, RazerMac, NagaLite, PeriHub, ssmouse, fieldmouse, Synapse for Linux, jbl-quantum-engine-linux, headset-extension-linux, Turtle-Audio-Hub, tb-heal, stealthbar, swarm2linux, g3mpro-macos, darmoshark-m3-configurator, RiasDelta, QuadCast2-brightness, yeti-gx-linux, MyJBxHeadsetControl, periferi, seiren-control, g604-configurator, aj179-linux, Ajazz-AJ159P-Linux, OpenAjazz, MousePilot, Ajazz-AJ139V2MC-Linux-Driver, fantech-mouse-control, impactse-control, hxflight, BaseDeck, JBL Quantum 610 Linux, omarchy-jbl-quantum, blackshark-linux, BatTray, HyperHeadset, Battery Hub, Barracuda Linux, Scape Local, OpenMeet Web, jblq-650-linux, Cueless, Sidetone, Canal, razer-headset-linux, INZONE settings, MV7+ dashboard, HeadsetLink, ViGEmClient, HidHide, insta360-link-control, link2ctl, obsbot-meetse, obsbot-tiny3-protocol, logitech-c922-led-windows, node-elgato-stream-deck, companion-surface-mirabox-stream-dock
 
 ~~~text
 MIT License
@@ -544,6 +552,8 @@ Copyright (c) 2026 Jan Szafranski
 Copyright (c) 2026 Alexander Degtyarev
 Copyright (c) 2026 Brendan Welsh
 Copyright (c) 2026 solareonk
+Copyright (c) 2021 Julian Waller
+Copyright (c) 2022 Bitfocus AS
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -792,6 +802,187 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~
 
+## ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, owned_ttf_parser 0.25.3, pin-project-lite 0.2.19
+
+~~~text
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+~~~
+
 ## async-trait 0.1.92, itoa 1.0.19, libc 0.2.192, pastey 0.2.4, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.5, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_json 1.0.157, serde_repr 0.1.21, syn 3.0.10, unicode-ident 1.0.27
 
 ~~~text
@@ -1001,7 +1192,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## bitflags 2.13.2, cfg-if 1.0.5, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, errno 0.3.15, gethostname 1.1.0, linux-raw-sys 0.12.1, ordered-stream 0.2.1, rustix 1.1.7, signal-hook-registry 1.4.9, socket2 0.6.7, uuid 1.30.0
+## bitflags 2.13.2, cfg-if 1.0.5, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, errno 0.3.15, gethostname 1.1.0, linux-raw-sys 0.12.1, ordered-stream 0.2.1, rustix 1.1.7, signal-hook-registry 1.4.9, socket2 0.6.7, ttf-parser 0.25.1, uuid 1.30.0
 
 ~~~text
 Apache License
@@ -2715,187 +2906,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~
 
-## pin-project-lite 0.2.19
-
-~~~text
-Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-~~~
-
 ## rustix 1.1.7
 
 ~~~text
@@ -3103,6 +3113,30 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+~~~
+
+## ttf-parser 0.25.1
+
+~~~text
+Copyright (c) 2018 Yevhenii Reizner
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ~~~
 
 ## unicode-ident 1.0.27

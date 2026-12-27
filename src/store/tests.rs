@@ -362,3 +362,23 @@ fn what_is_new_after_alpha_7_starts_off_and_stays() {
     let s = f.open(&serde_json::to_vec(&wrong).unwrap());
     assert_eq!((s.config.shortcuts.len(), s.config.ui.icon.as_str()), (before.len() + 2, "lowest"));
 }
+
+#[test]
+fn a_key_that_is_not_understood_does_nothing_and_stays_in_the_file() {
+    let t = Folder::new("deck-keys");
+    let good = json!({ "1": { "do": { "do": "mute" } } });
+    let keys = json!({ "1": { "do": ["mute", {}] }, "2": { "do": { "do": "fly" }, "text": "Up" } });
+    let data = json!({ "version": 1, "app": VERSION, "devices": { "deck": { "name": "Deck", "settings": { "deck_keys": keys }, "original": { "deck_keys": keys }, "profiles": { "Work": { "deck_keys": keys } } } } });
+    // The one that comes back with `--restore` is read the same.
+    let from = t.file().with_extension("other");
+    fs::write(&from, data.to_string()).unwrap();
+    restore(&t.file(), Some(&from)).unwrap();
+    let s = Store::open(t.file()).unwrap();
+    let d = &s.config.devices["deck"];
+    for set in [&d.settings, &d.original, &d.profiles["Work"]] {
+        let known = set["deck_keys"].as_object().unwrap();
+        assert!(!known.contains_key("2") && known.get("1").is_none_or(|k| *k == good["1"]), "{known:?}");
+    }
+    s.save().unwrap();
+    assert_eq!(t.now()["devices"]["deck"]["settings"]["deck_keys"]["2"], keys["2"]);
+}

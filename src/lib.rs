@@ -10,6 +10,7 @@ mod cameras;
 #[cfg(windows)]
 mod com;
 pub mod controllers;
+mod decks;
 mod device;
 mod firmware;
 #[cfg(test)]

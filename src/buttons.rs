@@ -3,21 +3,34 @@
 //! Buttons that a Logitech device hands over to this program: instead of doing something, it says over HID++ that they
 //! were pressed. Nothing is simulated and no hook is needed. Each one stands for a key from F13 to F24, which is never sent.
 
+use crate::actions::Action;
 use std::{collections::{BTreeMap, BTreeSet}, ffi::CString, sync::{Arc, Mutex, PoisonError, mpsc::Sender}, thread::{self, JoinHandle}};
 
 /// HID usage of the key each control stands for.
 type Held = Arc<Mutex<BTreeMap<u16, u8>>>;
 
-static SINK: Mutex<Option<Sender<u8>>> = Mutex::new(None);
+/// What a button asks for.
+#[derive(Debug, PartialEq)]
+pub enum Press {
+    Key(u8),
+    /// Those of a deck say directly what they do.
+    Do(Action),
+}
 
-/// Where the keys go.
-pub fn listen(to: Sender<u8>) {
+static SINK: Mutex<Option<Sender<Press>>> = Mutex::new(None);
+
+/// Where the presses go.
+pub fn listen(to: Sender<Press>) {
     *SINK.lock().unwrap_or_else(PoisonError::into_inner) = Some(to);
 }
 
-fn press(key: u8) {
+pub fn act(a: Action) {
+    press(Press::Do(a));
+}
+
+fn press(p: Press) {
     if let Some(s) = &*SINK.lock().unwrap_or_else(PoisonError::into_inner) {
-        let _ = s.send(key);
+        let _ = s.send(p);
     }
 }
 
@@ -45,7 +58,7 @@ impl Buttons {
         if ear.as_ref().is_none_or(JoinHandle::is_finished)
             && let Some(path) = &self.path
         {
-            let Some(port) = crate::device::opener().ok().and_then(|api| api.open_path(path).ok()) else { return false };
+            let Ok(port) = crate::device::reopen(path) else { return false };
             let (shared, addr) = (self.held.clone(), self.addr);
             *ear = Some(thread::spawn(move || {
                 let mut down = BTreeSet::new();
@@ -57,7 +70,7 @@ impl Buttons {
                     let held = shared.lock().unwrap_or_else(PoisonError::into_inner);
                     for cid in pressed(&b[..n], addr, index, &mut down) {
                         if let Some(key) = held.get(&cid) {
-                            press(*key);
+                            press(Press::Key(*key));
                         }
                     }
                 }

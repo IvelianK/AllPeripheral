@@ -191,7 +191,8 @@
       if (s.type === "effect" ? b.value.effect !== "off" : /(^|_)brightness$/.test(s.id) && b.value) state.asleep = false;
       const down = all.find((o) => o.id !== s.id && o.id.replace("_y", "") === s.id);
       if (down && down.value === s.value) down.value = b.value;
-      s.value = ["key_map", "key_travel"].includes(s.type) ? merge(s.value, b.value) : b.value;
+      if (s.type === "deck") for (const id in b.value) delete s.names[id];
+      s.value = ["key_map", "key_travel", "deck"].includes(s.type) ? merge(s.value, b.value) : b.value;
     },
     reset(b) {
       delete past[b.device];

@@ -6,7 +6,7 @@ use crate::usages::Usage;
 use hidapi::{DeviceInfo, HidApi};
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::{collections::BTreeSet, sync::Mutex};
+use std::{collections::{BTreeMap, BTreeSet}, sync::Mutex};
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Setting {
@@ -40,6 +40,9 @@ pub enum Kind {
     Macros { keys: Vec<Usage>, max: u8, repeat: bool, #[serde(skip_serializing_if = "Vec::is_empty")] taken: Vec<u8> },
     /// One gain per band.
     Bands { labels: Vec<String>, min: i8, max: i8 },
+    /// `{key id: {do, text, color}}`: a `crate::actions::Action` or null, and what the key shows. When writing, only what changes is needed.
+    /// `screens` have text and color, `lights` only color. `names`: the text of the keys that have an action and no text of their own.
+    Deck { keys: Vec<Key>, screens: Vec<u8>, lights: Vec<u8>, names: BTreeMap<String, String> },
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -189,7 +192,7 @@ pub trait Driver {
     /// Stable across reconnections. No plain-text serial number.
     fn id(&self) -> String;
     fn name(&self) -> String;
-    /// `keyboard`, `mouse`, `headset`, `controller` or `accessory`.
+    /// `keyboard`, `mouse`, `headset`, `controller`, `deck` or `accessory`.
     fn category(&self) -> &'static str;
     /// Someone has used it on the real device.
     fn verified(&self) -> bool {
@@ -276,13 +279,18 @@ pub fn opener() -> hidapi::HidResult<&'static HidApi> {
     Ok(API.get_or_init(|| api))
 }
 
+/// Another way in to a device already open, for a thread that waits for what it says.
+pub fn reopen(path: &std::ffi::CStr) -> Result<hidapi::HidDevice> {
+    opener().and_then(|api| api.open_path(path)).map_err(|e| Error::Io(e.to_string()))
+}
+
 pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
     let lamps = crate::lamps::links(all, |d| !own_links(d).is_empty());
     own_links(all).into_iter().chain(lamps).collect()
 }
 
 fn own_links(all: &[DeviceInfo]) -> Vec<Link> {
-    all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).chain(crate::gamepads::links(all)).collect()
+    all.iter().filter_map(|d| crate::razer_keyboard::link(d).or_else(|| crate::razer_lights::link(d)).or_else(|| crate::razer_mouse::link(d)).or_else(|| crate::via::link(d)).or_else(|| crate::logitech::link(d))).chain(crate::headsets::links(all)).chain(crate::keyboards::links(all)).chain(crate::mice::links(all)).chain(crate::gamepads::links(all)).chain(crate::decks::links(all)).collect()
 }
 
 pub fn number(v: &Value, min: f64, max: f64) -> Result<f64> {

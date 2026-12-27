@@ -1,5 +1,16 @@
 - deer_alt_f4_0:toggle deer_alt_f4_1:toggle deer_alt_f4_2:toggle deer_alt_f4_3:toggle deer_alt_tab_0:toggle deer_alt_tab_1:toggle deer_alt_tab_2:toggle deer_alt_tab_3:toggle deer_debounce_0:choice-number deer_debounce_1:choice-number deer_debounce_2:choice-number deer_debounce_3:choice-number deer_keymap_0:key_map deer_keymap_1:key_map deer_keymap_2:key_map deer_keymap_3:key_map deer_last_win:toggle deer_last_win_0:toggle deer_last_win_1:toggle deer_last_win_2:toggle deer_last_win_3:toggle deer_profile:choice-number deer_rapid_trigger:toggle deer_rate_0:choice-number deer_rate_1:choice-number deer_rate_2:choice-number deer_rate_3:choice-number deer_travel_0:key_travel deer_travel_1:key_travel deer_travel_2:key_travel deer_travel_3:key_travel deer_turbo:toggle deer_win_lock_0:toggle deer_win_lock_1:toggle deer_win_lock_2:toggle deer_win_lock_3:toggle @0,17,32,35,62,71,134
 0001-0002 back_brightness:range back_effect:range combos:key_map combos_2:key_map combos_3:key_map glow_brightness:range glow_effect:range glow_hue:range glow_saturation:range glow_speed:range keymap:key_map keymap_2:key_map keymap_3:key_map keymap_4:key_map led_brightness:range led_effect:range led_speed:range macros:macros matrix_brightness:range matrix_effect:range matrix_hue:range matrix_saturation:range matrix_speed:range qmk_10:range qmk_11:range qmk_12:range qmk_13:range qmk_14:range qmk_15:range qmk_16:range qmk_17:range qmk_18:range qmk_19:range qmk_1_0:toggle qmk_1_1:toggle qmk_1_2:toggle qmk_1_3:toggle qmk_20:range qmk_21_0:toggle qmk_21_1:toggle qmk_21_2:toggle qmk_21_3:toggle qmk_21_4:toggle qmk_21_5:toggle qmk_21_6:toggle qmk_21_7:toggle qmk_21_8:toggle qmk_21_9:toggle qmk_22:toggle qmk_23:toggle qmk_24:toggle qmk_25:range qmk_26:toggle qmk_27:range qmk_2:range qmk_3_0:toggle qmk_3_1:toggle qmk_3_2:toggle qmk_3_3:toggle qmk_3_4:toggle qmk_3_5:toggle qmk_3_6:toggle qmk_4:range qmk_5:range qmk_6:range qmk_7:range qmk_8_0:toggle qmk_8_1:toggle qmk_8_2:toggle qmk_8_3:toggle qmk_9:range tap_dance:key_map tap_dance_2:key_map tap_dance_time_1:range tap_dance_time_2:range vialrgb_brightness:range vialrgb_effect:choice-number vialrgb_hue:range vialrgb_saturation:range vialrgb_speed:range @0,1,2,4,16
+0100-1008 brightness:range deck_keys:deck @0
+0200-2000 brightness:range deck_keys:deck @0
+0300-1001 brightness:range deck_keys:deck @0
+0300-1002 brightness:range deck_keys:deck @0
+0300-1003 brightness:range deck_keys:deck @0
+0300-1010 brightness:range deck_keys:deck @0
+0300-1020 brightness:range deck_keys:deck @0
+0300-3002 brightness:range deck_keys:deck @0
+0300-3003 brightness:range deck_keys:deck @0
+0300-3010 brightness:range deck_keys:deck @0
+0300-3011 brightness:range deck_keys:deck @0
 03f0-018b idle:range @0
 03f0-028c effect:effect @0
 03f0-028e buttons:offered dpi_1:offered light:offered lod:offered low_battery:offered rate:offered
@@ -34,6 +45,7 @@
 03f0-0f8b effect:effect @0
 03f0-0f98 buttons:offered dpi_1:offered light:offered lod:offered rate:offered
 03f0-0fcc idle:range sidetone:choice-bool sidetone_level:range @214
+0400-1000 brightness:range deck_keys:deck @0
 0416-b23c brightness:range effect:effect keys:offered light:offered @0
 0416-c345 brightness:range effect:effect keys:offered light:offered @0
 041e-3256 effect:effect @0
@@ -129,6 +141,7 @@
 04d9-fc69 light:effect @0
 04f2-1830 effect:effect light:offered @0
 04f2-1968 effect:effect light:offered @0
+0500-1001 brightness:range deck_keys:deck @0
 054c-0d5e
 054c-0df2 buttons:offered profile:offered stick_left_start:offered trigger_left_start:offered vibration:offered
 054c-0ebf mic_volume:offered sidetone:offered
@@ -137,6 +150,7 @@
 05ac:024f-nuphy-air60 nuphy_keymap_mac:key_map nuphy_keymap_win:key_map @135
 05ac:024f-nuphy-air75 nuphy_keymap_mac:key_map nuphy_keymap_win:key_map @99
 05ac:024f-nuphy-halo75 nuphy_keymap_mac:key_map nuphy_keymap_win:key_map @3
+0600-1000 brightness:range deck_keys:deck @0
 060b-7010 brightness:range effect:effect keys:offered light:offered @0
 093a-522c buttons:offered debounce:offered dpi_1:offered led:offered lod:offered rate:offered sensor:offered sleep:offered stages:offered
 093a-622c buttons:offered debounce:offered dpi_1:offered lod:offered rate:offered sensor:offered sleep:offered stages:offered
@@ -162,7 +176,11 @@
 09da-79ef light:effect @0
 09da-fa10 effect:effect keys:offered light:offered @0
 09da-fa60 light:effect @0
+0a00-1001 brightness:range deck_keys:deck @0
 0a12-4007 eq:offered preset:choice-number @84
+0b00-1000 brightness:range deck_keys:deck @0
+0b00-1001 brightness:range deck_keys:deck @0
+0b00-1005 brightness:range deck_keys:deck @0
 0b05-1816 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number profile:choice-number rate:choice-number @22
 0b05-1835 brightness:range effect:effect light:offered @0
 0b05-1845 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @22
@@ -288,6 +306,7 @@
 0b0e-2e51 idle:range lights:choice-bool limiter:choice-bool sidetone:choice-number voice:choice-bool @9
 0b0e-2e56 idle:range lights:choice-bool limiter:choice-bool sidetone:choice-number voice:choice-bool @18
 0b0e-2e57 idle:range lights:choice-bool limiter:choice-bool sidetone:choice-number voice:choice-bool @9
+0c00-1000 brightness:range deck_keys:deck @0
 0c45-0256 keys:offered light:offered rapid:offered travel:offered
 0c45-5004 brightness:range effect:effect keys:offered light:offered @0
 0c45-5104 brightness:range effect:effect keys:offered light:offered @0
@@ -316,6 +335,22 @@
 0ecb-2125 mic_mute:offered sidetone:offered
 0ecb-2126 mic_mute:offered sidetone:offered
 0ecb-2127 anc:offered chat_mix:offered spatial:offered
+0fd9-0060 brightness:range deck_keys:deck @0
+0fd9-0063 brightness:range deck_keys:deck @0
+0fd9-006c brightness:range deck_keys:deck @0
+0fd9-006d brightness:range deck_keys:deck @0
+0fd9-0080 brightness:range deck_keys:deck @0
+0fd9-0084 brightness:range deck_keys:deck @0
+0fd9-0086 deck_keys:deck @0
+0fd9-008f brightness:range deck_keys:deck @0
+0fd9-0090 brightness:range deck_keys:deck @0
+0fd9-009a brightness:range deck_keys:deck @0
+0fd9-00a5 brightness:range deck_keys:deck @0
+0fd9-00b3 brightness:range deck_keys:deck @0
+0fd9-00b8 brightness:range deck_keys:deck @0
+0fd9-00b9 brightness:range deck_keys:deck @0
+0fd9-00ba brightness:range deck_keys:deck @0
+0fd9-00e4 brightness:range deck_keys:deck @0
 1038-113a effect:effect keys:offered light:offered @0
 1038-1202 brightness:range effect:effect light:offered @0
 1038-1206 brightness:range effect:effect light:offered @0
@@ -498,6 +533,8 @@
 10f5-5023 brightness:range effect:effect keys:offered light:offered @0
 10f5-502c angle_snap:offered bright_screen:offered buttons:offered debounce:offered dpi_1:offered light:offered lod:offered motion_sync:offered profile:offered rate:offered rotation:offered saver:offered sleep:offered vibration:offered
 11c0-5505 buttons:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
+1200-2014 brightness:range deck_keys:deck @0
+1200-2026 brightness:range deck_keys:deck @0
 125f-9418 effect:effect keys:offered light:offered @0
 12cf-0412 brightness:range light:offered light_base:effect light_logo:effect light_wheel:effect @0
 12cf-0436 buttons:offered rate:offered
@@ -510,6 +547,10 @@
 1462-1564 brightness:range effect:effect light:offered @0
 1462-1601 brightness:range effect:effect light:offered @0
 14ed-1019 effect:offered mic_mute:offered sidetone:offered volume:offered
+1500-3001 brightness:range deck_keys:deck @0
+1500-3003 brightness:range deck_keys:deck @0
+1500-3004 brightness:range deck_keys:deck @0
+1500-3005 brightness:range deck_keys:deck @0
 1532-0015 dpi:range light:offered light_back:effect light_logo:effect light_wheel:effect rate:choice-number @0
 1532-001f bright_wheel:range dpi:range idle:range light:offered light_wheel:effect low_battery:range rate:choice-number sleep:offered @0
 1532-0020 dpi:range light:offered light_logo:effect rate:choice-number @0
@@ -1812,6 +1853,14 @@
 5253-00b0 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle rotation:range sensor:choice-number sleep:choice-number stages:range @2,11,23,59
 5253-1020 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle rotation:range sensor:choice-number sleep:choice-number stages:range @2,5
 5253-1021 angle_snap:toggle buttons:key_map debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle rotation:range sensor:choice-number sleep:choice-number stages:range @2,20
+5548-1001 brightness:range deck_keys:deck @0
+5548-6670 brightness:range deck_keys:deck @0
+5548-6674 brightness:range deck_keys:deck @0
+6602-1000 brightness:range deck_keys:deck @0
+6602-1002 brightness:range deck_keys:deck @0
+6603-1002 brightness:range deck_keys:deck @0
+6603-1003 brightness:range deck_keys:deck @0
+6603-1014 brightness:range deck_keys:deck @0
 9886-002a eq:bands idle:choice-number mic_eq:choice-number mic_volume:range noise:choice-number preset:choice-number prompts:range sidetone:range stream:offered stream_aux:range stream_chat:range stream_game:range stream_mic:range @39
 9886-002c eq:bands idle:choice-number mic_eq:choice-number mic_volume:range noise:choice-number preset:choice-number prompts:range sidetone:range stream:offered stream_aux:range stream_chat:range stream_game:range stream_mic:range @116
 9886-0038 eq:offered mic_volume:offered sidetone:offered stream:offered

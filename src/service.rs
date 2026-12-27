@@ -1313,6 +1313,9 @@ pub(crate) mod tests {
         pub fn reconnect(&self, d: &mut dyn Driver) {
             self.0.restore(d, &link());
         }
+        pub fn darken(&self, d: &mut dyn Driver) -> usize {
+            self.0.darken(d).unwrap().len()
+        }
     }
 
     impl Drop for Bench {

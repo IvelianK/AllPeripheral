@@ -105,6 +105,40 @@ pub enum Action {
     Open { target: String },
 }
 
+impl Action {
+    pub fn check(&self) -> Result<()> {
+        match self {
+            Action::Profile { device, to: To::Saved(name) } => named(&device.id).and(named(name))?,
+            Action::Profile { device, .. } => named(&device.id)?,
+            Action::Scene { name } => named(name)?,
+            Action::Audio { devices, .. } => {
+                if devices.is_empty() || devices.len() > 32 {
+                    return invalid("choose at least one audio device");
+                }
+                devices.iter().try_for_each(|d| named(&d.id))?;
+            }
+            Action::Mute | Action::Lights => {}
+            Action::Set { device, setting, how } => {
+                [&device.id, &setting.id, &setting.name].into_iter().try_for_each(|n| named(n))?;
+                let good = |v: &Value| v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= MAX_NAME && !s.chars().any(char::is_control));
+                if !match how {
+                    How::Add(n) => n.is_finite() && *n != 0.0,
+                    How::Next(all) => (1..=32).contains(&all.len()) && all.iter().all(good),
+                } {
+                    return invalid("choose at least one value");
+                }
+            }
+            Action::Open { target } => launch::check(target)?,
+            Action::Macro { id } => {
+                if !(1..=soft::MAX).contains(id) {
+                    return invalid("that macro does not exist");
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Shortcut {
     pub keys: Combo,
@@ -191,34 +225,7 @@ pub fn shortcuts(v: &Value) -> Result<Vec<Shortcut>> {
     }
     for s in &all {
         s.keys.check()?;
-        match &s.action {
-            Action::Profile { device, to: To::Saved(name) } => named(&device.id).and(named(name))?,
-            Action::Profile { device, .. } => named(&device.id)?,
-            Action::Scene { name } => named(name)?,
-            Action::Audio { devices, .. } => {
-                if devices.is_empty() || devices.len() > 32 {
-                    return invalid("choose at least one audio device");
-                }
-                devices.iter().try_for_each(|d| named(&d.id))?;
-            }
-            Action::Mute | Action::Lights => {}
-            Action::Set { device, setting, how } => {
-                [&device.id, &setting.id, &setting.name].into_iter().try_for_each(|n| named(n))?;
-                let good = |v: &Value| v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= MAX_NAME && !s.chars().any(char::is_control));
-                if !match how {
-                    How::Add(n) => n.is_finite() && *n != 0.0,
-                    How::Next(all) => (1..=32).contains(&all.len()) && all.iter().all(good),
-                } {
-                    return invalid("choose at least one value");
-                }
-            }
-            Action::Open { target } => launch::check(target)?,
-            Action::Macro { id } => {
-                if !(1..=soft::MAX).contains(id) {
-                    return invalid("that macro does not exist");
-                }
-            }
-        }
+        s.action.check()?;
     }
     Ok(all)
 }

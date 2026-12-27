@@ -114,6 +114,7 @@ pub const MAKERS: &[Maker] = &[
     page(&["MCHOSE"], &[], "https://support.mchose.store/hc/en-us"),
     page(&["Microsoft", "Xbox", "Controller"], &[0x045e], "https://support.xbox.com/en-US/help/hardware-network/controller/update-xbox-wireless-controller"),
     page(&["Mionix"], &[], "https://support.mionix.net/hc/en-us/categories/201849106-Software-Manual-downloads"),
+    page(&["Mirabox"], &[], "https://mirabox.net/pages/download"),
     page(&["MonsGeek"], &[], "https://www.monsgeek.com/download/"),
     page(&["Moondrop"], &[], "https://moondroplab.com/en/download"),
     page(&["Mountain"], &[], "https://mountain.gg/base-camp/"),
@@ -139,6 +140,7 @@ pub const MAKERS: &[Maker] = &[
     page(&["Shokz"], &[], "https://pro.shokz.com/pages/shokz-connect"),
     page(&["Shure"], &[], "https://www.shure.com/en-US/support/downloads/software-firmware-archive"),
     front(&["Skyloong"], "https://skyloongtech.com/"),
+    front(&["Soomfon"], "https://soomfon.com/"),
     page(&["Sony", "INZONE"], &[0x054c], "https://www.sony.com/electronics/support"),
     page(&["SteelSeries"], &[0x1038], "https://support.steelseries.com/hc/en-us"),
     front(&["Syntech"], "https://syntechhome.com/"),
@@ -176,7 +178,7 @@ mod tests {
     use super::*;
 
     /// Brands whose official page we could not find, or no longer exists.
-    const NONE: &[&str] = &["Advanced", "AIM1Keys", "Anko", "Audiocular", "BYGG", "Force One", "IO", "Keydous", "Macro", "Monka", "MpandaMouse", "NyfterUG", "Ronin", "ROYALAXE", "Strayfe", "TITANHUB", "TTGK", "VKMS", "Witmod", "Zaopin", "Other"];
+    const NONE: &[&str] = &["Advanced", "AIM1Keys", "Anko", "Audiocular", "BYGG", "Exibel", "Force One", "IO", "Keydous", "Macro", "Monka", "Monstargear", "MpandaMouse", "NyfterUG", "Risemode", "Ronin", "ROYALAXE", "Strayfe", "Streonor", "TITANHUB", "TMICE", "TreasLin", "TTGK", "VKMS", "Witmod", "Womier", "Zaopin", "Other"];
 
     #[test]
     fn every_brand_has_a_page_or_is_known_to_have_none() {

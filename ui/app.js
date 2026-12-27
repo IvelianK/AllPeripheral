@@ -298,6 +298,7 @@ const row = (s, ...control) => el("div", { className: "row" }, el("div", { class
 const line = (label, ...control) => el("div", { className: "row" }, el("span", {}, label), ...control);
 
 const controls = {
+  deck,
   toggle: (s) => row(s, toggle(s.label, s.value, (v) => set(s, v))),
   range(s) {
     const box = slider(s.label, s, s.value, (v) => set(s, v));
@@ -983,8 +984,9 @@ function describe(a) {
 const saveShortcuts = (list, done) => send("shortcuts", { list: list.map(({ keys, action }) => ({ keys, action })) }, done);
 
 /// `fixed` are the keys when a button of a device is going to send them, `then` what follows once saved, and `end` when it closes.
-function editShortcut(at, fixed, then, end) {
-  const old = state.shortcuts[at];
+/// For a key of a deck, `own` says what it does now, the heading, more fields and how it is saved.
+function editShortcut(at, fixed, then, end, own) {
+  const old = own ? own.action && { action: own.action } : state.shortcuts[at];
   const able = Object.entries(state.devices).filter(([, d]) => targets(d).length);
   const all = Object.entries(state.devices).filter(([, d]) => targets(d).length || canKeep(d));
   const audio = state.audio;
@@ -999,9 +1001,10 @@ function editShortcut(at, fixed, then, end) {
     macro: { do: "macro", id: state.soft?.macros[0]?.id },
     set: { do: "set" },
     open: { do: "open", target: "" },
+    none: { do: "none" },
   };
   const kindOf = (a) => (a.do === "audio" ? (a.input ? "input" : "output") : a.do);
-  let kind = old ? kindOf(old.action) : able.length ? "profile" : "output";
+  let kind = old ? kindOf(old.action) : own ? "none" : able.length ? "profile" : "output";
   if (old) drafts[kind] = structuredClone(old.action);
   const part = el("div", { className: "part" });
   /// A profile being made here, if any: it is also saved with the shortcut.
@@ -1082,6 +1085,7 @@ function editShortcut(at, fixed, then, end) {
         hint(t("It opens as with a double click, and closing AllPeripheral does not close it.")),
       ];
     },
+    none: () => [],
     mute: () => [hint(t("It mutes the default microphone in the system, for every program. The icon shows it."))],
     lights: () => [hint(t("All of them go off, and come back as they were when it is pressed again or when you choose a light."))],
   };
@@ -1121,7 +1125,7 @@ function editShortcut(at, fixed, then, end) {
     if (at) ([...part.querySelectorAll("[aria-label]")].find((e) => e.ariaLabel === at) ?? part.querySelector("button, input, select"))?.focus();
   };
   draw();
-  const what = [["profile", "Change the profile of a device"], ["set", "Change a setting of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ["lights", "Turn the lights off or on"], ["open", "Open a program, a file or a web page"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
+  const what = [...(own ? [["none", "Nothing"]] : []), ["profile", "Change the profile of a device"], ["set", "Change a setting of a device"], ["output", "Change the audio output"], ["input", "Change the audio input"], ["scene", "Apply a scene"], ["mute", "Mute or unmute the microphone"], ["lights", "Turn the lights off or on"], ["open", "Open a program, a file or a web page"], ...(state.soft && has("soft") ? [["macro", "Launch a software macro"]] : [])].map(([value, label]) => ({ value, label: t(label) }));
 
   const usable = [...state.keys, ...state.media].filter((k) => k.group !== "Modifiers" && k.code !== "BackslashUS");
   let chosen = (fixed ?? old?.keys)?.key;
@@ -1145,7 +1149,7 @@ function editShortcut(at, fixed, then, end) {
   combo.addEventListener("change", check);
   put(chosen);
   check();
-  editing(at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; making = null; draw(); })), part, ...(fixed ? [] : [combo])], async () => {
+  editing(own ? own.heading : at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; making = null; draw(); })), part, ...(own ? own.fields : fixed ? [] : [combo])], async () => {
     const action = drafts[kind];
     if (action.do === "profile" && !action.device) return say(t("No devices connected."), true);
     // What was being created is not lost.
@@ -1156,10 +1160,11 @@ function editShortcut(at, fixed, then, end) {
     if (action.do === "set" && !action.device) return say(t("No devices connected."), true);
     if (action.do === "set" && !action.how.next?.length && !action.how.add) return say(t("Choose at least one value."), true);
     if (action.do === "open" && !action.target) return say(t("Write what to open."), true);
-    if (!chosen) return say(t("Choose a key"), true);
+    if (!own && !chosen) return say(t("Choose a key"), true);
     // It would go back from the second one, and never reach what follows.
     if (action.how?.next) action.how.next = [...new Set(action.how.next)];
     if (["profile", "set"].includes(action.do) && !(await trusted(action.device.id))) return;
+    if (own) return own.save(action.do === "none" ? null : action);
     const list = [...state.shortcuts];
     list.splice(at ?? list.length, 1, { keys: keys(), action });
     const ok = await saveShortcuts(list, t("Shortcut saved"));
@@ -1250,7 +1255,7 @@ async function editScene(at, then) {
   const group = (label, ...rows) => el("section", { className: "part" }, el("h3", {}, label), ...rows);
   const devices = [...new Set([...Object.keys(state.devices), ...Object.keys(scene.profiles)])].map((id) => {
     const d = state.devices[id];
-    const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", accessory: "Accessory" }[d.category] ?? "Device");
+    const kind = d && t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", deck: "Stream controller", accessory: "Accessory" }[d.category] ?? "Device");
     return scenePick(d ? [d.name, kind] : away(state.names[id] ?? id), () => targets(state.devices[id]).map((o) => ({ value: o.to, label: o.label })), scene.profiles[id], put(scene.profiles, id), d && !d.offline && keepNow(id), waiting);
   });
   const plain = (name, effect, colors, level = null) => ({ name, effect, colors, level });
@@ -1498,9 +1503,9 @@ async function importProfiles(e) {
   const file = e.target.files[0], id = current, d = state.devices[id];
   e.target.value = "";
   if (!file) return;
-  let version, devices;
+  let version, devices, lost_keys;
   try {
-    ({ version, devices } = await readExport(file));
+    ({ version, devices, lost_keys } = await readExport(file));
   } catch (e) {
     return say(e.message, true);
   }
@@ -1509,8 +1514,8 @@ async function importProfiles(e) {
   const { profiles } = (all.find(([other]) => other === id) ?? all.find(([other, o]) => o.name === d.name && other.slice(0, 4) === id.slice(0, 4)))?.[1] ?? {};
   if (!profiles) return say(all.length ? t("Those profiles are for another device: {}.", all.map(([id, d]) => flat(d.name || id)).join(", ")) : t("The file has no profiles."), true);
   const lines = Object.entries(profiles).map(([n, p]) => `${flat(n)}: ${Object.keys(p ?? {}).map((id) => t(d.settings.find((s) => s.id === id)?.label ?? flat(id))).join(", ")}`);
-  const text = [t("They are saved with the profiles of this device. Nothing changes until you use one."), ...(Object.keys(profiles).some((n) => Object.hasOwn(d.profiles, n)) ? [t("Those with the same name are replaced.")] : []), t("Only import files from people you trust: they can change what your keys do.")];
-  if (await ask(t("Import these profiles?"), text.join(" "), t("Import"), [...careful(profiles), ...lines].join("\n"))) send("import", { version, devices: { [id]: { name: d.name, profiles } } }, t("Imported"));
+  const text = [t("They are saved with the profiles of this device. Nothing changes until you use one."), ...(Object.keys(profiles).some((n) => Object.hasOwn(d.profiles, n)) ? [t("Those with the same name are replaced.")] : []), t("Only import files from people you trust: they can change what your keys do."), ...(lost_keys ? [t("Some keys of a stream controller are not imported, because this version does not understand them.")] : [])];
+  if (await ask(t("Import these profiles?"), text.join(" "), t("Import"), [...openings(Object.entries(profiles).map(([n, p]) => [n, p, d.settings.find((s) => s.type === "deck")?.keys])), ...careful(profiles), ...lines].join("\n"))) send("import", { version, devices: { [id]: { name: d.name, profiles } } }, t("Imported"));
 }
 
 async function importSettings(e) {
@@ -1518,7 +1523,7 @@ async function importSettings(e) {
   e.target.value = "";
   if (!file) return;
   try {
-    const { lost, ...data } = await readExport(file);
+    const { lost, lost_keys, ...data } = await readExport(file);
     const lines = Object.entries(data.devices).flatMap(([id, d]) => {
       const profiles = Object.keys(d.profiles ?? {}).map(flat);
       const here = state.devices[id];
@@ -1551,10 +1556,15 @@ async function importSettings(e) {
     add(t("Cameras"), cameras.map((c) => model(c.name, c.profiles)));
     add(t("Order of the cards"), Object.keys(data.layout ?? {}).map((id) => (id === HOME ? t("Overview") : PARTS[id] ? t(PARTS[id].label) : state.devices[id]?.name ?? (data.devices[id]?.name || id))));
     if (lost) out.push(t("Some shortcuts or scenes are not imported, because this version does not understand them."));
+    if (lost_keys) out.push(t("Some keys of a stream controller are not imported, because this version does not understand them."));
     if (!lines.length) return say(out.join(" ") || t("The file has no settings."), true);
     lines.unshift(...careful(data.devices));
     // What a key would open comes first: it is the one thing here that starts other programs.
     if (!state.shortcuts.length) lines.unshift(...shortcuts.filter((s) => s.action?.do === "open").map((s) => t("Careful: {} opens {}", flat(comboName(s.keys)), flat(s.action.target))));
+    lines.unshift(...openings(Object.entries(data.devices).flatMap(([id, d]) => {
+      const here = state.devices[id];
+      return [d.settings, ...Object.values(d.others ?? {}), ...Object.values(d.profiles ?? {})].map((settings) => [here?.name ?? flat(d.name || id), settings, here?.settings.find((s) => s.type === "deck")?.keys]);
+    })));
     const changed = Object.keys(data.devices).filter((id) => [data.devices[id].settings, ...Object.values(data.devices[id].others ?? {})].some((s) => Object.keys(s ?? {}).length));
     const text = [
       ...(changed.length || tunes.length || cameras.length ? [t("They replace the saved ones and are applied to the connected devices.")] : []),
@@ -1610,7 +1620,7 @@ function render(force = false) {
   };
   $("devices").replaceChildren(page(HOME, "home", t("Overview")), ...all.map(([id, d]) => {
     const left = charge(d);
-    const b = page(id, ({ controller: "controllers", accessory: "lights" })[d.category] ?? d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", accessory: "Accessory" }[d.category])));
+    const b = page(id, ({ controller: "controllers", accessory: "lights" })[d.category] ?? d.category, d.name, el("small", {}, t({ keyboard: "Keyboard", mouse: "Mouse", headset: "Headset", controller: "Controller", deck: "Stream controller", accessory: "Accessory" }[d.category])));
     if (left !== null) b.append(el("small", { className: left <= (state.ui.battery || 15) ? "low" : "", title: t("Battery") }, `${left}%`));
     return b;
   }), ...(has("shortcuts") ? [page("shortcuts", "shortcuts", t("Shortcuts and scenes"))] : []), ...(state.soft && has("soft") ? [page("soft", "macros", t("Software macros"), el("small", {}, state.soft.on ? t("On") : t("Off")))] : []), ...mine.map((id) => page(id, PARTS[id].icon, t(PARTS[id].label))), page("preferences", "settings", t("Preferences")));

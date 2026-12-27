@@ -248,10 +248,15 @@ pub fn write_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
 
 /// A file to import: whoever chose it has to know if something in it is wrong. The preferences do not come in.
 pub fn parse(data: &[u8]) -> Result<Config, String> {
+    look(data).map(|r| r.0)
+}
+
+/// The same, and whether keys of a deck are left out.
+pub fn look(data: &[u8]) -> Result<(Config, bool), String> {
     let r = rescue::read(data)?;
-    match r.bad.iter().find(|(at, _)| !["shortcuts", "scenes", "ui"].contains(&at.split('/').next().unwrap_or_default())) {
+    match r.bad[..r.bad.len() - r.keys].iter().find(|(at, _)| !["shortcuts", "scenes", "ui"].contains(&at.split('/').next().unwrap_or_default())) {
         Some((at, _)) => Err(format!("{at} is not valid")),
-        None => Ok(r.config),
+        None => Ok((r.config, r.keys > 0)),
     }
 }
 

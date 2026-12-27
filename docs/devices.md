@@ -9,160 +9,170 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1555 models of 149 brands. A row can cover several versions of the same device.
+1597 models of 159 brands. A row can cover several versions of the same device.
 
-| Brand | Mice | Keyboards | Headsets and audio | Controllers | Mats and docks |
-|---|---|---|---|---|---|
-| [8BitDo](#8bitdo) |  | 2 |  | 1 |  |
-| [Acer](#acer) |  | 1 |  |  |  |
-| [Advanced](#advanced) | 1 |  |  |  |  |
-| [AIM1Keys](#aim1keys) |  | 1 |  |  |  |
-| [AJAZZ](#ajazz) | 9 | 5 |  |  |  |
-| [Akko](#akko) | 1 | 6 |  |  |  |
-| [Alienware](#alienware) |  | 2 | 1 |  |  |
-| [Anko](#anko) | 2 |  |  |  |  |
-| [Anne Pro](#anne-pro) |  | 1 |  |  |  |
-| [Ant Esports](#ant-esports) | 1 |  |  |  |  |
-| [AOC](#aoc) | 1 | 1 |  |  | 1 |
-| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |  |
-| [ASUS](#asus) | 50 | 29 | 8 |  | 5 |
-| [ATK](#atk) | 44 |  | 1 |  |  |
-| [Attack Shark](#attack-shark) | 24 | 2 |  |  |  |
-| [Audeze](#audeze) |  |  | 6 |  |  |
-| [Audiocular](#audiocular) |  |  | 1 |  |  |
-| [AULA](#aula) | 8 | 9 |  |  |  |
-| [BIGBIG WON](#bigbig-won) |  |  |  | 1 |  |
-| [Bloody](#bloody) | 4 | 1 |  |  | 1 |
-| [BYGG](#bygg) |  | 1 |  |  |  |
-| [CHERRY](#cherry) | 5 | 38 |  |  |  |
-| [Chilkey](#chilkey) |  | 1 |  |  |  |
-| [Clevo](#clevo) |  | 2 |  |  |  |
-| [Cooler Master](#cooler-master) | 5 | 22 |  |  | 3 |
-| [Corsair](#corsair) | 46 | 44 | 16 |  | 2 |
-| [Cougar](#cougar) | 4 | 1 |  |  |  |
-| [Creative](#creative) |  |  | 1 |  |  |
-| [CrinEar](#crinear) |  |  | 2 |  |  |
-| [Dareu](#dareu) |  | 1 |  |  |  |
-| [Dark Project](#dark-project) | 1 | 1 |  |  |  |
-| [Darmoshark](#darmoshark) | 2 |  |  |  |  |
-| [Das Keyboard](#das-keyboard) |  | 3 |  |  |  |
-| [DELUX](#delux) | 2 |  |  |  |  |
-| [DreamMachines](#dreammachines) | 1 |  |  |  |  |
-| [DrunkDeer](#drunkdeer) |  | 13 |  |  |  |
-| [Ducky](#ducky) |  | 4 |  |  |  |
-| [EasySMX](#easysmx) |  |  |  | 1 |  |
-| [Edifier](#edifier) |  |  | 1 |  |  |
-| [Endgame Gear](#endgame-gear) | 13 |  |  |  |  |
-| [ENDORFY](#endorfy) | 2 | 1 |  |  |  |
-| [Epomaker](#epomaker) |  | 2 |  |  |  |
-| [EPOS](#epos) |  |  | 1 |  |  |
-| [EPZ](#epz) |  |  | 1 |  |  |
-| [Etekcity](#etekcity) | 1 |  |  |  |  |
-| [EVGA](#evga) | 3 | 4 |  |  |  |
-| [Fantech](#fantech) | 4 |  |  |  |  |
-| [FIFINE](#fifine) |  |  | 5 |  |  |
-| [FiiO](#fiio) |  |  | 3 |  |  |
-| [Finalmouse](#finalmouse) | 2 |  |  |  |  |
-| [FL ESPORTS](#fl-esports) |  | 2 |  |  |  |
-| [Flydigi](#flydigi) |  |  |  | 2 |  |
-| [Fnatic](#fnatic) |  | 3 |  |  |  |
-| [Force One](#force-one) | 1 |  |  |  |  |
-| [Fractal Design](#fractal-design) |  |  | 1 |  |  |
-| [G-Tune](#g-tune) |  | 1 |  |  |  |
-| [G-Wolves](#g-wolves) | 1 |  |  |  |  |
-| [G.Skill](#gskill) | 1 |  |  |  |  |
-| [GameSir](#gamesir) |  |  |  | 5 |  |
-| [Genesis](#genesis) | 1 | 1 |  |  |  |
-| [Gigabyte](#gigabyte) | 1 |  |  |  |  |
-| [Glorious](#glorious) | 10 |  |  |  |  |
-| [GravaStar](#gravastar) | 2 |  |  |  |  |
-| [HATOR](#hator) | 7 | 10 |  |  |  |
-| [HECATE](#hecate) | 2 |  |  |  |  |
-| [Hitscan](#hitscan) | 2 |  |  |  |  |
-| [HyperX](#hyperx) | 4 | 2 | 19 |  |  |
-| [Incott](#incott) | 2 |  |  |  |  |
-| [INPHIC](#inphic) | 1 |  |  |  |  |
-| [IO](#io) | 2 | 1 |  |  |  |
-| [Jabra](#jabra) |  |  | 4 |  |  |
-| [JBL](#jbl) |  |  | 8 |  |  |
-| [KeebMonkey](#keebmonkey) |  | 1 |  |  |  |
-| [Keychron](#keychron) | 14 |  |  |  |  |
-| [Keydous](#keydous) |  | 2 |  |  |  |
-| [Kinera](#kinera) |  |  | 1 |  |  |
-| [Kreo](#kreo) | 1 |  |  |  |  |
-| [Kysona](#kysona) | 1 |  |  |  |  |
-| [Lamzu](#lamzu) | 9 |  |  |  |  |
-| [Lenovo](#lenovo) | 1 | 18 | 1 |  |  |
-| [LETSHUOER](#letshuoer) |  |  | 1 |  |  |
-| [Lexip](#lexip) | 1 |  |  |  |  |
-| [Lofree](#lofree) | 1 |  |  |  |  |
-| [Logitech](#logitech) | 3 |  | 13 |  |  |
-| [Machenike](#machenike) | 1 |  |  |  |  |
-| [Macro](#macro) |  | 1 |  |  |  |
-| [Mad Catz](#mad-catz) | 1 |  |  |  |  |
-| [Mad Dog](#mad-dog) | 1 |  |  |  |  |
-| [Madlions](#madlions) |  | 23 |  |  |  |
-| [Mars Gaming](#mars-gaming) | 1 |  |  |  |  |
-| [Marvo](#marvo) | 1 |  |  |  |  |
-| [MCHOSE](#mchose) | 24 | 3 | 7 |  |  |
-| [Microsoft](#microsoft) | 2 |  |  |  |  |
-| [Mionix](#mionix) | 1 |  |  |  |  |
-| [Monka](#monka) | 1 |  |  |  |  |
-| [MonsGeek](#monsgeek) |  | 2 |  |  |  |
-| [Moondrop](#moondrop) |  |  | 3 |  |  |
-| [Mountain](#mountain) |  | 1 |  |  |  |
-| [MpandaMouse](#mpandamouse) | 1 |  |  |  |  |
-| [MSI](#msi) | 1 | 6 |  |  |  |
-| [NiceHCK](#nicehck) |  |  | 1 |  |  |
-| [Ninjutso](#ninjutso) | 3 |  |  |  |  |
-| [Nubwo](#nubwo) | 1 |  |  |  |  |
-| [NuPhy](#nuphy) |  | 4 |  |  |  |
-| [NyfterUG](#nyfterug) |  | 1 |  |  |  |
-| [NZXT](#nzxt) | 1 |  |  |  |  |
-| [Patriot](#patriot) | 1 |  |  |  |  |
-| [Poly](#poly) |  |  | 2 |  |  |
-| [Pulsar](#pulsar) | 18 |  |  |  |  |
-| [Pwnage](#pwnage) | 1 |  |  |  |  |
-| [Rapoo](#rapoo) | 71 |  |  |  |  |
-| [Razer](#razer) | 94 | 126 | 30 | 3 | 19 |
-| [Red Square](#red-square) | 1 | 2 |  |  |  |
-| [Redragon](#redragon) | 20 | 3 |  |  |  |
-| [ROCCAT](#roccat) | 17 | 12 | 2 |  | 2 |
-| [Ronin](#ronin) |  | 1 |  |  |  |
-| [Royal](#royal) | 2 | 87 |  |  |  |
-| [ROYALAXE](#royalaxe) |  | 1 |  |  |  |
-| [Scyrox](#scyrox) | 1 |  |  |  |  |
-| [Shokz](#shokz) |  |  | 1 |  |  |
-| [Shure](#shure) |  |  | 1 |  |  |
-| [Skyloong](#skyloong) |  | 2 |  |  |  |
-| [SnowSky](#snowsky) |  |  | 1 |  |  |
-| [Sony](#sony) |  |  | 4 | 1 |  |
-| [SteelSeries](#steelseries) | 64 | 16 | 54 |  | 9 |
-| [Strayfe](#strayfe) |  | 1 |  |  |  |
-| [Syntech](#syntech) |  | 1 |  |  |  |
-| [T-Dagger](#t-dagger) | 2 |  |  |  |  |
-| [Tanchjim](#tanchjim) |  |  | 2 |  |  |
-| [Tecknet](#tecknet) | 1 |  |  |  |  |
-| [Teevolution](#teevolution) | 1 |  |  |  |  |
-| [Thermaltake](#thermaltake) |  | 1 |  |  |  |
-| [TITANHUB](#titanhub) |  | 2 |  |  |  |
-| [TRN](#trn) |  |  | 1 |  |  |
-| [Trust](#trust) | 1 |  |  |  |  |
-| [Truthear](#truthear) |  |  | 1 |  |  |
-| [TTGK](#ttgk) |  |  | 1 |  |  |
-| [Turtle Beach](#turtle-beach) | 1 | 3 | 7 |  |  |
-| [VAXEE](#vaxee) | 4 |  |  |  |  |
-| [VGN](#vgn) | 41 |  |  |  |  |
-| [VKMS](#vkms) |  | 5 |  |  |  |
-| [VXE](#vxe) | 19 |  |  |  |  |
-| [Witmod](#witmod) |  | 1 |  |  |  |
-| [WLmouse](#wlmouse) | 13 |  |  |  |  |
-| [Wooting](#wooting) |  | 1 |  |  |  |
-| [XPG](#xpg) |  | 1 |  |  |  |
-| [Zaopin](#zaopin) | 2 |  |  |  |  |
-| [ZET](#zet) | 4 | 1 |  |  |  |
-| [Zowie](#zowie) | 1 |  |  |  |  |
-| [Other](#other) | 2 | 7 |  |  | 1 |
+| Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |
+|---|---|---|---|---|---|---|
+| [8BitDo](#8bitdo) |  | 2 |  | 1 |  |  |
+| [Acer](#acer) |  | 1 |  |  |  |  |
+| [Advanced](#advanced) | 1 |  |  |  |  |  |
+| [AIM1Keys](#aim1keys) |  | 1 |  |  |  |  |
+| [AJAZZ](#ajazz) | 9 | 5 |  |  | 10 |  |
+| [Akko](#akko) | 1 | 6 |  |  |  |  |
+| [Alienware](#alienware) |  | 2 | 1 |  |  |  |
+| [Anko](#anko) | 2 |  |  |  | 1 |  |
+| [Anne Pro](#anne-pro) |  | 1 |  |  |  |  |
+| [Ant Esports](#ant-esports) | 1 |  |  |  |  |  |
+| [AOC](#aoc) | 1 | 1 |  |  |  | 1 |
+| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |  |  |
+| [ASUS](#asus) | 50 | 29 | 8 |  |  | 5 |
+| [ATK](#atk) | 44 |  | 1 |  |  |  |
+| [Attack Shark](#attack-shark) | 24 | 2 |  |  |  |  |
+| [Audeze](#audeze) |  |  | 6 |  |  |  |
+| [Audiocular](#audiocular) |  |  | 1 |  |  |  |
+| [AULA](#aula) | 8 | 9 |  |  |  |  |
+| [BIGBIG WON](#bigbig-won) |  |  |  | 1 |  |  |
+| [Bloody](#bloody) | 4 | 1 |  |  |  | 1 |
+| [BYGG](#bygg) |  | 1 |  |  |  |  |
+| [CHERRY](#cherry) | 5 | 38 |  |  |  |  |
+| [Chilkey](#chilkey) |  | 1 |  |  |  |  |
+| [Clevo](#clevo) |  | 2 |  |  |  |  |
+| [Cooler Master](#cooler-master) | 5 | 22 |  |  |  | 3 |
+| [Corsair](#corsair) | 46 | 44 | 16 |  |  | 2 |
+| [Cougar](#cougar) | 4 | 1 |  |  |  |  |
+| [Creative](#creative) |  |  | 1 |  |  |  |
+| [CrinEar](#crinear) |  |  | 2 |  |  |  |
+| [Dareu](#dareu) |  | 1 |  |  |  |  |
+| [Dark Project](#dark-project) | 1 | 1 |  |  |  |  |
+| [Darmoshark](#darmoshark) | 2 |  |  |  |  |  |
+| [Das Keyboard](#das-keyboard) |  | 3 |  |  |  |  |
+| [DELUX](#delux) | 2 |  |  |  |  |  |
+| [DreamMachines](#dreammachines) | 1 |  |  |  |  |  |
+| [DrunkDeer](#drunkdeer) |  | 13 |  |  |  |  |
+| [Ducky](#ducky) |  | 4 |  |  |  |  |
+| [EasySMX](#easysmx) |  |  |  | 1 |  |  |
+| [Edifier](#edifier) |  |  | 1 |  |  |  |
+| [Elgato](#elgato) |  |  |  |  | 13 |  |
+| [Endgame Gear](#endgame-gear) | 13 |  |  |  |  |  |
+| [ENDORFY](#endorfy) | 2 | 1 |  |  |  |  |
+| [Epomaker](#epomaker) |  | 2 |  |  |  |  |
+| [EPOS](#epos) |  |  | 1 |  |  |  |
+| [EPZ](#epz) |  |  | 1 |  |  |  |
+| [Etekcity](#etekcity) | 1 |  |  |  |  |  |
+| [EVGA](#evga) | 3 | 4 |  |  |  |  |
+| [Exibel](#exibel) |  |  |  |  | 1 |  |
+| [Fantech](#fantech) | 4 |  |  |  |  |  |
+| [FIFINE](#fifine) |  |  | 5 |  |  |  |
+| [FiiO](#fiio) |  |  | 3 |  |  |  |
+| [Finalmouse](#finalmouse) | 2 |  |  |  |  |  |
+| [FL ESPORTS](#fl-esports) |  | 2 |  |  |  |  |
+| [Flydigi](#flydigi) |  |  |  | 2 |  |  |
+| [Fnatic](#fnatic) |  | 3 |  |  |  |  |
+| [Force One](#force-one) | 1 |  |  |  |  |  |
+| [Fractal Design](#fractal-design) |  |  | 1 |  |  |  |
+| [G-Tune](#g-tune) |  | 1 |  |  |  |  |
+| [G-Wolves](#g-wolves) | 1 |  |  |  |  |  |
+| [G.Skill](#gskill) | 1 |  |  |  |  |  |
+| [GameSir](#gamesir) |  |  |  | 5 |  |  |
+| [Genesis](#genesis) | 1 | 1 |  |  |  |  |
+| [Gigabyte](#gigabyte) | 1 |  |  |  |  |  |
+| [Glorious](#glorious) | 10 |  |  |  |  |  |
+| [GravaStar](#gravastar) | 2 |  |  |  |  |  |
+| [HATOR](#hator) | 7 | 10 |  |  |  |  |
+| [HECATE](#hecate) | 2 |  |  |  |  |  |
+| [Hitscan](#hitscan) | 2 |  |  |  |  |  |
+| [HyperX](#hyperx) | 4 | 2 | 19 |  |  |  |
+| [Incott](#incott) | 2 |  |  |  |  |  |
+| [INPHIC](#inphic) | 1 |  |  |  |  |  |
+| [IO](#io) | 2 | 1 |  |  |  |  |
+| [Jabra](#jabra) |  |  | 4 |  |  |  |
+| [JBL](#jbl) |  |  | 8 |  |  |  |
+| [KeebMonkey](#keebmonkey) |  | 1 |  |  |  |  |
+| [Keychron](#keychron) | 14 |  |  |  |  |  |
+| [Keydous](#keydous) |  | 2 |  |  |  |  |
+| [Kinera](#kinera) |  |  | 1 |  |  |  |
+| [Kreo](#kreo) | 1 |  |  |  |  |  |
+| [Kysona](#kysona) | 1 |  |  |  |  |  |
+| [Lamzu](#lamzu) | 9 |  |  |  |  |  |
+| [Lenovo](#lenovo) | 1 | 18 | 1 |  |  |  |
+| [LETSHUOER](#letshuoer) |  |  | 1 |  |  |  |
+| [Lexip](#lexip) | 1 |  |  |  |  |  |
+| [Lofree](#lofree) | 1 |  |  |  |  |  |
+| [Logitech](#logitech) | 3 |  | 13 |  |  |  |
+| [Machenike](#machenike) | 1 |  |  |  |  |  |
+| [Macro](#macro) |  | 1 |  |  |  |  |
+| [Mad Catz](#mad-catz) | 1 |  |  |  |  |  |
+| [Mad Dog](#mad-dog) | 1 |  |  |  | 3 |  |
+| [Madlions](#madlions) |  | 23 |  |  |  |  |
+| [Mars Gaming](#mars-gaming) | 1 |  |  |  | 2 |  |
+| [Marvo](#marvo) | 1 |  |  |  |  |  |
+| [MCHOSE](#mchose) | 24 | 3 | 7 |  |  |  |
+| [Microsoft](#microsoft) | 2 |  |  |  |  |  |
+| [Mionix](#mionix) | 1 |  |  |  |  |  |
+| [Mirabox](#mirabox) |  |  |  |  | 3 |  |
+| [Monka](#monka) | 1 |  |  |  |  |  |
+| [MonsGeek](#monsgeek) |  | 2 |  |  |  |  |
+| [Monstargear](#monstargear) |  |  |  |  | 1 |  |
+| [Moondrop](#moondrop) |  |  | 3 |  |  |  |
+| [Mountain](#mountain) |  | 1 |  |  |  |  |
+| [MpandaMouse](#mpandamouse) | 1 |  |  |  |  |  |
+| [MSI](#msi) | 1 | 6 |  |  |  |  |
+| [NiceHCK](#nicehck) |  |  | 1 |  |  |  |
+| [Ninjutso](#ninjutso) | 3 |  |  |  |  |  |
+| [Nubwo](#nubwo) | 1 |  |  |  |  |  |
+| [NuPhy](#nuphy) |  | 4 |  |  |  |  |
+| [NyfterUG](#nyfterug) |  | 1 |  |  |  |  |
+| [NZXT](#nzxt) | 1 |  |  |  |  |  |
+| [Patriot](#patriot) | 1 |  |  |  |  |  |
+| [Poly](#poly) |  |  | 2 |  |  |  |
+| [Pulsar](#pulsar) | 18 |  |  |  |  |  |
+| [Pwnage](#pwnage) | 1 |  |  |  |  |  |
+| [Rapoo](#rapoo) | 71 |  |  |  |  |  |
+| [Razer](#razer) | 94 | 126 | 30 | 3 |  | 19 |
+| [Red Square](#red-square) | 1 | 2 |  |  |  |  |
+| [Redragon](#redragon) | 20 | 3 |  |  | 1 |  |
+| [Risemode](#risemode) |  |  |  |  | 1 |  |
+| [ROCCAT](#roccat) | 17 | 12 | 2 |  |  | 2 |
+| [Ronin](#ronin) |  | 1 |  |  |  |  |
+| [Royal](#royal) | 2 | 87 |  |  |  |  |
+| [ROYALAXE](#royalaxe) |  | 1 |  |  |  |  |
+| [Scyrox](#scyrox) | 1 |  |  |  |  |  |
+| [Shokz](#shokz) |  |  | 1 |  |  |  |
+| [Shure](#shure) |  |  | 1 |  |  |  |
+| [Skyloong](#skyloong) |  | 2 |  |  |  |  |
+| [SnowSky](#snowsky) |  |  | 1 |  |  |  |
+| [Sony](#sony) |  |  | 4 | 1 |  |  |
+| [Soomfon](#soomfon) |  |  |  |  | 2 |  |
+| [SteelSeries](#steelseries) | 64 | 16 | 54 |  |  | 9 |
+| [Strayfe](#strayfe) |  | 1 |  |  |  |  |
+| [Streonor](#streonor) |  |  |  |  | 1 |  |
+| [Syntech](#syntech) |  | 1 |  |  |  |  |
+| [T-Dagger](#t-dagger) | 2 |  |  |  |  |  |
+| [Tanchjim](#tanchjim) |  |  | 2 |  |  |  |
+| [Tecknet](#tecknet) | 1 |  |  |  |  |  |
+| [Teevolution](#teevolution) | 1 |  |  |  |  |  |
+| [Thermaltake](#thermaltake) |  | 1 |  |  |  |  |
+| [TITANHUB](#titanhub) |  | 2 |  |  |  |  |
+| [TMICE](#tmice) |  |  |  |  | 1 |  |
+| [TreasLin](#treaslin) |  |  |  |  | 1 |  |
+| [TRN](#trn) |  |  | 1 |  |  |  |
+| [Trust](#trust) | 1 |  |  |  |  |  |
+| [Truthear](#truthear) |  |  | 1 |  |  |  |
+| [TTGK](#ttgk) |  |  | 1 |  |  |  |
+| [Turtle Beach](#turtle-beach) | 1 | 3 | 7 |  |  |  |
+| [VAXEE](#vaxee) | 4 |  |  |  |  |  |
+| [VGN](#vgn) | 41 |  |  |  |  |  |
+| [VKMS](#vkms) |  | 5 |  |  |  |  |
+| [VXE](#vxe) | 19 |  |  |  |  |  |
+| [Witmod](#witmod) |  | 1 |  |  |  |  |
+| [WLmouse](#wlmouse) | 13 |  |  |  |  |  |
+| [Womier](#womier) |  |  |  |  | 1 |  |
+| [Wooting](#wooting) |  | 1 |  |  |  |  |
+| [XPG](#xpg) |  | 1 |  |  |  |  |
+| [Zaopin](#zaopin) | 2 |  |  |  |  |  |
+| [ZET](#zet) | 4 | 1 |  |  |  |  |
+| [Zowie](#zowie) | 1 |  |  |  |  |  |
+| [Other](#other) | 2 | 7 |  |  |  | 1 |
 
 ## Logitech HID++
 
@@ -216,6 +226,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ajazz AK820 Pro / AK980 Pro | Keyboard | Lighting, Per-key lighting | `0c45:8009` | No |
 | Ajazz AK980 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8039` | No |
 | Ajazz AK980 V2 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8802` `0c45:8803` | No |
+| Ajazz AKP03 | Stream controller | Keys, Lighting | `0300:1001` | No |
+| Ajazz AKP03E | Stream controller | Keys, Lighting | `0300:1002` | No |
+| Ajazz AKP03E (rev. 2) | Stream controller | Keys, Lighting | `0300:3002` | No |
+| Ajazz AKP03R | Stream controller | Keys, Lighting | `0300:1003` | No |
+| Ajazz AKP03R (rev. 2) | Stream controller | Keys, Lighting | `0300:3003` | No |
+| Ajazz AKP153 | Stream controller | Keys, Lighting | `5548:6674` | No |
+| Ajazz AKP153E | Stream controller | Keys, Lighting | `0300:1010` | No |
+| Ajazz AKP153E (rev. 2) | Stream controller | Keys, Lighting | `0300:3010` | No |
+| Ajazz AKP153R | Stream controller | Keys, Lighting | `0300:1020` | No |
+| Ajazz AKP153R (rev. 2) | Stream controller | Keys, Lighting | `0300:3011` | No |
 
 ## Akko
 
@@ -243,6 +263,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Anko KM43243952 | Mouse | Lighting | `30fa:1440` | No |
 | Anko KM43277483 | Mouse | Lighting | `30fa:1540` | No |
+| Anko Shortcut Dock (Kmart) | Stream controller | Keys, Lighting | `0100:1008` | No |
 
 ## Anne Pro
 
@@ -826,6 +847,24 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Edifier Halo PixelBar | Speaker | Lighting | `2d99:a106` | No |
 
+## Elgato
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Elgato Stream Deck | Stream controller | Keys, Lighting | `0fd9:0060` | No |
+| Elgato Stream Deck + | Stream controller | Keys, Lighting | `0fd9:0084` | No |
+| Elgato Stream Deck Mini | Stream controller | Keys, Lighting | `0fd9:0063` `0fd9:0090` `0fd9:00b3` | No |
+| Elgato Stream Deck MK.2 | Stream controller | Keys, Lighting | `0fd9:0080` | No |
+| Elgato Stream Deck MK.2 Scissor Keys | Stream controller | Keys, Lighting | `0fd9:00a5` | No |
+| Elgato Stream Deck Module 15 | Stream controller | Keys, Lighting | `0fd9:00b9` | No |
+| Elgato Stream Deck Module 15 Scissor Keys | Stream controller | Keys, Lighting | `0fd9:00e4` | No |
+| Elgato Stream Deck Module 32 | Stream controller | Keys, Lighting | `0fd9:00ba` | No |
+| Elgato Stream Deck Module 6 | Stream controller | Keys, Lighting | `0fd9:00b8` | No |
+| Elgato Stream Deck Neo | Stream controller | Keys, Lighting | `0fd9:009a` | No |
+| Elgato Stream Deck Pedal | Stream controller | Keys | `0fd9:0086` | No |
+| Elgato Stream Deck V2 | Stream controller | Keys, Lighting | `0fd9:006d` | No |
+| Elgato Stream Deck XL | Stream controller | Keys, Lighting | `0fd9:006c` `0fd9:008f` | No |
+
 ## Endgame Gear
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -888,6 +927,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | EVGA Z15 (ISO) | Keyboard | Lighting | `3842:260e` | No |
 | EVGA Z20 | Keyboard | Lighting | `3842:260a` | No |
 | EVGA Z20 (ISO) | Keyboard | Lighting | `3842:2610` | No |
+
+## Exibel
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Exibel XF-A3503A | Stream controller | Keys, Lighting | `1500:3004` | No |
 
 ## Fantech
 
@@ -1280,6 +1325,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Mad Dog GM905 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0029` | No |
+| Mad Dog GK150K | Stream controller | Keys, Lighting | `0c00:1000` | No |
+| Mad Dog GK150K (v3) | Stream controller | Keys, Lighting | `1200:2014` | No |
+| Mad Dog GK150KN Neo | Stream controller | Keys, Lighting | `1200:2026` | No |
 
 ## Madlions
 
@@ -1314,6 +1362,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Mars Gaming MM4 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `04d9:fa58` | No |
+| Mars Gaming MSD-ONE | Stream controller | Keys, Lighting | `0b00:1000` `0b00:1005` | No |
+| Mars Gaming MSD-TWO | Stream controller | Keys, Lighting | `0b00:1001` | No |
 
 ## Marvo
 
@@ -1373,6 +1423,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Mionix Castor | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Sensor | `22d4:1316` | No |
 
+## Mirabox
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Mirabox HSV293S | Stream controller | Keys, Lighting | `5548:6670` | No |
+| Mirabox HSV293SV3 | Stream controller | Keys, Lighting | `6603:1014` | No |
+| Mirabox N3 | Stream controller | Keys, Lighting | `6602:1000` `6602:1002` `6603:1002` `6603:1003` | No |
+
 ## Monka
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -1385,6 +1443,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | MonsGeek M1 V5 TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | MonsGeek M3 V5 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## Monstargear
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Monstargear MonstarDeck TS115 | Stream controller | Keys, Lighting | `0400:1000` | No |
 
 ## Moondrop
 
@@ -1889,6 +1953,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Redragon Horus K609 | Keyboard | Key assignments, Lighting | `258a:0049` | No |
 | Redragon K617 Fizz | Keyboard | Lighting | `258a:0049` | No |
 | Redragon K617M Fizz and other Witmod keyboards | Keyboard | Actuation, Lighting, Rapid Trigger, Sleep, Battery level | `0416:7372` `0416:7402` `1fc9:0091` `4a4c:e987` `4a4c:e988` `0416:7472` `0416:7473` `0416:7474` | No |
+| Redragon Skyrider SS-551 | Stream controller | Keys, Lighting | `0200:2000` | No |
+
+## Risemode
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Risemode Vision 01 | Stream controller | Keys, Lighting | `0a00:1001` | No |
 
 ## ROCCAT
 
@@ -2075,6 +2146,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Sony INZONE H9 II | Headset | Bluetooth, Chat mix, Noise canceling, Sidetone, Sleep, Voice prompts, Volume, Battery level, Microphone state | `054c:0fa8` | No |
 | Sony PULSE 3D | Headset | Battery level, read only | `054c:0d5e` | No |
 
+## Soomfon
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Soomfon Stream Controller | Stream controller | Keys, Lighting | `1500:3003` | No |
+| Soomfon Stream Controller SE | Stream controller | Keys, Lighting | `1500:3001` | No |
+
 ## SteelSeries
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2229,6 +2307,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Strayfe 75% HE Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3984:03e9` `3984:03ea` | No |
 
+## Streonor
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Streonor Stream Controller S15 | Stream controller | Keys, Lighting | `1500:3005` | No |
+
 ## Syntech
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2273,6 +2357,18 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | TITANHUB TITAN60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | TITANHUB TITAN68HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## TMICE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| TMICE Stream Controller | Stream controller | Keys, Lighting | `0500:1001` | No |
+
+## TreasLin
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| TreasLin N3 | Stream controller | Keys, Lighting | `5548:1001` | No |
 
 ## TRN
 
@@ -2426,6 +2522,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | WLmouse Ying | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `36a7:a875` | No |
 | WLmouse Ying, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `36a7:a874` | No |
 | WLmouse, receiver 1K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `36a7:a882` | No |
+
+## Womier
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Womier D15 | Stream controller | Keys, Lighting | `0600:1000` | No |
 
 ## Wooting
 
