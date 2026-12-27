@@ -39,7 +39,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 |---|---|
 | **Tastaturen** | Beleuchtung und Farbe jeder Taste, Belegung jeder Taste, Auslösepunkt, Rapid Trigger, SOCD (bei Razer Snap Tap), Makros, Onboard-Profile |
 | **Mäuse** | DPI und DPI-Stufen, Abfragerate, Lift-off-Distanz, Tasten, Rad, Sensor, Beleuchtung, Makros, Onboard-Profile, Akku |
-| **Headsets** | Equalizer, Mithörton, Mikrofon, Mischung aus Spiel und Chat, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
+| **Headsets** | Equalizer, Mithörton, Mikrofon, Spiel/Chat-Mix, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
 | **USB-Adapter für kabelgebundene Kopfhörer** | Equalizer mit Bändern, mit Frequenz und Breite jedes Bandes, im Adapter gespeichert |
 | **Controller** (Xbox, PlayStation, Nintendo und kompatible) | Test von Tasten, Sticks und Drift, Vibration, Beleuchtung, Totzonen, Kurven, Trigger, Belegung jeder Taste |
 | **Kameras** | Belichtung, Farbe, Fokus, Zoom, Sichtfeld und HDR, Profile, Vorschau mit Hilfsraster und Histogramm |
