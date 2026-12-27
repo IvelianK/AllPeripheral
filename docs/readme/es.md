@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral: una sola aplicación local para teclados, ratones y auriculares de distintas marcas" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: una sola aplicación local para teclados, ratones, auriculares y mandos de distintas marcas" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@ También hay páginas para el resto del escritorio, y puedes desactivar las que 
 
 - **Sonido:** volumen, balance y dispositivo predeterminado de cada salida y micrófono, una prueba de altavoces y una prueba del micrófono. Si instalas [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), también un ecualizador para todo el equipo, reducción de ruido y efectos de voz. Es opcional.
 - **Luces:** un efecto, una paleta o unas luces guardadas para todos tus dispositivos.
-- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md).
+- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. Los cuatro modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan. [Muchos juegos la prohíben](../anti-cheat.md).
 - **Actualizaciones:** la versión que tiene cada dispositivo y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
 
 Además: perfiles propios para cada dispositivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
@@ -81,13 +81,14 @@ Estas capturas muestran dispositivos de ejemplo, los mismos que la [demo en vivo
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
-Más de 1200 modelos de más de 130 marcas:
+Más de 1300 modelos de más de 130 marcas:
 
 | | Marcas con más modelos |
 |---|---|
-| **Ratones** (más de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Teclados** (más de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Auriculares y audio** (más de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, y adaptadores USB de FiiO, Moondrop, Tanchjim y otros |
+| **Ratones** (más de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **Teclados** (más de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Auriculares y audio** (más de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, y adaptadores USB de FiiO, Moondrop, Tanchjim y otros |
+| **Mandos** (4) | Razer y 8BitDo, los que guardan sus ajustes ellos mismos |
 
 Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 
@@ -122,6 +123,8 @@ No instala controladores ni mira otros procesos. Los mandos se leen con XInput, 
 
 Desde un terminal, `--background` lo inicia sin abrir el navegador y `--quit` cierra la copia en ejecución.
 
+`allperipheral --restore [fichero]` arranca con la última copia de tus ajustes, o con ese fichero. Repetirlo alterna entre las dos últimas. Las copias están junto a `config.json` y se hacen solas al cambiar de versión.
+
 `--scene "Nombre"` aplica una escena en la copia en ejecución, para un acceso directo, un Stream Deck o una tarea programada. La página de las escenas tiene un botón que copia la orden completa; en PowerShell, escribe `&` delante. Espera a que la escena se aplique y termina con 0 si todo fue bien, 1 si algo falló, 2 si AllPeripheral no está en marcha, 3 si no hay ninguna escena con ese nombre y 4 si pasados dos minutos y medio sigue en ello.
 
 ## Juegos y anti-cheat
@@ -149,7 +152,7 @@ Hay otros más maduros en su campo, y puede que te convengan más:
 | Auriculares desde la línea de comandos o un script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Ratones y teclados desde una página web, sin instalar nada | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral es para quien quiere teclado, ratón y auriculares en un solo programa, sin cuenta ni nube.
+AllPeripheral es para quien quiere teclado, ratón, auriculares y mando en un solo programa, sin cuenta ni nube.
 
 ## Cómo se ha usado la IA
 

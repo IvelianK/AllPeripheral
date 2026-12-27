@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral: 여러 브랜드의 키보드, 마우스, 헤드셋을 위한 하나의 로컬 앱" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: 여러 브랜드의 키보드, 마우스, 헤드셋, 컨트롤러를 위한 하나의 로컬 앱" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@
 
 - **사운드:** 각 출력 장치와 마이크의 볼륨, 밸런스, 기본 장치 설정, 스피커 테스트와 마이크 테스트. [Equalizer APO](https://sourceforge.net/projects/equalizerapo/)를 설치하면 컴퓨터 전체에 적용되는 이퀄라이저, 노이즈 감소, 음성 효과도 사용할 수 있습니다. 설치는 선택 사항입니다.
 - **조명:** 모든 장치에 하나의 효과, 팔레트 또는 저장한 조명을 적용합니다.
-- **컨트롤러:** 데드존, 곡선, 버튼 변경에는 에뮬레이션이 필요합니다. 에뮬레이션은 기본적으로 꺼져 있으며 직접 설치하는 드라이버를 사용합니다. [많은 게임에서 금지합니다](../anti-cheat.md).
+- **컨트롤러:** 데드존, 곡선, 버튼 변경에는 에뮬레이션이 필요합니다. 에뮬레이션은 기본적으로 꺼져 있으며 직접 설치하는 드라이버를 사용합니다. 장치 목록에 있는 네 모델은 이 설정을 자체적으로 저장하므로 필요하지 않습니다. [많은 게임에서 금지합니다](../anti-cheat.md).
 - **업데이트:** 각 장치의 현재 버전과 제조사의 공식 페이지. Linux에서는 fwupd를 통해 펌웨어를 설치할 수도 있습니다.
 
 이 밖에도 장치별 사용자 프로필, 내보내기와 가져오기, 컴퓨터 시작 시 실행, 색상, 투명도, 크기를 직접 정할 수 있는 테마 10개, 10개 언어를 지원합니다.
@@ -81,13 +81,14 @@
 
 **[전체 목록에서 모델 검색하기](../devices.md)**: 모델별로 변경할 수 있는 항목과 테스트 여부를 볼 수 있습니다.
 
-130개가 넘는 브랜드의 1200개 이상 모델을 지원합니다.
+130개가 넘는 브랜드의 1300개 이상 모델을 지원합니다.
 
 | | 모델이 가장 많은 브랜드 |
 |---|---|
-| **마우스**(550개 이상) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **키보드**(450개 이상) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **헤드셋 및 오디오**(150개 이상) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze 및 FiiO, Moondrop, Tanchjim 등의 USB 어댑터 |
+| **마우스**(600개 이상) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **키보드**(500개 이상) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **헤드셋 및 오디오**(180개 이상) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze 및 FiiO, Moondrop, Tanchjim 등의 USB 어댑터 |
+| **컨트롤러**(4개) | Razer, 8BitDo(설정을 자체적으로 저장하는 제품) |
 
 변경할 수 있는 범위는 모델마다 크게 다릅니다. 약 300개 모델에서는 조명이나 배터리 잔량만 지원하므로, 설치하기 전에 사용 중인 모델을 찾아보세요.
 
@@ -122,6 +123,8 @@ flowchart LR
 
 터미널에서 `--background`를 쓰면 브라우저를 열지 않고 시작하며, `--quit`를 쓰면 실행 중인 AllPeripheral을 종료합니다.
 
+`allperipheral --restore [파일]`은 설정의 마지막 사본 또는 지정한 파일로 시작합니다. 반복하면 마지막 두 사본이 번갈아 적용됩니다. 사본은 `config.json` 옆에 있으며 버전이 바뀔 때 자동으로 만들어집니다.
+
 `--scene "이름"`은 실행 중인 AllPeripheral에서 장면을 적용합니다. 바탕 화면 바로 가기, Stream Deck 또는 예약된 작업에서 쓸 수 있습니다. 장면 페이지에는 전체 명령을 복사하는 버튼이 있으며, PowerShell에서는 앞에 `&`를 붙이세요. 장면이 적용될 때까지 기다린 뒤, 모두 잘되면 0, 실패한 것이 있으면 1, AllPeripheral이 실행 중이 아니면 2, 그 이름의 장면이 없으면 3, 2분 30초가 지나도 끝나지 않으면 4로 종료합니다.
 
 ## 게임과 안티치트
@@ -149,7 +152,7 @@ AllPeripheral은 게임을 읽거나 코드를 주입하지 않지만, 안티치
 | 명령줄이나 스크립트로 헤드셋 제어 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | 아무것도 설치하지 않고 웹페이지에서 마우스와 키보드 설정 | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral은 계정도 클라우드도 없는 프로그램 하나로 키보드, 마우스, 헤드셋을 모두 다루고 싶은 분을 위한 것입니다.
+AllPeripheral은 계정도 클라우드도 없는 프로그램 하나로 키보드, 마우스, 헤드셋, 컨트롤러를 모두 다루고 싶은 분을 위한 것입니다.
 
 ## AI를 사용한 방식
 

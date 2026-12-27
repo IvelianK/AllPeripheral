@@ -65,6 +65,20 @@ KERNEL=="hidraw*", KERNELS=="0003:FEED:6060.*", TAG+="uaccess"
 
 Then run, as root, `udevadm control --reload` and `udevadm trigger --subsystem-match=hidraw --action=change`.
 
+### Emulation of controllers
+
+The emulation of Controllers creates a virtual controller through `/dev/uinput`, which on most systems only root can open. The packages do not change that. To give access to whoever is at the computer, load the module, now and at every start, and add a rule. As root:
+
+```sh
+modprobe uinput
+echo uinput > /etc/modules-load.d/uinput.conf
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' > /etc/udev/rules.d/61-uinput.rules
+udevadm control --reload
+udevadm trigger --subsystem-match=misc --action=change
+```
+
+Without systemd or elogind, write `GROUP="plugdev", MODE="0660"` instead of `TAG+="uaccess"`, with the group from above. From then on, any program run by that user can simulate a keyboard, a mouse or a controller. To undo it, delete the two files and restart. Nothing else needs it: reading, testing and vibration work without it.
+
 ### Icon, shortcuts and audio
 
 | Part | Needs |

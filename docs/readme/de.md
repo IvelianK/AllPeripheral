@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral: eine lokale App für Tastaturen, Mäuse und Headsets verschiedener Marken" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: eine lokale App für Tastaturen, Mäuse, Headsets und Controller verschiedener Marken" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@ Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauc
 
 - **Ton:** Lautstärke, Balance und Standardgerät für jeden Ausgang und jedes Mikrofon, ein Lautsprechertest und ein Mikrofontest. Wenn du [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installierst, auch ein Equalizer für den ganzen Computer, Rauschreduzierung und Stimmeffekte. Das ist optional.
 - **Beleuchtung:** ein Effekt, eine Palette oder eine gespeicherte Beleuchtung für alle deine Geräte.
-- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md).
+- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. Die vier Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht. [Viele Spiele verbieten sie](../anti-cheat.md).
 - **Aktualisierungen:** die Version jedes Geräts und die offizielle Seite seines Herstellers. Unter Linux lässt sich über fwupd auch Firmware installieren.
 
 Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
@@ -81,13 +81,14 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1200 Modelle von über 130 Marken:
+Mehr als 1300 Modelle von über 130 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
-| **Mäuse** (über 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Tastaturen** (über 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Headsets und Audio** (über 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
+| **Mäuse** (über 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **Tastaturen** (über 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Headsets und Audio** (über 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
+| **Controller** (4) | Razer und 8BitDo, die ihre Einstellungen selbst speichern |
 
 Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
@@ -122,6 +123,8 @@ Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Controlle
 
 Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, und `--quit` beendet die laufende Instanz.
 
+`allperipheral --restore [Datei]` startet mit der letzten Kopie deiner Einstellungen oder mit dieser Datei. Wiederholst du es, wechselt es zwischen den beiden letzten. Die Kopien liegen neben `config.json` und entstehen bei jedem Versionswechsel von selbst.
+
 `--scene "Name"` wendet eine Szene in der laufenden Instanz an, etwa für eine Desktopverknüpfung, ein Stream Deck oder eine geplante Aufgabe. Auf der Seite der Szenen kopiert eine Schaltfläche den ganzen Befehl; in PowerShell schreibst du `&` davor. Der Befehl wartet, bis die Szene angewendet ist, und endet mit 0, wenn alles geklappt hat, 1, wenn etwas fehlgeschlagen ist, 2, wenn AllPeripheral nicht läuft, 3, wenn es keine Szene mit diesem Namen gibt, und 4, wenn es nach zweieinhalb Minuten noch daran arbeitet.
 
 ## Spiele und Anti-Cheat
@@ -149,7 +152,7 @@ Andere sind auf ihrem Gebiet ausgereifter und passen vielleicht besser zu dir:
 | Headsets über die Kommandozeile oder ein Skript | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mäuse und Tastaturen über eine Webseite, ganz ohne Installation | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral ist für alle, die Tastatur, Maus und Headset in einem Programm haben wollen, ohne Konto und ohne Cloud.
+AllPeripheral ist für alle, die Tastatur, Maus, Headset und Controller in einem Programm haben wollen, ohne Konto und ohne Cloud.
 
 ## Wie KI eingesetzt wurde
 

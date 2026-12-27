@@ -4,7 +4,7 @@ arch: ${ARCH}
 version: ${VERSION}
 section: utils
 maintainer: IvelianK <195200644+IvelianK@users.noreply.github.com>
-description: Configures keyboards, mice and headsets of many brands from a local web interface.
+description: Configures keyboards, mice, headsets and controllers of many brands from a local web interface.
 vendor: IvelianK
 homepage: https://github.com/IvelianK/AllPeripheral
 license: GPL-3.0-or-later AND GPL-3.0-only AND MIT AND Apache-2.0

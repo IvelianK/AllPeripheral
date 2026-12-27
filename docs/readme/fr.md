@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral : une seule application locale pour les claviers, souris et casques de différentes marques" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral : une seule application locale pour les claviers, souris, casques et manettes de différentes marques" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@ Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celle
 
 - **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction de bruit et des effets de voix. C'est facultatif.
 - **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
-- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md).
+- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin. [Beaucoup de jeux l'interdisent](../anti-cheat.md).
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
 
 Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
@@ -81,13 +81,14 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1200 modèles de plus de 130 marques :
+Plus de 1300 modèles de plus de 130 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
-| **Souris** (plus de 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Claviers** (plus de 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Casques et audio** (plus de 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
+| **Souris** (plus de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **Claviers** (plus de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Casques et audio** (plus de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
+| **Manettes** (4) | Razer et 8BitDo, celles qui conservent elles-mêmes leurs réglages |
 
 L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
@@ -122,6 +123,8 @@ Il n'installe pas de pilotes et ne regarde pas les autres processus. Les manette
 
 Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--quit` ferme l'instance en cours.
 
+`allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version.
+
 `--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. Elle attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
 
 ## Jeux et anti-triche
@@ -149,7 +152,7 @@ D'autres sont plus mûrs dans leur domaine et vous conviendront peut-être mieux
 | Les casques en ligne de commande ou depuis un script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Les souris et claviers depuis une page web, sans rien installer | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral s'adresse à ceux qui veulent clavier, souris et casque dans un seul programme, sans compte ni cloud.
+AllPeripheral s'adresse à ceux qui veulent clavier, souris, casque et manette dans un seul programme, sans compte ni cloud.
 
 ## Comment l'IA a été utilisée
 

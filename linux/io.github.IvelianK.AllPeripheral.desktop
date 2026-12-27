@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=AllPeripheral
-Comment=Configure keyboards, mice and headsets
-Comment[es]=Configura teclados, ratones y auriculares
+Comment=Configure keyboards, mice, headsets and controllers
+Comment[es]=Configura teclados, ratones, auriculares y mandos
 Exec=allperipheral
 Icon=allperipheral
 Categories=Settings;HardwareSettings;
-Keywords=keyboard;mouse;headset;RGB;DPI;
+Keywords=keyboard;mouse;headset;controller;RGB;DPI;

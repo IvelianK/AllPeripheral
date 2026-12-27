@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral：さまざまなブランドのキーボード、マウス、ヘッドセットを1つのローカルアプリで" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral：さまざまなブランドのキーボード、マウス、ヘッドセット、コントローラーを1つのローカルアプリで" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@
 
 - **サウンド：** 各出力とマイクの音量、バランス、既定のデバイスの設定、スピーカーテスト、マイクテスト。[Equalizer APO](https://sourceforge.net/projects/equalizerapo/)をインストールすると、コンピューター全体のイコライザー、ノイズ低減、ボイスエフェクトも使えます。インストールは任意です。
 - **ライト：** 1つのエフェクト、パレット、または保存したライト設定を、すべてのデバイスに適用します。
-- **コントローラー：** デッドゾーン、カーブ、ボタンの変更にはエミュレーションが必要です。エミュレーションは初期設定ではオフで、自分でインストールするドライバーを使います。[多くのゲームで禁止されています](../anti-cheat.md)。
+- **コントローラー：** デッドゾーン、カーブ、ボタンの変更にはエミュレーションが必要です。エミュレーションは初期設定ではオフで、自分でインストールするドライバーを使います。デバイス一覧にある4モデルは、これらを本体に保存するため、エミュレーションは不要です。[多くのゲームで禁止されています](../anti-cheat.md)。
 - **アップデート：** 各デバイスの現在のバージョンと、メーカーの公式ページ。Linuxでは、fwupdを使ってファームウェアをインストールすることもできます。
 
 このほか、デバイスごとの独自プロファイル、エクスポートとインポート、コンピューター起動時の自動起動、色、透明度、サイズを自由に変えられる10種類のテーマ、10言語の表示に対応しています。
@@ -81,13 +81,14 @@
 
 **[全リストからモデルを探す](../devices.md)**：各モデルで変更できる項目と、検証済みかどうかを確認できます。
 
-130を超えるブランドの1200以上のモデルに対応しています。
+130を超えるブランドの1300以上のモデルに対応しています。
 
 | | モデル数の多いブランド |
 |---|---|
-| **マウス**（550以上） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、Keychron |
-| **キーボード**（450以上） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、HATOR、ROCCAT、AULA |
-| **ヘッドセットとオーディオ**（150以上） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze、およびFiiO、Moondrop、TanchjimなどのUSBアダプター |
+| **マウス**（600以上） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、ROCCAT |
+| **キーボード**（500以上） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
+| **ヘッドセットとオーディオ**（180以上） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze、およびFiiO、Moondrop、TanchjimなどのUSBアダプター |
+| **コントローラー**（4） | Razer、8BitDo（設定を本体に保存するもの） |
 
 変更できる範囲はモデルによって大きく異なります。約300モデルでは、ライティングかバッテリー残量だけです。インストールする前に、お使いのモデルを確認してください。
 
@@ -122,6 +123,8 @@ flowchart LR
 
 ターミナルからは、`--background`でブラウザーを開かずに起動し、`--quit`で実行中のAllPeripheralを終了できます。
 
+`allperipheral --restore [ファイル]`は、設定の最新のコピー、または指定したファイルで起動します。繰り返すと、直近の2つが交互に切り替わります。コピーは`config.json`と同じ場所にあり、バージョンが変わると自動で作られます。
+
 `--scene "名前"`は、実行中のAllPeripheralでシーンを適用します。デスクトップのショートカット、Stream Deck、スケジュールされたタスクから使えます。シーンのページには、コマンド全体をコピーするボタンがあります。PowerShellでは先頭に`&`を付けてください。シーンの適用が終わるまで待ち、成功なら0、何かが失敗したら1、AllPeripheralが実行されていなければ2、その名前のシーンがなければ3、2分半たっても終わらなければ4で終了します。
 
 ## ゲームとアンチチート
@@ -149,7 +152,7 @@ AllPeripheralはゲームを読み取ることも、コードを注入するこ�
 | ヘッドセットをコマンドラインやスクリプトから操作する | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | 何もインストールせず、Webページからマウスとキーボードを設定する | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheralは、キーボード、マウス、ヘッドセットを、アカウントもクラウドも使わない1つのプログラムで扱いたい人のためのものです。
+AllPeripheralは、キーボード、マウス、ヘッドセット、コントローラーを、アカウントもクラウドも使わない1つのプログラムで扱いたい人のためのものです。
 
 ## AIをどう使ったか
 

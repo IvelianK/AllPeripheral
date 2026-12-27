@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral: un'unica app locale per tastiere, mouse e cuffie di marche diverse" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral: un'unica app locale per tastiere, mouse, cuffie e controller di marche diverse" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@ Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che
 
 - **Audio:** volume, bilanciamento e dispositivo predefinito di ogni uscita e microfono, una prova degli altoparlanti e una prova del microfono. Se installi [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), anche un equalizzatore per tutto il computer, riduzione del rumore ed effetti voce. È facoltativo.
 - **Luci:** un effetto, una tavolozza o delle luci salvate per tutti i tuoi dispositivi.
-- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md).
+- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. I quattro modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno. [Molti giochi la vietano](../anti-cheat.md).
 - **Aggiornamenti:** la versione di ogni dispositivo e la pagina ufficiale del suo produttore. Su Linux può anche installare firmware tramite fwupd.
 
 Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
@@ -81,13 +81,14 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1200 modelli di più di 130 marche:
+Oltre 1300 modelli di più di 130 marche:
 
 | | Marche con più modelli |
 |---|---|
-| **Mouse** (oltre 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Tastiere** (oltre 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Cuffie e audio** (oltre 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
+| **Mouse** (oltre 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **Tastiere** (oltre 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Cuffie e audio** (oltre 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
+| **Controller** (4) | Razer e 8BitDo, quelli che conservano da soli le proprie impostazioni |
 
 Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
@@ -122,6 +123,8 @@ Non installa driver e non guarda gli altri processi. I controller si leggono con
 
 Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
 
+`allperipheral --restore [file]` si avvia con l'ultima copia delle tue impostazioni, o con quel file. Ripeterlo alterna tra le ultime due. Le copie sono accanto a `config.json` e si creano da sole quando cambia la versione.
+
 `--scene "Nome"` applica una scena nell'istanza in esecuzione, per un collegamento sul desktop, uno Stream Deck o un'attività pianificata. La pagina delle scene ha un pulsante che copia il comando completo; in PowerShell, scrivi `&` davanti. Aspetta che la scena sia applicata e termina con 0 se è andato tutto bene, 1 se qualcosa non è riuscito, 2 se AllPeripheral non è in esecuzione, 3 se non c'è nessuna scena con quel nome e 4 se dopo due minuti e mezzo non ha ancora finito.
 
 ## Giochi e anti-cheat
@@ -149,7 +152,7 @@ Altri sono più maturi nel loro campo e potrebbero fare di più al caso tuo:
 | Cuffie dalla riga di comando o da uno script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mouse e tastiere da una pagina web, senza installare nulla | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral è per chi vuole tastiera, mouse e cuffie in un solo programma, senza account e senza cloud.
+AllPeripheral è per chi vuole tastiera, mouse, cuffie e controller in un solo programma, senza account e senza cloud.
 
 ## Come è stata usata l'IA
 

@@ -4,7 +4,7 @@ pkgver=0.1.0alpha.7
 # pacman does not allow a hyphen in the version.
 _tag=0.1.0-alpha.7
 pkgrel=1
-pkgdesc='Configures keyboards, mice and headsets of many brands from a local web interface'
+pkgdesc='Configures keyboards, mice, headsets and controllers of many brands from a local web interface'
 arch=(x86_64 aarch64)
 url='https://github.com/IvelianK/AllPeripheral'
 license=('GPL-3.0-or-later AND GPL-3.0-only')

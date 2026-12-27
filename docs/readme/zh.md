@@ -1,4 +1,4 @@
-<p align="center"><img src="../images/banner.png" alt="AllPeripheral：用一个本地应用管理不同品牌的键盘、鼠标和耳机" width="100%"></p>
+<p align="center"><img src="../images/banner.png" alt="AllPeripheral：用一个本地应用管理不同品牌的键盘、鼠标、耳机和手柄" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -54,7 +54,7 @@
 
 - **声音：** 每个输出设备和麦克风的音量、平衡和默认设备设置，以及扬声器测试和麦克风测试。如果安装 [Equalizer APO](https://sourceforge.net/projects/equalizerapo/)，还可以使用适用于整台电脑的均衡器、降噪和变声效果。它是可选的。
 - **灯光：** 为所有设备应用同一种灯效、调色板或已保存的灯光。
-- **手柄：** 死区、曲线和按键更改需要开启模拟。模拟默认关闭，并使用由你自行安装的驱动程序。[许多游戏禁止使用模拟](../anti-cheat.md)。
+- **手柄：** 死区、曲线和按键更改需要开启模拟。模拟默认关闭，并使用由你自行安装的驱动程序。设备列表中的四款型号自身就能保存这些设置，无需模拟。[许多游戏禁止使用模拟](../anti-cheat.md)。
 - **更新：** 每台设备当前的版本及其厂商的官方页面。在 Linux 上还可以通过 fwupd 安装固件。
 
 此外还有：每台设备的自定义配置文件、导出和导入、开机自启、十种可自定义颜色、透明度和尺寸的主题，以及十种语言。
@@ -81,13 +81,14 @@
 
 **[在完整列表中搜索你的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
 
-支持来自 130 多个品牌的 1200 多款型号：
+支持来自 130 多个品牌的 1300 多款型号：
 
 | | 型号最多的品牌 |
 |---|---|
-| **鼠标**（550 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、Keychron |
-| **键盘**（450 多款） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Lenovo、SteelSeries、Cooler Master、DrunkDeer、HATOR、ROCCAT、AULA |
-| **耳机和音频设备**（150 多款） | SteelSeries、Razer、HyperX、Logitech、Corsair、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
+| **鼠标**（600 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、ROCCAT |
+| **键盘**（500 多款） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
+| **耳机和音频设备**（180 多款） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
+| **手柄**（4 款） | Razer、8BitDo，即自身能保存设置的型号 |
 
 不同型号可更改的内容差别很大。其中约 300 款只支持灯光或电池电量，安装前请先查一下你的型号。
 
@@ -122,6 +123,8 @@ flowchart LR
 
 在终端中，`--background` 可在不打开浏览器的情况下启动它，`--quit` 可关闭正在运行的实例。
 
+`allperipheral --restore [文件]` 会使用设置的最近一份副本或指定的文件启动。重复执行会在最近两份之间切换。副本位于 `config.json` 旁边，版本变化时会自动创建。
+
 `--scene "名称"` 会在正在运行的实例中应用场景，可用于桌面快捷方式、Stream Deck 或计划任务。场景页面上有一个按钮，可复制完整命令；在 PowerShell 中，请在前面加上 `&`。命令会等到场景应用完毕再结束：全部成功返回 0，有操作失败返回 1，AllPeripheral 未运行返回 2，没有该名称的场景返回 3，两分半钟后仍未完成返回 4。
 
 ## 游戏与反作弊
@@ -149,7 +152,7 @@ AllPeripheral 不会读取游戏，也不会注入代码，但没有任何程序
 | 通过命令行或脚本控制耳机 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | 在网页中配置鼠标和键盘，无需安装任何东西 | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral 适合想用一个没有账号、没有云服务的程序来管理键盘、鼠标和耳机的人。
+AllPeripheral 适合想用一个没有账号、没有云服务的程序来管理键盘、鼠标、耳机和手柄的人。
 
 ## 如何使用 AI
 

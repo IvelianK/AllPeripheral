@@ -1,5 +1,5 @@
 {
-  description = "Configures keyboards, mice and headsets of many brands from a local web interface";
+  description = "Configures keyboards, mice, headsets and controllers of many brands from a local web interface";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 

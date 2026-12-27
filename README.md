@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.png" alt="AllPeripheral: one local app for keyboards, mice and headsets from different brands" width="100%"></p>
+<p align="center"><img src="docs/images/banner.png" alt="AllPeripheral: one local app for keyboards, mice, headsets and controllers from different brands" width="100%"></p>
 
 <p align="center"><a href="https://www.bestpractices.dev/projects/18738"><img src="https://www.bestpractices.dev/projects/18738/badge" alt="OpenSSF Best Practices"></a></p>
 
@@ -52,7 +52,7 @@ There are pages for the rest of the desk too, and you can turn off the ones you 
 
 - **Sound:** volume, balance and default device of each output and microphone, a speaker test and a microphone test. If you install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), also an equalizer for the whole computer, noise reduction and voice effects. It is optional.
 - **Lights:** one effect, palette or saved look for all your devices.
-- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md).
+- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. The four models in the list of devices keep them themselves and do not need it. [Many games forbid it](docs/anti-cheat.md).
 - **Updates:** the version each device has and the official page of its maker. On Linux it can also install firmware through fwupd.
 
 Also: your own profiles for each device, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
@@ -79,13 +79,14 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,200 models from over 130 brands:
+More than 1,300 models from over 130 brands:
 
 | | Brands with the most models |
 |---|---|
-| **Mice** (over 550) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, Keychron |
-| **Keyboards** (over 450) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Lenovo, SteelSeries, Cooler Master, DrunkDeer, HATOR, ROCCAT, AULA |
-| **Headsets and audio** (over 150) | SteelSeries, Razer, HyperX, Logitech, Corsair, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
+| **Mice** (over 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
+| **Keyboards** (over 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Headsets and audio** (over 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
+| **Controllers** (4) | Razer and 8BitDo, the ones that keep their settings themselves |
 
 How much you can change varies a lot. In about 300 of them it is only the lighting or the battery level: look yours up before you install.
 
@@ -120,6 +121,8 @@ It does not install drivers or look at other processes. Controllers are read wit
 
 From a terminal, `--background` starts it without opening the browser and `--quit` closes the running copy.
 
+`allperipheral --restore [file]` starts with the last copy of your settings, or with that file. Repeating it switches between the last two. The copies are next to `config.json` and are made by themselves when the version changes.
+
 `--scene "Name"` applies a scene in the copy that is running, for a shortcut of the desktop, a Stream Deck or a scheduled task. The page of the scenes has a button that copies the whole command; in PowerShell, write `&` before it. It waits until the scene is applied and ends with 0 if all went well, 1 if something failed, 2 if AllPeripheral is not running, 3 if there is no scene with that name and 4 if after two and a half minutes it is still at it.
 
 ## Games and anti-cheat
@@ -147,7 +150,7 @@ Others are more mature in their field, and may suit you better:
 | Headsets from the command line or a script | [HeadsetControl](https://github.com/Sapd/HeadsetControl) |
 | Mice and keyboards from a web page, with nothing to install | [OpenMouse](https://github.com/OpenMouse-Project/openmouse) |
 
-AllPeripheral is for those who want keyboard, mouse and headset in one program, without an account or a cloud.
+AllPeripheral is for those who want keyboard, mouse, headset and controller in one program, without an account or a cloud.
 
 ## How AI was used
 
