@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn q810() {
         let f = Fake::new([&[0x49, 95], &[0x67, 0], &[0x62, 8], &[0x45, 2], &[0x5c, 3], &[0x75, 12, 2], &[0x4a, 1]]);
-        let s = read(&f.io(), Q810).unwrap();
+        let s = read_all(&f, |io| read(io, Q810));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state"), text(&s, "chatmix")), (json!("95 %"), json!("Muted"), json!("Game 100 %, chat 100 %")));
         assert_eq!((text(&s, "anc"), text(&s, "sidetone"), text(&s, "idle"), text(&s, "light")), (json!(2), json!(3), json!(60), json!(true)));
         let mut replies = vec![vec![0x68, 1]; 10];
@@ -195,7 +195,7 @@ mod tests {
     #[test]
     fn q610() {
         let f = Fake::new([&[0x68, 1], &[0x49, 60], &[0x67, 1], &[0x62, 16], &[0x5c, 2], &[0x75, 6], &[0x4a, 0]]);
-        let s = read(&f.io(), Q610).unwrap();
+        let s = read_all(&f, |io| read(io, Q610));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state"), text(&s, "chatmix")), (json!("60 %"), json!("Active"), json!("Game 100 %, chat 0 %")));
         assert_eq!((text(&s, "sidetone"), text(&s, "idle"), text(&s, "light")), (json!(2), json!(30), json!(false)));
         assert!(s.iter().all(|s| s.id != "anc"));
@@ -214,7 +214,7 @@ mod tests {
     fn q650() {
         let f = Fake::default();
         f.0.borrow_mut().replies = vec![r(1, LINKED, 0xff), r(1, BATTERY, 0x80 | 45), r(1, SIDETONE, 2), r(1, MUTE, 0x7f)].into();
-        let s = read(&f.io(), Q650).unwrap();
+        let s = read_all(&f, |io| read(io, Q650));
         assert_eq!((text(&s, "battery"), text(&s, "mic_mute"), text(&s, "sidetone")), (json!("45 %, charging"), json!(false), json!(0)));
         f.sent();
         f.0.borrow_mut().replies = vec![r(1, MUTE, 0xff)].into();
@@ -232,7 +232,7 @@ mod tests {
         let f = Fake::default();
         // An event in between is ignored.
         f.0.borrow_mut().replies = vec![r(1, LINKED, 0x80), r(3, BATTERY, 1), r(1, BATTERY, 80), r(1, MIX, 178), r(1, AMBIENT, 0), r(1, ANC, 0x80), r(1, SPATIAL, 0x82), r(1, MUTE, 0)].into();
-        let s = read(&f.io(), Q950).unwrap();
+        let s = read_all(&f, |io| read(io, Q950));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state")), (json!("80 %"), json!("Active")));
         assert_eq!((text(&s, "anc"), text(&s, "spatial"), text(&s, "chat_mix")), (json!(1), json!(2), json!(50)));
         assert_eq!(f.sent()[0], (vec![0x88, 0, 0xdd, 1, 0, 1, 0, 2, 0, 0x35], 64));

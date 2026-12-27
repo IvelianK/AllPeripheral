@@ -238,7 +238,7 @@ mod tests {
         let f = Fake::default();
         let load = |all: Vec<Vec<u8>>| f.0.borrow_mut().replies = all.into();
         load(vec![r(1, &[5, 0, 0, 1, 0x0f, 0xa0, 80]), r(9, &[5, 0, 0, 1, 0x0f, 0xa0, 64]), r(9, &[POWER_OFF, 1, 0x84, 3])]);
-        let s = read(&f.io(), V2Pro).unwrap();
+        let s = read_all(&f, |io| read(io, V2Pro));
         assert_eq!((text(&s, "battery"), text(&s, "idle")), (json!("64 %"), json!(15)));
         assert_eq!(f.sent()[0], (vec![0xff, 0x0a, 0, 0xfd, 4, 0x12, 0xf1, 2, 5], 64));
         write(&f.io(), V2Pro, "sidetone", &n(100)).unwrap();

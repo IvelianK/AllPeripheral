@@ -734,6 +734,8 @@ pub(crate) mod tests {
         /// What it says from time to time on its own.
         says: Vec<u8>,
         paused: u64,
+        /// How many answers are left until the one that arrives wrong, and how.
+        spoil: Option<(usize, usize)>,
     }
 
     impl<S> Port for Sim<S> {
@@ -758,7 +760,15 @@ pub(crate) mod tests {
             if ms <= 5 { Ok(0) } else { self.input(buf) }
         }
         fn input(&self, buf: &mut [u8]) -> Result<usize> {
-            let r = self.0.borrow_mut().queue.pop_front().unwrap_or_default();
+            let mut s = self.0.borrow_mut();
+            let mut r = s.queue.pop_front().unwrap_or_default();
+            s.spoil = match s.spoil {
+                Some((0, how)) => {
+                    crate::fuzz::spoil(&mut r, how);
+                    None
+                }
+                other => other.map(|(left, how)| (left - 1, how)),
+            };
             let n = r.len().min(buf.len());
             buf[..n].copy_from_slice(&r[..n]);
             Ok(n)
@@ -770,7 +780,7 @@ pub(crate) mod tests {
 
     impl<S: 'static + Clone> Sim<S> {
         pub fn new(state: S, answer: fn(&mut S, &[u8]) -> Vec<Vec<u8>>) -> Self {
-            Sim(Rc::new(RefCell::new(SimState { state, answer, queue: VecDeque::new(), sent: vec![], says: vec![], paused: 0 })))
+            Sim(Rc::new(RefCell::new(SimState { state, answer, queue: VecDeque::new(), sent: vec![], says: vec![], paused: 0, spoil: None })))
         }
         pub fn dev(&self) -> Dev {
             Dev::new(Io::new(Box::new(self.clone()), None), vec![8])
@@ -851,6 +861,26 @@ pub(crate) mod tests {
             }
             assert!(self.set("made_up", json!(1)).is_err());
             crate::fuzz::contract(&mut self.mouse, skip);
+            self.spoiled();
+        }
+        /// With any one of the answers wrong, it reads or fails, and the next time it reads the same as before.
+        #[track_caller]
+        fn spoiled(&mut self) {
+            let before = json!(self.all());
+            for how in 0..crate::fuzz::SPOILS {
+                for at in 0.. {
+                    self.sim.0.borrow_mut().spoil = Some((at, how));
+                    let _ = self.mouse.read();
+                    let mut s = self.sim.0.borrow_mut();
+                    s.queue.clear();
+                    let reached = s.spoil.take().is_none();
+                    drop(s);
+                    assert_eq!(json!(self.all()), before, "answer {at}, {how}");
+                    if !reached {
+                        break;
+                    }
+                }
+            }
         }
     }
 

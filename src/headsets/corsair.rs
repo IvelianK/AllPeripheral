@@ -263,7 +263,7 @@ mod tests {
     fn void() {
         let v = Void { hs70: false };
         let f = Fake::new([&[0x65, 0, 0, 0, 0], &[0x64, 0, 0x80 | 77, 177, 4]]);
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state")), (json!("77 %, charging"), json!("Muted")));
         assert_eq!(f.sent(), [(vec![0xc9, 0x64], 2)]);
@@ -284,7 +284,7 @@ mod tests {
     fn v2() {
         const V2: Variant = V2 { max: false };
         let f = Fake::new([&[1], &[1, 1, 2, 0, 1, 0], &[1, 1, 2, 0, 0x52, 3], &[1, 1, 2, 0, 0, 0], &[1, 1, 2, 0, 1, 0]]);
-        let s = read(&f.io(), V2).unwrap();
+        let s = read_all(&f, |io| read(io, V2));
         writable(&s, |id, i| write(&Fake::default().io(), V2, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state")), (json!("85 %, charging"), json!("Active")));
         let sent: Vec<_> = f.sent().into_iter().map(|(b, l)| (b[2], b[4], l)).collect();
@@ -367,7 +367,7 @@ mod tests {
         };
         // Battery, charging, brightness, power off, its time, muted, sidetone off, its level.
         let f = io(&[800, 2, 400, 1, 900_000, 0, 0, 300]);
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert_eq!((text(&s, "lights"), text(&s, "brightness"), text(&s, "idle")), (json!(true), json!(40), json!(15)));
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_state")), (json!(30), json!("Active")));
         assert_eq!(f.sent().iter().map(|s| s.0[3]).collect::<Vec<_>>(), [0x0f, 0x10, 2, 0x0d, 0x0e, 0x8e, 0x46, 0x47]);
@@ -380,7 +380,7 @@ mod tests {
     fn virtuoso() {
         let v = Virtuoso { wired: false, sidetone: true };
         let f = Fake::new([&[1, 1, 2, 0, 0x20, 3, 0, 0], &[1, 1, 2, 0, 1, 0, 0, 0]]);
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert_eq!(text(&s, "battery"), "80 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
         assert_eq!(f.sent()[..2], [(vec![2, 9, 2, 0x0f], 64), (vec![2, 9, 2, 0x10], 64)]);

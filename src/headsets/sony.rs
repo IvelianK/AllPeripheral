@@ -227,7 +227,7 @@ mod tests {
         let mut bad = reply(BATTERY, 0x10, 2, &[1, 50]);
         bad[14] = 51;
         let f = Fake::new([&reply(BATTERY, 0xa0, 1, &[0, 10]), &bad, &reply(BATTERY, 0x10, 2, &[1, 80]), &reply(MIX, 0x10, 3, &[90])]);
-        let s = read(&f.io(), InzoneH5).unwrap();
+        let s = read_all(&f, |io| read(io, InzoneH5));
         writable(&s, |id, i| write(&Fake::default().io(), InzoneH5, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("80 %, charging"), json!("Game 0 %, chat 100 %")));
         assert_eq!(f.sent()[0], (vec![2, 12, 1, 0, 0xfc, 8, 0x96, 0xc3, 0x41, 4, 1, 2, 0, 0xa1], 64));
@@ -251,7 +251,7 @@ mod tests {
         }
         // What a real one answered.
         let f = answers(&[(BATTERY, &[0, 0x24]), (MIX, &[0x14]), (VOLUME, &[0, 0x14, 0xff]), (SIDETONE, &[4, 0xff]), (MIC, &[0, 0xff, 0xff]), (MIC_REMOVED, &[0]), (AMBIENT, &[2, 0x14, 0xff, 0]), (STARTUP, &[0]), (BUTTON, &[1, 1, 1]), (IDLE, &[5, 5]), (VOICE, &[1]), (LANGUAGE, &[0]), (BLUETOOTH, &[2])]);
-        let s = read(&f.io(), InzoneH9Ii).unwrap();
+        let s = read_all(&f, |io| read(io, InzoneH9Ii));
         writable(&s, |id, i| write(&Fake::default().io(), InzoneH9Ii, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "mic_attached"), text(&s, "mic_state")), (json!("36 %"), json!("Attached"), json!("Active")));
         let values = ["chat_mix", "volume", "sidetone", "anc", "anc_ambient", "anc_startup", "anc_button", "idle", "voice_language"].map(|id| text(&s, id));
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn inzone_buds() {
         let f = answers(&[(BATTERY, &[0, 0x44, 0, 0x43, 0xff, 0x61]), (MIX, &[0x32]), (VOLUME, &[0, 0x15, 0xff]), (SIDETONE, &[0, 0xff]), (MIC, &[0, 0xff, 0xff]), (AMBIENT, &[2, 0x14, 0xff, 1]), (IDLE, &[0x0f]), (VOICE, &[1]), (LANGUAGE, &[1])]);
-        let s = read(&f.io(), InzoneBuds).unwrap();
+        let s = read_all(&f, |io| read(io, InzoneBuds));
         writable(&s, |id, i| write(&Fake::default().io(), InzoneBuds, id, i));
         assert_eq!(["battery", "battery_left", "battery_right", "battery_case"].map(|id| text(&s, id)), ["67 %", "68 %", "67 %", "97 %"]);
         assert_eq!(["chat_mix", "volume", "sidetone", "idle", "voice_language"].map(|id| text(&s, id)), [50, 21, 0, 15, 1].map(|n| json!(n)));
@@ -277,7 +277,7 @@ mod tests {
         write(&f.io(), InzoneBuds, "mic_mute", &n(1)).unwrap();
         assert_eq!(f.sent()[1].0[9..16], [0x24, 2, 3, 0, 1, 0xff, 0xff]);
         let one = answers(&[(BATTERY, &[0, 0x2f, 0, 0xff, 0xff, 0x22])]);
-        let s = read(&one.io(), InzoneBuds).unwrap();
+        let s = read_all(&one, |io| read(io, InzoneBuds));
         assert_eq!(text(&s, "battery"), "47 %");
         assert!(s.iter().all(|s| s.id != "battery_right"));
         assert_eq!(read(&answers(&[(BATTERY, &[0, 0xff, 0, 0xff, 0xff, 0xff])]).io(), InzoneBuds).err(), Some(Error::Offline));

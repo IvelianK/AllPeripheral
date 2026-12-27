@@ -211,7 +211,7 @@ mod tests {
     fn plain() {
         let f = Fake::new([&[0x55, 0x65, 9, 7], &[0x55, 0x65, 70, 3], &[0x55, 0x11, 2, 0]]);
         let v = Plain { lights: true };
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert_eq!((text(&s, "battery"), text(&s, "eq_preset")), (json!("70 %, charging"), json!(2)));
         assert_eq!(f.sent(), [(vec![0x55, 0x65, 1], 64), (vec![0x55, 0x11], 64)]);
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn turbo() {
         let f = Fake::new([&[0x55, 0x65, 70, 2], &[0x55, 0x11, 0, 0], &[0x55, 0x22, 2, 4], &[0x55, 0x22, 4, 16]]);
-        let s = read(&f.io(), Turbo).unwrap();
+        let s = read_all(&f, |io| read(io, Turbo));
         assert_eq!((text(&s, "idle"), text(&s, "prompts")), (json!(30), json!(16)));
         writable(&s, |id, i| write(&Fake::default().io(), Turbo, id, i));
         f.sent();
@@ -256,7 +256,7 @@ mod tests {
         checked[10] = 1 ^ 3 ^ 1 ^ 0x0b ^ 1 ^ (0x80 | 55);
         let replies = [&says(NOTIFY, 1, &[0])[..], &checked, &says(1, 0x0c, &[1]), &says(1, 4, &g), &says(1, 0x0e, &[0, 30]), &says(1, 0x0d, &[7])];
         let f = Fake::new(replies);
-        let s = read(&f.io(), Framed).unwrap();
+        let s = read_all(&f, |io| read(io, Framed));
         assert_eq!((text(&s, "battery"), text(&s, "eq_preset"), text(&s, "idle"), text(&s, "prompts")), (json!("55 %, charging"), json!(1), json!(30), json!(7)));
         assert_eq!(text(&s, "eq").as_array().unwrap()[..2], [json!(-4.5), json!(-3.5)]);
         assert_eq!(f.sent()[2].0, [0x55, 0xaa, 1, 0, 3, 0, 1, 4, 1, 0xfd]);
@@ -279,7 +279,7 @@ mod tests {
         let mut r = padded(&[0xaa, 7, 0, 0, 0, 30, 1, 1, 5, 4, 2, 0, 1, 2, 3], 63);
         r[35] = 1;
         let f = Fake::new([&r]);
-        let s = read(&f.io(), Dock).unwrap();
+        let s = read_all(&f, |io| read(io, Dock));
         assert_eq!((text(&s, "effect"), text(&s, "brightness")), (json!({"effect": "breathing", "colors": ["#010203"], "speed": 1}), json!(3)));
         writable(&s, |id, i| write(&Fake::new([&r]).io(), Dock, id, i));
         f.sent();

@@ -715,7 +715,7 @@ mod tests {
         offline(Arctis1, &[6, 0x12, 1, 64, 0, 0, 0, 0]);
         level(Arctis9, &[0, 0, 0, 0x9a, 1, 0, 0, 0, 0, 19, 0, 0], "100 %, charging");
         let f = Fake::new([&[6, 0x18, 50], &[6, 0x24, 0, 223]]);
-        let s = read(&f.io(), Arctis7).unwrap();
+        let s = read_all(&f, |io| read(io, Arctis7));
         writable(&s, |id, i| write(&Fake::default().io(), Arctis7, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("50 %"), json!("Game 100 %, chat 50 %")));
         assert_eq!(f.sent(), [(vec![6, 0x18], 2), (vec![6, 0x24], 2)]);
@@ -822,7 +822,7 @@ mod tests {
         let mut audio = bytes(&[&[0x20], &curve_of([0, 40, 21, 20, 20, 20, 20, 20, 20, 20]), &[14, 7, 1]]);
         (audio[1], audio[3], audio[5]) = (100, 3, 0xe8);
         let f = Fake::new([&status, &[0xb0], &audio, &[0xa0, 30, 4], &[0x36, 1]]);
-        let s = read(&f.io(), Nova5).unwrap();
+        let s = read_all(&f, |io| read(io, Nova5));
         writable(&s, |id, i| write(&Fake::default().io(), Nova5, id, i));
         assert_eq!((text(&s, "sidetone"), text(&s, "chatmix"), text(&s, "mic_volume"), text(&s, "limiter")), (json!(7), json!("Game 100 %, chat 30 %"), json!(14), json!(true)));
         assert_eq!((text(&s, "idle"), text(&s, "mic_light"), text(&s, "long_range")), (json!(30), json!(4), json!(false)));
@@ -875,7 +875,7 @@ mod tests {
         sends(V, "sidetone", n(3), &[&[0, 0x39, 3], &[0, 9]], 64);
         let kept = bytes(&[&[0x32, 0], &curve_of([0, 0xf1, 120, 0, 0, 0, 0, 0, 0, 0]), &[0, 0]]);
         let f = Fake::new([&[0xb0, 3, 83, 3, 100, 100, 0, 1, 2, 1], &[0x20, 7, 2, 1], &[0xa0, 30, 3], &kept]);
-        let s = read(&f.io(), V).unwrap();
+        let s = read_all(&f, |io| read(io, V));
         writable(&s, |id, i| write(&Fake::default().io(), V, id, i));
         assert_eq!(f.sent(), [(vec![0, 0xb0], 2), (vec![0, 0x20], 64), (vec![0, 0xa0], 64), (vec![0, 0x32], 64)]);
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_volume"), text(&s, "limiter"), text(&s, "idle"), text(&s, "mic_light")), (json!(2), json!(7), json!(true), json!(30), json!(3)));
@@ -917,7 +917,7 @@ mod tests {
         offline(NovaPro, &status16(&[(0, 6), (15, 1)]));
         let wireless = [6, 0xb0, 1, 2, 0, 0, 8, 4, 7, 1, 2, 10, 5, 1, 8, 8];
         let f = Fake::new([&wireless, &[7, 0x45, 1, 1], &STATION, &[6, 0x80, 3, 9, 1, 0, 0, 0]]);
-        let s = read(&f.io(), NovaPro).unwrap();
+        let s = read_all(&f, |io| read(io, NovaPro));
         writable(&s, |id, i| write(&Fake::default().io(), NovaPro, id, i));
         assert_eq!(f.sent(), [(vec![6, 0xb0], 31), (vec![6, 0x20], 31), (vec![6, 0x80], 31)]);
         for (id, want) in [
@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn nova_pro_wired() {
         let f = Fake::new([&STATION, &[6, 0x80, 0, 10]]);
-        let s = read(&f.io(), NovaProWired).unwrap();
+        let s = read_all(&f, |io| read(io, NovaProWired));
         writable(&s, |id, i| write(&Fake::default().io(), NovaProWired, id, i));
         assert_eq!((text(&s, "gain"), text(&s, "bright_screen_idle")), (json!(2), json!(0)));
         assert!(s.iter().all(|s| !["battery", "anc", "bt_on", "idle"].contains(&s.id)));

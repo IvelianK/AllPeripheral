@@ -463,7 +463,7 @@ mod tests {
         let battery40 = |from| [1, 0xeb, 0xfe, 1, 0, 4, 0, from, 0, 6, 0, 0x5f, 0, 0x12, 0, 3, 0, 0x28, 0];
         let tone = |from| [1, 0xeb, 0xfe, 1, 0, 4, 0, from, 0, 6, 0, 0xab, 0, 0x0a, 0, 0x0c, 0, 0xad, 0];
         let f = Fake::new([&connected, &battery40(4), &tone(4)]);
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "sidetone")), (json!("40 %"), json!(0xad)));
         let sent = f.sent();
@@ -482,7 +482,7 @@ mod tests {
     fn jabra_link() {
         let v = Jabra { address: 4 };
         let f = Fake::new([&[5, 0, 4, 9, 0xc8, 0x12, 2, 0, 1], &[5, 0, 4, 0, 0xc8, 0x12, 2, 1, 80], &[5, 0, 4, 1, 0xc8, 0x13, 0x7c, 0, 0xfd]]);
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "sidetone")), (json!("80 %, charging"), json!(3)));
         assert_eq!(f.sent(), [(vec![5, 4, 0, 0, 0x46, 0x12, 2], 64), (vec![5, 4, 0, 1, 0x46, 0x13, 0x7c], 64)]);
@@ -504,7 +504,7 @@ mod tests {
         let hello = |from| [7, 1, 1, 0x10, 7, from, 0, 0, 8, 1, 2];
         let level = [7, 1, 1, 0x10, 0x0c, 2, 0, 0, 3, 0x0a, 0x1a, 5, 11, 1, 1, 0x2c];
         let f = Fake::new([&hello(0), &[0x9b, 1], &hello(2), &level]);
-        let s = read(&f.io(), Poly { bt600: true }).unwrap();
+        let s = read_all(&f, |io| read(io, Poly { bt600: true }));
         assert_eq!(text(&s, "battery"), "50 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), Poly { bt600: true }, id, i));
         let sent = f.sent();
@@ -524,7 +524,7 @@ mod tests {
         let mut r = [0; 61];
         (r[0], r[1], r[7]) = (0x27, 1, 66);
         let f = Fake::new([&r]);
-        let s = read(&f.io(), Lenovo).unwrap();
+        let s = read_all(&f, |io| read(io, Lenovo));
         assert_eq!(text(&s, "battery"), "66 %");
         writable(&s, |id, i| write(&Fake::default().io(), Lenovo, id, i));
         assert_eq!(f.sent(), [(vec![0x24, 1], 61)]);
@@ -542,7 +542,7 @@ mod tests {
     #[test]
     fn report_55() {
         let f = Fake::new([&[0x55, 0x10, 0, 0, 0], &[0x55, 0x65, 88, 3, 1]]);
-        let s = read(&f.io(), Atk).unwrap();
+        let s = read_all(&f, |io| read(io, Atk));
         writable(&s, |id, i| write(&Fake::default().io(), Atk, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "eq_preset")), (json!("88 %, charging"), json!(1)));
         assert_eq!(f.sent(), [(vec![0x55, 0x65, 1], 64)]);
@@ -580,7 +580,7 @@ mod tests {
         let voice = |on| [0x4b, 0x80, 0x2b, 3, on, 7, 2];
         let level = [0x4b, 0x80, 0x27, 6, 0, 0, 0, 0, 0, 64];
         let f = Fake::new([&link[..], &level, &link, &light(1), &link, &voice(0)]);
-        let s = read(&f.io(), Moondrop).unwrap();
+        let s = read_all(&f, |io| read(io, Moondrop));
         assert_eq!((text(&s, "battery"), text(&s, "lights"), text(&s, "voice")), (json!("64 %"), json!(true), json!(false)));
         assert_eq!(f.sent()[..2], [(vec![0x4b, 0x80, 0x31], 64), (vec![0x4b, 0x80, 0x27], 64)]);
         let f = Fake::new([&link[..], &voice(0), &link, &voice(0), &link, &voice(1)]);
@@ -626,7 +626,7 @@ mod tests {
     #[test]
     fn fifine() {
         let f = Fake::new([&[0x55, 0x65, 60, 3]]);
-        let s = read(&f.io(), Fifine).unwrap();
+        let s = read_all(&f, |io| read(io, Fifine));
         assert_eq!(text(&s, "battery"), "60 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), Fifine, id, i));
         for off in [[0x55, 0x0a, 0, 0], [0x55, 0x65, 0, 0x1a]] {

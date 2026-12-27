@@ -816,7 +816,7 @@ mod tests {
             r(0, &[18, 0, 1]), r(18, &[1]),
             r(0, &[0]),
         ]);
-        let s = read(&f.io(), G522).unwrap();
+        let s = read_all(&f, |io| read(io, G522));
         assert_eq!(s.iter().map(|s| s.id).collect::<Vec<_>>(), ["battery", "sidetone", "idle", "light_dim", "light_sleep", "eq", "mic_voice_noise", "mic_gate", "voice", "effect", "mic_state", "mic_gain", "mic_noise", "mic_ai", "mic_ai_level", "saver"]);
         assert_eq!(text(&s, "effect"), json!({"effect": "breathing", "colors": ["#010203"], "speed": 2}));
         assert_eq!((text(&s, "mic_state"), text(&s, "mic_gain"), text(&s, "mic_noise")), (json!("Muted"), json!(1), json!(true)));
@@ -978,7 +978,7 @@ mod tests {
     fn a50_gen5() {
         let r = |b: &[u8]| padded(b, 64);
         let f = play(vec![r(&[2, 0x0c, 6, 0, 6, 0x0c, 80, 0, 1]), r(&[2, 0x0c, 4, 0, 0x0a, 0x0c, 3]), r(&[2, 0x0c, 6, 0, 8, 0x0c, 0, 0, 21])]);
-        let s = read(&f.io(), A50Gen5).unwrap();
+        let s = read_all(&f, |io| read(io, A50Gen5));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix"), text(&s, "volume")), (json!("80 %, charging"), json!("Game 50 %, chat 100 %"), json!(21)));
         assert_eq!(f.sent(), [(vec![2, 0x0c, 3, 0, 6, 0x0c], 64), (vec![2, 0x0c, 3, 0, 0x0a, 0x0c], 64), (vec![2, 0x0c, 3, 0, 8, 0x0c], 64)]);
         writable(&s, |id, i| write(&f.io(), A50Gen5, id, i));
@@ -997,7 +997,7 @@ mod tests {
     fn a50_gen4() {
         let r = |b: &[u8]| padded(b, 64);
         let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 2, 1, 0x80 | 45]), r(&[2, 2, 1, 128]), r(&[2, 2, 4, 0x68, 5, 30, 30]), r(&[2, 2, 4, 0x68, 4, 70, 70]), r(&[2, 2, 4, 0x68, 0, 1, 9]), r(&[2, 2, 4, 0x68, 1, 2, 9]), r(&[2, 2, 4, 0x68, 2, 3, 9]), r(&[2, 2, 4, 0x68, 3, 4, 9]), r(&[2, 2, 1, 2]), r(&[2, 2, 12, 0x69, 2, 5, 12, 13, 12, 24, 1, 1, 1, 1, 1]), r(&[2, 2, 3, 0x6a, 3, 0]), r(&[2, 2, 1, 2]), r(&[2, 2, 1, 40]), r(&[2, 2, 1, 15])]);
-        let s = read(&f.io(), A50Gen4).unwrap();
+        let s = read_all(&f, |io| read(io, A50Gen4));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("45 %, charging"), json!("Game 100 %, chat 100 %")));
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_volume"), text(&s, "preset")), (json!(30), json!(70), json!(1)));
         assert_eq!(["stream_game", "noise", "mic_eq", "eq", "prompts", "idle"].map(|id| text(&s, id)), [json!(3), json!(2), json!(2), json!([-7, 0, 1, 0, 12]), json!(40), json!(15)]);
@@ -1084,7 +1084,7 @@ mod tests {
         let mut gate = vec![2, 2, 21, 0xaa];
         gate.extend(MIXAMP_GATES[1]);
         let f = play(vec![r(&[2, 2, 2, 0xac, 1]), level(9, 30), level(8, 70), level(1, 1), level(3, 2), level(5, 3), level(7, 4), r(&gate), r(&[2, 2, 12, 0xa9, 1, 15, 13, 12, 11, 5, 12, 12, 12, 12, 12])]);
-        let s = read(&f.io(), MixAmp).unwrap();
+        let s = read_all(&f, |io| read(io, MixAmp));
         assert_eq!((text(&s, "sidetone"), text(&s, "stream_aux"), text(&s, "noise"), text(&s, "preset")), (json!(30), json!(4), json!(1), json!(1)));
         assert_eq!(text(&s, "eq"), json!([3, 1, 0, -1, -7]));
         f.sent();
@@ -1118,7 +1118,7 @@ mod tests {
         write(&f.io(), G930, "sidetone", &n(128)).unwrap();
         assert_eq!(f.sent(), [(vec![0xff, 0x0a, 0, 0xff, 0xf4, 0x10, 5, 0xda, 0x8f, 0xf2, 1, 128], 64)]);
 
-        let s = read(&f.io(), Zone).unwrap();
+        let s = read_all(&f, |io| read(io, Zone));
         writable(&s, |id, i| write(&f.io(), Zone, id, i));
         write(&f.io(), Zone, "rotate_mute", &n(1)).unwrap();
         assert_eq!(f.sent(), [(vec![0x22, 0xf1, 4, 0, 4, 0x3d, 10], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x3d], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x6d], 20), (vec![0x22, 0xf1, 4, 0, 5, 0x6d, 1], 20)]);

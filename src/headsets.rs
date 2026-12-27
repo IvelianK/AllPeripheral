@@ -560,6 +560,19 @@ pub(crate) mod fake {
         }
     }
 
+    /// What is read, once it is seen that with any one of the answers wrong it does not stop the program.
+    #[track_caller]
+    pub fn read_all(f: &Fake, read: impl Fn(&Io) -> Result<Vec<Setting>>) -> Vec<Setting> {
+        let Log { replies, sent } = f.0.take();
+        for (at, how) in (0..replies.len()).flat_map(|at| (0..crate::fuzz::SPOILS).map(move |how| (at, how))) {
+            f.0.borrow_mut().replies = replies.clone();
+            crate::fuzz::spoil(&mut f.0.borrow_mut().replies[at], how);
+            let _ = read(&f.io());
+        }
+        *f.0.borrow_mut() = Log { sent, replies };
+        read(&f.io()).unwrap()
+    }
+
     pub fn n(n: u16) -> Input {
         Input { n, ..Default::default() }
     }

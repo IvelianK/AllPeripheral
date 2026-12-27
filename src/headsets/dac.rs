@@ -414,7 +414,7 @@ mod tests {
     fn walkplay() {
         let v = Walkplay(Chip::Plain, 10, -12, 12);
         let f = dac(walk(10, 0, LOW, -3));
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert_eq!(sent(&f)[..2], ["4b8009", "4b8009000001"]);
         assert_eq!((text(&s, "eq")[0].clone(), text(&s, "eq_preamp"), text(&s, "eq_freq_1"), text(&s, "eq_q_1"), text(&s, "eq_type_1")), (json!(2.0), json!(-3.0), json!(120.0), json!(71.0), json!(1)));
         assert_eq!(s.len(), 32);
@@ -474,7 +474,7 @@ mod tests {
         let pass = LOW.replace("7800b60000020100", "7800b60000000400");
         assert_ne!(pass, LOW);
         let f = dac([walk(10, 0, &pass, 0), walk(10, 0, &pass, 0)].concat());
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert!(!s.iter().any(|s| ["eq_freq_1", "eq_q_1", "eq_type_1"].contains(&s.id)) && s.iter().any(|s| s.id == "eq_freq_2"));
         f.sent();
         assert!(matches!(write(&f.io(), v, "eq", &gains(vec![1.0; 10])), Err(Error::Invalid(_))));
@@ -498,7 +498,7 @@ mod tests {
     fn fiio_family() {
         let v = Fiio(Fiio::K13);
         let f = dac(own(Fiio::K13, 160));
-        let s = read(&f.io(), v).unwrap();
+        let s = read_all(&f, |io| read(io, v));
         assert_eq!(sent(&f)[..3], ["07bb0b0000160000ee", "07bb0b0000170000ee", "07bb0b000015010000ee"]);
         assert_eq!((text(&s, "preset"), text(&s, "eq")[1].clone(), text(&s, "eq_preamp"), text(&s, "eq_freq_2"), text(&s, "eq_q_2"), text(&s, "eq_type_2")), (json!(160), json!(-6.0), json!(-3.0), json!(1000.0), json!(283.0), json!(0)));
 

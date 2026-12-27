@@ -325,6 +325,26 @@ fn impossible_values() {
     assert!(tried > 10_000);
 }
 
+/// Ways of spoiling an answer that was right until then.
+pub(crate) const SPOILS: usize = 8;
+pub(crate) fn spoil(b: &mut Vec<u8>, how: usize) {
+    let n = b.len();
+    match how {
+        0 => b.clear(),
+        1 => b.truncate(1),
+        2 => b.truncate(n / 2),
+        3 => b.truncate(n.saturating_sub(1)),
+        // The start is what the drivers check.
+        4 => b[n.min(8)..].fill(0),
+        5 => b[n.min(8)..].fill(0xff),
+        6 => b[n.min(4)..].fill(0xff),
+        _ => {
+            let mut dice = Dice(n as u64 + 1);
+            b[n.min(6)..].fill_with(|| dice.next(256) as u8);
+        }
+    }
+}
+
 /// What should never be where something else is expected. The last ones are for the names.
 fn junk() -> Vec<Value> {
     let deep = |n| (0..n).fold(json!(1), |v, _| json!([v]));
