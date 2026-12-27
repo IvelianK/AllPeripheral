@@ -54,7 +54,7 @@ Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauc
 
 - **Ton:** Lautstärke, Balance und Standardgerät für jeden Ausgang und jedes Mikrofon, ein Lautsprechertest und ein Mikrofontest. Wenn du [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installierst, auch ein Equalizer für den ganzen Computer, Rauschreduzierung und Stimmeffekte. Das ist optional.
 - **Beleuchtung:** ein Effekt, eine Palette oder eine gespeicherte Beleuchtung für alle deine Geräte.
-- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. Die vier Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht. [Viele Spiele verbieten sie](../anti-cheat.md).
+- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md). Die vier Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht.
 - **Aktualisierungen:** die Version jedes Geräts und die offizielle Seite seines Herstellers. Unter Linux lässt sich über fwupd auch Firmware installieren.
 
 Außerdem: eigene Profile für jedes Gerät, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.

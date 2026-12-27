@@ -54,7 +54,7 @@ También hay páginas para el resto del escritorio, y puedes desactivar las que 
 
 - **Sonido:** volumen, balance y dispositivo predeterminado de cada salida y micrófono, una prueba de altavoces y una prueba del micrófono. Si instalas [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), también un ecualizador para todo el equipo, reducción de ruido y efectos de voz. Es opcional.
 - **Luces:** un efecto, una paleta o unas luces guardadas para todos tus dispositivos.
-- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. Los cuatro modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan. [Muchos juegos la prohíben](../anti-cheat.md).
+- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md). Los cuatro modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan.
 - **Actualizaciones:** la versión que tiene cada dispositivo y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
 
 Además: perfiles propios para cada dispositivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.

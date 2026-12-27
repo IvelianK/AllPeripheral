@@ -54,7 +54,7 @@ Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celle
 
 - **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction de bruit et des effets de voix. C'est facultatif.
 - **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
-- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin. [Beaucoup de jeux l'interdisent](../anti-cheat.md).
+- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md). Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin.
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
 
 Et aussi : vos propres profils pour chaque appareil, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.

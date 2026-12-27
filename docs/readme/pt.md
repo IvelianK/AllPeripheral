@@ -54,7 +54,7 @@ Também há páginas para o resto da mesa, e você pode desativar as que não us
 
 - **Som:** volume, balanço e dispositivo padrão de cada saída e microfone, um teste de alto-falantes e um teste do microfone. Se você instalar o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), também um equalizador para o computador inteiro, redução de ruído e efeitos de voz. É opcional.
 - **Luzes:** um efeito, uma paleta ou luzes salvas para todos os seus dispositivos.
-- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. Os quatro modelos da lista de dispositivos guardam tudo isso neles mesmos e não precisam dela. [Muitos jogos a proíbem](../anti-cheat.md).
+- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md). Os quatro modelos da lista de dispositivos guardam tudo isso neles mesmos e não precisam dela.
 - **Atualizações:** a versão que cada dispositivo tem e a página oficial do fabricante. No Linux, também pode instalar firmware pelo fwupd.
 
 E mais: seus próprios perfis para cada dispositivo, exportação e importação, início com o computador, dez temas com suas próprias cores, transparência e tamanhos, e dez idiomas.

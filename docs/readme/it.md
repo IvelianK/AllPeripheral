@@ -54,7 +54,7 @@ Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che
 
 - **Audio:** volume, bilanciamento e dispositivo predefinito di ogni uscita e microfono, una prova degli altoparlanti e una prova del microfono. Se installi [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), anche un equalizzatore per tutto il computer, riduzione del rumore ed effetti voce. È facoltativo.
 - **Luci:** un effetto, una tavolozza o delle luci salvate per tutti i tuoi dispositivi.
-- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. I quattro modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno. [Molti giochi la vietano](../anti-cheat.md).
+- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md). I quattro modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno.
 - **Aggiornamenti:** la versione di ogni dispositivo e la pagina ufficiale del suo produttore. Su Linux può anche installare firmware tramite fwupd.
 
 Inoltre: profili personali per ogni dispositivo, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.

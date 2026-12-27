@@ -52,7 +52,7 @@ There are pages for the rest of the desk too, and you can turn off the ones you 
 
 - **Sound:** volume, balance and default device of each output and microphone, a speaker test and a microphone test. If you install [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), also an equalizer for the whole computer, noise reduction and voice effects. It is optional.
 - **Lights:** one effect, palette or saved look for all your devices.
-- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. The four models in the list of devices keep them themselves and do not need it. [Many games forbid it](docs/anti-cheat.md).
+- **Controllers:** the dead zones, curves and button changes need the emulation, which is off by default and uses drivers that you install yourself. [Many games forbid it](docs/anti-cheat.md). The four models in the list of devices keep them themselves and do not need it.
 - **Updates:** the version each device has and the official page of its maker. On Linux it can also install firmware through fwupd.
 
 Also: your own profiles for each device, export and import, start with the computer, ten themes with your own colors, transparency and sizes, and ten languages.
