@@ -197,7 +197,7 @@ fn merge(now: &BTreeMap<u8, Travel>, changes: &Map<String, Value>, max: f64) -> 
         let Some(fields) = v.as_object() else { return invalid("expected one object per key") };
         let mut t = old;
         for (f, v) in fields {
-            let same = |now: u16| v.as_f64().is_some_and(|v| raw(v) == now);
+            let same = |now: u16| v.as_f64().is_some_and(|v| v >= 0.0 && raw(v) == now);
             match f.as_str() {
                 // Whatever a key already has does not keep the others from changing.
                 "act" if same(old.act) => {}

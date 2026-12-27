@@ -590,8 +590,10 @@ mod tests {
 
     #[test]
     fn what_is_offered_and_only_that() {
-        for i in 0..count() {
-            crate::fuzz::contract(fake(i, crate::razer_mouse::tests::keeper()).as_mut(), &[]);
+        for (i, m) in MODELS.iter().enumerate() {
+            // One keeps its brightness with a command and says it with another.
+            let skip: &[&str] = if m.pid == HUNTSMAN_V3_HE { &["brightness"] } else { &[] };
+            crate::fuzz::contract(fake(i, crate::razer_mouse::tests::keeper()).as_mut(), skip);
         }
     }
 }

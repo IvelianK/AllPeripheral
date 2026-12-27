@@ -205,9 +205,12 @@ impl Hostile {
             // Glorious.
             [0, 0, 0, 2, 2, 0, 0x83, ..] if len == 65 => (buf[1], buf[6]) = (0xa1, 0x83),
             // AULA.
-            [6, 0x84, ..] if len == 520 => {
-                buf[9] = up_to(3);
-                buf[134..136].copy_from_slice(&[0x5a, 0xa5]);
+            [6, cmd @ 0x80..=0xff, ..] if len == 520 => {
+                buf[..8].copy_from_slice(&last[..8]);
+                if cmd == 0x84 {
+                    buf[9] = up_to(3);
+                    buf[134..136].copy_from_slice(&[0x5a, 0xa5]);
+                }
             }
             // The memory of the DrunkDeer keyboards.
             [4, 0x55, area, _, _, n, low, high, ..] if len >= 64 => {

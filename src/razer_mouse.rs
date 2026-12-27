@@ -238,7 +238,7 @@ fn effect(l: &Light, v: &Value) -> Result<Vec<Order>> {
     let colors = match &v["colors"] {
         Value::Null => &[][..],
         Value::Array(a) => a,
-        _ => return invalid("expected a list of colors"),
+        _ => return invalid("wrong number of colors for this effect"),
     };
     if colors.len() > o.colors as usize || (o.colors == 1 && colors.is_empty()) {
         return invalid("wrong number of colors");
@@ -1230,6 +1230,7 @@ pub(crate) mod tests {
             let (s, mut d) = sim(m.pid);
             s.0.borrow_mut().open = true;
             s.set(0, 0x0e, &[1, 2]);
+            s.set(4, 1, &[0x20]);
             crate::fuzz::contract(d.as_mut(), &[]);
         }
     }

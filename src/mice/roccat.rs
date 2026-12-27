@@ -612,7 +612,7 @@ mod flash {
         len: usize,
         leds: usize,
         /// First color and spacing.
-        colors: (usize, usize),
+        colors: (usize, isize),
         help: &'static str,
     }
 
@@ -667,7 +667,7 @@ mod flash {
             b[0x1e] = mode;
             b[0x1f] = if e.speed { pace(i, SPEEDS) } else { 0xff };
             for (led, color) in [i.color, i.color2].iter().enumerate().take(m.leds) {
-                let at = m.colors.0 + led * m.colors.1;
+                let at = m.colors.0.wrapping_add_signed(led as isize * m.colors.1);
                 if v == KonePro {
                     b[at - 2..at].copy_from_slice(&[0x14, if e.colors == 0 { 0 } else { 0xff }]);
                 } else if e.colors != 0 {
