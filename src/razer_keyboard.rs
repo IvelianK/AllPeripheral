@@ -496,18 +496,30 @@ impl<P: Port> Keyboard<P> {
             }
             "travel" => {
                 let Some(changes) = v.as_object() else { return invalid("expected an object") };
-                let changed: Vec<_> = merge(&self.travel(slot)?, changes, self.model.max_mm)?.into_iter().collect();
-                for part in changed.chunks(13) {
+                let mut now = self.travel(slot)?;
+                let changed = merge(&now, changes, self.model.max_mm)?;
+                let rapid = |t: &Travel| (t.rt, t.down, t.up);
+                let touched = changed.iter().any(|(id, t)| rapid(t) != rapid(&now[id]));
+                for part in changed.iter().collect::<Vec<_>>().chunks(13) {
                     let mut act = vec![0, slot];
-                    let mut rt = vec![0, slot];
                     for (id, t) in part {
-                        act.push(*id);
+                        act.push(**id);
                         act.extend([t.rel, t.act].map(u16::to_be_bytes).concat());
-                        rt.extend([*id, t.rt as u8]);
-                        rt.extend([t.up, t.down].map(u16::to_be_bytes).concat());
                     }
                     self.ask(2, 0x19, act.len() as u8, &act)?;
-                    self.ask(2, 0x1a, rt.len() as u8, &rt)?;
+                }
+                if touched {
+                    now.extend(changed);
+                    // Key FF is the switch of the whole profile and changes every key, so all of them follow.
+                    let mut rt = vec![[0xff, now.values().any(|t| t.rt) as u8, 0, 0, 0, 0]];
+                    rt.extend(now.iter().map(|(id, t)| {
+                        let ([a, b], [c, d]) = (t.up.to_be_bytes(), t.down.to_be_bytes());
+                        [*id, t.rt as u8, a, b, c, d]
+                    }));
+                    for part in rt.chunks(13) {
+                        let args = [&[0, slot], part.as_flattened()].concat();
+                        self.ask(2, 0x1a, args.len() as u8, &args)?;
+                    }
                 }
             }
             _ => return invalid("unknown setting"),
@@ -672,6 +684,73 @@ mod tests {
             let now = k.assignments(RAM).unwrap();
             assert_eq!((now.len(), now.contains_key(&0xcc)), (all.len() - 1, extra > 0));
         }
+    }
+
+    /// Travel of the keys as in EasyRazer: entries of single keys leave the Rapid Trigger switch of the profile alone, and key FF sets it along with all of them.
+    struct Travels {
+        switch: bool,
+        keys: BTreeMap<u8, [u8; 5]>,
+        last: [u8; 90],
+    }
+    #[derive(Clone)]
+    struct Analog(std::rc::Rc<std::cell::RefCell<Travels>>);
+    impl Port for Analog {
+        fn write(&self, _: &[u8]) -> Result<()> {
+            Ok(())
+        }
+        fn read(&self, _: &mut [u8], _: i32) -> Result<usize> {
+            Ok(0)
+        }
+        fn feature(&self, b: &[u8]) -> Result<()> {
+            let Travels { switch, keys, last } = &mut *self.0.borrow_mut();
+            last.copy_from_slice(&b[1..]);
+            let end = 8 + last[5] as usize;
+            match last[7] {
+                0x9a => {
+                    for k in last[10..end].as_chunks_mut::<6>().0 {
+                        let id = k[0];
+                        k[1..].copy_from_slice(keys.entry(id).or_insert([0, 0x2c, 0xca, 0x2c, 0xca]));
+                    }
+                }
+                0x1a => {
+                    for k in last[10..end].as_chunks::<6>().0 {
+                        if k[0] == 0xff {
+                            *switch = k[1] == 1;
+                            assert_eq!(k[2..], [0; 4], "keeps the distances");
+                            keys.values_mut().for_each(|v| v[0] = k[1]);
+                        } else {
+                            keys.insert(k[0], k[1..].try_into().unwrap());
+                        }
+                    }
+                }
+                _ => {}
+            }
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            let mut r = self.0.borrow().last;
+            r[0] = 2;
+            r[88] = r[2..88].iter().fold(0, |a, b| a ^ b);
+            b[1..].copy_from_slice(&r);
+            Ok(91)
+        }
+    }
+
+    #[test]
+    fn rapid_trigger_switch() {
+        let hid = Analog(std::rc::Rc::new(Travels { switch: false, keys: BTreeMap::new(), last: [0; 90] }.into()));
+        let mut k = Keyboard { hid: hid.clone(), model: &MODELS[0], colors: None, macros: BTreeMap::new(), plate: OnceCell::from(None) };
+        let on = || hid.0.borrow().keys.iter().filter(|(_, v)| v[0] == 1).map(|(id, _)| *id).collect::<Vec<_>>();
+        for (v, switch, keys) in [
+            (json!({"31": {"rt": true, "down": 0.1}}), true, vec![31]),
+            (json!({"32": {"rt": true}}), true, vec![31, 32]),
+            (json!({"31": {"rt": false}}), true, vec![32]),
+            (json!({"32": {"rt": false}}), false, vec![]),
+        ] {
+            k.put(RAM, "travel", &v).unwrap();
+            assert_eq!((hid.0.borrow().switch, on()), (switch, keys), "{v}");
+        }
+        assert_eq!(hid.0.borrow().keys[&31], [0, 0x2c, 0xca, 0x06, 0x66]);
     }
 
     #[test]
