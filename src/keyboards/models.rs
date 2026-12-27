@@ -240,8 +240,6 @@ pub const MODELS: &[Model] = &[
     plain(0x264a, 0x3006, "Thermaltake Poseidon Z RGB", (1, 0xff01, 0), Full, plain::POSEIDON),
     plain(0x1a2c, 0x1511, "Red Square Keyrox TKL", (3, 0xff00, 2), NoPad, plain::KEYROX),
     plain(0x1a2c, 0x2511, "Red Square Keyrox TKL V2", (3, 0xff00, 2), NoPad, plain::KEYROX),
-    plain(0x258a, 0x0090, "Genesis Thor 300", (1, 0xff00, 1), Full, plain::THOR),
-    plain(0x195d, 0x2047, "ASUS Cerberus Mech", (1, 0xff01, 1), Full, plain::CERBERUS),
     plain(0x0b05, 0x1835, "ASUS Sagaris GK1100", (1, 0xff02, 2), Full, plain::SAGARIS),
     plain(0x09da, 0xfa10, "Bloody B820R", (2, 0xff52, 0x0210), Full, plain::B820R),
     plain(0x1e7d, 0x303e, "ROCCAT Horde AIMO", (1, 0x0b, 0), Full, plain::HORDE),

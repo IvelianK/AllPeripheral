@@ -856,7 +856,7 @@ mod tests {
         all.sort_unstable();
         all.dedup();
         assert_eq!((all.len(), n), (n, 105));
-        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::VULCAN2TKLPRO, leds::THOR, leds::CERBERUS, leds::B820R, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
+        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::VULCAN2TKLPRO, leds::B820R, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
             let mut l: Vec<u8> = t.iter().map(|p| p.1).collect();
             l.sort_unstable();
             // The layout has Fn where the right Windows key would be.
@@ -997,26 +997,6 @@ mod tests {
         assert_eq!([b[99], b[100], b[190], b[191], b[281]], [4, 2, 5, 3, 6]);
         assert_eq!(b[282..], b[..282].iter().map(|x| *x as u16).sum::<u16>().to_le_bytes());
         assert_eq!(s[1..], [Ready(3), Feature(vec![0x0e, 5, 0, 0, 0]), Ready(3)]);
-    }
-
-    #[test]
-    fn thor_and_cerberus_bytes() {
-        let s = |v, level| sent(&steps(0x258a, 0x0090, v, level));
-        assert_eq!(s(json!({ "effect": "off" }), 100.0), [(vec![0x0a, 3, 1], 8), (vec![0x0a, 0x0a, 0x10, 0, 2, 7], 8)]);
-        assert_eq!(s(json!({ "effect": "rotation", "speed": 3, "direction": 2 }), 50.0)[1].0, [0x0a, 0x0a, 9, 2, 4, 7]);
-        let one = model(0x258a, 0x0090).proto.effects().into_iter().find(|f| f.code == 0x0a && f.colors == 1).unwrap();
-        assert_eq!(s(json!({ "effect": one.id, "colors": ["#00ffff"], "speed": 2 }), 100.0)[1].0, [0x0a, 0x0a, 0x0a, 4, 2, 5]);
-        let k = two_keys(0x258a, 0x0090, 100.0);
-        // The mode, 103 keys, Fn and the end. Esc is light 1 and Q, 0x30.
-        assert_eq!((k.len(), k[1].0.clone(), k[106].0.clone()), (107, vec![0x0a, 0x0a, 0x13, 4, 2, 7], vec![0x0a, 0x0c, 1, 0x89]));
-        assert!(k.contains(&(vec![0x0a, 0x0c, 1, 1, 1, 2, 3], 8)) && k.contains(&(vec![0x0a, 0x0c, 1, 0x30, 4, 5, 6], 8)));
-
-        let s = |v| sent(&steps(0x195d, 0x2047, v, 100.0)).into_iter().map(|b| b.0).collect::<Vec<_>>();
-        assert_eq!(s(json!({ "effect": "static", "colors": ["#010203"] })), [vec![7, 3, 1], vec![7, 0x0a, 1], vec![7, 0x0b, 1, 0, 1, 2, 3], vec![7, 0x0c, 1, 4]]);
-        assert_eq!(s(json!({ "effect": "wave", "direction": 2 }))[1], [7, 0x0a, 1, 6, 1]);
-        let k = two_keys(0x195d, 0x2047, 100.0);
-        assert_eq!((k.len(), k[4].0.clone(), k[5].0.clone(), k[8 + 105].0.clone()), (1 + 4 + 3 + 104 + 2, vec![7, 0x0e, 1, 3], vec![7, 0x0a, 1, 7, 1], vec![7, 0x0d, 1, 255]));
-        assert!(k.contains(&(vec![7, 0x0d, 1, 0x0b, 1, 2, 3], 8)) && k.contains(&(vec![7, 0x0d, 1, 8, 4, 5, 6], 8)));
     }
 
     #[test]

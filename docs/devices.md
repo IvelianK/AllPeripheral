@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1597 models of 159 brands. A row can cover several versions of the same device.
+1603 models of 159 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |
 |---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Ant Esports](#ant-esports) | 1 |  |  |  |  |  |
 | [AOC](#aoc) | 1 | 1 |  |  |  | 1 |
 | [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |  |  |
-| [ASUS](#asus) | 50 | 29 | 8 |  |  | 5 |
+| [ASUS](#asus) | 50 | 28 | 8 |  |  | 5 |
 | [ATK](#atk) | 44 |  | 1 |  |  |  |
 | [Attack Shark](#attack-shark) | 24 | 2 |  |  |  |  |
 | [Audeze](#audeze) |  |  | 6 |  |  |  |
@@ -74,7 +74,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [G-Wolves](#g-wolves) | 1 |  |  |  |  |  |
 | [G.Skill](#gskill) | 1 |  |  |  |  |  |
 | [GameSir](#gamesir) |  |  |  | 5 |  |  |
-| [Genesis](#genesis) | 1 | 1 |  |  |  |  |
+| [Genesis](#genesis) | 1 |  |  |  |  |  |
 | [Gigabyte](#gigabyte) | 1 |  |  |  |  |  |
 | [Glorious](#glorious) | 10 |  |  |  |  |  |
 | [GravaStar](#gravastar) | 2 |  |  |  |  |  |
@@ -127,7 +127,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Poly](#poly) |  |  | 2 |  |  |  |
 | [Pulsar](#pulsar) | 18 |  |  |  |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |  |  |  |
-| [Rapoo](#rapoo) | 71 |  |  |  |  |  |
+| [Rapoo](#rapoo) | 79 |  |  |  |  |  |
 | [Razer](#razer) | 94 | 126 | 30 | 3 |  | 19 |
 | [Red Square](#red-square) | 1 | 2 |  |  |  |  |
 | [Redragon](#redragon) | 20 | 3 |  |  | 1 |  |
@@ -349,7 +349,6 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS TUF Gaming Mini Wireless | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1c56` `0b05:1c57` | No |
 | ASUS TX Gaming Mouse | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1a8d` | No |
 | ASUS TX Gaming Mouse Mini | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1af3` `0b05:1af5` | No |
-| ASUS Cerberus Mech | Keyboard | Lighting, Per-key lighting | `195d:2047` | No |
 | ASUS ROG Azoth | Keyboard | Battery saver, Key assignments, Lighting, Low battery threshold, Profiles, Sleep, Battery level | `0b05:1a83` `0b05:1a85` | No |
 | ASUS ROG Falchion | Keyboard | Lighting | `0b05:193c` `0b05:193e` | No |
 | ASUS ROG Falchion Ace 75 HE | Keyboard | Actuation, Lighting | `0b05:1c7d` | No |
@@ -1035,7 +1034,6 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Genesis Xenon 770 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0027` | No |
-| Genesis Thor 300 | Keyboard | Lighting, Per-key lighting | `258a:0090` | No |
 
 ## Gigabyte
 

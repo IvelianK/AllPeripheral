@@ -879,7 +879,6 @@
 17ef-a07d eq_preset:offered idle:offered limiter:offered mic_rotate:offered sidetone:offered voice:offered
 1915-0723
 1915-073c
-195d-2047 brightness:range effect:effect keys:offered light:offered @0
 195d-2061 effect:effect keys:offered light:offered @0
 19f5-1028
 1a2c-1511 brightness:range effect:effect keys:offered light:offered @0
@@ -1339,7 +1338,6 @@
 258a-008c brightness:range effect:effect idle:choice-number keys:offered light:offered sleep:offered @0
 258a-008e brightness:range effect:effect idle:choice-number light:offered sleep:offered @0
 258a-008f brightness:range effect:effect idle:choice-number keys:offered light:offered sleep:offered @0
-258a-0090 brightness:range effect:effect keys:offered light:offered @0
 258a-0094 brightness:range effect:effect idle:choice-number keys:offered light:offered sleep:offered @0
 258a-009c brightness:range effect:effect idle:choice-number keys:offered light:offered sleep:offered @0
 258a-009e brightness:range effect:effect idle:choice-number keys:offered light:offered sleep:offered @0
