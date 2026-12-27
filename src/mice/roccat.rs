@@ -58,7 +58,7 @@ struct Lights {
     mode: usize,
     speed: usize,
     /// First color and spacing.
-    colors: (usize, usize),
+    colors: (usize, isize),
     count: usize,
     flows: &'static [&'static str],
     modes: &'static [Mode],
@@ -89,7 +89,7 @@ fn layout(v: Variant) -> Layout {
         },
         _ => Layout {
             len: 28, buttons: 0,
-            lights: Some(Lights { status: 14, on: 0x33, off: 0x30, flow: 15, mode: 16, speed: 17, colors: (19, 4), count: 2, flows: &["No movement", "Color cycle"], modes: &KOVA }),
+            lights: Some(Lights { status: 14, on: 0x33, off: 0x30, flow: 15, mode: 16, speed: 17, colors: (23, -4), count: 2, flows: &["No movement", "Color cycle"], modes: &KOVA }),
             ..kone
         },
     }
@@ -186,8 +186,8 @@ fn dpi(v: Variant, raw: u8) -> u16 {
     if v == KoneEmp { raw as u16 * 100 + 100 } else { raw as u16 * 50 }
 }
 
-fn colors(b: &[u8], (at, gap): (usize, usize), count: usize) -> Vec<[u8; 3]> {
-    (0..count).map(|i| [b[at + i * gap], b[at + i * gap + 1], b[at + i * gap + 2]]).collect()
+fn colors(b: &[u8], (at, gap): (usize, isize), count: usize) -> Vec<[u8; 3]> {
+    (0..count).map(|i| at.wrapping_add_signed(i as isize * gap)).map(|at| [b[at], b[at + 1], b[at + 2]]).collect()
 }
 
 fn light_read(l: &Lights, b: &[u8], out: &mut Vec<Setting>) {
@@ -239,7 +239,7 @@ fn light_write(l: &Lights, b: &mut [u8], id: &str, i: &Input) -> Result<()> {
         b[l.speed] = i.speed;
     }
     for n in 0..l.count {
-        let at = l.colors.0 + n * l.colors.1;
+        let at = l.colors.0.wrapping_add_signed(n as isize * l.colors.1);
         b[at - 1] = if l.status == 19 { 0x1e } else { 0 };
         b[at..at + 3].copy_from_slice(if l.count == 2 && n == 1 { &i.color2 } else { &i.color });
     }
@@ -463,7 +463,7 @@ mod xp {
     const LEN: usize = 0xae;
     const MODES: [Mode; 7] = [NONE, FIXED, BLINK, BREATH, HEART, (fx("photon", "Photon", 0, true, false), 5), (WAVE, 0x0a)];
     const SPEED: [u8; 3] = [0x0b, 6, 1];
-    const COLORS: (usize, usize) = (0x26, 6);
+    const COLORS: (usize, isize) = (0x26, 6);
 
     const MAP: usize = 125;
     /// As the mouse stores them.
@@ -509,6 +509,14 @@ mod xp {
         if b[1] == MAP as u8 { Ok(b) } else { rejected("configuration of unknown size") }
     }
 
+    /// Stores a block and puts it into use.
+    fn put(d: &Dev, b: &[u8]) -> Result<()> {
+        d.set(b, b.len())?;
+        done(d)?;
+        d.set(&[0x0e, 6, 1, 0, 0, 0xff], 6)?;
+        done(d)
+    }
+
     fn codes(b: &[u8]) -> Vec<Vec<u32>> {
         let all: Vec<u32> = b[3..123].as_chunks::<4>().0.iter().map(code).collect();
         all.chunks(15).map(<[u32]>::to_vec).collect()
@@ -523,10 +531,7 @@ mod xp {
         }
         let s = sum(&b);
         b[MAP - 2..].copy_from_slice(&s);
-        d.set(&b, MAP)?;
-        done(d)?;
-        d.set(&[0x0e, 6, 1, 0, 0, 0xff], 6)?;
-        done(d)
+        put(d, &b)
     }
 
     fn block(d: &Dev) -> Result<Vec<u8>> {
@@ -583,7 +588,7 @@ mod xp {
             }
             if m.0.colors == 1 {
                 for n in 0..20 {
-                    let at = COLORS.0 + n * COLORS.1;
+                    let at = COLORS.0 + 6 * n;
                     b[at - 1] = 0xff;
                     b[at..at + 3].copy_from_slice(&i.color);
                 }
@@ -593,7 +598,7 @@ mod xp {
         }
         let s = sum(&b);
         b[LEN - 2..].copy_from_slice(&s);
-        d.set(&b, LEN)
+        put(d, &b)
     }
 }
 
@@ -997,8 +1002,8 @@ mod tests {
         assert_eq!(val(&t, "light"), json!({"effect": "static", "colors": ["#000000", "#000000"]}));
         let mut want = b.clone();
         (want[14], want[16], want[17]) = (0x73, 3, 1);
-        want[19..22].copy_from_slice(&[1, 2, 3]);
-        want[23..26].copy_from_slice(&[4, 5, 6]);
+        want[23..26].copy_from_slice(&[1, 2, 3]);
+        want[19..22].copy_from_slice(&[4, 5, 6]);
         let want = sealed(want);
         t.replies([&b]);
         ok(&t, "light", json!({"effect": "breathing", "colors": ["#010203", "#040506"], "speed": 1}), &[(&[4, 0, 0x80], 3), (&want, 28)]);
@@ -1015,8 +1020,8 @@ mod tests {
             want[0x25 + 6 * i..0x29 + 6 * i].copy_from_slice(&[0xff, 1, 2, 3]);
         }
         let want = sealed(want);
-        t.replies([&[5, 4, 1, 0], ready, &b]);
-        ok(&t, "light", json!({"effect": "static", "colors": ["#010203"]}), &[(&[4, 1, 0x80, 0xff], 4), (&want, 0xae)]);
+        t.replies([&[5, 4, 1, 0], ready, &b, ready, ready]);
+        ok(&t, "light", json!({"effect": "static", "colors": ["#010203"]}), &[(&[4, 1, 0x80, 0xff], 4), (&want, 0xae), (&[0x0e, 6, 1, 0, 0, 0xff], 6)]);
 
         let t = Test::new(Proto::Roccat(BurstProAir), []);
         ok(&t, "light", json!({"effect": "static", "colors": ["#010203"]}), &[
