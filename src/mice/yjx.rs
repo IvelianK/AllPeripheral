@@ -163,6 +163,8 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     if id == BUTTONS {
+        // The table has no way to tell the filler of a receiver without mouse from buttons never written.
+        config(d, v)?;
         let mut t = table(d, v)?;
         remap(&mut [t[..6].iter().map(code).collect()], i, LEFT)?;
         for (_, at, c) in &i.buttons {
@@ -377,6 +379,16 @@ mod tests {
             m.round(&COLORS);
             m.sim.edit(|s| s.0[60] = 1);
             assert_eq!(m.fails(), radio);
+            // Asleep since the last read: the filler does not become the factory buttons.
+            m.sim.edit(|s| s.0[60] = 2);
+            m.all();
+            m.sim.edit(|s| {
+                s.0[60] = 1;
+                s.1[8..].fill(0xff);
+            });
+            let i = Input { buttons: vec![(0, 3, 0x20_04_00)], ..Input::default() };
+            assert_eq!(write(&m.sim.dev(), Vgn { max: 36000, sensor: true, fast: false, radio }, BUTTONS, &i).is_err(), radio);
+            m.sim.edit(|s| assert_eq!(s.1[8] == 0xff, radio));
         }
         let mut m = Sim::new((c, keys), vgn_mouse).mouse(Proto::Yjx(Vgn { max: 12000, sensor: false, fast: false, radio: true }));
         assert!(!m.has("lod") && !m.has("motion_sync") && m.has("battery"));
