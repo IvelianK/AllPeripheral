@@ -125,17 +125,26 @@ fn lights(d: &Dev, air: bool) -> Result<&'static [EffectOpt]> {
     })
 }
 
+/// What the receiver knows of the mouse, and the state of the mouse.
+fn state(d: &Dev, air: bool) -> Result<(Option<Vec<u8>>, Vec<u8>)> {
+    let link = if air { Some(query(d, air, op::LINK)?) } else { None };
+    if link.as_ref().is_some_and(|r| r[9] & 0x80 == 0) {
+        return Err(Error::Offline);
+    }
+    let b = query(d, air, op::STATE)?;
+    if [0, EMPTY].iter().any(|e| b[4..16].iter().all(|v| v == e)) {
+        return rejected("the settings block does not have the expected format");
+    }
+    Ok((link, b))
+}
+
 /// Of the profile in use.
 fn active(b: &[u8]) -> usize {
     4 + (b[2] & 3) as usize
 }
 
 pub(super) fn read(d: &Dev, air: bool) -> Result<Vec<Setting>> {
-    let link = if air { Some(query(d, air, op::LINK)?) } else { None };
-    if link.as_ref().is_some_and(|r| r[9] & 0x80 == 0) {
-        return Err(Error::Offline);
-    }
-    let b = query(d, air, op::STATE)?;
+    let (link, b) = state(d, air)?;
     let now = b[active(&b)];
     let mut s = vec![profile(4, (b[2] & 3) + 1)];
     s.extend(RATES.iter().map(|(id, label, at)| with(Setting { id, label: (*label).into(), ..rate(&HZ) }, HZ[(now >> at & 3) as usize])));
@@ -181,7 +190,7 @@ pub(super) fn read(d: &Dev, air: bool) -> Result<Vec<Setting>> {
 
 pub(super) fn write(d: &Dev, air: bool, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
-    let mut b = query(d, air, op::STATE)?;
+    let (_, mut b) = state(d, air)?;
     let at = active(&b);
     if id == "profile" {
         return change(d, air, op::STATE, &[0x20 | (n - 1), 0], |r| r[2] & 3 == n - 1);
@@ -319,9 +328,18 @@ mod tests {
         m.sim.edit(|s| s[0][4] = 0xc7);
         m.set("stages", json!(2)).unwrap();
         m.sim.edit(|s| assert_eq!((&s[1][3..11], s[0][4]), (&[0x0e, 0x1e, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff][..], 0xc1)));
-        // Asleep.
-        m.sim.edit(|s| s[3][31] = 0x80);
-        assert!(m.fails());
+        // Asleep, or with nothing in its memory: neither read nor written.
+        let edits: [fn(&mut Mem); 3] = [|s| s[3][31] = 0x80, |s| s[0][2..].fill(0), |s| s[0][2..].fill(0xff)];
+        for e in edits {
+            m.sim.edit(|s| {
+                *s = mem();
+                e(s)
+            });
+            assert!(m.fails());
+            m.sim.sent();
+            assert!(write(&m.sim.dev(), true, "lod", &Input { n: 1, ..Input::default() }).is_err());
+            assert!(m.sim.sent().iter().all(|b| b[2..] == [0; 14]));
+        }
     }
 
     #[test]
