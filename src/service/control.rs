@@ -228,10 +228,9 @@ impl Service {
         }
     }
 
-    /// Starts the shortcuts, the thread that carries them out and the one that watches battery, microphone and versions.
+    /// Starts the shortcuts, the threads that carry them out and the one that watches battery, microphone and versions.
     pub(super) fn begin(self: &Arc<Self>) {
-        let (tx, rx) = channel::<Vec<Action>>();
-        *lock(&self.control.queue) = Some(tx);
+        *lock(&self.control.queue) = Some(self.queue());
         self.rearm();
         let (tx, keys) = channel();
         crate::buttons::listen(tx);
@@ -250,12 +249,6 @@ impl Service {
         });
         let me = self.clone();
         thread::spawn(move || {
-            while let Ok(all) = rx.recv() {
-                let _ = me.carry_out(&all);
-            }
-        });
-        let me = self.clone();
-        thread::spawn(move || {
             if me.ui().updates {
                 me.look_for_updates(0);
             }
@@ -269,6 +262,24 @@ impl Service {
                 turn = turn.wrapping_add(1);
             }
         });
+    }
+
+    /// Carries out what it is given in order, but the microphone and the macros do not wait for a device that takes long to answer.
+    fn queue(self: &Arc<Self>) -> Sender<Vec<Action>> {
+        let ((tx, rx), (slow, later)) = (channel::<Vec<Action>>(), channel::<Vec<Action>>());
+        let me = self.clone();
+        thread::spawn(move || {
+            for all in rx {
+                if all.iter().all(|a| matches!(a, Action::Mute | Action::Macro { .. })) {
+                    let _ = me.carry_out(&all);
+                } else {
+                    let _ = slow.send(all);
+                }
+            }
+        });
+        let me = self.clone();
+        thread::spawn(move || later.into_iter().for_each(|all| drop(me.carry_out(&all))));
+        tx
     }
 
     /// What a button handed over by a device does: the shortcuts or the macro of the key it stands for.
@@ -1003,6 +1014,23 @@ mod tests {
 
     fn labels(s: &Section) -> Vec<(&str, &str, bool)> {
         s.items.iter().map(|i| (&*i.label, &*i.short, i.on)).collect()
+    }
+
+    #[test]
+    fn a_macro_does_not_wait_for_a_device_that_does_not_answer() {
+        let s = Arc::new(with("stuck", &[view("Mouse", "mouse", vec![])], |_| {}));
+        let (tx, jobs) = channel();
+        lock(&s.links).insert(String::new(), tx);
+        let (tell, told) = channel();
+        s.listen(Box::new(move |n| if let Note::Sign { title, .. } = n { drop(tell.send(title)) }));
+        let q = s.queue();
+        q.send(vec![Action::Profile { device: Named { id: "0".into(), name: "Mouse".into() }, to: To::Saved("x".into()) }]).unwrap();
+        let job = jobs.recv_timeout(Duration::from_secs(5)).unwrap();
+        // It does not exist, and says so.
+        q.send(vec![Action::Macro { id: 9 }]).unwrap();
+        assert_eq!(told.recv_timeout(Duration::from_secs(5)).unwrap(), "Macro");
+        drop(job);
+        assert_eq!(told.recv_timeout(Duration::from_secs(5)).unwrap(), "Mouse");
     }
 
     #[test]

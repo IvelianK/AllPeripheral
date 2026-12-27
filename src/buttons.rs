@@ -45,14 +45,14 @@ impl Buttons {
         if ear.as_ref().is_none_or(JoinHandle::is_finished)
             && let Some(path) = &self.path
         {
-            let Some(port) = crate::device::hid().ok().and_then(|api| api.open_path(path).ok()) else { return false };
+            let Some(port) = crate::device::opener().ok().and_then(|api| api.open_path(path).ok()) else { return false };
             let (shared, addr) = (self.held.clone(), self.addr);
             *ear = Some(thread::spawn(move || {
                 let mut down = BTreeSet::new();
                 let mut b = [0; 64];
                 // Until the device goes away or nobody else has the list.
-                while Arc::strong_count(&shared) > 1
-                    && let Ok(n) = port.read_timeout(&mut b, 1000)
+                while let Ok(n) = port.read_timeout(&mut b, 1000)
+                    && Arc::strong_count(&shared) > 1
                 {
                     let held = shared.lock().unwrap_or_else(PoisonError::into_inner);
                     for cid in pressed(&b[..n], addr, index, &mut down) {

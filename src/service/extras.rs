@@ -381,9 +381,18 @@ pub(super) fn locked() -> Option<bool> {
 
 #[cfg(target_os = "linux")]
 pub(super) fn locked() -> Option<bool> {
+    use zbus::{Connection, Proxy, proxy::{Builder, CacheProperties}};
+    // Asked every two seconds: the connection is kept while it lasts.
+    static BUS: Mutex<Option<Connection>> = Mutex::new(None);
+    let mut bus = lock(&BUS);
     zbus::block_on(async {
-        let c = zbus::Connection::system().await.ok()?;
-        let p = zbus::Proxy::new(&c, "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session").await.ok()?;
+        let c = match bus.take().filter(|c| !c.is_closed()) {
+            Some(c) => c,
+            None => Connection::system().await.ok()?,
+        };
+        let c = bus.insert(c);
+        // Changes are announced under the real path of the session, so nothing can be remembered under this one.
+        let p: Proxy = Builder::new(c).destination("org.freedesktop.login1").path("/org/freedesktop/login1/session/auto").interface("org.freedesktop.login1.Session").cache_properties(CacheProperties::No).build().await.ok()?;
         p.get_property("LockedHint").await.ok()
     })
 }

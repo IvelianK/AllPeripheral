@@ -121,6 +121,12 @@ fn blind_keys(now: &[Setting], id: &str) -> bool {
     now.iter().any(|s| s.id == id && s.value.is_null() && matches!(s.kind, Kind::KeyMap { .. }))
 }
 
+/// How long to wait before looking: one device shows up as several interfaces in a row. Each look has every device read,
+/// so after a few without rest, as with a loose cable, they are spaced out.
+fn settle(row: u32) -> Duration {
+    Duration::from_millis(500) * (row.saturating_sub(3) + 1).min(8)
+}
+
 /// Whether the clock jumped during a wait of a second at most, which means a suspend.
 fn slept(from: SystemTime, to: SystemTime) -> bool {
     to.duration_since(from).map_or(true, |t| t > Duration::from_secs(10))
@@ -293,6 +299,17 @@ pub(crate) fn undo(d: &mut dyn Driver, now: &mut Vec<Setting>, original: &mut Ma
 /// Another user can take over without signing this one out.
 #[cfg(windows)]
 fn here() -> bool {
+    // Every connection asks once a second, and Windows takes about half a millisecond each time.
+    static LAST: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+    let mut last = lock(&LAST);
+    match *last {
+        Some((at, yes)) if at.elapsed() < Duration::from_millis(900) => yes,
+        _ => last.insert((Instant::now(), active())).1,
+    }
+}
+
+#[cfg(windows)]
+fn active() -> bool {
     use windows_sys::Win32::System::RemoteDesktop::*;
     let (mut state, mut size) = (std::ptr::null_mut(), 0);
     // SAFETY: on success it gives a buffer with the state, freed right here.
@@ -343,11 +360,13 @@ impl Service {
             let _ = tx.send(());
             *lock(&me.again) = Some(tx.clone());
             hotplug::watch(tx);
+            let (mut row, mut last) = (0, None::<Instant>);
             while rx.recv().is_ok() {
-                // One device shows up as several interfaces in a row.
-                thread::sleep(Duration::from_millis(500));
+                row = if last.is_some_and(|t| t.elapsed() < Duration::from_secs(5)) { row + 1 } else { 0 };
+                thread::sleep(settle(row));
                 while rx.try_recv().is_ok() {}
                 me.scan();
+                last = Some(Instant::now());
             }
         });
         s
@@ -367,6 +386,11 @@ impl Service {
                 Some((l.key.clone(), ((d.vendor_id(), d.product_id()), why)))
             }).collect();
         }
+        self.follow(found, &all);
+    }
+
+    /// Tells the connections that are still here, lets go of the others and starts the new ones.
+    fn follow(self: &Arc<Self>, found: Vec<Link>, all: &[DeviceInfo]) {
         let mut links = lock(&self.links);
         links.retain(|key, tx| {
             let here = found.iter().any(|l| l.key == *key);
@@ -378,7 +402,7 @@ impl Service {
                 let (tx, rx) = channel();
                 links.insert(l.key.clone(), tx);
                 let me = self.clone();
-                let all = all.clone();
+                let all = all.to_vec();
                 thread::spawn(move || {
                     me.work(&l, &all, &rx);
                     // If it has reconnected, these entries already belong to the new thread.
@@ -409,7 +433,7 @@ impl Service {
             }
             if open && !away {
                 devices.clear();
-                match crate::device::hid().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(&api, all, &l.key)) {
+                match crate::device::opener().map_err(|e| Error::Io(e.to_string())).and_then(|api| (l.open)(api, all, &l.key)) {
                     Ok(d) => {
                         (devices, retries) = (d, 5);
                         self.opened(l, None);
@@ -436,6 +460,14 @@ impl Service {
             if slept(tick, SystemTime::now()) {
                 (open, retries, pending) = (true, 5, job.ok());
                 continue;
+            }
+            // One reading answers all those asked for so far.
+            while matches!(job, Ok(Job::Refresh)) && pending.is_none() {
+                match rx.try_recv() {
+                    Ok(Job::Refresh) => {}
+                    Ok(other) => pending = Some(other),
+                    Err(_) => break,
+                }
             }
             match job {
                 Err(RecvTimeoutError::Timeout) | Ok(Job::Refresh | Job::Apply) if away => {}
@@ -2209,6 +2241,65 @@ pub(crate) mod tests {
         }
         tx.send(Job::Gone).unwrap();
         t.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_loose_cable_is_looked_at_less_often() {
+        assert_eq!([0, 3, 4, 10, u32::MAX].map(|n| settle(n).as_millis()), [500, 500, 1000, 4000, 4000]);
+    }
+
+    #[test]
+    fn nothing_stays_after_many_reconnections() {
+        let (s, dir) = service("reconnections");
+        let s = Arc::new(s);
+        let open = |_: &HidApi, _: &[DeviceInfo], _: &str| Ok(vec![Box::new(Handle(false)) as Box<dyn Driver>]);
+        let found = |keys: &[&str]| keys.iter().map(|k| Link { key: k.to_string(), open }).collect();
+        for i in 0..300 {
+            s.follow(found(&["a", "b"]), &[]);
+            s.follow(found(if i % 2 == 0 { &[] } else { &["b"] }), &[]);
+        }
+        s.follow(vec![], &[]);
+        let end = Instant::now() + Duration::from_secs(20);
+        let left = || (Arc::strong_count(&s), lock(&s.views).len(), lock(&s.links).len());
+        while left() != (1, 0, 0) && Instant::now() < end {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(left(), (1, 0, 0));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn one_reading_answers_all_those_asked_for() {
+        static READS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        /// It takes its time to not answer.
+        struct Mute;
+        impl Driver for Mute {
+            fn id(&self) -> String {
+                "mute".into()
+            }
+            fn name(&self) -> String {
+                "Mute".into()
+            }
+            fn category(&self) -> &'static str {
+                "mouse"
+            }
+            fn read(&mut self) -> Result<Vec<Setting>> {
+                READS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                thread::sleep(Duration::from_millis(100));
+                Err(Error::Offline)
+            }
+            fn write(&mut self, _: &str, _: &Value) -> Result<()> {
+                Err(Error::Offline)
+            }
+        }
+        let (s, dir) = service("mute");
+        let (tx, rx) = channel();
+        (0..30).for_each(|_| tx.send(Job::Refresh).unwrap());
+        tx.send(Job::Gone).unwrap();
+        s.work(&Link { key: "k".into(), open: |_, _, _| Ok(vec![Box::new(Mute)]) }, &[], &rx);
+        // On opening, and once for the rest.
+        assert_eq!(READS.load(std::sync::atomic::Ordering::SeqCst), 2);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -30,7 +30,55 @@ pub fn watch(tx: Sender<()>) {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn watch(tx: Sender<()>) {
+    let Ok(mut dev) = follow(c"/dev") else { return poll(tx) };
+    std::thread::spawn(move || {
+        loop {
+            match noticed(&mut dev) {
+                Ok(true) if tx.send(()).is_err() => return,
+                Ok(_) => {}
+                Err(_) => return poll(tx),
+            }
+        }
+    });
+}
+
+/// What is created, deleted or given other permissions in a folder.
+#[cfg(target_os = "linux")]
+fn follow(dir: &std::ffi::CStr) -> std::io::Result<std::fs::File> {
+    use std::{io::Error, os::fd::FromRawFd};
+    // SAFETY: the text ends in zero, and the descriptor is new and belongs only to the file.
+    unsafe {
+        let fd = libc::inotify_init1(libc::IN_CLOEXEC);
+        if fd < 0 {
+            return Err(Error::last_os_error());
+        }
+        let f = std::fs::File::from_raw_fd(fd);
+        if libc::inotify_add_watch(fd, dir.as_ptr(), libc::IN_CREATE | libc::IN_DELETE | libc::IN_ATTRIB) < 0 { Err(Error::last_os_error()) } else { Ok(f) }
+    }
+}
+
+/// Waits for the next changes, and says whether any is of a HID device.
+#[cfg(target_os = "linux")]
+fn noticed(from: &mut std::fs::File) -> std::io::Result<bool> {
+    let mut b = [0; 4096];
+    let n = match std::io::Read::read(from, &mut b) {
+        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => 0,
+        r => r?,
+    };
+    let (mut rest, mut found) = (&b[..n], false);
+    // Watch, mask, cookie and length of the name, which follows.
+    while let Some((head, after)) = rest.split_first_chunk::<16>() {
+        let word = |at: usize| u32::from_ne_bytes([head[at], head[at + 1], head[at + 2], head[at + 3]]);
+        let (name, next) = after.split_at(after.len().min(word(12) as usize));
+        found |= word(4) & libc::IN_Q_OVERFLOW != 0 || name.starts_with(b"hidraw");
+        rest = next;
+    }
+    Ok(found)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn watch(tx: Sender<()>) {
     poll(tx);
 }
@@ -44,7 +92,7 @@ fn changed(path: &std::ffi::CStr) -> Option<(i64, i64)> {
 #[cfg(not(target_os = "linux"))]
 fn changed(_: &std::ffi::CStr) {}
 
-// ponytail: enumerate every 3 s; use udev and IOKit if the cost shows on Linux or macOS.
+// ponytail: enumerate every 3 s where the system did not agree to tell; use IOKit if the cost shows on macOS.
 fn poll(tx: Sender<()>) {
     std::thread::spawn(move || {
         let mut last = None;
@@ -59,4 +107,31 @@ fn poll(tx: Sender<()>) {
             std::thread::sleep(std::time::Duration::from_secs(3));
         }
     });
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use std::{fs, os::unix::{ffi::OsStrExt, fs::PermissionsExt}};
+
+    #[test]
+    fn only_hid_devices_are_noticed() {
+        let dir = std::env::temp_dir().join(format!("allperipheral-hotplug-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut f = follow(&std::ffi::CString::new(dir.as_os_str().as_bytes()).unwrap()).unwrap();
+        let mut after = |what: &dyn Fn()| {
+            what();
+            noticed(&mut f).unwrap()
+        };
+        let (hid, other) = (dir.join("hidraw3"), dir.join("ttyS0"));
+        assert!(after(&|| fs::write(&hid, "").unwrap()));
+        assert!(!after(&|| fs::write(&other, "").unwrap()));
+        assert!(after(&|| fs::set_permissions(&hid, fs::Permissions::from_mode(0o600)).unwrap()));
+        assert!(after(&|| {
+            fs::remove_file(&other).unwrap();
+            fs::remove_file(&hid).unwrap();
+        }));
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(follow(c"/nowhere").is_err());
+    }
 }

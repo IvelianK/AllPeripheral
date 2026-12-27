@@ -4,7 +4,7 @@
 
 use crate::{autostart, device::Error, http::{self, Request}, parts, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
 use serde_json::{Value, json};
-use std::{io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::Arc, time::Duration};
+use std::{collections::HashMap, io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::{Arc, OnceLock}, time::Duration};
 
 const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 macro_rules! langs {
@@ -18,8 +18,10 @@ const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "pi
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.
 pub fn text(lang: &str, key: &str) -> String {
-    let dict = LANGS.iter().find(|(name, _)| name.strip_suffix(".json") == Some(lang)).and_then(|(_, t)| serde_json::from_str::<Value>(t).ok());
-    dict.and_then(|d| d[key].as_str().map(String::from)).unwrap_or_else(|| key.into())
+    // Reading one takes a while, and a menu asks for dozens of texts.
+    static READ: [OnceLock<HashMap<String, String>>; LANGS.len()] = [const { OnceLock::new() }; LANGS.len()];
+    let dict = LANGS.iter().zip(&READ).find(|((name, _), _)| name.strip_suffix(".json") == Some(lang)).map(|((_, t), read)| read.get_or_init(|| serde_json::from_str(t).unwrap_or_default()));
+    dict.and_then(|d| d.get(key).cloned()).unwrap_or_else(|| key.into())
 }
 /// A scene with slow devices can take two minutes. After that, whoever waits is told that it goes on.
 const SCENE: Duration = Duration::from_secs(150);

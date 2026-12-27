@@ -237,6 +237,16 @@ pub fn hid() -> hidapi::HidResult<HidApi> {
     HidApi::new()
 }
 
+/// To open what is already known, without listing every device again. Its own list is that of the first time.
+pub fn opener() -> hidapi::HidResult<&'static HidApi> {
+    static API: std::sync::OnceLock<HidApi> = std::sync::OnceLock::new();
+    if let Some(api) = API.get() {
+        return Ok(api);
+    }
+    let api = hid()?;
+    Ok(API.get_or_init(|| api))
+}
+
 pub fn links(all: &[DeviceInfo]) -> Vec<Link> {
     let lamps = crate::lamps::links(all, |d| !own_links(d).is_empty());
     own_links(all).into_iter().chain(lamps).collect()
