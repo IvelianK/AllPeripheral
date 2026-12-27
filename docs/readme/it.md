@@ -42,11 +42,14 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 | **Cuffie** | Equalizzatore, sidetone, microfono, mix gioco/chat, cancellazione del rumore, spegnimento automatico, illuminazione, batteria |
 | **Adattatori USB per auricolari con cavo** | Equalizzatore a bande, con la frequenza e la larghezza di ciascuna, salvato nell'adattatore |
 | **Controller** (Xbox, PlayStation, Nintendo e compatibili) | Prova di pulsanti, levette e deriva, vibrazione, luci, zone morte, curve, grilletti, funzione di ogni pulsante |
+| **Stream controller** (Elgato Stream Deck, Ajazz, Mirabox e simili) | Funzione di ogni tasto, manopola o pedale, testo e colore, luminosità |
 | **Videocamere** | Esposizione, colore, messa a fuoco, zoom, campo visivo e HDR, profili, anteprima con griglia e istogramma |
 
 Ogni dispositivo ha la sua pagina con un disegno: premi un pulsante, un tasto o la rotellina per cambiarne la funzione. Le altre impostazioni sono in schede che puoi spostare, ridimensionare e nascondere, e una panoramica riunisce dispositivi, audio e scene. Puoi cercare qualsiasi impostazione (Ctrl+K), annullare le modifiche, provare pulsanti e tasti, e impostare la stessa luce su tutti i dispositivi o spegnerla quando lo schermo è bloccato e, su Windows, quando il computer non è in uso. Puoi anche spegnere le luci di notte, tra gli orari che scegli, o con una scorciatoia.
 
 Un pulsante o un tasto configurabile può anche avviare una scorciatoia, una scena o una macro del programma. Quelle macro esistono solo su Windows e sono disattivate per impostazione predefinita. Mentre prepari una scorciatoia puoi creare la scena o la macro che le serve.
+
+I tasti di uno stream controller fanno le stesse cose di una scorciatoia: cambiare profilo, applicare una scena, cambiare audio, silenziare il microfono, spegnere le luci, modificare un'impostazione, avviare una macro o aprire qualcosa. Il programma disegna il nome della funzione di ciascuno, oppure il testo e il colore che scegli; non si possono usare immagini proprie. Ogni profilo conserva tutti i tasti, quindi un tasto che cambia il profilo dello stream controller ti dà più pagine. Gli schermi si spengono con le altre luci. Con il computer bloccato, i tasti cambiano solo la pagina, la luminosità, le luci e l'uscita audio. Alla chiusura del programma, il dispositivo torna alla propria schermata. Prima chiudi il programma del produttore: entrambi risponderebbero agli stessi tasti. Su un sistema Linux che non indica se è bloccato (senza logind), hanno sempre questo limite: non aprono nulla, non avviano macro né scene e non silenziano il microfono. Nessuno è stato ancora testato su hardware reale.
 
 Alcuni modelli hanno un secondo layer di funzioni, attivo finché si tiene premuto un tasto o un pulsante: Fn sulle tastiere, e G-Shift (Logitech), Hypershift (Razer) o Easy-Shift (ROCCAT) sui mouse. Se un dispositivo collegato non si può configurare, la panoramica lo segnala con il motivo: il modello non è ancora noto, lo sta usando un altro programma o manca il permesso.
 
@@ -54,7 +57,7 @@ Ci sono pagine anche per il resto della scrivania, e puoi disattivare quelle che
 
 - **Audio:** volume, bilanciamento e dispositivo predefinito di ogni uscita e microfono, una prova degli altoparlanti e una prova del microfono. Se installi [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), anche un equalizzatore per tutto il computer, riduzione del rumore ed effetti voce. È facoltativo.
 - **Luci:** un effetto, una tavolozza o delle luci salvate per tutti i tuoi dispositivi.
-- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md). I quattro modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno.
+- **Controller:** le zone morte, le curve e le modifiche ai pulsanti richiedono l'emulazione, che è disattivata per impostazione predefinita e usa driver che installi tu. [Molti giochi la vietano](../anti-cheat.md). I modelli nell'elenco dei dispositivi le conservano da soli e non ne hanno bisogno.
 - **Aggiornamenti:** la versione di ogni dispositivo e la pagina ufficiale del suo produttore. Su Linux può anche installare firmware tramite fwupd.
 
 Inoltre: profili personali per ogni dispositivo, che puoi condividere uno alla volta in un file, esportazione e importazione, avvio con il computer, dieci temi con colori, trasparenza e dimensioni a tua scelta, e dieci lingue.
@@ -81,18 +84,20 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1350 modelli di più di 140 marche:
+Oltre 1500 modelli di più di 140 marche:
 
 | | Marche con più modelli |
 |---|---|
-| **Mouse** (oltre 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Tastiere** (oltre 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Cuffie e audio** (oltre 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
+| **Mouse** (oltre 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Tastiere** (oltre 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Cuffie e audio** (oltre 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
 | **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX e il DualSense Edge di Sony, quelli che conservano da soli le proprie impostazioni |
+| **Stream controller** (oltre 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
+| **Tappetini, basi e supporti** (oltre 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: solo le luci |
 
-Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
+Quanto puoi modificare varia molto. In circa 400 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
-Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Anche le luci dei dispositivi che seguono lo standard di illuminazione dinamica di Windows 11 (HID LampArray) funzionano senza elenco, e nemmeno queste sono state testate su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Anche le luci dei dispositivi che seguono lo standard di illuminazione dinamica di Windows 11 (HID LampArray) funzionano senza elenco, e nemmeno queste sono state testate su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Gli Stream Deck invece vengono distinti tra loro. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installazione
 

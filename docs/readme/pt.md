@@ -42,11 +42,14 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 | **Headsets** | Equalizador, retorno do microfone, microfone, mix jogo/chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
 | **Adaptadores USB para fones com fio** | Equalizador por bandas, com a frequência e a largura de cada uma, salvo no adaptador |
 | **Controles** (Xbox, PlayStation, Nintendo e compatíveis) | Teste de botões, analógicos e deriva, vibração, luzes, zonas mortas, curvas, gatilhos, o que cada botão faz |
+| **Controladores de stream** (Elgato Stream Deck, Ajazz, Mirabox e similares) | O que cada tecla, botão giratório ou pedal faz, seu texto e sua cor, brilho |
 | **Câmeras** | Exposição, cor, foco, zoom, campo de visão e HDR, perfis, prévia com grade e histograma |
 
 Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que ele faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada e, no Windows, quando o computador não estiver em uso. Você também pode apagar as luzes à noite, entre os horários que escolher, ou com um atalho.
 
 Um botão ou uma tecla configurável também pode acionar um atalho, uma cena ou uma macro do programa. Essas macros só existem no Windows e vêm desativadas por padrão. Ao preparar um atalho, você pode criar a cena ou a macro de que ele precisa.
+
+As teclas de um controlador de stream fazem o mesmo que um atalho: mudar de perfil, aplicar uma cena, trocar o áudio, silenciar o microfone, apagar as luzes, alterar uma configuração, executar uma macro ou abrir algo. O programa desenha o nome do que cada uma faz, ou o texto e a cor que você escolher; não é possível usar imagens próprias. Cada perfil guarda todas as teclas, então uma tecla que muda o perfil do controlador de stream oferece páginas. As telas se apagam com as outras luzes. Com o computador bloqueado, as teclas só mudam a página, o brilho, as luzes e a saída de áudio. Quando o programa é fechado, o dispositivo volta à própria tela. Feche antes o programa do fabricante: os dois responderiam às mesmas teclas. Em um sistema Linux que não informa se está bloqueado (sem logind), elas sempre têm esse limite: não abrem nada, não executam macros nem cenas e não silenciam o microfone. Nenhum deles foi testado em hardware real ainda.
 
 Alguns modelos têm uma segunda camada de funções, usada enquanto uma tecla ou um botão fica pressionado: Fn nos teclados, e G-Shift (Logitech), Hypershift (Razer) ou Easy-Shift (ROCCAT) nos mouses. Se um dispositivo conectado não puder ser configurado, a visão geral avisa e diz o motivo: o modelo ainda não é conhecido, outro programa o está usando ou falta permissão.
 
@@ -54,7 +57,7 @@ Também há páginas para o resto da mesa, e você pode desativar as que não us
 
 - **Som:** volume, balanço e dispositivo padrão de cada saída e microfone, um teste de alto-falantes e um teste do microfone. Se você instalar o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), também um equalizador para o computador inteiro, redução de ruído e efeitos de voz. É opcional.
 - **Luzes:** um efeito, uma paleta ou luzes salvas para todos os seus dispositivos.
-- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md). Os quatro modelos da lista de dispositivos guardam tudo isso por conta própria e não precisam dela.
+- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md). Os modelos da lista de dispositivos guardam tudo isso por conta própria e não precisam dela.
 - **Atualizações:** a versão que cada dispositivo tem e a página oficial do fabricante. No Linux, também pode instalar firmware pelo fwupd.
 
 E mais: seus próprios perfis para cada dispositivo, que você pode compartilhar um a um em um arquivo, exportação e importação, início com o computador, dez temas com suas próprias cores, transparência e tamanhos, e dez idiomas.
@@ -81,18 +84,20 @@ Estas capturas de tela mostram dispositivos de exemplo, os mesmos da [demonstra�
 
 **[Procure seu modelo na lista completa](../devices.md)**, com o que pode ser alterado em cada um e se ele já foi testado.
 
-Mais de 1350 modelos de mais de 140 marcas:
+Mais de 1500 modelos de mais de 140 marcas:
 
 | | Marcas com mais modelos |
 |---|---|
-| **Mouses** (mais de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Teclados** (mais de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Headsets e áudio** (mais de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adaptadores USB da FiiO, Moondrop, Tanchjim e outros |
+| **Mouses** (mais de 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Teclados** (mais de 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Headsets e áudio** (mais de 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adaptadores USB da FiiO, Moondrop, Tanchjim e outros |
 | **Controles** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX e o DualSense Edge da Sony, os que guardam as próprias configurações |
+| **Controladores de stream** (mais de 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
+| **Mousepads, bases e suportes** (mais de 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: só as luzes |
 
-O quanto você pode alterar varia muito. Em cerca de 300 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
+O quanto você pode alterar varia muito. Em cerca de 400 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
 
-Dois drivers funcionam sem lista, porque o próprio dispositivo informa o que sabe fazer: o de Logitech HID++ e o de teclados com firmware VIA ou Vial de qualquer marca. O segundo não foi testado em hardware real. As luzes dos dispositivos que seguem o padrão de iluminação dinâmica do Windows 11 (HID LampArray) também funcionam sem lista, e também não foram testadas em hardware real. As configurações são guardadas por modelo: dois dispositivos idênticos conectados ao mesmo tempo aparecem como um só, e uma segunda unidade recebe as configurações e os valores originais da primeira. Se o seu dispositivo não estiver lá, [peça a inclusão](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Dois drivers funcionam sem lista, porque o próprio dispositivo informa o que sabe fazer: o de Logitech HID++ e o de teclados com firmware VIA ou Vial de qualquer marca. O segundo não foi testado em hardware real. As luzes dos dispositivos que seguem o padrão de iluminação dinâmica do Windows 11 (HID LampArray) também funcionam sem lista, e também não foram testadas em hardware real. As configurações são guardadas por modelo: dois dispositivos idênticos conectados ao mesmo tempo aparecem como um só, e uma segunda unidade recebe as configurações e os valores originais da primeira. Já os Stream Decks são diferenciados entre si. Se o seu dispositivo não estiver lá, [peça a inclusão](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Instalação
 

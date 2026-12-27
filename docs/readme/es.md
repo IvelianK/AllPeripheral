@@ -42,11 +42,14 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 | **Auriculares** | Ecualizador, retorno del micrófono, micrófono, mezcla de juego y chat, cancelación de ruido, apagado automático, iluminación, batería |
 | **Adaptadores USB para auriculares con cable** | Ecualizador por bandas, con la frecuencia y el ancho de cada una, guardado en el adaptador |
 | **Mandos** (Xbox, PlayStation, Nintendo y compatibles) | Prueba de botones, sticks y deriva, vibración, luces, zonas muertas, curvas, gatillos, qué hace cada botón |
+| **Botoneras** (Elgato Stream Deck, Ajazz, Mirabox y similares) | Qué hace cada tecla, rueda o pedal, su texto y su color, brillo |
 | **Cámaras** | Exposición, color, enfoque, zoom, campo de visión y HDR, perfiles, vista previa con cuadrícula e histograma |
 
 Cada dispositivo tiene su página con un dibujo: pulsa un botón, una tecla o la rueda para cambiar lo que hace. Los demás ajustes van en tarjetas que puedes mover, cambiar de tamaño y ocultar, y un resumen reúne tus dispositivos, el audio y las escenas. Puedes buscar cualquier ajuste (Ctrl+K), deshacer cambios, probar botones y teclas, y poner la misma luz en todos tus dispositivos o apagarla con la pantalla bloqueada y, en Windows, cuando no se usa el equipo. También puedes apagar las luces por la noche, entre las horas que elijas, o con un atajo.
 
 Un botón o una tecla configurable también puede lanzar un atajo, una escena o una macro del programa. Esas macros solo existen en Windows y vienen desactivadas. Mientras preparas un atajo puedes crear la escena o la macro que necesita.
+
+Las teclas de una botonera hacen lo mismo que un atajo: cambiar de perfil, aplicar una escena, cambiar de audio, silenciar el micrófono, apagar las luces, cambiar un ajuste, lanzar una macro o abrir algo. El programa dibuja el nombre de lo que hace cada una, o el texto y el color que elijas; no se pueden poner imágenes propias. Cada perfil guarda todas las teclas, así que una tecla que cambie el perfil de la botonera te da páginas. Las pantallas se apagan con las demás luces. Con el equipo bloqueado, las teclas solo cambian la página, el brillo, las luces y la salida de audio. Al cerrar el programa, el dispositivo vuelve a su propia pantalla. Cierra antes el programa de su fabricante: los dos responderían a las mismas teclas. En un sistema Linux que no dice si está bloqueado (sin logind), siempre tienen ese límite: no abren nada, no lanzan macros ni escenas y no silencian el micrófono. Ninguna se ha probado aún con hardware real.
 
 Algunos modelos tienen una segunda capa de funciones, que se usa al mantener pulsada una tecla o un botón: Fn en los teclados, y G-Shift (Logitech), Hypershift (Razer) o Easy-Shift (ROCCAT) en los ratones. Si un dispositivo conectado no se puede configurar, el resumen lo dice y explica el motivo: aún no se conoce su modelo, lo está usando otro programa o faltan permisos.
 
@@ -54,7 +57,7 @@ También hay páginas para el resto del escritorio, y puedes desactivar las que 
 
 - **Sonido:** volumen, balance y dispositivo predeterminado de cada salida y micrófono, una prueba de altavoces y una prueba del micrófono. Si instalas [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), también un ecualizador para todo el equipo, reducción de ruido y efectos de voz. Es opcional.
 - **Luces:** un efecto, una paleta o unas luces guardadas para todos tus dispositivos.
-- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md). Los cuatro modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan.
+- **Mandos:** las zonas muertas, las curvas y los cambios de botones necesitan la emulación, que viene desactivada y usa controladores que instalas tú. [Muchos juegos la prohíben](../anti-cheat.md). Los modelos de la lista de dispositivos los guardan ellos mismos y no la necesitan.
 - **Actualizaciones:** la versión que tiene cada dispositivo y la página oficial de su fabricante. En Linux también puede instalar firmware con fwupd.
 
 Además: perfiles propios para cada dispositivo, que puedes compartir uno a uno en un archivo, exportar e importar, inicio con el equipo, diez temas con tus propios colores, transparencia y tamaños, y diez idiomas.
@@ -81,18 +84,20 @@ Estas capturas muestran dispositivos de ejemplo, los mismos que la [demo en vivo
 
 **[Busca tu modelo en la lista completa](../devices.md)**, con lo que se puede cambiar en cada uno y si se ha probado.
 
-Más de 1350 modelos de más de 140 marcas:
+Más de 1500 modelos de más de 140 marcas:
 
 | | Marcas con más modelos |
 |---|---|
-| **Ratones** (más de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Teclados** (más de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Auriculares y audio** (más de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, y adaptadores USB de FiiO, Moondrop, Tanchjim y otros |
+| **Ratones** (más de 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Teclados** (más de 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Auriculares y audio** (más de 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, y adaptadores USB de FiiO, Moondrop, Tanchjim y otros |
 | **Mandos** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX y el DualSense Edge de Sony, los que guardan sus ajustes ellos mismos |
+| **Botoneras** (más de 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
+| **Alfombrillas, bases y soportes** (más de 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: solo sus luces |
 
-Lo que puedes cambiar varía mucho de uno a otro. En unos 300 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
+Lo que puedes cambiar varía mucho de uno a otro. En unos 400 es solo la iluminación o el nivel de batería: busca el tuyo antes de instalar.
 
-Dos controladores funcionan sin lista, porque el propio dispositivo dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Las luces de los dispositivos que siguen el estándar de iluminación dinámica de Windows 11 (HID LampArray) también funcionan sin lista, y tampoco se han probado con hardware real. Los ajustes se guardan por modelo: dos dispositivos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Si tu dispositivo no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Dos controladores funcionan sin lista, porque el propio dispositivo dice lo que sabe hacer: el de Logitech HID++ y el de teclados con firmware VIA o Vial de cualquier marca. El segundo no se ha probado con hardware real. Las luces de los dispositivos que siguen el estándar de iluminación dinámica de Windows 11 (HID LampArray) también funcionan sin lista, y tampoco se han probado con hardware real. Los ajustes se guardan por modelo: dos dispositivos idénticos conectados a la vez aparecen como uno solo, y una segunda unidad recibe los ajustes y los valores originales de la primera. Las Stream Deck sí se distinguen entre ellas. Si tu dispositivo no está, [pídelo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Instalación
 

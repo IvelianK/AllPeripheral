@@ -42,11 +42,14 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 | **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit active, extinction automatique, éclairage, batterie |
 | **Adaptateurs USB pour écouteurs filaires** | Égaliseur par bandes, avec la fréquence et la largeur de chacune, enregistré dans l'adaptateur |
 | **Manettes** (Xbox, PlayStation, Nintendo et compatibles) | Test des boutons, des sticks et de la dérive, vibration, éclairage, zones mortes, courbes, gâchettes, fonction de chaque bouton |
+| **Contrôleurs de stream** (Elgato Stream Deck, Ajazz, Mirabox et similaires) | Fonction de chaque touche, bouton rotatif ou pédale, texte et couleur, luminosité |
 | **Caméras** | Exposition, couleur, mise au point, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
 
 Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé et, sous Windows, quand l'ordinateur n'est pas utilisé. Vous pouvez aussi éteindre les lumières la nuit, entre les heures de votre choix, ou avec un raccourci.
 
 Un bouton ou une touche configurable peut aussi lancer un raccourci, une scène ou une macro du programme. Ces macros n'existent que sous Windows et sont désactivées par défaut. En préparant un raccourci, vous pouvez créer la scène ou la macro dont il a besoin.
+
+Les touches d'un contrôleur de stream font la même chose qu'un raccourci : changer de profil, appliquer une scène, changer de périphérique audio, couper le microphone, éteindre les lumières, modifier un réglage, lancer une macro ou ouvrir quelque chose. Le programme dessine le nom de la fonction de chacune, ou le texte et la couleur de votre choix ; vos propres images ne sont pas prises en charge. Chaque profil conserve toutes les touches : une touche qui change le profil du contrôleur de stream vous donne donc des pages. Les écrans s'éteignent avec les autres lumières. Quand l'ordinateur est verrouillé, les touches ne changent que la page, la luminosité, l'éclairage et la sortie audio. À la fermeture du programme, l'appareil revient à son propre écran. Fermez d'abord le programme du fabricant : les deux répondraient aux mêmes touches. Sur un système Linux qui n'indique pas s'il est verrouillé (sans logind), elles ont toujours cette limite : elles n'ouvrent rien, ne lancent ni macros ni scènes et ne coupent pas le microphone. Aucun n'a encore été testé sur du matériel réel.
 
 Certains modèles ont une deuxième couche de fonctions, active tant qu'une touche ou un bouton est maintenu : Fn sur les claviers, et G-Shift (Logitech), Hypershift (Razer) ou Easy-Shift (ROCCAT) sur les souris. Si un appareil connecté ne peut pas être configuré, la vue d'ensemble l'indique avec la raison : son modèle n'est pas encore connu, un autre programme l'utilise ou une autorisation manque.
 
@@ -54,7 +57,7 @@ Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celle
 
 - **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction du bruit et des effets de voix. C'est facultatif.
 - **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
-- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md). Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin.
+- **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md). Les modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin.
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
 
 Et aussi : vos propres profils pour chaque appareil, que vous pouvez partager un par un dans un fichier, l'export et l'import, le démarrage avec l'ordinateur, dix thèmes avec vos propres couleurs, transparence et tailles, et dix langues.
@@ -81,18 +84,20 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1350 modèles de plus de 140 marques :
+Plus de 1500 modèles de plus de 140 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
-| **Souris** (plus de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Claviers** (plus de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Casques et audio** (plus de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
+| **Souris** (plus de 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Claviers** (plus de 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Casques et audio** (plus de 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
 | **Manettes** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX et la DualSense Edge de Sony, celles qui conservent elles-mêmes leurs réglages |
+| **Contrôleurs de stream** (plus de 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
+| **Tapis, stations et supports** (plus de 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT : seulement leur éclairage |
 
-L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
+L'étendue des réglages varie beaucoup. Pour environ 400 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
-Deux pilotes fonctionnent sans liste, car l'appareil indique lui-même ce qu'il sait faire : Logitech HID++, et les claviers de toute marque dotés d'un firmware VIA ou Vial. Le second n'a pas été testé sur du matériel réel. L'éclairage des appareils qui suivent la norme d'éclairage dynamique de Windows 11 (HID LampArray) fonctionne aussi sans liste, et n'a pas non plus été testé sur du matériel réel. Les réglages sont conservés par modèle : deux appareils identiques branchés en même temps apparaissent comme un seul, et un second exemplaire reçoit les réglages et les valeurs d'origine du premier. Si le vôtre n'y est pas, [demandez-le](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Deux pilotes fonctionnent sans liste, car l'appareil indique lui-même ce qu'il sait faire : Logitech HID++, et les claviers de toute marque dotés d'un firmware VIA ou Vial. Le second n'a pas été testé sur du matériel réel. L'éclairage des appareils qui suivent la norme d'éclairage dynamique de Windows 11 (HID LampArray) fonctionne aussi sans liste, et n'a pas non plus été testé sur du matériel réel. Les réglages sont conservés par modèle : deux appareils identiques branchés en même temps apparaissent comme un seul, et un second exemplaire reçoit les réglages et les valeurs d'origine du premier. Les Stream Deck, eux, sont distingués les uns des autres. Si le vôtre n'y est pas, [demandez-le](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installation
 

@@ -42,11 +42,14 @@
 | **耳机** | 均衡器、侧音、麦克风、游戏/聊天混音、降噪、自动关机、灯光、电池 |
 | **有线耳机 USB 适配器** | 分频段均衡器，可调节每个频段的频率和宽度，保存在适配器中 |
 | **手柄**（Xbox、PlayStation、Nintendo 及兼容产品） | 按键、摇杆和漂移测试，振动、灯光、死区、曲线、扳机、各按键的功能 |
+| **直播控制台**（Elgato Stream Deck、Ajazz、Mirabox 及同类产品） | 各按键、旋钮或踏板的功能，文字和颜色，亮度 |
 | **摄像头** | 曝光、颜色、对焦、变焦、视场角和 HDR，配置文件，带网格和直方图的预览 |
 
 每台设备都有带示意图的页面：点击按键、键位或滚轮即可更改其功能。其他设置放在卡片中，可以移动、调整大小和隐藏；概览页汇集了设备、音频和场景。您可以搜索任意设置（Ctrl+K）、撤销更改、测试按键，还可以让所有设备使用相同灯光，或在锁屏时关闭灯光；在 Windows 上，电脑闲置时也可以关闭。您还可以在夜间按自选时段关闭灯光，或用快捷键关闭。
 
 可配置的按键还可以启动快捷键、场景或程序的宏。这些宏仅适用于 Windows，默认关闭。设置快捷键时，可以直接创建它需要的场景或宏。
+
+直播控制台的按键与快捷键功能相同：切换配置文件、应用场景、切换音频、将麦克风静音、关闭灯光、更改设置、启动宏或打开某个项目。程序会在按键上绘制其功能的名称，或您选择的文字和颜色；不支持使用自己的图片。每个配置文件都会保存所有按键，因此设置一个切换直播控制台配置文件的按键，就能实现分页。屏幕会随其他灯光一起关闭。电脑锁定时，按键只能更改页面、亮度、灯光和音频输出。程序关闭后，设备会恢复自带的画面。请先关闭厂商的程序，否则两个程序会响应相同的按键。在不报告是否已锁定的 Linux 系统上（没有 logind），始终受此限制：按键不能打开任何项目，不能启动宏或场景，也不能将麦克风静音。这些设备均尚未在实机上测试。
 
 部分型号有第二层功能，在按住某个按键时生效：键盘上是 Fn，鼠标上是 G-Shift（Logitech）、Hypershift（Razer）或 Easy-Shift（ROCCAT）。如果已连接的设备无法设置，概览页会显示它并说明原因：尚不认识该型号、其他程序正在使用它，或缺少权限。
 
@@ -54,7 +57,7 @@
 
 - **声音：** 每个输出设备和麦克风的音量、平衡和默认设备设置，以及扬声器测试和麦克风测试。如果安装 [Equalizer APO](https://sourceforge.net/projects/equalizerapo/)，还可以使用适用于整台电脑的均衡器、噪声抑制和变声效果。它是可选的。
 - **灯光：** 为所有设备应用同一种灯效、调色板或已保存的灯光。
-- **手柄：** 死区、曲线和按键更改需要开启模拟。模拟默认关闭，并使用由您自行安装的驱动程序。[许多游戏禁止使用模拟](../anti-cheat.md)。设备列表中的四款型号自身就能保存这些设置，无需模拟。
+- **手柄：** 死区、曲线和按键更改需要开启模拟。模拟默认关闭，并使用由您自行安装的驱动程序。[许多游戏禁止使用模拟](../anti-cheat.md)。设备列表中的型号自身就能保存这些设置，无需模拟。
 - **更新：** 每台设备当前的版本及其厂商的官方页面。在 Linux 上还可以通过 fwupd 安装固件。
 
 此外还有：每台设备的自定义配置文件（可逐个以文件分享）、导出和导入、开机自启、十种可自定义颜色、透明度和尺寸的主题，以及十种语言。
@@ -81,18 +84,20 @@
 
 **[在完整列表中搜索您的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
 
-支持来自 140 多个品牌的 1350 多款型号：
+支持来自 140 多个品牌的 1500 多款型号：
 
 | | 型号最多的品牌 |
 |---|---|
-| **鼠标**（600 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、ROCCAT |
-| **键盘**（500 多款） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
-| **耳机和音频设备**（180 多款） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
+| **鼠标**（700 多款） | Razer、Rapoo、SteelSeries、ASUS、Corsair、ATK、VGN、Attack Shark、MCHOSE、Redragon、VXE、Pulsar、ROCCAT |
+| **键盘**（550 多款） | Razer、Royal Kludge、Corsair、CHERRY、ASUS、Madlions、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
+| **耳机和音频设备**（200 多款） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
 | **手柄**（14 款） | GameSir、Razer、Flydigi、8BitDo、BIGBIG WON、EasySMX 和索尼 DualSense Edge，即自身能保存设置的型号 |
+| **直播控制台**（40 多款） | Elgato、Ajazz、Mirabox、Soomfon、Mad Dog、Mars Gaming |
+| **鼠标垫、底座和支架**（40 多款） | Razer、SteelSeries、ASUS、Cooler Master、Corsair、ROCCAT：仅支持灯光 |
 
-不同型号可更改的内容差别很大。其中约 300 款只支持灯光或电池电量，安装前请先查一下您的型号。
+不同型号可更改的内容差别很大。其中约 400 款只支持灯光或电池电量，安装前请先查一下您的型号。
 
-有两个驱动无需型号列表即可工作，因为设备会自行说明支持哪些功能：一个用于 Logitech HID++，另一个用于采用 VIA 或 Vial 固件的键盘，不限品牌。后者尚未在实机上测试。遵循 Windows 11 动态光效标准（HID LampArray）的设备，其灯光同样无需列表即可使用，也尚未在实机上测试。设置按型号保存：同时连接的两台完全相同的设备会显示为一台，第二台设备会使用第一台的设置和原始值。如果列表中没有您的设备，可以[申请添加支持](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
+有两个驱动无需型号列表即可工作，因为设备会自行说明支持哪些功能：一个用于 Logitech HID++，另一个用于采用 VIA 或 Vial 固件的键盘，不限品牌。后者尚未在实机上测试。遵循 Windows 11 动态光效标准（HID LampArray）的设备，其灯光同样无需列表即可使用，也尚未在实机上测试。设置按型号保存：同时连接的两台完全相同的设备会显示为一台，第二台设备会使用第一台的设置和原始值。不过，多台 Stream Deck 可以分别识别。如果列表中没有您的设备，可以[申请添加支持](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
 
 ## 安装
 

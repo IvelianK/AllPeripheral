@@ -42,11 +42,14 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 | **Headsets** | Equalizer, Mithörton, Mikrofon, Spiel/Chat-Mix, Geräuschunterdrückung, automatisches Ausschalten, Beleuchtung, Akku |
 | **USB-Adapter für kabelgebundene Kopfhörer** | Equalizer mit Bändern, mit Frequenz und Breite jedes Bandes, im Adapter gespeichert |
 | **Controller** (Xbox, PlayStation, Nintendo und kompatible) | Test von Tasten, Sticks und Drift, Vibration, Beleuchtung, Totzonen, Kurven, Trigger, Belegung jeder Taste |
+| **Stream-Controller** (Elgato Stream Deck, Ajazz, Mirabox und ähnliche) | Belegung jeder Taste, jedes Drehreglers und Pedals, Text und Farbe, Helligkeit |
 | **Kameras** | Belichtung, Farbe, Fokus, Zoom, Sichtfeld und HDR, Profile, Vorschau mit Hilfsraster und Histogramm |
 
 Jedes Gerät hat eine eigene Seite mit einer Zeichnung: Klicke auf eine Maustaste, eine Taste oder das Rad, um die Funktion zu ändern. Die übrigen Einstellungen liegen auf Karten, die du verschieben, in der Größe ändern und ausblenden kannst, und eine Übersicht zeigt Geräte, Ton und Szenen zusammen. Du kannst jede Einstellung suchen (Strg+K), Änderungen rückgängig machen, Tasten testen und auf allen Geräten dasselbe Licht einstellen oder es bei gesperrtem Bildschirm und, unter Windows, bei Nichtbenutzung des Computers ausschalten. Du kannst die Lichter auch nachts, zwischen den Uhrzeiten deiner Wahl, oder mit einem Tastenkürzel ausschalten.
 
 Eine konfigurierbare Taste kann auch ein Tastenkürzel, eine Szene oder ein Makro des Programms auslösen. Diese Makros gibt es nur unter Windows, und sie sind standardmäßig aus. Beim Einrichten eines Tastenkürzels kannst du die Szene oder das Makro dafür gleich anlegen.
+
+Die Tasten eines Stream-Controllers können dasselbe wie ein Tastenkürzel: das Profil wechseln, eine Szene anwenden, das Audiogerät wechseln, das Mikrofon stummschalten, die Lichter ausschalten, eine Einstellung ändern, ein Makro starten oder etwas öffnen. Das Programm zeichnet den Namen der jeweiligen Funktion oder den Text und die Farbe deiner Wahl; eigene Bilder werden nicht unterstützt. Jedes Profil speichert alle Tasten, sodass du mit einer Taste, die das Profil des Stream-Controllers wechselt, mehrere Seiten hast. Die Bildschirme gehen mit den anderen Lichtern aus. Bei gesperrtem Computer ändern die Tasten nur die Seite, die Helligkeit, die Beleuchtung und die Audioausgabe. Wenn das Programm beendet wird, zeigt das Gerät wieder seinen eigenen Bildschirm. Schließe vorher das Programm des Herstellers: Beide würden auf dieselben Tasten reagieren. Auf einem Linux-System, das nicht mitteilt, ob es gesperrt ist (ohne logind), gilt diese Einschränkung immer: Die Tasten öffnen nichts, starten keine Makros oder Szenen und schalten das Mikrofon nicht stumm. Bisher wurde keines davon auf echter Hardware getestet.
 
 Manche Modelle haben eine zweite Ebene von Funktionen, die gilt, solange eine Taste gehalten wird: Fn bei Tastaturen und G-Shift (Logitech), Hypershift (Razer) oder Easy-Shift (ROCCAT) bei Mäusen. Lässt sich ein verbundenes Gerät nicht konfigurieren, zeigt die Übersicht das mit dem Grund an: Das Modell ist noch nicht bekannt, ein anderes Programm verwendet es oder die Berechtigung fehlt.
 
@@ -54,7 +57,7 @@ Auch für den Rest des Schreibtischs gibt es Seiten, und die, die du nicht brauc
 
 - **Ton:** Lautstärke, Balance und Standardgerät für jeden Ausgang und jedes Mikrofon, ein Lautsprechertest und ein Mikrofontest. Wenn du [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) installierst, auch ein Equalizer für den ganzen Computer, Rauschreduzierung und Stimmeffekte. Das ist optional.
 - **Beleuchtung:** ein Effekt, eine Palette oder eine gespeicherte Beleuchtung für alle deine Geräte.
-- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md). Die vier Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht.
+- **Controller:** Totzonen, Kurven und geänderte Tasten brauchen die Emulation, die standardmäßig aus ist und Treiber verwendet, die du selbst installierst. [Viele Spiele verbieten sie](../anti-cheat.md). Die Modelle in der Geräteliste speichern sie selbst und brauchen sie nicht.
 - **Aktualisierungen:** die Version jedes Geräts und die offizielle Seite seines Herstellers. Unter Linux lässt sich über fwupd auch Firmware installieren.
 
 Außerdem: eigene Profile für jedes Gerät, die du einzeln als Datei weitergeben kannst, Export und Import, Start mit dem Computer, zehn Designs mit eigenen Farben, Transparenz und Größen und zehn Sprachen.
@@ -81,18 +84,20 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1350 Modelle von über 140 Marken:
+Mehr als 1500 Modelle von über 140 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
-| **Mäuse** (über 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
-| **Tastaturen** (über 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
-| **Headsets und Audio** (über 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
+| **Mäuse** (über 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
+| **Tastaturen** (über 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Headsets und Audio** (über 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
 | **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX und der DualSense Edge von Sony, die ihre Einstellungen selbst speichern |
+| **Stream-Controller** (über 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
+| **Mauspads, Docks und Ständer** (über 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: nur ihre Beleuchtung |
 
-Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
+Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 400 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
-Zwei Treiber kommen ohne Liste aus, weil das Gerät selbst mitteilt, was es kann: Logitech HID++ und Tastaturen jeder Marke mit VIA- oder Vial-Firmware. Der zweite wurde nicht auf echter Hardware getestet. Auch die Beleuchtung von Geräten, die dem Standard der dynamischen Beleuchtung von Windows 11 folgen (HID LampArray), funktioniert ohne Liste und wurde ebenfalls nicht auf echter Hardware getestet. Einstellungen werden je Modell gespeichert: Zwei gleiche Geräte, die gleichzeitig angeschlossen sind, erscheinen als eines, und ein zweites Exemplar erhält die Einstellungen und die Originalwerte des ersten. Fehlt deines, [frag danach](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Zwei Treiber kommen ohne Liste aus, weil das Gerät selbst mitteilt, was es kann: Logitech HID++ und Tastaturen jeder Marke mit VIA- oder Vial-Firmware. Der zweite wurde nicht auf echter Hardware getestet. Auch die Beleuchtung von Geräten, die dem Standard der dynamischen Beleuchtung von Windows 11 folgen (HID LampArray), funktioniert ohne Liste und wurde ebenfalls nicht auf echter Hardware getestet. Einstellungen werden je Modell gespeichert: Zwei gleiche Geräte, die gleichzeitig angeschlossen sind, erscheinen als eines, und ein zweites Exemplar erhält die Einstellungen und die Originalwerte des ersten. Stream Decks werden dagegen voneinander unterschieden. Fehlt deines, [frag danach](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Installation
 
