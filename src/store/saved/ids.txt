@@ -302,8 +302,8 @@
 1038-12ad idle:range lights:choice-bool mic_volume:range sidetone:range @0
 1038-12b3 idle:range mic_volume:range sidetone:range @0
 1038-12b6 idle:range mic_volume:range sidetone:range @0
-1038-12c2 idle:range sidetone:range @0
-1038-12c4 idle:range sidetone:range @0
+1038-12c2 idle:range sidetone:range @64
+1038-12c4 idle:range sidetone:range @16
 1038-12cb bright_screen:range bright_screen_idle:choice-number eq:bands eq_preset:choice-number gain:choice-number line_out:choice-number mic_volume:range sidetone:range stream_aux:range stream_main:range stream_mic:range @1
 1038-12cd bright_screen:range bright_screen_idle:choice-number eq:bands eq_preset:choice-number gain:choice-number line_out:choice-number mic_volume:range sidetone:range stream_aux:range stream_main:range stream_mic:range @0
 1038-12d0 idle:range mic_volume:range sidetone:range @0
@@ -897,7 +897,7 @@
 1b1c-2b10 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,14
 1b1c-2b11 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,35
 1b1c-2b14 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,23
-1b1c-2b1c angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @12,24,49,50,94
+1b1c-2b1c angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @2,12,14,35
 1b1c-2b20 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
 1b1c-2b22 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @50,57,96,124
 1b1c-2b25 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5,8,26,35
@@ -908,9 +908,9 @@
 1b1c-2b32 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @12,13
 1b1c-2b34 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5
 1b1c-2b35 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,14,20,23,86
-1b1c-2b42 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
-1b1c-2b43 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @11,16
-1d57-201b angle_snap:offered debounce:offered dpi_1:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
+1b1c-2b42 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @73,99,115,123,137
+1b1c-2b43 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @6,7,8,25
+1d57-201b angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
 1d57-201c angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
 1d57-2055 angle_snap:offered debounce:offered dpi_1:offered light:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
 1d57-2111 angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
@@ -959,7 +959,7 @@
 1e7d-3a34 lights:choice-bool @0
 1e7d-3a37 idle:range lights:choice-bool @0
 1e7d-69a0 brightness:range effect:effect light:offered @0
-1ea7-4011 buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range profile:choice-number @1
+1ea7-4011 buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range profile:choice-number @1,2
 22d4-1503 brightness:range light:effect @0
 248a-5c2e buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
 248a-5d2e buttons:offered debounce:offered dpi_1:offered light:offered lod:offered rate:offered sleep:offered
@@ -1517,9 +1517,9 @@ aula-00cd-2.4 aula_brightness:range aula_debounce:range aula_effect:effect aula_
 aula-00cd-usb
 aula-010b-2.4 aula_badge:choice-number aula_badge_brightness:range aula_badge_color:choice-number aula_badge_speed:range aula_brightness:range aula_debounce:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_macros:macros aula_side:choice-number aula_side_brightness:range aula_side_color:choice-number aula_side_speed:range aula_sleep:range aula_speed:range aula_tap_time:range @12,15,27,45,99
 aula-010b-usb
-aula-0115-usb aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @8,23,53
-aula-0174-usb aula_badge:choice-number aula_badge_brightness:range aula_badge_color:choice-number aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @0,5,30,53
-aula-01df-usb aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @5,21,89,200
+aula-0115-usb aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @8,11,53
+aula-0174-usb aula_badge:choice-number aula_badge_brightness:range aula_badge_color:choice-number aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @0,5,11,30,44
+aula-01df-usb aula_brightness:range aula_effect:effect aula_keymap:key_map aula_keymap_2:key_map aula_low_latency:toggle aula_mac:toggle aula_rate:choice-number aula_sleep:range aula_speed:range aula_win_lock:toggle @5,17,26,29,125
 chilkey-slice75-he
 dareu-cool-68
 evision-320f:5041 evision_brightness:range evision_effect:effect evision_profile:choice-number evision_speed:range @3

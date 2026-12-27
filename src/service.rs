@@ -227,6 +227,22 @@ fn go_on(d: &mut dyn Driver, now: &mut Vec<Setting>, e: &Error) -> Result<()> {
     if slot(d, &before) == slot(d, now) { Ok(()) } else { Err(e.clone()) }
 }
 
+/// The nearest value of the range: a later version can know the limits of a device better than the one that saved it.
+fn within(kind: &Kind, v: &Value) -> Value {
+    let near = |v: &Value, min: f64, max: f64| match v.as_f64() {
+        Some(n) if n < min || n > max => {
+            let n = n.clamp(min, max);
+            if n.fract() == 0.0 { json!(n as i64) } else { json!(n) }
+        }
+        _ => v.clone(),
+    };
+    match (kind, v) {
+        (Kind::Range { min, max, .. }, v) => near(v, *min, *max),
+        (Kind::Bands { min, max, .. }, Value::Array(all)) => all.iter().map(|v| near(v, *min as f64, *max as f64)).collect(),
+        _ => v.clone(),
+    }
+}
+
 /// Brings the device to the given values, in the order it declares them. What already matches is not written.
 pub(crate) fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -> Result<Vec<Setting>> {
     let mut done = vec![];
@@ -234,11 +250,12 @@ pub(crate) fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String
     // A change can bring in new settings, so what comes next is looked up each time.
     while let Some(id) = now.iter().map(|s| s.id).find(|id| !done.contains(id) && !d.reloads(id)) {
         done.push(id);
-        let (Some(v), Some(got)) = (want.get(id), value(&now, id)) else { continue };
-        if matches(&d.fit(id, v), &got) {
+        let (Some(v), Some(got), Some(s)) = (want.get(id), value(&now, id), now.iter().find(|s| s.id == id)) else { continue };
+        let near = &within(&s.kind, v);
+        if [v, near].into_iter().any(|v| matches(&d.fit(id, v), &got)) {
             continue;
         }
-        match change(d, &now, id, v) {
+        match change(d, &now, id, near) {
             Ok(n) => now = n,
             // A setting the device does not accept right now does not stop the rest from being applied.
             Err(Error::Invalid(_)) => {}
@@ -2175,6 +2192,15 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn what_was_saved_with_wider_limits_goes_to_the_nearest() {
+        let bands = Kind::Bands { labels: vec!["1".into(), "2".into()], min: -8, max: 8 };
+        assert_eq!(within(&bands, &json!([-12.0, 3.5])), json!([-8, 3.5]));
+        let dpi = Kind::Range { min: 100.0, max: 26000.0, step: 50.0, unit: "" };
+        assert_eq!([json!(30000), json!(50), json!(800), Value::Null, json!("x")].map(|v| within(&dpi, &v)), [json!(26000), json!(100), json!(800), Value::Null, json!("x")]);
+        assert_eq!(within(&Kind::Toggle, &json!(9)), json!(9));
+    }
+
+    #[test]
     fn applying_reaches_settings_that_appear() {
         let mut d = Onboard { at: 2, dpi: [vec![], vec![], vec![7]] };
         let now = d.read().unwrap();
@@ -2653,7 +2679,8 @@ pub(crate) mod tests {
         s.restore(&mut d, &link());
         assert_eq!((d.x[1], d.light, json!(s.saved(&d).settings)), (0, 7, settings));
         let _ = s.profile(&mut d, &link(), ProfileOp::Load("P".into()));
-        assert_eq!((d.x[1], d.light, json!(s.saved(&d).profiles["P"])), (0, 3, json!({"x": 99, "gone": 1, "light": 3})));
+        // A number out of range, the nearest.
+        assert_eq!((d.x[1], d.light, json!(s.saved(&d).profiles["P"])), (9, 3, json!({"x": 99, "gone": 1, "light": 3})));
         // What can be put back is put back. The rest is still there, and it says so.
         assert!(s.reset(&mut d, &link()).is_err());
         assert_eq!((d.light, &s.saved(&d).original["gone"], &s.saved(&d).onboard["not json"]["x"]), (2, &json!(0), &json!(1)));

@@ -642,7 +642,7 @@ mod flash {
         let b = get(d, &m)?;
         let modes = modes(&m);
         let now = modes.iter().find(|e| e.1 == b[0x1e]).map_or(Value::Null, |(e, _)| {
-            let mut v = json!({"effect": e.value, "colors": colors(&b, (m.colors.0, m.colors.1 as isize), e.colors as usize).iter().map(|c| hex(c)).collect::<Vec<_>>()});
+            let mut v = json!({"effect": e.value, "colors": colors(&b, (m.colors.0, m.colors.1), e.colors as usize).iter().map(|c| hex(c)).collect::<Vec<_>>()});
             if e.speed {
                 v["speed"] = json!(match b[0x1f] {
                     0..=3 => 1,
