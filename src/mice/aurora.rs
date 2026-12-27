@@ -303,6 +303,12 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
 /// Slowest to fastest.
 const PACES: [u8; 3] = [6, 4, 1];
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake.
+pub(super) fn charge(d: &Dev) -> Result<Vec<Setting>> {
+    let level = get(d, 2, LEVEL, &[], 0)?;
+    Ok(vec![profile(3, active(d)?), battery(level[1], level[0] == 1)])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     match id {
@@ -464,6 +470,7 @@ mod tests {
     #[test]
     fn wlmouse() {
         let mut m = mouse(WlReceiver(8000));
+        assert_eq!(m.alone(), (26, 2));
         for (id, v) in [("rate", json!(1000)), ("dpi_stage", json!(2)), ("dpi_6", json!(30000)), ("sleep", json!(1)), ("lod", json!(2)), ("battery", json!("55 %")), ("brightness", json!(100))] {
             assert_eq!(m.val(id), v, "{id}");
         }

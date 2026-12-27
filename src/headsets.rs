@@ -351,6 +351,22 @@ impl Driver for Headset {
         r
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let io = &self.io;
+        let r = match self.model.proto {
+            Proto::SteelSeries(v) => steelseries::charge(io, v),
+            Proto::HyperX(v) => hyperx::charge(io, v),
+            Proto::Corsair(v) => corsair::charge(io, v),
+            Proto::Audeze { .. } => battery(audeze::level(io, audeze::HEADSET)).map(|s| vec![s]),
+            Proto::BlackShark(v) => blackshark::charge(io, v),
+            Proto::Logitech(v) => logitech::charge(io, v),
+            Proto::Turtle(turtle::Variant::Stealth600 { wired }) => battery(audeze::level(io, if wired { 0 } else { audeze::HEADSET })).map(|s| vec![s]),
+            _ => return Ok(None),
+        };
+        self.offline = matches!(r, Err(Error::Offline)).then(Instant::now);
+        Ok(recharged_with(last, r?))
+    }
+
     fn reloads(&self, id: &str) -> bool {
         id == "preset" && self.presets()
     }
@@ -571,6 +587,59 @@ pub(crate) mod fake {
         }
         *f.0.borrow_mut() = Log { sent, replies };
         read(&f.io()).unwrap()
+    }
+
+    /// Answers each command as it was answered before.
+    #[derive(Default)]
+    struct Same {
+        script: RefCell<VecDeque<Vec<u8>>>,
+        known: RefCell<std::collections::BTreeMap<Vec<u8>, VecDeque<Vec<u8>>>>,
+        sent: RefCell<Vec<Vec<u8>>>,
+    }
+
+    impl Port for Rc<Same> {
+        fn write(&self, data: &[u8]) -> Result<()> {
+            self.sent.borrow_mut().push(data.to_vec());
+            Ok(())
+        }
+        fn feature(&self, data: &[u8]) -> Result<()> {
+            self.write(data)
+        }
+        fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
+            self.input(buf)
+        }
+        fn read(&self, buf: &mut [u8], ms: i32) -> Result<usize> {
+            if ms <= 5 { Ok(0) } else { self.input(buf) }
+        }
+        fn input(&self, buf: &mut [u8]) -> Result<usize> {
+            let last = self.sent.borrow().last().cloned().unwrap_or_default();
+            let mut known = self.known.borrow_mut();
+            let known = known.entry(last).or_default();
+            let r = match self.script.borrow_mut().pop_front() {
+                Some(r) => {
+                    known.push_back(r.clone());
+                    r
+                }
+                None => known.pop_front().unwrap_or_default(),
+            };
+            let n = r.len().min(buf.len());
+            buf[..n].copy_from_slice(&r[..n]);
+            Ok(n)
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    /// `charge` sees the same as `read`, also with the headset off. Returns the orders of each one.
+    #[track_caller]
+    pub fn alone(f: &Fake, read: impl Fn(&Io) -> Result<Vec<Setting>>, charge: impl Fn(&Io) -> Result<Vec<Setting>>) -> (usize, usize) {
+        let same = Rc::new(Same { script: f.0.borrow().replies.clone().into(), ..Default::default() });
+        let io = Io::new(Box::new(same.clone()), Some(Box::new(same.clone())));
+        let last = read(&io).unwrap();
+        let whole = same.sent.take().len();
+        same.script.take();
+        assert_eq!(json!(recharged_with(&last, charge(&io).unwrap())), json!(last));
+        assert_eq!(charge(&Fake::default().io()).err(), read(&Fake::default().io()).err());
+        (whole, same.sent.take().len())
     }
 
     pub fn n(n: u16) -> Input {

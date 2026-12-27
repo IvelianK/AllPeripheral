@@ -40,6 +40,9 @@ pub struct View {
     /// Its handle failed: it was unplugged and plugged back in, or reset.
     #[serde(skip)]
     broken: bool,
+    /// Since it was read, only its battery has been asked for.
+    #[serde(skip)]
+    partial: bool,
 }
 
 enum Job {
@@ -52,6 +55,8 @@ enum Job {
     /// Turns the lights off, or brings them back.
     Dark(bool),
     Refresh,
+    /// The same, if only the battery matters.
+    Battery,
     /// Reads again and applies the saved settings, after an import.
     Apply,
     Gone,
@@ -490,7 +495,7 @@ impl Service {
                 }
             }
             match job {
-                Err(RecvTimeoutError::Timeout) | Ok(Job::Refresh | Job::Apply) if away => {}
+                Err(RecvTimeoutError::Timeout) | Ok(Job::Refresh | Job::Battery | Job::Apply) if away => {}
                 Err(RecvTimeoutError::Timeout) => {
                     idle = idle.wrapping_add(1);
                     // ponytail: once every 30 s, only for what does not answer.
@@ -512,7 +517,14 @@ impl Service {
                     let _ = reply.send(());
                     return;
                 }
-                Ok(Job::Refresh) if devices.is_empty() => (open, retries) = (true, 5),
+                Ok(Job::Refresh | Job::Battery) if devices.is_empty() => (open, retries) = (true, 5),
+                Ok(Job::Battery) => {
+                    for d in &mut devices {
+                        if !self.restore_late(d.as_mut(), l, &mut dark) {
+                            self.recharge(d.as_mut(), l);
+                        }
+                    }
+                }
                 Ok(Job::Refresh) => {
                     for d in &mut devices {
                         if !self.restore_late(d.as_mut(), l, &mut dark) {
@@ -558,7 +570,8 @@ impl Service {
 
     fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
         let mut views = lock(&self.views);
-        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false });
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false, partial: false });
+        v.partial = false;
         v.offline = matches!(r, Err(Error::Offline));
         v.broken = matches!(r, Err(Error::Io(_)));
         v.link = l.key.clone();
@@ -568,6 +581,30 @@ impl Service {
             Ok(s) => (v.settings, v.error) = (s, None),
             Err(e) => v.error = Some(e.to_string()),
         }
+    }
+
+    /// Asks for the battery alone where it can be done, and else for everything.
+    fn recharge(&self, d: &mut dyn Driver, l: &Link) {
+        // After a failure, only a whole reading tells that it is over.
+        let last = lock(&self.views).get(&d.id()).filter(|v| v.error.is_none() && control::battery(v).is_some()).map(|v| v.settings.clone());
+        let r = match last.map(|s| d.read_battery(&s)) {
+            Some(Ok(Some(s))) => Ok(s),
+            Some(Err(e @ (Error::Offline | Error::Io(_)))) => Err(e),
+            _ => {
+                let r = d.read();
+                return self.publish(d, l, r);
+            }
+        };
+        self.publish(d, l, r);
+        if let Some(v) = lock(&self.views).get_mut(&d.id()) {
+            v.partial = v.error.is_none();
+        }
+    }
+
+    /// Someone is looking: the devices whose battery was read alone are read whole. It does not wait.
+    pub(crate) fn catch_up(&self) {
+        let links: BTreeSet<String> = lock(&self.views).values_mut().filter_map(|v| std::mem::take(&mut v.partial).then(|| v.link.clone())).collect();
+        lock(&self.links).iter().filter(|(key, _)| links.contains(*key)).for_each(|(_, t)| drop(t.send(Job::Refresh)));
     }
 
     fn restore(&self, d: &mut dyn Driver, l: &Link) {
@@ -2336,6 +2373,123 @@ pub(crate) mod tests {
         s.work(&Link { key: "k".into(), open: |_, _, _| Ok(vec![Box::new(Mute)]) }, &[], &rx);
         // On opening, and once for the rest.
         assert_eq!(READS.load(std::sync::atomic::Ordering::SeqCst), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// What it says, how often it was read whole and how often only its battery.
+    #[derive(Default)]
+    struct Cell {
+        level: String,
+        profile: u8,
+        gone: Option<Error>,
+        refuses: bool,
+        whole: u32,
+        alone: u32,
+    }
+
+    impl Cell {
+        fn orders(&self) -> (u32, u32) {
+            (self.whole, self.alone)
+        }
+    }
+
+    struct Wireless(Arc<Mutex<Cell>>);
+
+    impl Driver for Wireless {
+        fn id(&self) -> String {
+            "wireless".into()
+        }
+        fn name(&self) -> String {
+            "Wireless".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            let mut c = lock(&self.0);
+            c.whole += 1;
+            let s = |id, value| Setting { id, group: "", label: "".into(), kind: Kind::Info, value, help: "" };
+            c.gone.clone().map_or_else(|| Ok(vec![s("profile", json!(c.profile)), s("battery", json!(c.level))]), Err)
+        }
+        fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+            let mut c = lock(&self.0);
+            c.alone += 1;
+            match &c.gone {
+                Some(e) => Err(e.clone()),
+                None if c.refuses => Err(Error::Rejected("no".into())),
+                None => Ok(recharged(last, [("profile", json!(c.profile)), ("battery", json!(c.level))])),
+            }
+        }
+        fn write(&mut self, _: &str, _: &Value) -> Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_battery_alone_shows_the_same() {
+        let (light, dir) = service("battery_light");
+        let (heavy, other) = service("battery_heavy");
+        let cell = Arc::new(Mutex::new(Cell { level: "80 %".into(), profile: 1, ..Default::default() }));
+        let mut d = Wireless(cell.clone());
+        let r = d.read();
+        [&light, &heavy].iter().for_each(|s| s.publish(&d, &link(), r.clone()));
+        let off = Some(Error::Offline);
+        let gone = Some(Error::Io("gone".into()));
+        let mut alerts = 0;
+        // What happens, and how many readings it takes: whole and of the battery.
+        for (level, profile, now, refuses, whole, alone) in [
+            ("79 %", 1, None, false, 0, 1), ("79 %, charging", 1, None, false, 0, 1), ("100 %, charging", 1, None, false, 0, 1), ("15 %", 1, None, false, 0, 1),
+            // Its own button.
+            ("15 %", 2, None, false, 1, 1),
+            ("14 %", 2, None, true, 1, 1),
+            // It sleeps, goes on sleeping and comes back.
+            ("14 %", 2, off.clone(), false, 0, 1), ("14 %", 2, off, false, 1, 0), ("13 %", 2, None, false, 1, 0), ("12 %", 2, None, false, 0, 1),
+            ("12 %", 2, gone, false, 0, 1), ("90 %", 2, None, false, 1, 0),
+            // Without a level there is nothing to compare.
+            ("Charging", 2, None, false, 0, 1), ("50 %", 2, None, false, 1, 0),
+        ] {
+            *lock(&cell) = Cell { level: level.into(), profile, gone: now, refuses, whole: 0, alone: 0 };
+            light.recharge(&mut d, &link());
+            let done = lock(&cell).orders();
+            assert_eq!(done, (whole, alone), "{level}");
+            let r = d.read();
+            heavy.publish(&d, &link(), r);
+            let seen = |s: &Service| {
+                let v = &lock(&s.views)["wireless"];
+                (json!(v), v.offline, v.broken, control::battery(v))
+            };
+            assert_eq!(seen(&light), seen(&heavy), "{level}");
+            let told = (light.newly_low(20), light.newly_full());
+            assert_eq!(told, (heavy.newly_low(20), heavy.newly_full()), "{level}");
+            alerts += told.0.len() + told.1.len();
+        }
+        assert!(alerts >= 2);
+        [dir, other].iter().for_each(|d| std::fs::remove_dir_all(d).unwrap());
+    }
+
+    #[test]
+    fn whoever_looks_gets_a_whole_reading() {
+        let (s, dir) = service("battery_looked_at");
+        let (tx, rx) = channel();
+        lock(&s.links).insert("k".into(), tx);
+        let cell = Arc::new(Mutex::new(Cell { level: "80 %".into(), profile: 1, ..Default::default() }));
+        let mut d = Wireless(cell.clone());
+        let r = d.read();
+        s.publish(&d, &link(), r);
+        s.catch_up();
+        assert!(rx.try_recv().is_err());
+        s.recharge(&mut d, &link());
+        // Once, however many look.
+        s.sections();
+        s.catch_up();
+        assert!(matches!(rx.try_recv(), Ok(Job::Refresh)) && rx.try_recv().is_err());
+        // The one that was read whole in the end, or that does not answer, has nothing left.
+        lock(&cell).profile = 2;
+        s.recharge(&mut d, &link());
+        lock(&cell).gone = Some(Error::Offline);
+        s.recharge(&mut d, &link());
+        s.catch_up();
+        assert!(rx.try_recv().is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

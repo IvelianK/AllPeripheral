@@ -123,6 +123,15 @@ pub(super) fn read(d: &Dev, to: Target) -> Result<Vec<Setting>> {
     Ok(s)
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake.
+pub(super) fn charge(d: &Dev, to: Target, last: &[Setting]) -> Result<Vec<Setting>> {
+    let c = ask(d, to, CONFIG, &[], 12)?;
+    let level = ask(d, to, query(7), &[], 1).map_or(255, |r| r[0]);
+    let mut s = vec![battery(level, ask(d, to, query(0x0f), &[], 1).is_ok_and(|r| r[0] == 1))];
+    s.extend(last.iter().any(|s| s.id == "profile").then(|| profile(4, c[0].saturating_add(1))));
+    Ok(s)
+}
+
 pub(super) fn write(d: &Dev, to: Target, id: &str, i: &Input) -> Result<()> {
     let send = |cmd, data: &[u8]| ask(d, to, cmd, data, 0).map(drop);
     let n = i.n as u8;

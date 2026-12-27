@@ -531,6 +531,29 @@ impl Driver for Logitech {
         Ok(out)
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let mut now = vec![];
+        if self.has(MODE) {
+            now.push(("managed", json!(self.managed()?)));
+        }
+        if self.memory.is_some() {
+            now.push(("profile", json!(self.ask(MODE, 4, &[])?[1])));
+        }
+        let level = if self.has(BATTERY) {
+            let r = self.ask(BATTERY, 1, &[])?;
+            Some(format!("{} %{}", r[0], if r[2] != 0 { ", charging" } else { "" }))
+        } else if self.has(OLD_BATTERY) {
+            old_battery(&self.ask(OLD_BATTERY, 0, &[])?)
+        } else if let Some((f, charging)) = [(OLD_VOLTAGE, 0x80), (VOLTAGE, 2)].into_iter().find(|(f, _)| self.has(*f)) {
+            let r = self.ask(f, 0, &[])?;
+            Some(format!("{} % approx.{}", volts_to_percent(u16::from_be_bytes([r[0], r[1]])), if r[2] & charging != 0 { ", charging" } else { "" }))
+        } else {
+            None
+        };
+        now.extend(level.map(|l| ("battery", json!(l))));
+        Ok(recharged(last, now))
+    }
+
     fn reconnected(&mut self) -> bool {
         self.port.reconnected()
     }
@@ -852,6 +875,56 @@ pub(crate) mod tests {
         assert_eq!((dpi_fit(&dpi_ranges(&[400, 800, 0]), 650), dpi_fit(&[], 650)), (800, 650));
         assert_eq!(dpi_ranges(&[400, 800, 0]), [(400, 1, 400), (800, 1, 800)]);
         assert_eq!(dpi_ranges(&[]), []);
+    }
+
+    /// The mouse and what tells its battery, by feature, function and answer.
+    struct Charged {
+        mouse: Rc<RefCell<Fake>>,
+        says: std::cell::Cell<Option<(u8, [u8; 3])>>,
+        sent: std::cell::Cell<usize>,
+    }
+
+    impl Wire for Charged {
+        fn request(&self, n: u8, index: u8, func: u8, a: &[u8], long: bool) -> std::result::Result<Vec<u8>, hidpp::Error> {
+            self.sent.set(self.sent.get() + 1);
+            let Some((want, r)) = self.says.get() else { return Err(hidpp::Error::NoReply) };
+            if index != 9 {
+                return self.mouse.request(n, index, func, a, long);
+            }
+            assert_eq!(func, want);
+            Ok(r.to_vec())
+        }
+        fn reconnected(&self) -> bool {
+            false
+        }
+    }
+
+    #[test]
+    fn the_battery_alone() {
+        for (feature, func, full, less, text) in [(BATTERY, 1, [80, 8, 1], [79, 8, 0], "79 %"), (OLD_BATTERY, 0, [90, 0, 3], [50, 20, 0], "50 %"), (VOLTAGE, 0, [0x10, 0x68, 2], [0x0e, 0xe3, 0], "50 % approx."), (OLD_VOLTAGE, 0, [0x10, 0x68, 0x80], [0x0e, 0xe3, 0], "50 % approx.")] {
+            let (mouse, mut l) = mouse(DPI);
+            let port = Rc::new(Charged { mouse, says: Some((func, full)).into(), sent: 0.into() });
+            l.port = port.clone();
+            l.features.insert(feature, 9);
+            l.read().unwrap();
+            port.sent.set(0);
+            let last = l.read().unwrap();
+            assert_eq!(port.sent.replace(0), 11);
+            assert_eq!(json!(l.read_battery(&last).unwrap()), json!(last));
+            assert_eq!(port.sent.replace(0), 3);
+            port.says.set(Some((func, less)));
+            let now = l.read_battery(&last).unwrap().unwrap();
+            assert_eq!(json!(now), json!(l.read().unwrap()));
+            assert!(now.iter().any(|s| s.id == "battery" && s.value == text));
+            // Its own button changes the profile, and another program the mode.
+            port.mouse.borrow_mut().active[1] = 2;
+            assert!(l.read_battery(&last).unwrap().is_none());
+            port.mouse.borrow_mut().active[1] = 1;
+            port.mouse.borrow_mut().mode = 1;
+            assert!(l.read_battery(&last).unwrap().is_none());
+            port.says.set(None);
+            assert_eq!([l.read_battery(&last).err(), l.read().err()], [Some(Error::Offline), Some(Error::Offline)]);
+        }
     }
 
     #[test]

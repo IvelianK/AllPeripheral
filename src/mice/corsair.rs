@@ -127,6 +127,13 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     if s.is_empty() { rejected("the mouse does not answer any known property") } else { Ok(s) }
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn charge(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    spec(d, v)?;
+    let Some(level) = get(d, v, BATTERY)? else { return Ok(vec![]) };
+    Ok(vec![battery(if level > 1000 { 255 } else { ((level + 5) / 10) as u8 }, get(d, v, CHARGING)? == Some(1))])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let spec = spec(d, v)?;
     if let Some(f) = FLAGS.iter().find(|f| f.0 == id) {

@@ -342,6 +342,14 @@ impl<P: Port> Driver for Lights<P> {
         Ok(out)
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let m = self.model;
+        let Some(tid) = battery_tid(m) else { return Ok(None) };
+        self.ask(brightness(m, None))?;
+        let (Ok(r), Ok(c)) = (self.ask((tid, 7, 0x80, vec![0; 2])), self.ask((tid, 7, 0x84, vec![0; 2]))) else { return Ok(None) };
+        Ok(recharged(last, [("battery", json!(format!("{} %{}", r[1] as u16 * 100 / 255, if c[1] == 1 { ", charging" } else { "" })))]))
+    }
+
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
         let m = self.model;
         let on = || v.as_bool().ok_or(Error::Invalid("expected true or false".into()));

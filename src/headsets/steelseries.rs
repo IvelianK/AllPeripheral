@@ -453,6 +453,37 @@ fn tapped(t: &[u8], at: usize, id: &'static str, label: &str) -> Option<Setting>
     Some(field(tap(id, label), t.get(at))).filter(|s| !s.value.is_null() && t[at] == t[at + 1])
 }
 
+/// The battery alone, asked as in `read`, with what `read` asks before it. Empty if there is nothing to save.
+pub fn charge(io: &Io, v: Variant) -> Result<Vec<Setting>> {
+    Ok(match v {
+        Arctis7 => vec![battery(Ok((Some(io.ask(&[6, 0x18], 2, 3, |_| true)?[2] as u32), false)))?],
+        Nova3P | Nova5 => {
+            let r = nova_status(io, if matches!(v, Nova5) { 16 } else { 5 })?;
+            vec![status(&r, (1, 2), (4, 1), r[3] as u32)?]
+        }
+        Nova7Gen2 { .. } => {
+            let r = nova_status(io, 6)?;
+            if r[1] != 3 {
+                return Err(Error::Offline);
+            }
+            vec![battery(Ok((Some(r[2] as u32), matches!(r[3], 1 | 2))))?]
+        }
+        NovaPro => {
+            let r = io.ask(&[6, 0xb0], 31, 16, |r| r.starts_with(&[6, 0xb0]))?;
+            let mut s = vec![status(&r, (15, 1), (15, 2), percent(r[6], 0, 8))?];
+            s.extend((1..=8).contains(&r[7]).then(|| info("battery_spare", "Spare battery", format!("{} %", percent(r[7], 0, 8)))));
+            s
+        }
+        NovaElite | NovaProOmni => {
+            let r = io.ask(&[1, 0xb0], 64, 16, |r| r.starts_with(&[1, 0xb0]))?;
+            let mut s = vec![status(&r, (15, 1), (15, 2), r[6] as u32)?];
+            s.extend((1..=100).contains(&r[7]).then(|| info("battery_spare", "Spare battery", format!("{} %", r[7]))));
+            s
+        }
+        _ => vec![],
+    })
+}
+
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     if let (GameDac, Some(at)) = (v, MIX_DAC.iter().position(|m| m.0 == id)) {
@@ -727,6 +758,7 @@ mod tests {
         // What one that is off left behind.
         offline(Arctis9, &[0xaa, 3, 1, 0x9c, 0, 0, 0, 1, 0xe8, 0, 0, 0]);
         let f = Fake::new([&[6, 0x18, 50], &[6, 0x24, 0, 223]]);
+        assert_eq!(alone(&f, |io| read(io, Arctis7), |io| charge(io, Arctis7)), (2, 1));
         let s = read_all(&f, |io| read(io, Arctis7));
         writable(&s, |id, i| write(&Fake::default().io(), Arctis7, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("50 %"), json!("Game 100 %, chat 50 %")));
@@ -836,6 +868,7 @@ mod tests {
         let mut audio = bytes(&[&[0x20], &curve_of([0, 40, 21, 20, 20, 20, 20, 20, 20, 20]), &[14, 7, 1]]);
         (audio[1], audio[3], audio[5]) = (100, 3, 0xe8);
         let f = Fake::new([&status, &[0xb0], &audio, &[0xa0, 30, 4], &[0x36, 1]]);
+        assert_eq!(alone(&f, |io| read(io, Nova5), |io| charge(io, Nova5)), (4, 1));
         let s = read_all(&f, |io| read(io, Nova5));
         writable(&s, |id, i| write(&Fake::default().io(), Nova5, id, i));
         assert_eq!((text(&s, "sidetone"), text(&s, "chatmix"), text(&s, "mic_volume"), text(&s, "limiter")), (json!(7), json!("Game 100 %, chat 30 %"), json!(14), json!(true)));
@@ -889,6 +922,7 @@ mod tests {
         sends(V, "sidetone", n(3), &[&[0, 0x39, 3], &[0, 9]], 64);
         let kept = bytes(&[&[0x32, 0], &curve_of([0, 0xf1, 120, 0, 0, 0, 0, 0, 0, 0]), &[0, 0]]);
         let f = Fake::new([&[0xb0, 3, 83, 3, 100, 100, 0, 1, 2, 1], &[0x20, 7, 2, 1], &[0xa0, 30, 3], &kept]);
+        assert_eq!(alone(&f, |io| read(io, V), |io| charge(io, V)), (4, 1));
         let s = read_all(&f, |io| read(io, V));
         writable(&s, |id, i| write(&Fake::default().io(), V, id, i));
         assert_eq!(f.sent(), [(vec![0, 0xb0], 2), (vec![0, 0x20], 64), (vec![0, 0xa0], 64), (vec![0, 0x32], 64)]);
@@ -931,6 +965,7 @@ mod tests {
         offline(NovaPro, &status16(&[(0, 6), (15, 1)]));
         let wireless = [6, 0xb0, 1, 2, 0, 0, 8, 4, 7, 1, 2, 10, 5, 1, 8, 8];
         let f = Fake::new([&wireless, &[7, 0x45, 1, 1], &STATION, &[6, 0x80, 3, 9, 1, 0, 0, 0]]);
+        assert_eq!(alone(&f, |io| read(io, NovaPro), |io| charge(io, NovaPro)), (3, 1));
         let s = read_all(&f, |io| read(io, NovaPro));
         writable(&s, |id, i| write(&Fake::default().io(), NovaPro, id, i));
         assert_eq!(f.sent(), [(vec![6, 0xb0], 31), (vec![6, 0x20], 31), (vec![6, 0x80], 31)]);
@@ -984,7 +1019,9 @@ mod tests {
         sends(NovaElite, "anc_level", n(3), &[&[1, 0xb8, 3]], 64);
         level(NovaProOmni, &status16(&[(0, 1), (6, 60), (15, 8)]), "60 %");
         offline(NovaProOmni, &status16(&[(0, 1), (15, 1)]));
-        let s = read(&Fake::new([&[1, 0xb0, 1, 1, 4, 1, 90, 100, 3, 0, 1, 0, 6, 0, 8, 8, 2], &[1, 0x80, 2, 5]]).io(), NovaElite).unwrap();
+        let f = Fake::new([&[1, 0xb0, 1, 1, 4, 1, 90, 100, 3, 0, 1, 0, 6, 0, 8, 8, 2], &[1, 0x80, 2, 5]]);
+        assert_eq!(alone(&f, |io| read(io, NovaElite), |io| charge(io, NovaElite)), (2, 1));
+        let s = read(&f.io(), NovaElite).unwrap();
         assert_eq!((text(&s, "battery_spare"), text(&s, "anc"), text(&s, "anc_level"), text(&s, "anc_ambient"), text(&s, "mic_light"), text(&s, "idle")), (json!("100 %"), json!(1), json!(2), json!(3), json!(0), json!(60)));
         assert_eq!((text(&s, "bt_on"), text(&s, "bt_call"), text(&s, "bright_screen"), text(&s, "mic_state")), (json!(true), json!(1), json!(5), json!("Active")));
         let f = Fake::default();

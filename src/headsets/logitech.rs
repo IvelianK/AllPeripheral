@@ -121,6 +121,25 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     }
 }
 
+/// The battery alone, asked as in `read`, with what `read` asks before it and the preset. Empty if there is nothing to save.
+pub fn charge(io: &Io, v: Variant) -> Result<Vec<Setting>> {
+    Ok(match v {
+        A50Gen5 => {
+            let r = gen5(io, 6, 0x0c)?;
+            vec![battery(Ok((Some(r[6] as u32), r[8] != 0)))?]
+        }
+        A50Gen4 => {
+            if gen4_get(io, 0x54, &[])?[3] & 2 == 0 {
+                return Err(Error::Offline);
+            }
+            let level = battery(gen4_get(io, 0x7c, &[]).map(|r| (Some((r[3] & 0x7f) as u32), r[3] & 0x80 != 0)))?;
+            vec![with(choice("preset", SOUND, "Preset", &["1", "2", "3"]), optional(gen4_preset(io).map(|p| json!(p - 1)))?), level]
+        }
+        MixAmp | G535 | G930 | Zone => vec![],
+        _ => vec![battery(Centurion::new(io, v).battery())?],
+    })
+}
+
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     match (v, id) {
@@ -821,6 +840,7 @@ mod tests {
             r(0, &[18, 0, 1]), r(18, &[1]),
             r(0, &[0]),
         ]);
+        assert_eq!(alone(&f, |io| read(io, G522), |io| charge(io, G522)), (35, 3));
         let s = read_all(&f, |io| read(io, G522));
         assert_eq!(s.iter().map(|s| s.id).collect::<Vec<_>>(), ["battery", "sidetone", "idle", "light_dim", "light_sleep", "eq", "mic_voice_noise", "mic_gate", "voice", "effect", "mic_state", "mic_gain", "mic_noise", "mic_ai", "mic_ai_level", "saver"]);
         assert_eq!(text(&s, "effect"), json!({"effect": "breathing", "colors": ["#010203"], "speed": 2}));
@@ -985,6 +1005,7 @@ mod tests {
     fn a50_gen5() {
         let r = |b: &[u8]| padded(b, 64);
         let f = play(vec![r(&[2, 0x0c, 6, 0, 6, 0x0c, 80, 0, 1]), r(&[2, 0x0c, 4, 0, 0x0a, 0x0c, 3]), r(&[2, 0x0c, 6, 0, 8, 0x0c, 0, 0, 21])]);
+        assert_eq!(alone(&f, |io| read(io, A50Gen5), |io| charge(io, A50Gen5)), (3, 1));
         let s = read_all(&f, |io| read(io, A50Gen5));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix"), text(&s, "volume")), (json!("80 %, charging"), json!("Game 50 %, chat 100 %"), json!(21)));
         assert_eq!(f.sent(), [(vec![2, 0x0c, 3, 0, 6, 0x0c], 64), (vec![2, 0x0c, 3, 0, 0x0a, 0x0c], 64), (vec![2, 0x0c, 3, 0, 8, 0x0c], 64)]);
@@ -1004,6 +1025,7 @@ mod tests {
     fn a50_gen4() {
         let r = |b: &[u8]| padded(b, 64);
         let f = play(vec![r(&[2, 2, 1, 2]), r(&[2, 2, 1, 0x80 | 45]), r(&[2, 2, 1, 128]), r(&[2, 2, 4, 0x68, 5, 30, 30]), r(&[2, 2, 4, 0x68, 4, 70, 70]), r(&[2, 2, 4, 0x68, 0, 1, 9]), r(&[2, 2, 4, 0x68, 1, 2, 9]), r(&[2, 2, 4, 0x68, 2, 3, 9]), r(&[2, 2, 4, 0x68, 3, 4, 9]), r(&[2, 2, 1, 2]), r(&[2, 2, 12, 0x69, 2, 5, 12, 13, 12, 24, 1, 1, 1, 1, 1]), r(&[2, 2, 3, 0x6a, 3, 0]), r(&[2, 2, 1, 2]), r(&[2, 2, 1, 40]), r(&[2, 2, 1, 15])]);
+        assert_eq!(alone(&f, |io| read(io, A50Gen4), |io| charge(io, A50Gen4)), (15, 3));
         let s = read_all(&f, |io| read(io, A50Gen4));
         assert_eq!((text(&s, "battery"), text(&s, "chatmix")), (json!("45 %, charging"), json!("Game 100 %, chat 100 %")));
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_volume"), text(&s, "preset")), (json!(30), json!(70), json!(1)));

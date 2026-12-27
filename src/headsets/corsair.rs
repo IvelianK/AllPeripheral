@@ -85,6 +85,14 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     })
 }
 
+/// The battery alone, asked as in `read`, with what `read` asks before it. Empty if there is nothing to save.
+pub fn charge(io: &Io, v: Variant) -> Result<Vec<Setting>> {
+    let Virtuoso { wired, .. } = v else { return Ok(vec![]) };
+    let (target, level) = target(io, wired)?;
+    let level = if level > 1000 { rejected("battery level out of range") } else { Ok((Some(level / 10), get(io, target, 0x10, WAIT) == Ok(1))) };
+    Ok(vec![battery(level)?])
+}
+
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let (n, ms) = (i.n, i.n as u32 * 60_000);
     match (v, id) {
@@ -367,6 +375,7 @@ mod tests {
         };
         // Battery, charging, brightness, power off, its time, muted, sidetone off, its level.
         let f = io(&[800, 2, 400, 1, 900_000, 0, 0, 300]);
+        assert_eq!(alone(&f, |io| read(io, v), |io| charge(io, v)), (8, 2));
         let s = read_all(&f, |io| read(io, v));
         assert_eq!((text(&s, "lights"), text(&s, "brightness"), text(&s, "idle")), (json!(true), json!(40), json!(15)));
         assert_eq!((text(&s, "sidetone"), text(&s, "mic_state")), (json!(30), json!("Active")));
@@ -380,6 +389,7 @@ mod tests {
     fn virtuoso() {
         let v = Virtuoso { wired: false, sidetone: true };
         let f = Fake::new([&[1, 1, 2, 0, 0x20, 3, 0, 0], &[1, 1, 2, 0, 1, 0, 0, 0]]);
+        assert_eq!(alone(&f, |io| read(io, v), |io| charge(io, v)), (6, 2));
         let s = read_all(&f, |io| read(io, v));
         assert_eq!(text(&s, "battery"), "80 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));

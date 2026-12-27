@@ -187,6 +187,7 @@ mod tests {
         writable(&read(&f.io(), true).unwrap(), |id, i| write(&Fake::default().io(), id, i));
         f.sent();
         f.0.borrow_mut().replies = replies.into();
+        assert_eq!(alone(&f, |io| read(io, false), |io| Ok(vec![battery(level(io, HEADSET))?])), (8, 1));
         let s = read_all(&f, |io| read(io, false));
         let want = [("battery", json!("90 %")), ("mic_state", json!("Active")), ("chatmix", json!("Game 50 %, chat 100 %")), ("sidetone", json!(12)), ("eq_preset", json!(2)), ("mic_noise", json!(2))];
         for (id, v) in want {

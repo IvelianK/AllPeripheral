@@ -242,6 +242,22 @@ fn code_of(n: u16) -> u8 {
     DPIS[(n / 100).clamp(1, 180) as usize - 1]
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn battery_only(d: &Dev, v: Variant, last: &[Setting]) -> Result<Vec<Setting>> {
+    if !last.iter().any(|s| s.id == "stages") {
+        return Ok(vec![]);
+    }
+    match (v, stages(d, v)) {
+        (_, Ok(_)) => {}
+        (Aerox9(_), Err(e)) => return Err(e),
+        // The others still show what they do not need to be told.
+        _ => return Ok(vec![]),
+    }
+    let (Aerox9(radio) | Air(_, radio, _)) = v else { return Ok(vec![charge(d)]) };
+    let p = ask(d, if radio { 0xd2 } else { 0x92 }, 0, 2).map_or(0, |r| r[1]);
+    Ok(vec![battery(if matches!(p & 127, 1..=21) { ((p & 127) - 1) * 5 } else { 255 }, p > 127)])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let radio = matches!(v, Aerox9(true) | Air(_, true, _));
     let n = i.n as u8;

@@ -771,6 +771,22 @@ impl Driver for Mouse {
         Ok(out)
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let m = self.model;
+        if m.battery == 0 || m.max_dpi == 0 || m.dpi_in_a_byte() {
+            return Ok(None);
+        }
+        let r = self.ask(m.tid, 4, 0x85, 7, &[0])?;
+        let mut now = vec![("dpi", json!(u16::from_be_bytes([r[1], r[2]])))];
+        if last.iter().any(|s| s.id == "profile") {
+            now.push(("profile", json!(self.slot()?)));
+        }
+        let Ok(r) = self.ask(m.battery, 7, 0x80, 2, &[]) else { return Ok(None) };
+        let charging = self.ask(m.battery, 7, 0x84, 2, &[]).is_ok_and(|c| c[1] == 1);
+        now.push(("battery", json!(format!("{} %{}", r[1] as u16 * 100 / 255, if charging { ", charging" } else { "" }))));
+        Ok(recharged(last, now))
+    }
+
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
         let m = self.model;
         match id {

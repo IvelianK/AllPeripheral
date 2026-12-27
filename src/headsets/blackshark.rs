@@ -116,6 +116,12 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     Ok(s)
 }
 
+/// The battery alone, asked as in `read`, with what `read` asks before it. Empty if there is nothing to save.
+pub fn charge(io: &Io, v: Variant) -> Result<Vec<Setting>> {
+    // The V3 wants to be told three things before every request.
+    if matches!(v.family, V3 | V3Pro) { Ok(vec![]) } else { Ok(vec![battery(level(io, v))?]) }
+}
+
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     let one = |reg, value| set(io, v, target(v), reg, 1, &[value]);
@@ -312,6 +318,9 @@ mod tests {
         // Written and read back by the source.
         let (r, io) = open(v, vec![1, 2, 3, 4, 5, 6, 0xff, 0xfe, 0xfd, 0xf7]);
         let s = read(&io, v).unwrap();
+        r.0.borrow_mut().2.clear();
+        assert_eq!(json!(recharged_with(&s, charge(&io, v).unwrap())), json!(s));
+        assert_eq!(r.0.borrow().1.len(), 0);
         let curve = json!([1, 2, 3, 4, 5, 6, -1, -2, -3, -9]);
         assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "idle"), text(&s, "eq")), (json!("73 %, charging"), json!(4), json!(30), curve.clone()));
         assert_eq!(text(&s, "eq_preset"), 255);
@@ -341,6 +350,9 @@ mod tests {
         let (r, io) = open(v, vec![]);
         r.0.borrow_mut().0.insert(LIGHTS, vec![0]);
         let s = read(&io, v).unwrap();
+        r.0.borrow_mut().2.clear();
+        assert_eq!(json!(recharged_with(&s, charge(&io, v).unwrap())), json!(s));
+        assert_eq!(r.0.borrow().1.len(), 0);
         writable(&s, |id, i| write(&io, v, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "eq_preset"), text(&s, "effect")), (json!("73 %, charging"), json!(4), json!(255), json!({"effect": "off"})));
         r.0.borrow_mut().2.clear();

@@ -58,6 +58,20 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     }
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn charge(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    if let Haste | Dart = v {
+        awake(d)?;
+        let p = ask(d, if v == Haste { &[0x51] } else { &[0x51, 0, 0] })?;
+        return Ok(vec![battery(p[4], p[5] == 1)]);
+    }
+    if !matches!(v, SagaPro(false)) && query(d, &[0x52, 1])?[2] != 1 {
+        return Err(Error::Offline);
+    }
+    let p = query(d, &[0x50, 2])?;
+    Ok(vec![battery(p[2], p[3] == 1)])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     match v {
         Haste => set_haste(d, id, i),
@@ -685,6 +699,7 @@ mod tests {
         for (id, v) in [("rate", json!(1000)), ("dpi_stage", json!(2)), ("stages", json!(5)), ("dpi_5", json!(16000)), ("dpi_color_1", json!({"effect": "static", "colors": ["#ff0000"]})), ("lod", json!(1)), ("low_battery", json!(10)), ("battery", json!("78 %")), ("light", json!({"effect": "off", "colors": [], "speed": 1}))] {
             assert_eq!(m.val(id), v, "{id}");
         }
+        assert_eq!(m.alone(), (7, 2));
         assert_eq!(m.val(BUTTONS)["6"]["n"], "00070008");
         let sent = m.set("dpi_2", json!(12000)).unwrap();
         assert_eq!((&sent[0][1..7], &sent[1][1..3]), (&[0xd3, 2, 1, 2, 120, 0][..], &[0xde, 0xff][..]));

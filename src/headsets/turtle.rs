@@ -90,6 +90,7 @@ mod tests {
         let v = Stealth600 { wired: false };
         let value = |k, n| report(&[5, 0x5b, 6, 0, 1, 9, k, 0, 0, n]);
         let f = Fake::new([&report(&[5, 0x5d, 5, 0, 0xd6, 0x0c, 0, 0, 80]), &value(SIDETONE, 31), &value(PROMPTS, 7), &value(PRESET, 4)]);
+        assert_eq!(alone(&f, |io| read(io, v), |io| Ok(vec![battery(level(io, HEADSET))?])), (4, 1));
         let s = read_all(&f, |io| read(io, v));
         writable(&s, |id, i| write(&Fake::default().io(), v, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "sidetone"), text(&s, "prompts"), text(&s, "eq_preset")), (json!("80 %"), json!(31), json!(7), json!(3)));

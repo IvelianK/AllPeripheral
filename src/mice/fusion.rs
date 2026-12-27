@@ -187,6 +187,15 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     Ok(s)
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if it has none.
+pub(super) fn charge(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    let m = body(d, v)?;
+    if !m.power {
+        return Ok(vec![]);
+    }
+    Ok(vec![profile(m.profiles, active(d, m)?), battery(get(d, LEVEL, 0, &[])?[6], get(d, CHARGING, 0, &[])?[6] != 0)])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     if let Some(t) = TOGGLES.iter().find(|t| t.0 == id) {

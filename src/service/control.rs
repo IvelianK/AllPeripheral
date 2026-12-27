@@ -173,7 +173,7 @@ struct Charge {
 }
 
 /// Percentage and whether it is charging, of the part with the least.
-fn battery(v: &View) -> Option<(u8, bool)> {
+pub(super) fn battery(v: &View) -> Option<(u8, bool)> {
     let level = |s: &Setting| {
         let (n, rest) = s.value.as_str()?.split_once(" %")?;
         Some((n.parse().ok()?, rest.contains("charging")))
@@ -573,7 +573,7 @@ impl Service {
         // Every ten minutes, and only what has a battery.
         if i % 300 == 299 {
             let links: BTreeSet<String> = lock(&self.views).values().filter(|v| battery(v).is_some()).map(|v| v.link.clone()).collect();
-            lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Refresh)));
+            lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Battery)));
         }
         self.see_batteries();
         for name in self.newly_full() {
@@ -591,7 +591,7 @@ impl Service {
     }
 
     /// Those that have just gone down to the limit. They count again once charged a little above it.
-    fn newly_low(&self, limit: u8) -> Vec<(String, u8)> {
+    pub(super) fn newly_low(&self, limit: u8) -> Vec<(String, u8)> {
         let views = lock(&self.views);
         let mut low = lock(&self.control.low);
         views.iter().filter(|(_, v)| v.error.is_none()).filter_map(|(id, v)| {
@@ -604,7 +604,7 @@ impl Service {
     }
 
     /// Those that were charging and have just reached the end. Once full, some no longer say that they are charging.
-    fn newly_full(&self) -> Vec<String> {
+    pub(super) fn newly_full(&self) -> Vec<String> {
         let views = lock(&self.views);
         let mut filling = lock(&self.control.filling);
         views.iter().filter(|(_, v)| v.error.is_none()).filter_map(|(id, v)| match battery(v)? {
@@ -871,6 +871,7 @@ impl Service {
 
     /// The lines of the menu of the icon. It asks the system for the audio.
     pub fn sections(&self) -> Vec<Section> {
+        self.catch_up();
         self.lines(audio::read().ok().as_ref())
     }
 
@@ -1041,7 +1042,7 @@ mod tests {
     }
 
     fn view(name: &str, category: &'static str, settings: Vec<Setting>) -> View {
-        View { name: name.into(), category, verified: false, settings, slots: Default::default(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: String::new(), offline: false, broken: false }
+        View { name: name.into(), category, verified: false, settings, slots: Default::default(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: String::new(), offline: false, broken: false, partial: false }
     }
 
     /// A service with those devices, in English.

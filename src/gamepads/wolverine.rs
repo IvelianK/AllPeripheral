@@ -362,6 +362,13 @@ impl<P: Port> Driver for Wolverine<P> {
         Ok(out)
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let p = self.profile()?;
+        let (level, charging) = (self.ask(7, 0x80, 2, &[])?[1], self.ask(7, 0x84, 2, &[])?[1]);
+        let level = format!("{} %{}", level as u16 * 100 / 255, if matches!(charging, 1 | 4) { ", charging" } else { "" });
+        Ok(recharged(last, [(PROFILE, json!(p)), ("battery", json!(level))]))
+    }
+
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
         let p = self.profile()?;
         if self.version == Gen::V3 && let Some((.., part, command, size, form)) = FIELDS.iter().find(|f| f.0 == id) {
@@ -418,6 +425,7 @@ mod tests {
         data: BTreeMap<(u8, u8, Vec<u8>), Vec<u8>>,
         last: Vec<u8>,
         sent: Vec<Vec<u8>>,
+        asked: usize,
         status: u8,
     }
     struct Fake(RefCell<State>);
@@ -439,6 +447,7 @@ mod tests {
             assert!(d[2] > 0 && d[2] < 32 && d[89] == d[3..89].iter().fold(0, |a, b| a ^ b));
             let (size, class, id) = (d[6] as usize, d[7], d[8]);
             let args = d[9..9 + size].to_vec();
+            s.asked += 1;
             let mut r = d.to_vec();
             r[1] = s.status;
             if (class, id & 0x7f) == (5, 4) {
@@ -487,7 +496,7 @@ mod tests {
             let r = bytes(r);
             ((*class, *id, r[..about(*class, *id)].to_vec()), r)
         });
-        Fake(RefCell::new(State { report: if version == Gen::V3 { 4 } else { 10 }, profile: 1, data: data.collect(), last: vec![], sent: vec![], status: 2 }))
+        Fake(RefCell::new(State { report: if version == Gen::V3 { 4 } else { 10 }, profile: 1, data: data.collect(), last: vec![], sent: vec![], asked: 0, status: 2 }))
     }
 
     fn pad(f: &Fake, i: usize) -> Wolverine<&Fake> {
@@ -519,6 +528,18 @@ mod tests {
     fn v3_pro() {
         let f = v3();
         let d = &mut pad(&f, 0);
+        d.read().unwrap();
+        f.0.borrow_mut().asked = 0;
+        let last = d.read().unwrap();
+        assert_eq!(std::mem::take(&mut f.0.borrow_mut().asked), 36);
+        assert_eq!(json!(d.read_battery(&last).unwrap()), json!(last));
+        assert_eq!(f.0.borrow().asked, 3);
+        f.0.borrow_mut().data.insert((7, 0, vec![]), vec![0, 128]);
+        assert_eq!(json!(d.read_battery(&last).unwrap()), json!(d.read().unwrap()));
+        f.0.borrow_mut().data.insert((7, 0, vec![]), vec![0, 255]);
+        f.0.borrow_mut().profile = 2;
+        assert!(d.read_battery(&last).unwrap().is_none());
+        f.0.borrow_mut().profile = 1;
         let all: BTreeMap<_, _> = d.read().unwrap().into_iter().map(|s| (s.id, s.value)).collect();
         for (id, v) in [
             (PROFILE, json!(1)), ("battery", json!("100 %, charging")), ("rate", json!(1000)), ("stick_left_start", json!(7)), ("stick_right_slow", json!(50)), ("stick_left_double", json!(true)), ("trigger_left_end", json!(100)),

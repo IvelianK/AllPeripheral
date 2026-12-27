@@ -173,6 +173,13 @@ impl<P: Port> Driver for Bragi<P> {
         if out.is_empty() { Err(Error::Rejected("unknown response".into())) } else { Ok(out) }
     }
 
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        self.get(property::RATE)?;
+        let Some(level @ 0..=1000) = self.get(property::BATTERY)? else { return Ok(None) };
+        let charging = if self.get(property::CHARGING)? == Some(1) { ", charging" } else { "" };
+        Ok(recharged(last, [("battery", json!(format!("{} %{charging}", (level + 5) / 10)))]))
+    }
+
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
         let on = || v.as_bool().ok_or(Error::Invalid("expected true or false".into()));
         match id {

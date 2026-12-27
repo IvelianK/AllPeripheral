@@ -872,6 +872,28 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     Ok(s)
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn charge(d: &Dev, v: Variant, last: &[Setting]) -> Result<Vec<Setting>> {
+    // Those with a lock want its words first, and without a rate it was not known what the mouse is.
+    if matches!(v.id, Id::Locked(_)) || !last.iter().any(|s| s.id == "rate") {
+        return Ok(vec![]);
+    }
+    let m = Memory { d, v, seen: RefCell::default() };
+    match m.get(0, 1) {
+        // Without its memory, `read` still shows the battery of those.
+        Err(_) if matches!(v.id, Id::Common) => return Ok(vec![]),
+        r => drop(r?),
+    }
+    let mut s = vec![];
+    if last.iter().any(|s| s.id == "profile") {
+        let Ok(r) = m.ask(0x0e, 0, 0, &[]) else { return Ok(vec![]) };
+        s.push(profile(4, r[6].saturating_add(1)));
+    }
+    let Ok(level) = m.battery() else { return Ok(vec![]) };
+    s.push(level);
+    Ok(s)
+}
+
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let m = Memory { d, v, seen: RefCell::default() };
     let Some(c) = conf(&m, v)? else { return invalid("unknown setting") };

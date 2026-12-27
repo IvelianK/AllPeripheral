@@ -179,6 +179,18 @@ pub(super) fn read(d: &Dev, v: Variant, pid: u16) -> Result<Vec<Setting>> {
     Ok(s)
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn charge(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
+    if v == Basic {
+        return Ok(vec![]);
+    }
+    let b = block(d, v)?;
+    if v == EightK {
+        return Ok(vec![profile(b[51].clamp(1, 5), b[2].saturating_add(1)), battery(b[20] & 127, b[20] > 127)]);
+    }
+    Ok(vec![battery(ask(d, v, SHORT, 6, &[])?[11], false)])
+}
+
 pub(super) fn write(d: &Dev, v: Variant, pid: u16, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     let put = |cmd, args: &[u8]| send(d, v, SHORT, cmd, args);

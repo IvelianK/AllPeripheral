@@ -566,6 +566,22 @@ impl Driver for Mouse {
         self.seen = r.clone().unwrap_or_default();
         r
     }
+    fn read_battery(&mut self, last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        let d = &self.dev;
+        let now = match self.model.proto {
+            Proto::Aerox(v) => aerox::battery_only(d, v, last),
+            Proto::Asus(v) => asus::charge(d, &v),
+            Proto::Aurora(_) => aurora::charge(d),
+            Proto::BitMouse(v) => bitmouse::charge(d, v, last),
+            Proto::Compx(v) => compx::charge(d, v, last),
+            Proto::Corsair(v) => corsair::charge(d, v),
+            Proto::Fusion(v) => fusion::charge(d, v),
+            Proto::HyperX(v) => hyperx::charge(d, v),
+            Proto::Keychron(v) => keychron::charge(d, v),
+            _ => return Ok(None),
+        };
+        Ok(recharged_with(last, now?))
+    }
     fn stored(&self, id: &str) -> bool {
         matches!(id, "profile" | BUTTONS | "macros")
     }
@@ -825,7 +841,11 @@ pub(crate) mod tests {
             self.mouse.fit(id, &json!(n)).as_u64().unwrap() as u16
         }
         pub fn fails(&mut self) -> bool {
-            self.mouse.read().is_err()
+            let last = self.mouse.seen.clone();
+            let alone = self.mouse.read_battery(&last);
+            let r = self.mouse.read();
+            assert!(!matches!(r, Err(Error::Offline)) || matches!(alone, Ok(None) | Err(Error::Offline)));
+            r.is_err()
         }
         #[track_caller]
         pub fn val(&mut self, id: &str) -> Value {
@@ -862,6 +882,19 @@ pub(crate) mod tests {
             assert!(self.set("made_up", json!(1)).is_err());
             crate::fuzz::contract(&mut self.mouse, skip);
             self.spoiled();
+            self.alone();
+        }
+        /// The battery alone leaves what was read as it was. Returns the orders of reading everything and of this.
+        #[track_caller]
+        pub fn alone(&mut self) -> (usize, usize) {
+            self.sim.sent();
+            let last = self.all();
+            let whole = self.sim.sent().len();
+            let now = self.mouse.read_battery(&last).unwrap();
+            assert!(now.is_none_or(|now| json!(now) == json!(last)));
+            let few = self.sim.sent().len();
+            assert!(few <= whole);
+            (whole, few)
         }
         /// With any one of the answers wrong, it reads or fails, and the next time it reads the same as before.
         #[track_caller]

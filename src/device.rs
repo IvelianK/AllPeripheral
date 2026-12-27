@@ -141,6 +141,30 @@ impl std::fmt::Display for Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// `last` with those batteries, or `None` if it had others or if something else that was asked on the way has changed.
+pub(crate) fn recharged(last: &[Setting], now: impl IntoIterator<Item = (&'static str, Value)>) -> Option<Vec<Setting>> {
+    let battery = |id: &str| matches!(id, "battery" | "battery_left" | "battery_right" | "battery_case" | "battery_spare");
+    let mut out = last.to_vec();
+    let mut left = out.iter().filter(|s| battery(s.id)).count();
+    if left == 0 {
+        return None;
+    }
+    for (id, value) in now {
+        let s = out.iter_mut().find(|s| s.id == id)?;
+        if battery(id) {
+            (s.value, left) = (value, left.checked_sub(1)?);
+        } else if s.value != value {
+            return None;
+        }
+    }
+    (left == 0).then_some(out)
+}
+
+/// The same with settings.
+pub(crate) fn recharged_with(last: &[Setting], now: Vec<Setting>) -> Option<Vec<Setting>> {
+    recharged(last, now.into_iter().map(|s| (s.id, s.value)))
+}
+
 /// Permanent copy of a text that is only known once the device is read. Each different text is kept once.
 pub fn intern(s: &str) -> &'static str {
     static SEEN: Mutex<BTreeSet<&str>> = Mutex::new(BTreeSet::new());
@@ -172,6 +196,11 @@ pub trait Driver {
         TESTED.contains(&self.name().as_str())
     }
     fn read(&mut self) -> Result<Vec<Setting>>;
+    /// `last`, which is what `read` gave, with the battery of now and with the orders that `read` has for it, or `None` if everything
+    /// has to be read. Before the battery goes what tells `read` that the device is awake and, if there is one, the profile in use.
+    fn read_battery(&mut self, _last: &[Setting]) -> Result<Option<Vec<Setting>>> {
+        Ok(None)
+    }
     /// Checks, without sending anything, whether the device reports that it has reconnected.
     fn reconnected(&mut self) -> bool {
         false
@@ -282,6 +311,20 @@ pub fn hex(c: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_batteries_change() {
+        let s = |id, value| Setting { id, group: "", label: String::new(), kind: Kind::Info, value, help: "" };
+        let last = [s("dpi", json!(800)), s("battery_left", json!("50 %")), s("battery_right", json!("40 %"))];
+        let now = |list: &[(&'static str, Value)]| recharged(&last, list.iter().cloned()).map(|s| s.iter().map(|s| s.value.clone()).collect::<Vec<_>>());
+        let (left, right) = (("battery_left", json!("49 %")), ("battery_right", json!("39 %")));
+        assert_eq!(now(&[("dpi", json!(800)), left.clone(), right.clone()]), Some(vec![json!(800), json!("49 %"), json!("39 %")]));
+        // One is missing, there is one more, another setting changed or was not there.
+        for list in [vec![], vec![left.clone()], vec![left.clone(), right.clone(), ("battery", json!("1 %"))], vec![("dpi", json!(900)), left.clone(), right.clone()], vec![("profile", json!(1)), left, right]] {
+            assert_eq!(now(&list), None, "{list:?}");
+        }
+        assert!(recharged(&last[..1], [("dpi", json!(800))]).is_none());
+    }
     use serde_json::json;
 
     #[test]

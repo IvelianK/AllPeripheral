@@ -365,6 +365,15 @@ fn power(c: &Conf, r: &[u8]) -> Vec<Setting> {
     out
 }
 
+/// The battery alone, asked as in `read`, after what says there that the mouse is awake. Empty if there is nothing to save.
+pub(super) fn charge(d: &Dev, v: &Variant) -> Result<Vec<Setting>> {
+    let Some(c) = v.conf.as_ref().filter(|c| c.battery != Battery::No) else { return Ok(vec![]) };
+    let p = v.link.ask(d, &[0x12, 0])?;
+    let mut out = power(c, &v.link.ask(d, &[0x12, 7])?);
+    out.push(profile(c.profiles, p[if c.strix { 9 } else { 10 }].saturating_add(1)));
+    Ok(out)
+}
+
 /// The mouse behind the shared receiver. It answers in another collection, which Windows opens separately.
 pub(super) fn paired(io: &Io) -> Result<Option<&'static Model>> {
     let r = io.ask(&[1, 0xa0, 0, 0], 64, 8, |r| r.starts_with(&[1, 0xa0]))?;

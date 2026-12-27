@@ -113,6 +113,25 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
     })
 }
 
+/// The battery alone, asked as in `read`, with what `read` asks before it. Empty if there is nothing to save.
+pub fn charge(io: &Io, v: Variant) -> Result<Vec<Setting>> {
+    Ok(vec![battery(match v {
+        Cloud2Kingston => cloud2_battery(|cmd| kingston(io, cmd, 0)),
+        Cloud3Wireless => {
+            if cloud3w(io, 0x82)?[2] != 1 {
+                return Err(Error::Offline);
+            }
+            let level = cloud3w(io, 0x89)?[4];
+            let charging = cloud3w(io, 0x8a)?[2] == 1;
+            if level <= 100 { Ok((Some(level as u32), charging)) } else { rejected("battery level out of range") }
+        }
+        Cloud3S => cloud3s_battery(io),
+        CloudAlpha => alpha_battery(io),
+        CloudAlpha2 => alpha2_battery(io),
+        _ => return Ok(vec![]),
+    })?])
+}
+
 pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
     let n = i.n as u8;
     match (v, id) {
@@ -417,6 +436,7 @@ mod tests {
     fn cloud_2_kingston() {
         let head = [6, 0, 2, 0, 0x9a, 0, 0, 0x68, 0x4a, 0x8e, 0x0a, 0, 0, 0, 0xbb];
         let f = Fake::new([&[], &[0x0b, 0, 0xbb, 2, 0, 0, 0, 55], &[], &[0x0b, 0, 0xbb, 3, 0, 0, 0, 0], &[], &[0x0b, 0, 0xbb, 0x1a, 20, 0, 0, 0]]);
+        assert_eq!(alone(&f, |io| read(io, Cloud2Kingston), |io| charge(io, Cloud2Kingston)), (3, 2));
         let s = read_all(&f, |io| read(io, Cloud2Kingston));
         assert_eq!((text(&s, "battery"), text(&s, "idle")), (json!("55 %"), json!(20)));
         writable(&s, |id, i| write(&Fake::default().io(), Cloud2Kingston, id, i));
@@ -442,6 +462,7 @@ mod tests {
     #[test]
     fn cloud_3_wireless() {
         let f = Fake::new([&[0x66, 0x82, 1, 0, 0], &[0x66, 0x0d, 0, 0, 9], &[0x66, 0x89, 0, 0, 71], &[0x66, 0x8a, 2, 0, 0], &[0x66, 0x88, 0, 0, 0], &[0x66, 0x84, 1, 0, 0], &[0x66, 0x88, 4, 0, 0], &[0x66, 0x85, 20, 0, 0], &[0x66, 0x86, 1, 0, 0]]);
+        assert_eq!(alone(&f, |io| read(io, Cloud3Wireless), |io| charge(io, Cloud3Wireless)), (8, 3));
         let s = read_all(&f, |io| read(io, Cloud3Wireless));
         writable(&s, |id, i| write(&Fake::default().io(), Cloud3Wireless, id, i));
         assert_eq!((text(&s, "battery"), text(&s, "mic_state")), (json!("71 %"), json!("Muted")));
@@ -470,6 +491,7 @@ mod tests {
     #[test]
     fn cloud_3s() {
         let f = Fake::new([&[0x0c, 2, 3, 1, 0, 2, 2], &[0x0c, 2, 3, 1, 0, 6, 80, 0x0f, 0xa0], &[0x0c, 2, 3, 1, 0, 0x48, 1]]);
+        assert_eq!(alone(&f, |io| read(io, Cloud3S), |io| charge(io, Cloud3S)), (8, 3));
         let s = read_all(&f, |io| read(io, Cloud3S));
         assert_eq!(text(&s, "battery"), "80 %, charging");
         writable(&s, |id, i| write(&Fake::default().io(), Cloud3S, id, i));
@@ -480,6 +502,7 @@ mod tests {
         assert_eq!(sent[sent.len() - 2..], [(vec![0x0c, 2, 3, 0, 0, 0x44, 0xfa], 64), (vec![0x0c, 2, 3, 0, 0, 0x0b, 1], 64)]);
         let r = |op, a, b| vec![0x0c, 2, 3, 1, 0, op, a, b, 0];
         f.0.borrow_mut().replies = vec![r(2, 2, 0), r(6, 80, 0x0f), r(0x48, 0, 0), r(0x4b, 4, 0xb0), r(0x16, 1, 0), r(0x45, 0xff, 0), r(0x14, 0, 0), r(4, 1, 0)].into();
+        assert_eq!(alone(&f, |io| read(io, Cloud3S), |io| charge(io, Cloud3S)), (8, 3));
         let s = read_all(&f, |io| read(io, Cloud3S));
         assert_eq!((text(&s, "sidetone"), text(&s, "sidetone_level"), text(&s, "idle")), (json!(true), json!(-1), json!(20)));
         assert_eq!((text(&s, "voice"), text(&s, "mic_state")), (json!(false), json!("Muted")));
@@ -501,6 +524,7 @@ mod tests {
     #[test]
     fn cloud_alpha() {
         let f = Fake::new([&[0x21, 0xbb, 3, 0], &[0x21, 0xbb, 0x0c, 0], &[0x21, 0xbb, 0x0b, 64], &[0x21, 0xbb, 7, 30], &[0x21, 0xbb, 9, 1], &[0x21, 0xbb, 5, 0]]);
+        assert_eq!(alone(&f, |io| read(io, CloudAlpha), |io| charge(io, CloudAlpha)), (6, 3));
         let s = read_all(&f, |io| read(io, CloudAlpha));
         assert_eq!((text(&s, "battery"), text(&s, "idle"), text(&s, "voice"), text(&s, "mic_state")), (json!("64 %"), json!(30), json!(true), json!("Active")));
         writable(&s, |id, i| write(&Fake::default().io(), CloudAlpha, id, i));
@@ -519,6 +543,7 @@ mod tests {
     fn cloud_alpha_2() {
         let audio = [0x61, 2, 0, 0, 9, 8, 7, 6, 1, 10, 5, 4, 0x82, 3, 2, 1];
         let f = Fake::new([&[0x53, 1, 1], &[0x51, 2, 90, 0], &audio]);
+        assert_eq!(alone(&f, |io| read(io, CloudAlpha2), |io| charge(io, CloudAlpha2)), (3, 2));
         let s = read_all(&f, |io| read(io, CloudAlpha2));
         writable(&s, |id, i| write(&Fake::default().io(), CloudAlpha2, id, i));
         assert_eq!((text(&s, "sidetone"), text(&s, "eq_preset"), text(&s, "chatmix")), (json!(10), json!(0), json!("Game 60 %, chat 100 %")));

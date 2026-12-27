@@ -31,6 +31,10 @@ pub(crate) struct Wire {
     pub sent: Cell<usize>,
     /// Milliseconds waited for nothing.
     pub time: Cell<u64>,
+    /// It fell asleep.
+    pub mute: Cell<bool>,
+    /// Changes what an honest device has.
+    pub salt: Cell<u64>,
     /// Answers since the last command.
     reads: Cell<u32>,
 }
@@ -46,6 +50,8 @@ pub(crate) struct Hostile {
     board: u32,
     /// In a healthy device, the limit of the values.
     fair: Option<usize>,
+    /// Always answers the same to the same command.
+    honest: Option<u64>,
 }
 
 /// What stays the same in every answer. Reading everything takes many in a row, which noise alone seldom gets right.
@@ -65,7 +71,7 @@ impl Hostile {
     }
 
     pub(crate) fn saying(say: Say, seed: u64) -> Self {
-        Hostile { wire: Rc::default(), say, state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None }
+        Hostile { wire: Rc::default(), say, state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None, honest: None }
     }
 
     fn steady(seed: u64) -> Self {
@@ -82,6 +88,10 @@ impl Hostile {
         let mut p = Self::steady(seed);
         p.fair = Some([5, 16, 256][p.dice(3)]);
         p
+    }
+
+    fn honest(seed: u64) -> Self {
+        Hostile { honest: Some(seed), ..Self::fair(seed) }
     }
 
     /// What a healthy device says to `last`, with noise for the values.
@@ -235,6 +245,11 @@ impl Hostile {
         *self.last.borrow_mut() = data.to_vec();
         self.wire.sent.set(self.wire.sent.get() + 1);
         self.wire.reads.set(0);
+        if let Some(seed) = self.honest {
+            let all = data.iter().fold(seed ^ self.wire.salt.get() << 32 ^ 0xcbf2_9ce4_8422_2325, |h, b| (h ^ *b as u64).wrapping_mul(0x100_0000_01b3));
+            self.state.set(all | 1);
+            self.left.set(2000);
+        }
     }
 
     fn pass(&self, ms: u64) {
@@ -242,6 +257,10 @@ impl Hostile {
     }
 
     fn answer(&self, buf: &mut [u8], ms: i32) -> usize {
+        if self.wire.mute.get() {
+            self.pass(ms.max(0) as u64);
+            return 0;
+        }
         let reads = self.wire.reads.get() + 1;
         self.wire.reads.set(reads);
         assert!(reads < 100_000, "it never stops reading");
@@ -614,6 +633,69 @@ fn nothing_a_device_answers_brings_a_driver_down() {
         println!("SEEN {n} {k}");
     }
     assert!(read > 100, "the noise has to get past the first checks: {read}");
+}
+
+/// Every model, awake, changed meanwhile and asleep: what is seen after asking for the battery alone is what a whole reading would show.
+#[test]
+fn the_battery_alone_is_the_one_of_a_whole_reading() {
+    let show = |r: &Result<Vec<Setting>>| r.as_ref().map(|s| json!(s)).map_err(Clone::clone);
+    let is_battery = |id: &str| matches!(id, "battery" | "battery_left" | "battery_right" | "battery_case" | "battery_spare");
+    let (mut alone, mut wrong) = (0, vec![]);
+    for (table, (count, open)) in tables().into_iter().enumerate() {
+        for (i, round) in (0..count).flat_map(|i| (0..6).map(move |round| (i, round))) {
+            let port = Hostile::honest((table as u64) << 40 | (i as u64) << 20 | round);
+            let wire = port.wire.clone();
+            let mut d = open(i, port);
+            let _ = d.read();
+            let before = wire.sent.get();
+            let Ok(last) = d.read() else { continue };
+            let whole = wire.sent.get() - before;
+            // With a level, and one that says the same twice.
+            if !last.iter().any(|s| is_battery(s.id) && s.value.as_str().is_some_and(|v| v.contains(" %"))) || show(&d.read()) != show(&Ok(last.clone())) {
+                continue;
+            }
+            let mut fail = |what: String| wrong.push(format!("table {table}, model {i}, round {round}: {what}"));
+            let before = wire.sent.get();
+            let now = d.read_battery(&last);
+            let few = wire.sent.get() - before;
+            match now {
+                Ok(None) => {}
+                Ok(Some(now)) if json!(now) == json!(last) && few <= whole => alone += 1,
+                now => fail(format!("{few} orders of {whole}, {:?}", now.map(|_| ()))),
+            }
+            for salt in 1..4 {
+                wire.salt.set(salt);
+                let after = d.read();
+                wire.salt.set(0);
+                let _ = d.read();
+                wire.salt.set(salt);
+                let has = |s: &[Setting]| s.iter().any(|s| s.id == "profile");
+                let pick = |s: &[Setting]| s.iter().filter(|s| is_battery(s.id) || s.id == "profile" && has(&last)).map(|s| (s.id, s.value.clone())).collect::<Vec<_>>();
+                match (d.read_battery(&last), &after) {
+                    // Another mouse on the other side of the receiver.
+                    (Ok(Some(_)), Ok(after)) if has(&last) && !has(after) => {}
+                    (Ok(Some(now)), Ok(after)) if pick(&now) != pick(after) => fail(format!("{:?} and not {:?}", pick(&now), pick(after))),
+                    (Err(e @ (Error::Offline | Error::Io(_))), Ok(_)) => fail(format!("{e:?}, but it answers")),
+                    _ => {}
+                }
+            }
+            wire.salt.set(0);
+            let _ = d.read();
+            wire.mute.set(true);
+            let asleep = d.read_battery(&last);
+            let full = d.read();
+            let asleep = match asleep {
+                Ok(Some(s)) => Ok(s),
+                Err(e @ (Error::Offline | Error::Io(_))) => Err(e),
+                _ => full.clone(),
+            };
+            if show(&asleep) != show(&full) {
+                fail(format!("asleep, {:?} and not {:?}", asleep.map(|_| ()), full.map(|_| ())));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} {:#?}", wrong.len(), wrong);
+    assert!(alone > 500, "{alone}");
 }
 
 /// Id of a setting, if it can be changed or says something about the device.

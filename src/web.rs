@@ -257,11 +257,12 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
         return Ok(Done::Text(serde_json::to_string(&file(&body)?).map_err(|e| (500, e.to_string()))?));
     }
     if path == "/api/status" {
+        s.catch_up();
         return Ok(Done::Text(serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
     }
     let mut left = None;
     match (method, path) {
-        ("GET", "/api/state") => {}
+        ("GET", "/api/state") => s.catch_up(),
         ("GET", "/api/export") => return Ok(Done::Text(serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
         ("GET", "/api/report") => return Ok(Done::Text(json!({ "text": report::text(&s.views()) }).to_string())),
         ("POST", "/api/set") => s.request_set(text("device")?, text("setting")?, body["value"].clone()).map_err(device)?,
