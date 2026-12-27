@@ -81,7 +81,19 @@ impl Service {
         let now = d.read()?;
         let Some(s) = now.iter().find(|s| s.id == id) else { return invalid("the device does not have that setting now") };
         let was = last(&now, &self.saved(d).settings, id);
-        let new = turned(s, &was, how)?;
+        let mut new = turned(s, &was, how)?;
+        // Where the real step of the device is wider, it goes on until it changes.
+        if let (How::Add(n), Kind::Range { step, .. }) = (how, &s.kind)
+            && !matches(&new, &was)
+        {
+            while matches(&d.fit(id, &new), &was) {
+                let next = turned(s, &new, &How::Add(step.copysign(*n)))?;
+                if next == new {
+                    break;
+                }
+                new = next;
+            }
+        }
         if !s.value.is_null() && matches(&new, &was) {
             self.publish(d, l, Ok(now));
             return Ok(());
@@ -119,6 +131,9 @@ impl Service {
             [] => return Err(format!("There is no device \"{device}\". Connected: {}", list(views.values().map(|v| &*v.name).collect()))),
             _ => return Err(format!("There are several devices called \"{device}\". Use an identifier: {}", list(named.iter().map(|(key, _)| key.as_str()).collect()))),
         };
+        if v.settings.is_empty() && v.error.is_some() {
+            return Ok(Err(Error::Offline));
+        }
         let Some(s) = v.settings.iter().find(|s| s.id == id && turns(s)) else {
             return Err(format!("{} has no setting \"{id}\". It has: {}", v.name, list(v.settings.iter().filter(|s| turns(s)).map(|s| s.id).collect())));
         };
@@ -161,6 +176,45 @@ mod tests {
         assert_eq!(to(&range(0.0, 100.0, 30.0), json!(90), 30.0), Ok(json!(90)));
         assert_eq!(to(&range(-6.0, 6.0, 1.0), json!(0), -9.0), Ok(json!(-6)));
         assert!(to(&dpi, Value::Null, 50.0).is_err() && to(&setting(Kind::Toggle), json!(true), 1.0).is_err());
+    }
+
+    /// Above 1000 it only goes by hundreds.
+    struct Coarse(u64);
+    impl Driver for Coarse {
+        fn id(&self) -> String {
+            "coarse".into()
+        }
+        fn name(&self) -> String {
+            "Coarse".into()
+        }
+        fn category(&self) -> &'static str {
+            "mouse"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            Ok(vec![Setting { id: "dpi", value: json!(self.0), ..range(100.0, 2000.0, 10.0) }])
+        }
+        fn fit(&self, _: &str, v: &Value) -> Value {
+            let n = v.as_f64().unwrap();
+            if n > 1000.0 { json!((n / 100.0).round() as u64 * 100) } else { v.clone() }
+        }
+        fn write(&mut self, _: &str, v: &Value) -> Result<()> {
+            self.0 = v.as_u64().unwrap();
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn it_does_not_stay_where_the_real_step_is_wider() {
+        let (s, dir) = crate::service::tests::service("coarse");
+        let mut d = Coarse(1000);
+        let l = Link { key: "k".into(), open: |_, _, _| Ok(vec![]) };
+        let mut seen = vec![];
+        for n in [20.0, 20.0, -20.0, -20.0, -20.0, 5000.0, 20.0] {
+            s.turn(&mut d, &l, "dpi", &How::Add(n)).unwrap();
+            seen.push(d.0);
+        }
+        assert_eq!(seen, [1100, 1200, 1100, 1000, 980, 2000, 2000]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

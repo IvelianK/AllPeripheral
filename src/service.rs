@@ -212,6 +212,11 @@ fn enter(s: &mut Saved, d: &dyn Driver, now: &[Setting]) {
 pub(crate) fn change(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Result<Vec<Setting>> {
     let v = &d.fit(id, v);
     d.write(id, v)?;
+    settled(d, before, id, v)
+}
+
+/// Reads after writing and compares.
+fn settled(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Result<Vec<Setting>> {
     let now = d.read()?;
     // Its own button, between the reading and the writing.
     if !d.reloads(id) && slot(d, before) != slot(d, &now) {
@@ -233,7 +238,7 @@ fn go_on(d: &mut dyn Driver, now: &mut Vec<Setting>, e: &Error) -> Result<()> {
 }
 
 /// The nearest value of the range: a later version can know the limits of a device better than the one that saved it.
-fn within(kind: &Kind, v: &Value) -> Value {
+fn nearest(kind: &Kind, v: &Value) -> Value {
     let near = |v: &Value, min: f64, max: f64| match v.as_f64() {
         Some(n) if n < min || n > max => {
             let n = n.clamp(min, max);
@@ -256,7 +261,7 @@ pub(crate) fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String
     while let Some(id) = now.iter().map(|s| s.id).find(|id| !done.contains(id) && !d.reloads(id)) {
         done.push(id);
         let (Some(v), Some(got), Some(s)) = (want.get(id), value(&now, id), now.iter().find(|s| s.id == id)) else { continue };
-        let near = &within(&s.kind, v);
+        let near = &nearest(&s.kind, v);
         if [v, near].into_iter().any(|v| matches(&d.fit(id, v), &got)) {
             continue;
         }
@@ -760,9 +765,10 @@ impl Service {
 
     fn put(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
         let before = d.read()?;
-        if value(&before, id).is_none() {
-            return invalid("unknown setting");
-        }
+        let Some(s) = before.iter().find(|s| s.id == id && !matches!(s.kind, Kind::Info)) else { return invalid("unknown setting") };
+        // A curve saved with wider limits comes whole each time one of its bands is moved.
+        let near = if matches!(s.kind, Kind::Bands { .. }) { nearest(&s.kind, v) } else { v.clone() };
+        let v = &d.fit(id, &near);
         let old = self.saved(d);
         // The original state is saved to disk before touching anything.
         self.save(d, |s| {
@@ -773,11 +779,19 @@ impl Service {
                 s.original.insert(id.into(), json!({}));
             }
         })?;
-        let mut r = change(d, &before, id, v);
+        let wrote = d.write(id, v);
+        let mut r = wrote.clone().and_then(|()| settled(d, &before, id, v));
         if matches!(r, Err(Error::Invalid(_))) {
             self.save(d, |s| (s.original, s.onboard) = (old.original, old.onboard))?;
         }
         let mut out = r.as_ref().map(|_| ()).map_err(Clone::clone);
+        // Some keyboards take a new polling rate and reconnect with it: it is done, and the one before must not come back.
+        if wrote.is_ok() && matches!(r, Err(Error::Offline | Error::Io(_))) {
+            let kept = self.save(d, |s| drop(s.settings.insert(id.into(), v.clone())));
+            if matches!(r, Err(Error::Io(_))) {
+                out = kept;
+            }
+        }
         if let Ok(now) = &r {
             let got = value(now, id).filter(|g| !g.is_null()).unwrap_or_else(|| v.clone());
             out = self.save(d, |s| {
@@ -1046,7 +1060,7 @@ impl Service {
             let saved = store.config.devices.get(id).map(|s| &s.settings);
             v.unread = v.settings.iter().filter(|s| s.value.is_null()).map(|s| s.id).collect();
             for s in v.settings.iter_mut().filter(|s| s.value.is_null()) {
-                let sent = saved.and_then(|m| m.get(s.id)).cloned();
+                let sent = saved.and_then(|m| m.get(s.id)).map(|v| nearest(&s.kind, v));
                 s.value = match &s.kind {
                     Kind::Bands { labels, .. } => sent.filter(|v| v.as_array().is_some_and(|a| a.len() == labels.len())).unwrap_or_default(),
                     Kind::KeyMap { .. } => sent.unwrap_or_else(|| json!({})),
@@ -2183,6 +2197,61 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Its rate makes it reconnect. The curve could reach 12 dB in another version.
+    struct Reconnects {
+        rate: u64,
+        gone: bool,
+        curve: Value,
+    }
+
+    impl Driver for Reconnects {
+        fn id(&self) -> String {
+            "reconnects".into()
+        }
+        fn name(&self) -> String {
+            "Reconnects".into()
+        }
+        fn category(&self) -> &'static str {
+            "keyboard"
+        }
+        fn read(&mut self) -> Result<Vec<Setting>> {
+            if self.gone {
+                return Err(Error::Io("gone".into()));
+            }
+            let s = |id, kind, value| Setting { id, group: "", label: id.into(), kind, value, help: "" };
+            Ok(vec![s("rate", Kind::Range { min: 1.0, max: 8.0, step: 1.0, unit: "" }, json!(self.rate)), s("eq", Kind::Bands { labels: vec!["1".into(), "2".into()], min: -8, max: 8 }, Value::Null)])
+        }
+        fn write(&mut self, id: &str, v: &Value) -> Result<()> {
+            if id == "rate" {
+                (self.rate, self.gone) = (v.as_u64().unwrap(), true);
+            } else if v.as_array().unwrap().iter().any(|g| g.as_f64().unwrap().abs() > 8.0) {
+                return invalid("too much");
+            } else {
+                self.curve = v.clone();
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_rate_that_reconnects_is_kept_and_an_old_curve_still_moves() {
+        let (s, dir) = with_saved("reconnects", json!({"name": "R", "settings": {"rate": 1, "eq": [12, -12]}}));
+        let l = link();
+        s.alter(|c| { let d = c.devices.remove("strict").unwrap(); c.devices.insert("reconnects".into(), d); Ok(()) }).unwrap();
+        let mut d = Reconnects { rate: 1, gone: false, curve: Value::Null };
+        let r = d.read();
+        s.publish(&d, &l, r);
+        assert_eq!(s.views()["reconnects"].settings[1].value, json!([8, -8]));
+        s.set(&mut d, &l, "eq", &json!([12, 3])).unwrap();
+        assert_eq!(d.curve, json!([8, 3]));
+        s.set(&mut d, &l, "rate", &json!(8)).unwrap();
+        assert_eq!(s.saved(&d).settings["rate"], json!(8));
+        d.gone = false;
+        s.restore(&mut d, &l);
+        assert_eq!(d.rate, 8);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn an_import_that_does_not_fit_is_tried_once() {
         let (s, dir) = service("misfit");
@@ -2231,10 +2300,10 @@ pub(crate) mod tests {
     #[test]
     fn what_was_saved_with_wider_limits_goes_to_the_nearest() {
         let bands = Kind::Bands { labels: vec!["1".into(), "2".into()], min: -8, max: 8 };
-        assert_eq!(within(&bands, &json!([-12.0, 3.5])), json!([-8, 3.5]));
+        assert_eq!(nearest(&bands, &json!([-12.0, 3.5])), json!([-8, 3.5]));
         let dpi = Kind::Range { min: 100.0, max: 26000.0, step: 50.0, unit: "" };
-        assert_eq!([json!(30000), json!(50), json!(800), Value::Null, json!("x")].map(|v| within(&dpi, &v)), [json!(26000), json!(100), json!(800), Value::Null, json!("x")]);
-        assert_eq!(within(&Kind::Toggle, &json!(9)), json!(9));
+        assert_eq!([json!(30000), json!(50), json!(800), Value::Null, json!("x")].map(|v| nearest(&dpi, &v)), [json!(26000), json!(100), json!(800), Value::Null, json!("x")]);
+        assert_eq!(nearest(&Kind::Toggle, &json!(9)), json!(9));
     }
 
     #[test]

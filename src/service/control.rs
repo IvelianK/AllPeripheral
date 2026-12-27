@@ -572,7 +572,7 @@ impl Service {
         }
         // Every ten minutes, and only what has a battery.
         if i % 300 == 299 {
-            let links: BTreeSet<String> = lock(&self.views).values().filter(|v| battery(v).is_some()).map(|v| v.link.clone()).collect();
+            let links: BTreeSet<String> = lock(&self.views).values().filter(|v| v.settings.iter().any(|s| s.id.starts_with("battery"))).map(|v| v.link.clone()).collect();
             lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Battery)));
         }
         self.see_batteries();

@@ -184,7 +184,8 @@ impl Service {
         let ids: Vec<&'static str> = now.iter().map(|s| s.id).collect();
         let hidden = past.before.keys().filter(|id| !ids.contains(&id.as_str()));
         for id in ids.iter().copied().filter(|id| past.before.contains_key(*id)).chain(hidden.map(String::as_str)) {
-            self.put(d, l, id, &past.before[id])?;
+            let v = &past.before[id];
+            self.put(d, l, id, &now.iter().find(|s| s.id == id).map_or_else(|| v.clone(), |s| nearest(&s.kind, v)))?;
         }
         Ok(())
     }
