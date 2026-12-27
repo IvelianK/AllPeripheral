@@ -730,6 +730,7 @@ pub(crate) mod tests {
         sent: Vec<Vec<u8>>,
         /// What it says from time to time on its own.
         says: Vec<u8>,
+        paused: u64,
     }
 
     impl<S> Port for Sim<S> {
@@ -759,12 +760,14 @@ pub(crate) mod tests {
             buf[..n].copy_from_slice(&r[..n]);
             Ok(n)
         }
-        fn pause(&self, _: u64) {}
+        fn pause(&self, ms: u64) {
+            self.0.borrow_mut().paused += ms;
+        }
     }
 
     impl<S: 'static + Clone> Sim<S> {
         pub fn new(state: S, answer: fn(&mut S, &[u8]) -> Vec<Vec<u8>>) -> Self {
-            Sim(Rc::new(RefCell::new(SimState { state, answer, queue: VecDeque::new(), sent: vec![], says: vec![] })))
+            Sim(Rc::new(RefCell::new(SimState { state, answer, queue: VecDeque::new(), sent: vec![], says: vec![], paused: 0 })))
         }
         pub fn dev(&self) -> Dev {
             Dev::new(Io::new(Box::new(self.clone()), None), vec![8])
@@ -778,6 +781,10 @@ pub(crate) mod tests {
         }
         pub fn sent(&self) -> Vec<Vec<u8>> {
             std::mem::take(&mut self.0.borrow_mut().sent)
+        }
+        /// Milliseconds waited since the last time asked.
+        pub fn paused(&self) -> u64 {
+            std::mem::take(&mut self.0.borrow_mut().paused)
         }
         pub fn says(&self, b: &[u8]) {
             self.0.borrow_mut().says = b.to_vec();

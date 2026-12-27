@@ -16,6 +16,8 @@ const TINTS: u8 = 0x14;
 const LAMP: u8 = 0x15;
 const SENSOR: u8 = 0x16;
 const POWER: u8 = 0x17;
+/// What `heard` keeps for the model that needs time between queries.
+const AJ159: u8 = 1;
 const HZ: [(u16, u8); 4] = [(125, 8), (250, 4), (500, 2), (1000, 1)];
 const SLOTS: [&str; 6] = ["Left", "Right", "Wheel", "Back", "Forward", "DPI button"];
 const LEFT: u32 = 0x10_01_00;
@@ -46,6 +48,10 @@ fn sum(b: &[u8]) -> u8 {
 
 /// Reads a block of at least `len` bytes. The result starts at its data.
 fn get(d: &Dev, cmd: u8, len: usize) -> Result<Vec<u8>> {
+    // The AJ159 drops the ones that come right after another.
+    if cmd != INFO && d.heard.get().0 == AJ159 {
+        d.port().pause(250);
+    }
     let r = ask(d, &[0, cmd])?;
     // With the light off, the lighting block carries a wrong sum.
     let good = r[31] == sum(&r[4..31]) || cmd == LAMP && r[4] == 0;
@@ -94,6 +100,7 @@ fn steps(d: &Dev) -> Result<Vec<u8>> {
 
 fn info(d: &Dev) -> Result<Vec<u8>> {
     let i = get(d, INFO, 11)?;
+    d.heard.set((if i[..4] == *b"M620" { AJ159 } else { 0 }, false));
     match &i[..4] {
         // A receiver answers for a mouse that is asleep.
         b"M179" | b"M603" | b"M620" | b"N625" if i[10] == 0 => Err(Error::Offline),
@@ -340,6 +347,8 @@ mod tests {
     fn refuses() {
         let mut m = Sim::new(mem(b"M620", 0x95), answer).mouse(Proto::Xctech);
         assert!(!m.has("dpi_1") && m.has("dpi_color_1"));
+        // Six blocks after the information, twice.
+        assert_eq!(m.sim.paused(), 2 * 6 * 250);
         m.sim.edit(|s| s.info[10] = 0);
         assert!(m.fails());
         for bad in [mem(b"XXXX", 0x95), Mem { status: 1, ..mem(b"M179", 0x95) }, Mem { status: 2, ..mem(b"M179", 0x95) }] {
