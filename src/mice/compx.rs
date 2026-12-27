@@ -181,7 +181,7 @@ const PULSAR_FIELDS: &[Field] = &[LOD, debounce(30), MOTION, ANGLE, RIPPLE, slee
 const CRAZY_FIELDS: &[Field] = &[LOD_LOW, debounce(20), MOTION, ANGLE, RIPPLE, TURBO, sleep(&[0xad, 0xb7], 1800), LED_GATED, BRIGHT, LED_SPEED];
 const NOCTUA_FIELDS: &[Field] = &[
     LOD_FINE, debounce(20), MOTION, ANGLE, RIPPLE, TURBO, sleep(&[0xad, 0xb7], 1800),
-    field("fan", PERFORMANCE, "Fan", &[0xe7], What::Pick(&[(0, "Off"), (1, "1"), (2, "2"), (3, "3"), (4, "4")])),
+    field("fan", PERFORMANCE, "Cooling fan", &[0xe7], What::Pick(&[(0, "Off"), (1, "1"), (2, "2"), (3, "3"), (4, "4")])),
     field("low_power", POWER, "Low power below", &[0xd7], What::Num(0, 100, 1, "%")),
 ];
 const LAMZU_FIELDS: &[Field] = &[

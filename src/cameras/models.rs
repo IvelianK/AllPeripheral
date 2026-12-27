@@ -99,7 +99,7 @@ const MODELS: &[Group] = &[
         Extra { id: "x_hdr", label: "HDR", help: HDR_HELP, unit: RAZER, selector: 1, len: 8, shape: Shape::Orders(&[
             order("Off", &[&[0xff, 0x11, 0]], &[]), order("On", &[&[0xff, 0x11, 1]], &[]),
         ]) },
-        Extra { id: "x_framing", label: "Auto framing", help: FRAMING_HELP, unit: RAZER, selector: 1, len: 8, shape: Shape::Orders(&[
+        Extra { id: "x_framing", label: "Automatic framing", help: FRAMING_HELP, unit: RAZER, selector: 1, len: 8, shape: Shape::Orders(&[
             order("Off", &[&[0xff, 0x14, 1, 0]], &[]), order("On", &[&[0xff, 0x14, 1, 1]], &[]),
         ]) },
         Extra { id: "x_transition", label: "Smooth camera moves", help: "", unit: RAZER, selector: 1, len: 8, shape: Shape::Orders(&[
@@ -213,7 +213,7 @@ const MODELS: &[Group] = &[
     ] },
     // Elgato Facecam. Steps of 50 microseconds.
     Group { vid: 0x0fd9, pids: &[0x0078], extras: &[
-        Extra { id: "x_shutter", label: "Shutter time", help: "It only counts with the automatic exposure off. The brightness control is what Elgato calls ISO.", unit: ELGATO, selector: 20, len: 4, shape: Shape::Number { at: 0, bytes: 4, min: 1, max: 5000, unit: "50us" } },
+        Extra { id: "x_shutter", label: "Shutter time", help: "It only takes effect with automatic exposure off. The brightness control is what Elgato calls ISO.", unit: ELGATO, selector: 20, len: 4, shape: Shape::Number { at: 0, bytes: 4, min: 1, max: 5000, unit: "50us" } },
     ] },
 ];
 

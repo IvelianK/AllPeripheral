@@ -238,7 +238,7 @@ fn effect(l: &Light, v: &Value) -> Result<Vec<Order>> {
     let colors = match &v["colors"] {
         Value::Null => &[][..],
         Value::Array(a) => a,
-        _ => return invalid("wrong number of colors for this effect"),
+        _ => return invalid("expected a list of colors"),
     };
     if colors.len() > o.colors as usize || (o.colors == 1 && colors.is_empty()) {
         return invalid("wrong number of colors");

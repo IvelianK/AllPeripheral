@@ -290,7 +290,7 @@ impl<P: Port> Lamps<P> {
                 let of_keys = match &v["keys"] {
                     Value::Object(m) => m,
                     Value::Null => &none,
-                    _ => return invalid("expected a color per key"),
+                    _ => return invalid("expected one color per key"),
                 };
                 // The lights that are not of a key, such as a strip, follow the first color.
                 let mut colors = vec![if v["colors"][0].is_null() { [0; 3] } else { first()? }; self.lamps.len()];

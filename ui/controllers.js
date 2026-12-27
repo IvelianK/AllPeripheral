@@ -283,7 +283,7 @@ function padMap(c) {
     // With their section off, only the one it already has.
     const macros = (state.soft?.macros ?? []).filter((m) => has("soft") || (p.map[id]?.t === "macro" && p.map[id].id === m.id));
     const s = el("select", { ariaLabel: t("What {} does", name) },
-      option("", t("The usual")), option('{"t":"nothing"}', t("Nothing")),
+      option("", t("Usual function")), option('{"t":"nothing"}', t("Nothing")),
       el("optgroup", { label: t("Another button") }, ...ids.filter((o) => o !== id && ids.indexOf(o) < 18).map((o) => option(JSON.stringify({ t: "button", button: o }), padButton(o, c.layout)))),
       el("optgroup", { label: t("Mouse") }, ...BUTTONS.map((b, i) => option(JSON.stringify({ t: "mouse", button: i + 1 }), t(b))), option('{"t":"wheel","up":true}', t("Scroll up")), option('{"t":"wheel","up":false}', t("Scroll down"))),
       ...(macros.length ? [el("optgroup", { label: t("Software macros") }, ...macros.map((m) => option(JSON.stringify({ t: "macro", id: m.id }), m.name)))] : []),

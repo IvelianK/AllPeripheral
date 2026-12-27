@@ -320,7 +320,7 @@ fn known_task(task: u16) -> Option<&'static str> {
         0x3f => "Scroll left",
         0x40 => "Scroll right",
         0x43 => "Show desktop",
-        0x44 => "Lock computer",
+        0x44 => "Lock the computer",
         0x9b | 0xdf => "Screenshot",
         0x9c | 0xa9 | 0xad => "Gestures",
         0x9d => "Wheel mode (SmartShift)",

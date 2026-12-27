@@ -114,7 +114,7 @@ impl Table {
         let [kind, _, mask, key] = code.to_be_bytes();
         let mut f = match kind {
             0x51 if mask.count_ones() > 2 || key == 0 => return invalid("this mouse accepts one key with up to two modifiers"),
-            0x51 if self.size < 5 && mask != 0 => return invalid("this mouse accepts keys without modifiers"),
+            0x51 if self.size < 5 && mask != 0 => return invalid("this mouse only accepts keys without modifiers"),
             0x51 => [self.keys[0]].into_iter().chain((0..8).filter(|b| mask >> b & 1 != 0).map(|b| usages::MODIFIERS + b)).chain([key]).collect(),
             0x61 => vec![self.keys[1], key],
             _ => vec![kind],

@@ -171,7 +171,7 @@ fn sleep(now: Option<u16>, never: bool) -> Setting {
 }
 
 const DEBOUNCE: [(&str, &str); 2] = [("debounce", "Press debounce time"), ("debounce_up", "Release debounce time")];
-const HELP: &str = "The mouse does not say its DPI stages: this leaves only this one.";
+const HELP: &str = "The mouse does not report its DPI stages: if you change this, only this one remains.";
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     let st = match v {

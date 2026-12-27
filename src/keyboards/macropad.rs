@@ -115,7 +115,7 @@ fn actions() -> Vec<Action> {
     }
     for (u, l) in [
         (0xe9, "Volume up"), (0xea, "Volume down"), (0xe2, "Mute"), (0xcd, "Play/pause"), (0xb5, "Next track"), (0xb6, "Previous track"), (0xb7, "Stop"), (0x6f, "Screen brightness up"), (0x70, "Screen brightness down"),
-        (0x192, "Calculator"), (0x194, "My computer"), (0x223, "Home page"), (0x19e, "Lock computer"),
+        (0x192, "Calculator"), (0x194, "My computer"), (0x223, "Home page"), (0x19e, "Lock the computer"),
     ] {
         let [lo, hi] = u16::to_le_bytes(u);
         add("Media", l.into(), [2, 0, lo, hi]);
