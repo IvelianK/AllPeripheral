@@ -145,6 +145,8 @@ pub(super) struct Control {
     idle: Mutex<Option<u32>>,
     /// Devices already warned about.
     low: Mutex<BTreeSet<String>>,
+    /// Devices seen charging and not yet full.
+    filling: Mutex<BTreeSet<String>>,
     /// Which search for new versions counts: the others are over.
     search: Mutex<u32>,
     update: Mutex<Option<std::result::Result<Option<Update>, String>>>,
@@ -515,7 +517,12 @@ impl Service {
             let links: BTreeSet<String> = lock(&self.views).values().filter(|v| battery(v).is_some()).map(|v| v.link.clone()).collect();
             lock(&self.links).iter().filter(|(l, _)| links.contains(*l)).for_each(|(_, t)| drop(t.send(Job::Refresh)));
         }
-        let limit = self.ui().battery;
+        for name in self.newly_full() {
+            if ui.charged {
+                self.tell(Note::Notice { title: name, text: self.t("Fully charged"), url: None });
+            }
+        }
+        let limit = ui.battery;
         if limit == 0 {
             return;
         }
@@ -534,6 +541,23 @@ impl Service {
                 low.remove(id);
             }
             (!charging && level <= limit && low.insert(id.clone())).then(|| (v.name.clone(), level))
+        }).collect()
+    }
+
+    /// Those that were charging and have just reached the end. Once full, some no longer say that they are charging.
+    fn newly_full(&self) -> Vec<String> {
+        let views = lock(&self.views);
+        let mut filling = lock(&self.control.filling);
+        views.iter().filter(|(_, v)| v.error.is_none()).filter_map(|(id, v)| match battery(v)? {
+            (100, _) => filling.remove(id).then(|| v.name.clone()),
+            (_, true) => {
+                filling.insert(id.clone());
+                None
+            }
+            _ => {
+                filling.remove(id);
+                None
+            }
         }).collect()
     }
 
@@ -1038,6 +1062,16 @@ mod tests {
         assert!(matches!(web::scene(&url, "Bad").unwrap(), Applied::Failed(e) if e.contains("turned off")));
         let wrong = format!("{}{}", url.split('#').next().unwrap(), "#") + &"0".repeat(64);
         assert!(web::scene(&wrong, "Bad").is_err());
+    }
+
+    #[test]
+    fn full_only_after_charging() {
+        let s = with("full", &[], |_| {});
+        let told = |level: &str| {
+            lock(&s.views).insert("0".into(), view("Mouse", "mouse", vec![setting("battery", Kind::Info, json!(level))]));
+            s.newly_full().len()
+        };
+        assert_eq!(["100 %", "100 %, charging", "98 %, charging", "100 %, charging", "100 %", "99 %, charging", "99 %", "100 %", "50 %, charging", "100 %"].map(told), [0, 0, 0, 1, 0, 0, 0, 0, 0, 1]);
     }
 
     #[test]

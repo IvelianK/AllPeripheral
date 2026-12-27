@@ -61,6 +61,8 @@ pub struct Ui {
     pub updates: bool,
     /// Percentage of battery to warn at. Zero, never.
     pub battery: u8,
+    /// Whether to say when one that was charging is full.
+    pub charged: bool,
     /// Whether to show a sign on the screen after a shortcut.
     pub sign: bool,
     /// Whether to turn the lights off while the screen is locked.
@@ -113,7 +115,7 @@ impl Look {
 
 impl Default for Ui {
     fn default() -> Self {
-        Ui { lang: None, theme: None, updates: false, battery: 15, sign: true, dark: false, idle: 0, night: None, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
+        Ui { lang: None, theme: None, updates: false, battery: 15, charged: false, sign: true, dark: false, idle: 0, night: None, look: Look::default(), looks: BTreeMap::new(), off: BTreeSet::new(), seen: BTreeSet::new() }
     }
 }
 
