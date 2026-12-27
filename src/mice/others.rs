@@ -87,7 +87,7 @@ mod etekcity {
         let (c, m) = (block(d, p, 6)?, block(d, p, 7)?);
         let hz = RATES.get(c[26] as usize).map_or("Unknown".into(), |r| format!("{r} Hz"));
         let mut s = vec![profile(5, p + 1), info("rate", "Polling rate", hz)];
-        s.extend((0..STAGES_N).map(|i| known(stage(i, STEP, 8200, STEP), c[6 + i] as u16 * STEP)));
+        s.extend((0..STAGES_N).filter(|i| c[5] >> i & 1 != 0).map(|i| known(stage(i, STEP, 8200, STEP), c[6 + i] as u16 * STEP)));
         s.push(buttons(&NAMES[..BUTTONS_N], actions(&ACTIONS), ALONE, NO_COMBO, &[(0..BUTTONS_N).map(|i| m[slot(i)] as u32).collect()]));
         Ok(s)
     }
@@ -124,10 +124,12 @@ mod gskill {
     const LEN: usize = 644;
     const RATES: [u16; 4] = [1000, 500, 250, 125];
 
+    fn send(d: &Dev, data: &[u8]) -> Result<()> {
+        d.set(&[&[0x0c, 0xc4], data].concat(), 9)
+    }
+
     fn command(d: &Dev, data: &[u8]) -> Result<Vec<u8>> {
-        let mut c = vec![0, 0xc4];
-        c.extend_from_slice(data);
-        d.set(&c, 9)?;
+        send(d, data)?;
         for _ in 0..10 {
             d.port().pause(20);
             let r = d.get(0, 9, 4)?;
@@ -146,13 +148,17 @@ mod gskill {
     }
 
     fn block(d: &Dev, p: u8) -> Result<Vec<u8>> {
-        command(d, &[0x0c, p, 0])?;
-        d.port().pause(100);
-        let b = d.get(5, LEN, LEN)?;
-        if b[2] != p || b[3] != sum(&b) {
-            return rejected("the configuration did not arrive complete");
+        for _ in 0..3 {
+            // Asking how this one went spoils the reading.
+            send(d, &[0x0c, p, 0])?;
+            d.port().pause(100);
+            let b = d.get(5, LEN, LEN)?;
+            // Sometimes it sends another profile.
+            if b[2] == p && b[3] == sum(&b) {
+                return Ok(b);
+            }
         }
-        Ok(b)
+        rejected("the configuration did not arrive complete")
     }
 
     fn active(d: &Dev) -> Result<(u8, u8)> {
@@ -186,7 +192,7 @@ mod gskill {
             },
         }
         b[3] = sum(&b);
-        command(d, &[0x0c, p, 1])?;
+        send(d, &[0x0c, p, 1])?;
         d.port().pause(200);
         d.set(&b, LEN)?;
         // Puts what was stored into use.
@@ -322,7 +328,8 @@ mod mars {
             ("dpi_stage", _) => c[9] = n - 1,
             (_, Some(at)) if at < stages(&c) => {
                 let [a, b] = (i.n / STEP).to_le_bytes();
-                c[11 + 8 * at..15 + 8 * at].copy_from_slice(&[a, b, a, b]);
+                // The first one puts the stage in use.
+                c[10 + 8 * at..15 + 8 * at].copy_from_slice(&[1, a, b, a, b]);
             }
             _ => return invalid("unknown setting"),
         }
@@ -374,12 +381,14 @@ mod tests {
     fn scroll_alpha() {
         let now: &[u8] = &[5, 3, 1];
         let mut c = vec![0; 40];
-        (c[0], c[2], c[5], c[6], c[12], c[26]) = (6, 1, 0x3f, 16, 16, 3);
+        (c[0], c[2], c[5], c[6], c[12], c[26]) = (6, 1, 0x1f, 16, 16, 3);
         let mut m = vec![0; 50];
         (m[0], m[2], m[3], m[6], m[42]) = (7, 1, 1, 2, 13);
         let t = Test::new(Proto::Other(Variant::Etekcity), [now, &c, &m]);
         assert_eq!((val(&t, "dpi_1"), val(&t, "profile"), val(&t, "rate")), (json!(800), json!(2), json!("1000 Hz")));
         assert_eq!(val(&t, "buttons")["9"]["n"], "0000000d");
+        // The sixth stage is not in use.
+        assert!(t.has("dpi_5") && !t.has("dpi_6"));
         let mut want = c.clone();
         (want[3], want[4], want[7], want[13]) = (10, 10, 32, 32);
         t.replies([now, &c]);
@@ -401,16 +410,18 @@ mod tests {
         (b[0], b[2], b[4], b[7], b[8], b[9], b[10], b[11]) = (5, 1, 0x50, 0x21, 16, 16, 32, 32);
         b[3] = b[4..].iter().fold(0u8, |s, x| s.wrapping_sub(*x));
         let (count, active, done): (&[u8], &[u8], &[u8]) = (&[0, 0xb0, 0, 3], &[0, 0xb0, 0, 1], &[0, 0xb0, 0, 0]);
-        let t = Test::new(Proto::Other(Variant::GSkill), [count, active, done, &b]);
+        let t = Test::new(Proto::Other(Variant::GSkill), [count, active, &b]);
         assert_eq!((val(&t, "dpi_2"), val(&t, "dpi_stage"), val(&t, "rate"), val(&t, "profile")), (json!(1600), json!(2), json!(1000), json!(2)));
         let mut want = b.clone();
         (want[8], want[9]) = (64, 64);
         want[3] = want[3].wrapping_sub(96);
-        let reads: [(&[u8], usize); 3] = [(&[0, 0xc4, 0x12, 0, 1], 9), (&[0, 0xc4, 7, 0, 1], 9), (&[0, 0xc4, 0x0c, 1], 9)];
-        t.replies([count, active, done, &b, &[0, 0xb1, 0, 0], done, done]);
-        ok(&t, "dpi_1", json!(3200), &[reads[0], reads[1], reads[2], (&[0, 0xc4, 0x0c, 1, 1], 9), (&want, 644), (&[0, 0xc4], 9)]);
+        let reads: [(&[u8], usize); 3] = [(&[0x0c, 0xc4, 0x12, 0, 1], 9), (&[0x0c, 0xc4, 7, 0, 1], 9), (&[0x0c, 0xc4, 0x0c, 1], 9)];
+        let mut other = b.clone();
+        other[2] = 0;
+        t.replies([count, active, &other, &b, &[0, 0xb1, 0, 0], done]);
+        ok(&t, "dpi_1", json!(3200), &[reads[0], reads[1], reads[2], reads[2], (&[0x0c, 0xc4, 0x0c, 1, 1], 9), (&want, 644), (&[0x0c, 0xc4], 9)]);
         b[9] ^= 1;
-        t.replies([count, active, done, &b, done, done]);
+        t.replies([count, active, &b, done]);
         t.refuses("dpi_1", json!(3200), 644);
     }
 
@@ -439,6 +450,7 @@ mod tests {
         let mut want = c.clone();
         (want[1], want[6], want[7]) = (2, 0xfa, 0xfa);
         want[11..15].copy_from_slice(&[0x48, 1, 0x48, 1]);
+        c[10] = 0;
         t.replies([&now, &c]);
         ok(&t, "dpi_1", json!(16400), &[ask, (&[2, 3, 0x4f, 2, 0x2a, 0, 0xfa, 0xfa], 16), (&want, 64)]);
         t.replies([&now, &l]);
