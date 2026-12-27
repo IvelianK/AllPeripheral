@@ -8,7 +8,7 @@ You do not have to trust this project. Each claim below can be checked.
 2. In PowerShell, in the folder of the download, get its checksum:
 
    ```powershell
-   Get-FileHash .\AllPeripheral-0.1.0-alpha.8-setup.exe
+   Get-FileHash .\AllPeripheral-0.1.0-alpha.9-setup.exe
    ```
 
    The `Hash` must be the same as the one on the line of that file in `SHA256SUMS`. Upper or lower case does not matter. If it differs, delete the file.
@@ -18,7 +18,7 @@ You do not have to trust this project. Each claim below can be checked.
 3. Ask GitHub which code and which workflow produced it. You need the [GitHub CLI](https://cli.github.com) and a GitHub account: run `gh auth login` first.
 
    ```sh
-   gh attestation verify AllPeripheral-0.1.0-alpha.8-setup.exe -R IvelianK/AllPeripheral --signer-workflow IvelianK/AllPeripheral/.github/workflows/release.yml --source-ref refs/tags/v0.1.0-alpha.8 --deny-self-hosted-runners
+   gh attestation verify AllPeripheral-0.1.0-alpha.9-setup.exe -R IvelianK/AllPeripheral --signer-workflow IvelianK/AllPeripheral/.github/workflows/release.yml --source-ref refs/tags/v0.1.0-alpha.9 --deny-self-hosted-runners
    ```
 
    A file changed by anyone, us included, after leaving the workflow does not pass. Neither does one made by another workflow or from another version.

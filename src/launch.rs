@@ -122,7 +122,8 @@ mod tests {
         assert!(matches!(open(&format!("{here} missing")), Err(Error::Busy(_))));
     }
 
-    /// It really starts it, from its own folder.
+    /// It really starts it, from its own folder. On macOS a double click on a script only shows it.
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn a_program_starts() {
         let dir = std::env::temp_dir().join(format!("allperipheral launch {}", std::process::id()));

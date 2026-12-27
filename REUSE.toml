@@ -11,3 +11,9 @@ path = ["README.md", "PRIVACY.md", "SECURITY.md", "CONTRIBUTING.md", "CODE_OF_CO
 precedence = "override"
 SPDX-FileCopyrightText = "2026 IvelianK"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "src/keyboards/witmod_he.tsv"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 vibudh007", "2026 IvelianK"]
+SPDX-License-Identifier = "GPL-3.0-only"
