@@ -42,7 +42,7 @@ New code that reads data or prepares commands needs tests. The code is a single 
 
 If a family already speaks its protocol, a model is one line in a table: `src/mice/models.rs`, `src/keyboards/models.rs`, `src/headsets/models.rs`, `src/razer_mice.rs`, `src/razer_boards.rs`, or the one at the top of its family's file. Copy the line of a similar model and change the name and the USB ids. The comments of the table explain the other fields: get them from a source, never by guessing.
 
-Then update the list of devices and the udev rules, which are made from the tables:
+Then update the list of devices, the udev rules and the list of setting ids (`src/store/saved/ids.txt`), which are made from the tables:
 
 ```sh
 UPDATE=1 cargo test --lib files_made_from_the_tables
@@ -55,6 +55,8 @@ $env:UPDATE = 1; cargo test --lib files_made_from_the_tables; Remove-Item Env:UP
 ```
 
 If the test says "a setting without a word", give the new setting its word in `word()`, in `src/catalog.rs`.
+
+An id in `ids.txt`, or its kind, never changes: the saved settings of people go by it. The same folder has a settings file for each published version, which every later one has to read whole. After raising the version in `Cargo.toml`, the same command writes the one of the new version: add to it what that version can save.
 
 ### Mark a model as tested
 

@@ -44,7 +44,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
     long(d).map(|_| Link { key: d.path().to_string_lossy().into_owned(), open })
 }
 
-trait Wire {
+pub(crate) trait Wire {
     fn request(&self, addr: u8, index: u8, func: u8, args: &[u8], idempotent: bool) -> std::result::Result<Vec<u8>, hidpp::Error>;
     fn reconnected(&self) -> bool;
 }
@@ -152,6 +152,13 @@ impl Driver for Paired {
     fn write(&mut self, _: &str, _: &Value) -> Result<()> {
         Err(Error::Offline)
     }
+}
+
+/// With every feature, or with the old ones of those that come in two versions. None has a memory: that is `tests::remembered`.
+#[cfg(test)]
+pub(crate) fn fake(old: bool, port: impl Wire + 'static) -> Logitech {
+    let features = (1..0x9000).filter(|f| *f != MODE && !(old && [DPI, RATE, BATTERY, 0x2110, 0x1982, 0x8070, 0x8080].contains(f))).map(|f| (f, 1)).collect();
+    Logitech { port: Rc::new(port), addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false, buttons: Buttons::default(), firmware: None }
 }
 
 pub struct Logitech {
@@ -640,7 +647,7 @@ impl Driver for Logitech {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::{logitech_memory::{seal, tests::real}, service::tests::Bench};
     use std::cell::RefCell;
@@ -724,6 +731,13 @@ mod tests {
         let fake = Rc::new(RefCell::new(Fake { mode: 2, active: [0, 1], dpi: 1200, rate: 5, sectors, writing: Default::default(), fails: None }));
         let features = (0..).zip(FEATURES).filter(|(_, f)| [MODE, RATE, dpi].contains(f)).map(|(i, f)| (f, i)).collect();
         (fake.clone(), Logitech { port: fake, addr: 1, pid: 1, name: "Fake".into(), kind: "mouse", features, memory: None, onboard: false, buttons: Buttons::default(), firmware: None })
+    }
+
+    /// One that works from its own memory.
+    pub(crate) fn remembered() -> Logitech {
+        let (m, l) = mouse(DPI);
+        m.borrow_mut().mode = 1;
+        l
     }
 
     fn stage(m: &RefCell<Fake>) -> u16 {

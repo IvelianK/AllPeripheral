@@ -8,6 +8,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
     panic::{AssertUnwindSafe, catch_unwind},
+    sync::{Mutex, atomic::{AtomicUsize, Ordering}},
 };
 
 /// Answers with noise shaped like the last command, so that part of it passes the drivers' checks.
@@ -15,11 +16,34 @@ struct Hostile {
     state: Cell<u64>,
     last: RefCell<Vec<u8>>,
     left: Cell<u32>,
+    habit: Option<Habit>,
+    /// The number a Royuan keyboard has to say.
+    board: u32,
+}
+
+/// What stays the same in every answer. Reading everything takes many in a row, which noise alone seldom gets right.
+struct Habit {
+    /// How much of the command comes back, and from which byte.
+    head: usize,
+    from: usize,
+    /// A byte of it that says how it went.
+    state: Option<(usize, u8)>,
+    /// The rest is below this.
+    top: usize,
 }
 
 impl Hostile {
     fn new(seed: u64) -> Self {
-        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400) }
+        Hostile { state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0 }
+    }
+
+    fn steady(seed: u64) -> Self {
+        let mut p = Self::new(seed);
+        p.dice(2);
+        let state = (p.dice(3) > 0).then(|| (p.dice(4), [0, 0, 1, 2, 0xaa][p.dice(5)]));
+        p.habit = Some(Habit { head: 1 + p.dice(8), from: p.dice(2), state, top: [2, 5, 16, 256][p.dice(4)] });
+        p.left = Cell::new(2000);
+        p
     }
 
     /// Below `n`.
@@ -38,6 +62,28 @@ impl Hostile {
         }
         self.left.set(self.left.get() - 1);
         let last = self.last.borrow();
+        // Before and after each request, a Royuan keyboard has to say its number. It answers with the command or with a bare page.
+        if self.board != 0 && last.len() == 65 {
+            let top = [2, 5, 256][self.dice(3)];
+            buf.fill_with(|| self.dice(top) as u8);
+            buf[1] = if last[1] == 0x8f || self.dice(2) == 0 { last[1] } else { 0 };
+            if last[1] == 0x8f {
+                buf[2..6].copy_from_slice(&self.board.to_le_bytes());
+            }
+            return buf.len();
+        }
+        if let Some(h) = &self.habit {
+            for (i, b) in buf.iter_mut().enumerate() {
+                *b = if i < h.head { last.get(i + h.from).copied().unwrap_or(0) } else { self.dice(h.top) as u8 };
+            }
+            if let Some((at, v)) = h.state
+                && let Some(b) = buf.get_mut(at)
+            {
+                *b = v;
+            }
+            seal(buf);
+            return buf.len();
+        }
         let shape = self.dice(8);
         for (i, b) in buf.iter_mut().enumerate() {
             *b = match shape {
@@ -101,6 +147,16 @@ impl Hostile {
             }
             return buf.len();
         }
+        // Razer repeats the request, with its checksum.
+        if last.len() == 91 && last[1] == 0 && last[6] != 0 && self.dice(40) > 0 {
+            buf[..91].copy_from_slice(&last);
+            buf[1] = 2;
+            for _ in 0..self.dice(6) {
+                buf[9 + self.dice(80)] = [self.dice(6), self.dice(256)][self.dice(2)] as u8;
+            }
+            buf[89] = buf[3..89].iter().fold(0, |a, b| a ^ b);
+            return 91;
+        }
         // EVision repeats the head of the request.
         if let [4, _, _, command @ 1..=0x0b, ..] = last[..]
             && last.len() == 64
@@ -144,7 +200,7 @@ impl Hostile {
         }
         // The two most common checksums.
         if buf.len() >= 17 && self.dice(2) == 0 {
-            buf[16] = buf[..16].iter().fold(0x55, |a: u8, b| a.wrapping_sub(*b));
+            seal(buf);
         }
         if buf.len() >= 91 && self.dice(2) == 0 {
             buf[1] = 2;
@@ -156,6 +212,13 @@ impl Hostile {
             2 => buf.len().min(20),
             _ => buf.len(),
         }
+    }
+}
+
+/// The checksum of the Compx mice.
+fn seal(buf: &mut [u8]) {
+    if buf.len() >= 17 {
+        buf[16] = buf[..16].iter().fold(0x55, |a: u8, b| a.wrapping_sub(*b));
     }
 }
 
@@ -214,6 +277,20 @@ impl via::Io for Hostile {
     }
 }
 
+impl crate::logitech::Wire for Hostile {
+    fn request(&self, _: u8, _: u8, _: u8, _: &[u8], _: bool) -> std::result::Result<Vec<u8>, crate::hidpp::Error> {
+        if self.left.get() == 0 {
+            return Err(crate::hidpp::Error::NoReply);
+        }
+        self.left.set(self.left.get() - 1);
+        let top = [3, 8, 256][self.dice(3)];
+        Ok((0..60).map(|_| self.dice(top) as u8).collect())
+    }
+    fn reconnected(&self) -> bool {
+        false
+    }
+}
+
 type Open = fn(usize, Hostile) -> Box<dyn Driver>;
 
 /// Each table: how many models it has and how to open one.
@@ -241,6 +318,17 @@ fn extremes(s: &Setting) -> Vec<Value> {
     out
 }
 
+/// What the catalog says that a model of a table offers.
+fn listed(boards: &[(u16, u16, String, Vec<&'static str>)], table: usize, i: usize) -> Option<Vec<&'static str>> {
+    (table < 2 || table == 2 && i < keyboards::plain() || table == 4 || table == 6).then(|| match table {
+        0 => mouse(&mice::models::MODELS[i]),
+        1 => headset(&headsets::models::MODELS[i]),
+        4 => razer_lights::offers(&razer_boards::MODELS[i]),
+        6 => razer_mouse::offers(&razer_mice::MODELS[i]),
+        _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
+    })
+}
+
 /// A broken or malicious device can make a driver fail, not bring it down.
 #[test]
 fn nothing_a_device_answers_brings_a_driver_down() {
@@ -249,13 +337,7 @@ fn nothing_a_device_answers_brings_a_driver_down() {
     let boards = keyboards::listed();
     for (table, (count, open)) in tables().into_iter().enumerate() {
         for i in 0..count {
-            let listed = (table < 2 || table == 2 && i < keyboards::plain() || table == 4 || table == 6).then(|| words(match table {
-                0 => mouse(&mice::models::MODELS[i]),
-                1 => headset(&headsets::models::MODELS[i]),
-                4 => razer_lights::offers(&razer_boards::MODELS[i]),
-                6 => razer_mouse::offers(&razer_mice::MODELS[i]),
-                _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
-            }));
+            let listed = listed(&boards, table, i).map(words);
             for round in 0..rounds {
                 let seed = (table as u64) << 40 | (i as u64) << 20 | round;
                 let run = || {
@@ -774,5 +856,109 @@ fn files_made_from_the_tables() {
         }
         let now = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
         assert!(now == text, "{file} is out of date. CONTRIBUTING.md, \"Add a model\", says how to update it");
+    }
+}
+
+/// The id of each setting and the kind of value it has.
+type Ids = BTreeSet<String>;
+
+/// The kind of a setting that is known from the catalog and not from the driver.
+const OFFERED: &str = "offered";
+
+/// Enough for the list not to grow with more.
+const ROUNDS: u64 = 1000;
+
+fn ids(settings: &[Setting]) -> Ids {
+    let one = |s: &Setting| match &s.kind {
+        Kind::Info => vec![],
+        Kind::Choice { options } => options.iter().map(|o| format!("{}:choice-{}", s.id, if o.value.is_string() { "string" } else if o.value.is_boolean() { "bool" } else { "number" })).collect(),
+        k => vec![format!("{}:{}", s.id, json!(k)["type"].as_str().unwrap())],
+    };
+    settings.iter().flat_map(one).collect()
+}
+
+/// Everything a model is seen to offer in `rounds`, or until there is all of `want`. Without it, in all of them.
+fn offered(id: &str, seed: u64, model: usize, open: Open, want: Option<&Ids>, rounds: std::ops::Range<u64>) -> Ids {
+    let mut found = Ids::new();
+    for n in rounds {
+        if n >= 5 && want.is_some_and(|w| w.is_subset(&found)) {
+            break;
+        }
+        let mut port = if n % 2 == 0 { Hostile::new(seed + n / 2) } else { Hostile::steady(seed + n / 2) };
+        port.board = id.strip_prefix("royuan-").and_then(|b| b.parse().ok()).unwrap_or(0);
+        found.extend(ids(&open(model, port).read().unwrap_or_default()));
+    }
+    found
+}
+
+/// The settings file goes by these: one that disappears or changes its kind leaves without them whoever had saved it.
+/// With `UPDATE` in the environment the new ones are added. The ones that are there never go away by themselves.
+#[test]
+fn ids_of_the_files_made_from_the_tables() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/store/saved/ids.txt");
+    let known: BTreeMap<String, Ids> = std::fs::read_to_string(&path).unwrap_or_default().lines().filter_map(|l| {
+        let mut all = l.split(' ').map(String::from);
+        Some((all.next()?, all.collect()))
+    }).collect();
+    let update = std::env::var_os("UPDATE").is_some();
+    // Some only know their id once they are really opened.
+    let named = |d: &dyn Driver| Some(d.id()).filter(|id| !id.is_empty()).unwrap_or_else(|| "-".into());
+    let logitech: Open = |i, p| Box::new(crate::logitech::fake(i == 1, p));
+    let boards = keyboards::listed();
+    let mut offers = BTreeMap::<String, Ids>::new();
+    let mut models: BTreeMap<String, Vec<(u64, usize, Open)>> = BTreeMap::new();
+    for (table, (count, open)) in (0..).zip(tables().into_iter().chain([(2, logitech)])) {
+        for i in 0..count {
+            let id = named(&*open(i, Hostile::new(1)));
+            let all = listed(&boards, table as usize, i).filter(|_| id != "-").unwrap_or_default();
+            offers.entry(id.clone()).or_default().extend(all.iter().flat_map(|w| w.split(' ')).filter(|w| !READ_ONLY.contains(&word(w))).map(|w| format!("{w}:{OFFERED}")));
+            models.entry(id).or_default().push((table, i, open));
+        }
+    }
+    let mut remembered = crate::logitech::tests::remembered();
+    let now = Mutex::new(BTreeMap::from([(remembered.id(), ids(&remembered.read().unwrap()))]));
+    let (models, next) = (models.into_iter().collect::<Vec<_>>(), AtomicUsize::new(0));
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(2, |n| n.get()) {
+            s.spawn(|| {
+                while let Some((id, list)) = models.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let mut left: Ids = known.get(id).into_iter().flatten().filter(|s| !s.ends_with(OFFERED)).cloned().collect();
+                    // Several models can have the same id, and then each one offers a part.
+                    for limits in [0..ROUNDS, ROUNDS..if update { ROUNDS } else { 2 * ROUNDS }] {
+                        for (table, i, open) in list {
+                            let found = offered(id, (table << 40 | (*i as u64) << 20) + 1, *i, *open, (!update).then_some(&left), limits.clone());
+                            left.retain(|s| !found.contains(s));
+                            now.lock().unwrap().entry(id.clone()).or_default().extend(found);
+                        }
+                    }
+                }
+            });
+        }
+    });
+    let mut now = now.into_inner().unwrap();
+    // The noise does not get to read every model. Of the others, at least what the catalog says.
+    let name = |s: &str| s.split(':').next().unwrap_or_default().to_string();
+    for (id, all) in offers {
+        let n = now.entry(id).or_default();
+        let seen: BTreeSet<_> = n.iter().map(|s| name(s)).collect();
+        n.extend(all.into_iter().filter(|s| !seen.contains(&name(s))));
+    }
+    let kept = |n: &Ids, s: &String| n.contains(s) || s.ends_with(OFFERED) && n.iter().any(|n| name(n) == name(s));
+    let missing: Vec<_> = known.iter().flat_map(|(id, all)| match now.get(id) {
+        Some(n) => all.iter().filter(|s| !kept(n, s)).map(|s| format!("{id} {s}")).collect(),
+        None => vec![id.clone()],
+    }).collect();
+    assert!(missing.is_empty(), "no longer there, or of another kind: {missing:?}");
+    let new = now.iter().any(|(id, all)| known.get(id).is_none_or(|k| !all.is_subset(k)));
+    if update {
+        for (id, all) in known {
+            let n = now.entry(id).or_default();
+            let all: Vec<_> = all.into_iter().filter(|s| !kept(n, s)).collect();
+            n.extend(all);
+        }
+        let text: String = now.iter().map(|(id, all)| [id].into_iter().chain(all).map(String::as_str).collect::<Vec<_>>().join(" ") + "\n").collect();
+        std::fs::write(&path, text).unwrap();
+    } else {
+        assert!(!new, "there are new settings. CONTRIBUTING.md, \"Add a model\", says how to add them to the list");
     }
 }
