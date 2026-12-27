@@ -39,12 +39,12 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 |---|---|
 | **Teclados** | Iluminação e cor de cada tecla, o que cada tecla faz, ponto de atuação, Rapid Trigger, SOCD (Snap Tap na Razer), macros, perfis integrados |
 | **Mouses** | DPI e seus estágios, taxa de polling, distância de lift-off, botões, roda, sensor, iluminação, macros, perfis integrados, bateria |
-| **Headsets** | Equalizador, retorno do microfone, microfone, mistura de jogo e chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
+| **Headsets** | Equalizador, retorno do microfone, microfone, mix jogo/chat, cancelamento de ruído, desligamento automático, iluminação, bateria |
 | **Adaptadores USB para fones com fio** | Equalizador por bandas, com a frequência e a largura de cada uma, salvo no adaptador |
 | **Controles** (Xbox, PlayStation, Nintendo e compatíveis) | Teste de botões, analógicos e deriva, vibração, luzes, zonas mortas, curvas, gatilhos, o que cada botão faz |
 | **Câmeras** | Exposição, cor, foco, zoom, campo de visão e HDR, perfis, prévia com grade e histograma |
 
-Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada e, no Windows, quando o computador não estiver em uso. Você também pode apagar as luzes à noite, entre os horários que escolher, ou com um atalho.
+Cada dispositivo tem sua página com um desenho: pressione um botão, uma tecla ou a roda para mudar o que ele faz. As outras configurações ficam em cartões que você pode mover, redimensionar e ocultar, e uma visão geral reúne seus dispositivos, o áudio e as cenas. Você pode buscar qualquer configuração (Ctrl+K), desfazer mudanças, testar botões e teclas, e usar a mesma luz em todos os dispositivos ou apagá-la com a tela bloqueada e, no Windows, quando o computador não estiver em uso. Você também pode apagar as luzes à noite, entre os horários que escolher, ou com um atalho.
 
 Um botão ou uma tecla configurável também pode acionar um atalho, uma cena ou uma macro do programa. Essas macros só existem no Windows e vêm desativadas por padrão. Ao preparar um atalho, você pode criar a cena ou a macro de que ele precisa.
 
@@ -54,7 +54,7 @@ Também há páginas para o resto da mesa, e você pode desativar as que não us
 
 - **Som:** volume, balanço e dispositivo padrão de cada saída e microfone, um teste de alto-falantes e um teste do microfone. Se você instalar o [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), também um equalizador para o computador inteiro, redução de ruído e efeitos de voz. É opcional.
 - **Luzes:** um efeito, uma paleta ou luzes salvas para todos os seus dispositivos.
-- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md). Os quatro modelos da lista de dispositivos guardam tudo isso neles mesmos e não precisam dela.
+- **Controles:** as zonas mortas, as curvas e as mudanças de botões precisam da emulação, que vem desativada por padrão e usa drivers que você mesmo instala. [Muitos jogos a proíbem](../anti-cheat.md). Os quatro modelos da lista de dispositivos guardam tudo isso por conta própria e não precisam dela.
 - **Atualizações:** a versão que cada dispositivo tem e a página oficial do fabricante. No Linux, também pode instalar firmware pelo fwupd.
 
 E mais: seus próprios perfis para cada dispositivo, que você pode compartilhar um a um em um arquivo, exportação e importação, início com o computador, dez temas com suas próprias cores, transparência e tamanhos, e dez idiomas.
@@ -92,7 +92,7 @@ Mais de 1300 modelos de mais de 130 marcas:
 
 O quanto você pode alterar varia muito. Em cerca de 300 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
 
-Dois drivers funcionam sem lista, porque o próprio dispositivo informa o que sabe fazer: o de Logitech HID++ e o de teclados com firmware VIA ou Vial de qualquer marca. O segundo não foi testado em hardware real. As luzes dos dispositivos que seguem o padrão de iluminação dinâmica do Windows 11 (HID LampArray) também funcionam sem lista, e também não foram testadas em hardware real. Os ajustes são guardados por modelo: dois dispositivos idênticos conectados ao mesmo tempo aparecem como um só, e uma segunda unidade recebe os ajustes e os valores originais da primeira. Se o seu dispositivo não estiver lá, [peça a inclusão](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
+Dois drivers funcionam sem lista, porque o próprio dispositivo informa o que sabe fazer: o de Logitech HID++ e o de teclados com firmware VIA ou Vial de qualquer marca. O segundo não foi testado em hardware real. As luzes dos dispositivos que seguem o padrão de iluminação dinâmica do Windows 11 (HID LampArray) também funcionam sem lista, e também não foram testadas em hardware real. As configurações são guardadas por modelo: dois dispositivos idênticos conectados ao mesmo tempo aparecem como um só, e uma segunda unidade recebe as configurações e os valores originais da primeira. Se o seu dispositivo não estiver lá, [peça a inclusão](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
 ## Instalação
 
