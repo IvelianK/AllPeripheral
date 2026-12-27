@@ -17,7 +17,8 @@ const MAX: usize = 300;
 #[derive(Clone, Debug, PartialEq)]
 enum Control {
     Range { min: u16, max: u16 },
-    Toggle { off: u8, on: u8 },
+    /// The bytes of each state: one, or two on some keyboards.
+    Toggle { off: Vec<u8>, on: Vec<u8> },
     Choice(Vec<(u16, String)>),
     /// Byte of the color this setting is: hue or saturation.
     Color(usize),
@@ -66,10 +67,21 @@ fn walk(m: &Value, group: &str, out: &mut Vec<Item>) {
             (Some(min), Some(max)) if min < max && max <= u16::MAX as u64 => vec![Control::Range { min: min as u16, max: max as u16 }],
             _ => return,
         },
-        "toggle" => match (number(0).unwrap_or(0), number(1).unwrap_or(1)) {
-            (off @ 0..=255, on @ 0..=255) if off != on => vec![Control::Toggle { off: off as u8, on: on as u8 }],
-            _ => return,
-        },
+        "toggle" => {
+            let state = |i: usize| -> Option<Vec<u8>> {
+                let one = |n: &Value| n.as_u64().and_then(|n| u8::try_from(n).ok());
+                match options.get(i) {
+                    None => Some(vec![i as u8]),
+                    Some(Value::Array(all)) => all.iter().map(one).collect(),
+                    Some(n) => one(n).map(|n| vec![n]),
+                }
+                .filter(|b| (1..=2).contains(&b.len()))
+            };
+            match (state(0), state(1)) {
+                (Some(off), Some(on)) if off != on => vec![Control::Toggle { off, on }],
+                _ => return,
+            }
+        }
         "dropdown" => {
             let one = |(i, o): (usize, &Value)| match o {
                 Value::String(s) => Some((u16::try_from(i).ok()?, s.clone())),
@@ -160,7 +172,7 @@ impl<I: Io> Via<I> {
             let raw = if i.len() == 2 { u16::from_be_bytes(b) } else { b[0] as u16 };
             let (kind, value) = match &i.control {
                 Control::Range { min, max } => (Kind::Range { min: *min as f64, max: *max as f64, step: 1.0, unit: "" }, json!(raw)),
-                Control::Toggle { on, .. } => (Kind::Toggle, json!(b[0] == *on)),
+                Control::Toggle { on, .. } => (Kind::Toggle, json!(b.starts_with(on))),
                 Control::Choice(list) => (Kind::Choice { options: list.iter().map(|(v, l)| opt(*v, l.clone())).collect() }, json!(raw)),
                 Control::Color(at) => (Kind::Range { min: 0.0, max: 255.0, step: 1.0, unit: "" }, json!(b[*at])),
             };
@@ -176,6 +188,7 @@ impl<I: Io> Via<I> {
     }
 
     fn put_menu(&self, i: &Item, v: &Value) -> Result<()> {
+        let mut len = i.len();
         let mut b = match self.menu_value(i)? {
             Some(b) if self.version >= 12 => b,
             _ => return invalid("this keyboard does not have that setting"),
@@ -185,14 +198,18 @@ impl<I: Io> Via<I> {
                 let n = number(v, *min as f64, *max as f64)?.round() as u16;
                 b = if i.len() == 2 { n.to_be_bytes() } else { [n as u8, 0] };
             }
-            Control::Toggle { off, on } => b[0] = if v.as_bool().ok_or(Error::Invalid("expected true or false".into()))? { *on } else { *off },
+            Control::Toggle { off, on } => {
+                let state = if v.as_bool().ok_or(Error::Invalid("expected true or false".into()))? { on } else { off };
+                len = state.len();
+                b[..len].copy_from_slice(state);
+            }
             Control::Choice(list) => {
                 let Some((n, _)) = list.iter().find(|(n, _)| v.as_u64() == Some(*n as u64)) else { return invalid("unknown option") };
                 b[0] = u8::try_from(*n).map_err(|_| Error::Invalid("unknown option".into()))?;
             }
             Control::Color(at) => b[*at] = number(v, 0.0, 255.0)?.round() as u8,
         }
-        let r = self.exchange(&[&[SET][..], &i.address, &b[..i.len()]].concat(), 1 + i.address.len())?;
+        let r = self.exchange(&[&[SET][..], &i.address, &b[..len]].concat(), 1 + i.address.len())?;
         if r[0] == UNHANDLED { Err(Error::Rejected("unsupported command".into())) } else { Ok(()) }
     }
 }

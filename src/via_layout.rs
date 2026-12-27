@@ -92,7 +92,7 @@ fn hex(v: &Value) -> Option<u16> {
 }
 
 fn pair(s: &str) -> Option<(u8, u8)> {
-    let (a, b) = s.split_once(',')?;
+    let (a, b) = s.split_once([',', '\u{ff0c}'])?;
     Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
 }
 
@@ -130,7 +130,7 @@ pub fn parse(v: &Value) -> Result<Layout, String> {
                 }
                 Value::String(s) => {
                     let legends: Vec<&str> = s.split('\n').collect();
-                    let turn = legends.get(9).and_then(|l| l.strip_prefix('e'));
+                    let turn = legends.get(9).and_then(|l| l.trim().strip_prefix(['e', 'E']));
                     let vial = turn == Some("");
                     let knob: Option<u8> = if vial { pair(legends[0]).map(|(n, _)| n) } else { turn.and_then(|n| n.parse().ok()) };
                     if let Some(n) = knob {
@@ -222,6 +222,13 @@ mod tests {
         let mut ids: Vec<u8> = l.keys.iter().map(|k| l.id(k)).collect();
         ids.sort();
         assert_eq!(ids, [1, 2, 3, 5, 6, 7]);
+    }
+
+    /// The spellings the-via/reader accepts: any case, spaces around, and the full width comma.
+    #[test]
+    fn loose_legends() {
+        let l = parse(&json!({"matrix": {"rows": 1, "cols": 2}, "layouts": {"keymap": [["0\u{ff0c}0", "0,1\n\n\n\n\n\n\n\n\nE1 "]]}})).unwrap();
+        assert_eq!((l.keys.len(), l.encoders), (2, vec![1]));
     }
 
     #[test]

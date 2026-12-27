@@ -705,6 +705,18 @@ mod tests {
         }
     }
 
+    /// Its options can be several bytes, and all of them are the value (custom-control.tsx of the-via/app).
+    #[test]
+    fn switch_of_two_bytes() {
+        let mut k = keyboard(12, &[((0, 2), [2, 0])]);
+        k.layout = Some(via_layout::parse(&json!({"matrix": {"rows": 1, "cols": 1}, "layouts": {"keymap": [["0,0"]]}, "menus": [{"label": "Light", "type": "toggle", "options": [[255, 255], [2, 0]], "content": ["a", 0, 2]}]})).unwrap());
+        for (v, bytes) in [(true, [2, 0]), (false, [255, 255]), (true, [2, 0])] {
+            k.write("menu_0_2", &json!(v)).unwrap();
+            assert_eq!(k.io.mem.borrow()[&(0, 2)], bytes);
+            assert_eq!(value(&mut k, "menu_0_2"), Some(json!(v)));
+        }
+    }
+
     #[test]
     fn what_is_offered_and_only_that() {
         let mut k = with_keys();
