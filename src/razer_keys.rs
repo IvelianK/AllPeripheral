@@ -120,7 +120,7 @@ const LAYOUTS: &[(&[u16], Matrix)] = &[
         &[0, 110, 0, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 75, 76],
         &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 15],
         &[0, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 43, 0],
-        &[0, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 0, 0],
+        &[0, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 0],
         &[0, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 0, 57, 57],
         &[0, 58, 59, 127, 0, 60, 0, 0, 61, 62, 59, 64, 79, 83, 89, 84],
     ]),
@@ -227,5 +227,8 @@ fn small_boards() {
     let keys = |pid| keys(matrix(pid).unwrap());
     let place = |pid, id| keys(pid).iter().find(|k| k.id == id).map(|k| (k.row, k.x));
     assert_eq!((place(0x02b0, 110), place(0x02b0, 2), place(0x02b0, 112), place(0x02b0, 61).unwrap().0), (Some((0.0, 0.0)), Some((0.0, 1.0)), None, 4.0));
+    // Enter is in another row on the ANSI and on the ISO Blade 15 of late 2021.
+    assert_eq!((matrix(0x0276).unwrap()[2][14], matrix(0x0276).unwrap()[3][14]), (43, 43));
+    assert_eq!(place(0x0276, 43).map(|p| p.0), place(0x0279, 43).map(|p| p.0));
     assert_eq!((place(0x0243, 110), place(0x0243, 1), place(0x0243, 90)), (Some((0.0, 0.0)), Some((1.25, 0.0)), None));
 }
