@@ -81,14 +81,14 @@ Estas capturas de tela mostram dispositivos de exemplo, os mesmos da [demonstra�
 
 **[Procure seu modelo na lista completa](../devices.md)**, com o que pode ser alterado em cada um e se ele já foi testado.
 
-Mais de 1300 modelos de mais de 130 marcas:
+Mais de 1350 modelos de mais de 140 marcas:
 
 | | Marcas com mais modelos |
 |---|---|
 | **Mouses** (mais de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **Teclados** (mais de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Headsets e áudio** (mais de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adaptadores USB da FiiO, Moondrop, Tanchjim e outros |
-| **Controles** (4) | Razer e 8BitDo, os que guardam as próprias configurações |
+| **Controles** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX e o DualSense Edge da Sony, os que guardam as próprias configurações |
 
 O quanto você pode alterar varia muito. Em cerca de 300 deles, é só a iluminação ou o nível da bateria: procure o seu antes de instalar.
 
@@ -123,7 +123,7 @@ Ele não instala drivers nem examina outros processos. Os controles são lidos c
 
 Em um terminal, `--background` o inicia sem abrir o navegador e `--quit` fecha a cópia em execução.
 
-`allperipheral --restore [arquivo]` inicia com a última cópia das suas configurações, ou com esse arquivo. Repetir alterna entre as duas últimas. As cópias ficam ao lado de `config.json` e são feitas sozinhas quando a versão muda.
+`allperipheral --restore [arquivo]` inicia com a última cópia das suas configurações, ou com esse arquivo. Repetir alterna entre as duas últimas. As cópias ficam ao lado de `config.json` e são feitas sozinhas quando a versão muda. Não use isso com um arquivo de outra pessoa: importe-o em Preferências, que primeiro mostra o que ele traz.
 
 `--scene "Nome"` aplica uma cena na cópia em execução, para um atalho na área de trabalho, um Stream Deck ou uma tarefa agendada. A página das cenas tem um botão que copia o comando completo; no PowerShell, escreva `&` antes dele. Ele espera a cena ser aplicada e termina com 0 se tudo deu certo, 1 se algo falhou, 2 se o AllPeripheral não está em execução, 3 se não há nenhuma cena com esse nome e 4 se, depois de dois minutos e meio, ainda não terminou.
 

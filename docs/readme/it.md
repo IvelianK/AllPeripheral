@@ -81,14 +81,14 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1300 modelli di più di 130 marche:
+Oltre 1350 modelli di più di 140 marche:
 
 | | Marche con più modelli |
 |---|---|
 | **Mouse** (oltre 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **Tastiere** (oltre 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Cuffie e audio** (oltre 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
-| **Controller** (4) | Razer e 8BitDo, quelli che conservano da soli le proprie impostazioni |
+| **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX e il DualSense Edge di Sony, quelli che conservano da soli le proprie impostazioni |
 
 Quanto puoi modificare varia molto. In circa 300 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
@@ -123,7 +123,7 @@ Non installa driver e non guarda gli altri processi. I controller si leggono con
 
 Da un terminale, `--background` lo avvia senza aprire il browser e `--quit` chiude l'istanza in esecuzione.
 
-`allperipheral --restore [file]` si avvia con l'ultima copia delle tue impostazioni, o con quel file. Ripeterlo alterna tra le ultime due. Le copie sono accanto a `config.json` e si creano da sole quando cambia la versione.
+`allperipheral --restore [file]` si avvia con l'ultima copia delle tue impostazioni, o con quel file. Ripeterlo alterna tra le ultime due. Le copie sono accanto a `config.json` e si creano da sole quando cambia la versione. Non usarlo con un file di qualcun altro: importalo da Preferenze, che prima mostra che cosa contiene.
 
 `--scene "Nome"` applica una scena nell'istanza in esecuzione, per un collegamento sul desktop, uno Stream Deck o un'attività pianificata. La pagina delle scene ha un pulsante che copia il comando completo; in PowerShell, scrivi `&` davanti. Aspetta che la scena sia applicata e termina con 0 se è andato tutto bene, 1 se qualcosa non è riuscito, 2 se AllPeripheral non è in esecuzione, 3 se non c'è nessuna scena con quel nome e 4 se dopo due minuti e mezzo non ha ancora finito.
 

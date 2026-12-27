@@ -81,14 +81,14 @@
 
 **[在完整列表中搜索您的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
 
-支持来自 130 多个品牌的 1300 多款型号：
+支持来自 140 多个品牌的 1350 多款型号：
 
 | | 型号最多的品牌 |
 |---|---|
 | **鼠标**（600 多款） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、ROCCAT |
 | **键盘**（500 多款） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
 | **耳机和音频设备**（180 多款） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
-| **手柄**（4 款） | Razer、8BitDo，即自身能保存设置的型号 |
+| **手柄**（14 款） | GameSir、Razer、Flydigi、8BitDo、BIGBIG WON、EasySMX 和索尼 DualSense Edge，即自身能保存设置的型号 |
 
 不同型号可更改的内容差别很大。其中约 300 款只支持灯光或电池电量，安装前请先查一下您的型号。
 
@@ -123,7 +123,7 @@ flowchart LR
 
 在终端中，`--background` 可在不打开浏览器的情况下启动它，`--quit` 可关闭正在运行的实例。
 
-`allperipheral --restore [文件]` 会使用设置的最近一份副本或指定的文件启动。重复执行会在最近两份之间切换。副本位于 `config.json` 旁边，版本变化时会自动创建。
+`allperipheral --restore [文件]` 会使用设置的最近一份副本或指定的文件启动。重复执行会在最近两份之间切换。副本位于 `config.json` 旁边，版本变化时会自动创建。请勿将它用于他人提供的文件：请在“偏好设置”中导入，那里会先显示文件包含的内容。
 
 `--scene "名称"` 会在正在运行的实例中应用场景，可用于桌面快捷方式、Stream Deck 或计划任务。场景页面上有一个按钮，可复制完整命令；在 PowerShell 中，请在前面加上 `&`。命令会等到场景应用完毕再结束：全部成功返回 0，有操作失败返回 1，AllPeripheral 未运行返回 2，没有该名称的场景返回 3，两分半钟后仍未完成返回 4。
 

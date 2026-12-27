@@ -81,14 +81,14 @@
 
 **[全リストからモデルを探す](../devices.md)**：各モデルで変更できる項目と、検証済みかどうかを確認できます。
 
-130を超えるブランドの1300以上のモデルに対応しています。
+140を超えるブランドの1350以上のモデルに対応しています。
 
 | | モデル数の多いブランド |
 |---|---|
 | **マウス**（600以上） | Razer、SteelSeries、ASUS、Corsair、ATK、Attack Shark、MCHOSE、Redragon、VGN、VXE、Pulsar、ROCCAT |
 | **キーボード**（500以上） | Razer、Royal Kludge、Corsair、ASUS、Madlions、CHERRY、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
 | **ヘッドセットとオーディオ**（180以上） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze、およびFiiO、Moondrop、TanchjimなどのUSBアダプター |
-| **コントローラー**（4） | Razer、8BitDo（設定を本体に保存するもの） |
+| **コントローラー**（14） | GameSir、Razer、Flydigi、8BitDo、BIGBIG WON、EasySMX、ソニーのDualSense Edge（設定を本体に保存するもの） |
 
 変更できる範囲はモデルによって大きく異なります。約300モデルでは、ライティングかバッテリー残量だけです。インストールする前に、お使いのモデルを確認してください。
 
@@ -123,7 +123,7 @@ flowchart LR
 
 ターミナルからは、`--background`でブラウザーを開かずに起動し、`--quit`で実行中のAllPeripheralを終了できます。
 
-`allperipheral --restore [ファイル]`は、設定の最新のコピー、または指定したファイルで起動します。繰り返すと、直近の2つが交互に切り替わります。コピーは`config.json`と同じ場所にあり、バージョンが変わると自動で作られます。
+`allperipheral --restore [ファイル]`は、設定の最新のコピー、または指定したファイルで起動します。繰り返すと、直近の2つが交互に切り替わります。コピーは`config.json`と同じ場所にあり、バージョンが変わると自動で作られます。ほかの人からもらったファイルには使わないでください。そのファイルは「環境設定」からインポートすると、取り込む前に内容が表示されます。
 
 `--scene "名前"`は、実行中のAllPeripheralでシーンを適用します。デスクトップのショートカット、Stream Deck、スケジュールされたタスクから使えます。シーンのページには、コマンド全体をコピーするボタンがあります。PowerShellでは先頭に`&`を付けてください。シーンの適用が終わるまで待ち、成功なら0、何かが失敗したら1、AllPeripheralが実行されていなければ2、その名前のシーンがなければ3、2分半たっても終わらなければ4で終了します。
 

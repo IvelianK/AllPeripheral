@@ -81,14 +81,14 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1300 Modelle von über 130 Marken:
+Mehr als 1350 Modelle von über 140 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
 | **Mäuse** (über 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **Tastaturen** (über 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Headsets und Audio** (über 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
-| **Controller** (4) | Razer und 8BitDo, die ihre Einstellungen selbst speichern |
+| **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX und der DualSense Edge von Sony, die ihre Einstellungen selbst speichern |
 
 Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 300 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
@@ -123,7 +123,7 @@ Es installiert keine Treiber und sieht sich keine anderen Prozesse an. Controlle
 
 Im Terminal startet `--background` das Programm, ohne den Browser zu öffnen, und `--quit` beendet die laufende Instanz.
 
-`allperipheral --restore [Datei]` startet mit der letzten Kopie deiner Einstellungen oder mit dieser Datei. Wiederholst du es, wechselt es zwischen den beiden letzten. Die Kopien liegen neben `config.json` und entstehen bei jedem Versionswechsel von selbst.
+`allperipheral --restore [Datei]` startet mit der letzten Kopie deiner Einstellungen oder mit dieser Datei. Wiederholst du es, wechselt es zwischen den beiden letzten. Die Kopien liegen neben `config.json` und entstehen bei jedem Versionswechsel von selbst. Nimm dafür keine Datei von jemand anderem: Importiere sie in den App-Einstellungen, die zuerst zeigen, was sie enthält.
 
 `--scene "Name"` wendet eine Szene in der laufenden Instanz an, etwa für eine Desktopverknüpfung, ein Stream Deck oder eine geplante Aufgabe. Auf der Seite der Szenen kopiert eine Schaltfläche den ganzen Befehl; in PowerShell schreibst du `&` davor. Der Befehl wartet, bis die Szene angewendet ist, und endet mit 0, wenn alles geklappt hat, 1, wenn etwas fehlgeschlagen ist, 2, wenn AllPeripheral nicht läuft, 3, wenn es keine Szene mit diesem Namen gibt, und 4, wenn es nach zweieinhalb Minuten noch daran arbeitet.
 

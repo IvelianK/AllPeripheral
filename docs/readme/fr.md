@@ -81,14 +81,14 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1300 modèles de plus de 130 marques :
+Plus de 1350 modèles de plus de 140 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
 | **Souris** (plus de 600) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **Claviers** (plus de 500) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **Casques et audio** (plus de 180) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
-| **Manettes** (4) | Razer et 8BitDo, celles qui conservent elles-mêmes leurs réglages |
+| **Manettes** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX et la DualSense Edge de Sony, celles qui conservent elles-mêmes leurs réglages |
 
 L'étendue des réglages varie beaucoup. Pour environ 300 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
@@ -123,7 +123,7 @@ Il n'installe pas de pilotes et ne regarde pas les autres processus. Les manette
 
 Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--quit` ferme l'instance en cours.
 
-`allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version.
+`allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version. Ne l'utilisez pas avec un fichier venant de quelqu'un d'autre : importez-le depuis Préférences, qui montre d'abord ce qu'il contient.
 
 `--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. La commande attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
 

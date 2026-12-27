@@ -81,14 +81,14 @@
 
 **[전체 목록에서 모델 검색하기](../devices.md)**: 모델별로 변경할 수 있는 항목과 테스트 여부를 볼 수 있습니다.
 
-130개가 넘는 브랜드의 1300개 이상 모델을 지원합니다.
+140개가 넘는 브랜드의 1350개 이상 모델을 지원합니다.
 
 | | 모델이 가장 많은 브랜드 |
 |---|---|
 | **마우스**(600개 이상) | Razer, SteelSeries, ASUS, Corsair, ATK, Attack Shark, MCHOSE, Redragon, VGN, VXE, Pulsar, ROCCAT |
 | **키보드**(500개 이상) | Razer, Royal Kludge, Corsair, ASUS, Madlions, CHERRY, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
 | **헤드셋 및 오디오**(180개 이상) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze 및 FiiO, Moondrop, Tanchjim 등의 USB 어댑터 |
-| **컨트롤러**(4개) | Razer, 8BitDo(설정을 자체적으로 저장하는 제품) |
+| **컨트롤러**(14개) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX, 소니 DualSense Edge(설정을 자체적으로 저장하는 제품) |
 
 변경할 수 있는 범위는 모델마다 크게 다릅니다. 약 300개 모델에서는 조명이나 배터리 잔량만 지원하므로, 설치하기 전에 사용 중인 모델을 찾아보세요.
 
@@ -123,7 +123,7 @@ flowchart LR
 
 터미널에서 `--background`를 쓰면 브라우저를 열지 않고 시작하며, `--quit`를 쓰면 실행 중인 AllPeripheral을 종료합니다.
 
-`allperipheral --restore [파일]`은 설정의 마지막 사본 또는 지정한 파일로 시작합니다. 반복하면 마지막 두 사본이 번갈아 적용됩니다. 사본은 `config.json` 옆에 있으며 버전이 바뀔 때 자동으로 만들어집니다.
+`allperipheral --restore [파일]`은 설정의 마지막 사본 또는 지정한 파일로 시작합니다. 반복하면 마지막 두 사본이 번갈아 적용됩니다. 사본은 `config.json` 옆에 있으며 버전이 바뀔 때 자동으로 만들어집니다. 다른 사람에게 받은 파일에는 사용하지 마세요. 그런 파일은 환경설정에서 가져오세요. 가져오기 전에 어떤 내용이 있는지 먼저 보여 줍니다.
 
 `--scene "이름"`은 실행 중인 AllPeripheral에서 장면을 적용합니다. 바탕 화면 바로 가기, Stream Deck 또는 예약된 작업에서 쓸 수 있습니다. 장면 페이지에는 전체 명령을 복사하는 버튼이 있으며, PowerShell에서는 앞에 `&`를 붙이세요. 장면이 적용될 때까지 기다린 뒤, 모두 잘되면 0, 실패한 것이 있으면 1, AllPeripheral이 실행 중이 아니면 2, 그 이름의 장면이 없으면 3, 2분 30초가 지나도 끝나지 않으면 4로 종료합니다.
 
