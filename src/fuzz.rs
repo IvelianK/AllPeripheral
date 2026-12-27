@@ -470,13 +470,18 @@ pub(crate) fn ordeal<F>(make: impl Fn() -> F, open: impl for<'a> Fn(Shaky<&'a F>
                 let whole = after.len() == before.len() && after.len() == clean.len();
                 let through = skip.iter().any(|s| s.strip_prefix('~') == Some(id));
                 if !through && if whole { (0..after.len()).any(|i| after[i] != before[i] && after[i] != clean[i]) } else { after != before && after != clean } {
-                    bad("it leaves something nobody asked for".into());
+                    let at = (0..after.len().min(before.len()).min(clean.len())).find(|i| after[*i] != before[*i] && after[*i] != clean[*i]).unwrap_or(0);
+                    bad(format!("it leaves something nobody asked for in {at:#x}, {:02x?}", after.get(at)));
                 }
                 if r.is_ok() && after != clean && !(skip.contains(&id) && after == before) {
                     bad("it says that it is done".into());
                 }
                 if matches!(r, Err(Error::Invalid(_))) && after != before {
                     bad(format!("{r:?} after changing it"));
+                }
+                // Half of a change that is not saved is still there if it wakes up as it was.
+                if through && trouble == Asleep {
+                    continue;
                 }
                 // The first one can still find what was left on the way.
                 let read = (0..2).map(|_| d.read()).find_map(|r| r.ok());

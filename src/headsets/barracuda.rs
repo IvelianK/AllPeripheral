@@ -282,6 +282,12 @@ mod tests {
     }
 
     #[test]
+    fn everything_comes_back() {
+        let model = models::MODELS.iter().find(|m| m.pid == 0x0552).unwrap();
+        crate::fuzz::contract(&mut Headset::new(model, open(false, 1).1), &[]);
+    }
+
+    #[test]
     fn settings() {
         let (r, io) = open(false, 1);
         // The end of something cut before.

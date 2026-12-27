@@ -313,6 +313,55 @@ mod tests {
         })
     }
 
+    /// Keeps what it is sent, where the reads of the source find it.
+    #[test]
+    fn everything_comes_back() {
+        fn seal(b: &mut [u8]) {
+            let last = b.len() - 1;
+            b[last] = b[2..last].iter().fold(0u8, |s, x| s.wrapping_sub(*x));
+        }
+        let sim = Sim::new(mouse(), |all, sent| {
+            let took = vec![0x10, 0, 0xf2, sent[1], 0, 0, 0, 0];
+            if sent[1] == 0x1c {
+                let mut r = all[&sent[3]].clone();
+                if matches!(sent[3], SENSOR | 0x15 | 0x16 | LAMP) {
+                    r[3] = sent[4];
+                    seal(&mut r);
+                }
+                return vec![took, r];
+            }
+            let mut put = |what: u8, at: usize, data: &[u8]| {
+                let b = all.get_mut(&what).unwrap();
+                b[at..at + data.len()].copy_from_slice(data);
+                if matches!(what, PROFILES | LAMP) {
+                    seal(b);
+                }
+            };
+            match sent[1] {
+                PROFILES => put(PROFILES, 3, &[sent[2] & 0x7f, sent[3]]),
+                SENSOR => {
+                    put(SENSOR, 4, &[sent[3] & 15]);
+                    put(SENSOR, 46, &[sent[3] >> 4]);
+                }
+                ANGLE => put(SENSOR, 6, &[sent[4], sent[3], (sent[2] < 0xa0) as u8]),
+                LIFT if sent[2] == 0x93 => {}
+                LIFT => put(SENSOR, 45, &sent[2..3]),
+                STAGE => {
+                    put(SENSOR, 9, &[sent[2] & 15]);
+                    for i in 0..5 {
+                        put(SENSOR, 10 + 7 * i, &[sent[3] >> i & 1, sent[4 + 2 * i], sent[5 + 2 * i], sent[14 + 3 * i], sent[15 + 3 * i], sent[16 + 3 * i]]);
+                    }
+                }
+                LAMP => put(LAMP, 4, &sent[4..11]),
+                what @ (0x15 | 0x16) => put(what, 4, &sent[3..51]),
+                SCREEN => put(SCREEN, 3, &sent[2..4]),
+                what => put(what, 3, &sent[2..3]),
+            }
+            vec![took]
+        });
+        crate::fuzz::contract(sim.mouse(Proto::Mc7).driver(), &[]);
+    }
+
     fn val_of(s: &[Setting], id: &str) -> Value {
         s.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("missing {id}")).value.clone()
     }

@@ -236,6 +236,12 @@ mod tests {
     }
 
     #[test]
+    fn everything_comes_back() {
+        let model = models::MODELS.iter().find(|m| matches!(m.proto, Proto::Shokz)).unwrap();
+        crate::fuzz::contract(&mut Headset::new(model, receiver(b"C610").1), &[]);
+    }
+
+    #[test]
     fn settings() {
         let (r, io) = receiver(b"C610");
         let s = read(&io).unwrap();

@@ -218,7 +218,9 @@ impl<P: Port> Pad<P> {
         for i in 0..3 {
             let mut b = [0; PART];
             b[0] = SLOTS[self.slot].2 + i;
-            if self.io.get_feature(&mut b)? < PART {
+            let id = b[0];
+            // One that is not there would be filled with the usual values.
+            if self.io.get_feature(&mut b)? < PART || b[0] != id {
                 return Err(Error::Rejected("unknown response".into()));
             }
             out.extend(b);
@@ -254,9 +256,8 @@ impl<P: Port> Pad<P> {
         new[TIME..TIME + 6].copy_from_slice(&now.to_le_bytes()[..6]);
         let crc = sum(&new);
         new[SUM..SUM + 4].copy_from_slice(&crc);
-        self.send(&new)?;
-        // Its sum covers all of it.
-        let mut last = Ok(());
+        // Its sum covers all of it, also if one of its parts does not arrive.
+        let mut last = self.send(&new);
         for _ in 0..10 {
             self.io.pause(100);
             match self.block() {
@@ -287,6 +288,9 @@ impl<P: Port> Driver for Pad<P> {
     }
     fn stored(&self, _: &str) -> bool {
         true
+    }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        if id == BUTTONS { itself(v) } else { v.clone() }
     }
     fn reloads(&self, id: &str) -> bool {
         id == PROFILE
@@ -422,11 +426,17 @@ mod tests {
         }
         fn feature(&self, d: &[u8]) -> Result<()> {
             let c = &mut *self.coming.borrow_mut();
-            assert_eq!((d.len(), d[1] as usize), (PART, c.len() / PART));
+            assert_eq!(d.len(), PART);
+            // One that does not follow the one before is of no use. The source does not say what it does with it.
+            if d[1] == 0 {
+                c.clear();
+            } else if d[1] as usize != c.len() / PART {
+                return Ok(());
+            }
             c.extend(d);
             if c.len() == 3 * PART {
                 let mut b = std::mem::take(c);
-                assert_eq!((b[2], &b[SUM..SUM + 4]), (1, &sum(&b)[..]));
+                assert_eq!(b[SUM..SUM + 4], sum(&b));
                 b[1] = 0;
                 if !self.deaf {
                     self.slots.borrow_mut()[d[0] as usize - 0x60] = b;
@@ -460,6 +470,28 @@ mod tests {
         let mut none = vec![0; 3 * PART];
         none[1] = EMPTY;
         Fake { slots: RefCell::new([slot(0), slot(1), none]), coming: RefCell::default(), deaf: false }
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            f.slots.borrow().concat()
+        }
+        // The report number, the time, the sum and the id, which is drawn by lot in a new one.
+        let own = |at: usize| at % PART < 2 || (ID..ID + 16).contains(&(at % (3 * PART))) || (TIME..TIME + 6).contains(&(at % (3 * PART))) || at % (3 * PART) >= SUM;
+        let kept = |f: &Fake| memory(f).into_iter().enumerate().map(|(i, b)| if own(i) { 0 } else { b }).collect::<Vec<_>>();
+        for slot in 0..3 {
+            crate::fuzz::contract(&mut Pad { io: &fake(), slot }, &[]);
+            crate::fuzz::ordeal(fake, |io| Box::new(Pad { io, slot }), kept, &[]);
+            crate::fuzz::erased(fake, |f| Box::new(Pad { io: f, slot }), memory, |f, b| f.slots.borrow_mut().iter_mut().for_each(|s| s.fill(b)), &[]);
+        }
+        // A curve is changed whole, and so is what says that both triggers go together.
+        crate::fuzz::strangers(fake, |f| Box::new(Pad { io: f, slot: 0 }), memory, |f, at, b| {
+            let s = &mut f.slots.borrow_mut()[at / (3 * PART)];
+            s[at % (3 * PART)] = b;
+            let crc = sum(s);
+            s[SUM..SUM + 4].copy_from_slice(&crc);
+        }, |at| at % PART >= 60 || CURVES.contains(&at) || at == TOGETHER || own(at) && !(ID..ID + 16).contains(&(at % (3 * PART))));
     }
 
     fn all(d: &mut dyn Driver) -> BTreeMap<&'static str, Value> {

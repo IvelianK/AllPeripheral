@@ -115,6 +115,14 @@ fn slot(io: &Io, n: u8) -> Result<Vec<u8>> {
     Ok(ask(io, &[EQ, 4, n, 0], 64)?[4..64].to_vec())
 }
 
+/// The filters or the name of a slot, to be written back. The answer does not say which of the two it is: a late one would be stored in
+/// the place of the other.
+fn sure(io: &Io, n: u8, part: u8) -> Result<Vec<u8>> {
+    let read = || ask(io, &[EQ, 4, n, part], 64);
+    let r = read()?;
+    if read()? == r { Ok(r) } else { rejected("response to another command") }
+}
+
 fn bands(slot: &[u8]) -> Vec<Band> {
     let f = |b: &[u8]| f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
     let all = slot.chunks(BAND).enumerate().filter(|(_, b)| b[0] != 0);
@@ -127,12 +135,12 @@ fn curve(io: &Io, n: u8, gains: &[f64]) -> Result<()> {
     if !(1..4).contains(&n) {
         return rejected("unknown response");
     }
-    let mut raw = slot(io, n)?;
+    let mut raw = sure(io, n, 0)?[4..64].to_vec();
     let mut all = bands(&raw);
     if all.len() != gains.len() || all.iter().any(|b| b.kind > 2) {
         return rejected("the device changed profile meanwhile");
     }
-    let r = ask(io, &[EQ, 4, n, 1], 64)?;
+    let r = sure(io, n, 1)?;
     // Name of what the slot has, which is written with it.
     let Some(name) = r.get(4..5 + r[4] as usize).filter(|n| n.len() < 56) else { return rejected("unknown response") };
     for (b, g) in all.iter_mut().zip(gains) {
@@ -189,6 +197,103 @@ mod tests {
         [&[2, EQ, 4, 0x17][..], &band(kind, 100, -1.0, 0.7), &band(0, 3500, -2.0, 2.0), &band(0, 6000, -2.0, 3.0), &off, &off].concat()
     }
 
+    /// Keeps what it is told, as its source says. The coefficients of the filters cannot be read.
+    #[derive(Clone)]
+    struct Memory(std::rc::Rc<RefCell<Kept>>);
+    struct Kept {
+        state: Vec<u8>,
+        slots: [Vec<u8>; 3],
+        names: [Vec<u8>; 3],
+        out: std::collections::VecDeque<Vec<u8>>,
+        /// The answer that comes twice, counting.
+        twice: Option<usize>,
+    }
+
+    impl Port for Memory {
+        fn write(&self, d: &[u8]) -> Result<()> {
+            let s = &mut *self.0.borrow_mut();
+            assert_eq!((d.len(), d[0]), (64, 2));
+            let mut r = vec![2, d[1], d[2], 0];
+            match (d[1], d[2]) {
+                (RECEIVER, STATE) => r.push(1),
+                (HEADSET, STATE) => r = s.state.clone(),
+                (HEADSET, 0x36) => s.state[20] = d[3],
+                (0xa4, 4) => s.state[7] = d[3],
+                (HEADSET, 0x34) => {
+                    let now = s.state[17];
+                    // Between off and the first step there is nothing.
+                    s.state[17] = match d[3] {
+                        2 => now.max(50).saturating_add(d[4]).min(100),
+                        _ if now.saturating_sub(d[4]) <= 50 => 0,
+                        _ => now - d[4],
+                    };
+                    r.extend([1, s.state[17]]);
+                }
+                (EQ, 7) => {
+                    s.state[6] = d[3];
+                    return Ok(());
+                }
+                (EQ, 4) => {
+                    let n = d[3] as usize - 1;
+                    r[3] = d[3] << 4 | 7;
+                    r.extend(if d[4] == 0 { &s.slots[n] } else { &s.names[n] });
+                }
+                (EQ, 1) => s.slots[(d[3] >> 4) as usize - 1] = d[4..64].to_vec(),
+                (EQ, 2) => assert!((1..4).contains(&d[3]) && d[5] < 5),
+                (EQ, 3) => s.names[d[3] as usize - 1] = d[9..].to_vec(),
+                _ => unreachable!(),
+            }
+            r.resize(64, 0);
+            let twice = s.twice == Some(0);
+            s.twice = s.twice.and_then(|n| n.checked_sub(1));
+            if twice {
+                s.out.push_back(r.clone());
+            }
+            s.out.push_back(r);
+            Ok(())
+        }
+        /// What comes a second time arrives after the way was cleared.
+        fn read(&self, b: &mut [u8], ms: i32) -> Result<usize> {
+            let r = if ms > 5 { self.0.borrow_mut().out.pop_front() } else { None }.unwrap_or_default();
+            b[..r.len()].copy_from_slice(&r);
+            Ok(r.len())
+        }
+        fn feature(&self, _: &[u8]) -> Result<()> {
+            unreachable!()
+        }
+        fn get_feature(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn input(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    fn memory() -> (Memory, Io) {
+        let slot = everyday(1)[4..].to_vec();
+        let name = padded(b"\x08Everyday", 55);
+        let m = Memory(std::rc::Rc::new(RefCell::new(Kept { state: state(1, 1, 60, 0), slots: [slot.clone(), slot.clone(), slot], names: [name.clone(), name.clone(), name], out: Default::default(), twice: None })));
+        (m.clone(), Io::new(Box::new(m), None))
+    }
+
+    #[test]
+    fn everything_comes_back() {
+        for model in models::MODELS.iter().filter(|m| matches!(m.proto, Proto::Scape { .. })) {
+            crate::fuzz::contract(&mut Headset::new(model, memory().1), &[]);
+        }
+        // An answer that comes twice passes for the next one: neither the name nor the filters are stored in the place of the other.
+        for twice in 0..8 {
+            let (m, io) = memory();
+            m.0.borrow_mut().twice = Some(twice);
+            let _ = write(&io, false, "eq", &gains(vec![-3.0, -2.0, -2.0]));
+            let (s, own) = (m.0.borrow(), memory().0);
+            assert_eq!((&s.names, &s.slots[1..]), (&own.0.borrow().names, &own.0.borrow().slots[1..]), "{twice}");
+            let bands = bands(&s.slots[0]);
+            assert!(bands.len() == 3 && bands[1..].iter().all(|b| b.gain == -2.0) && [-1.0, -3.0].contains(&bands[0].gain), "{twice}");
+        }
+    }
+
     #[test]
     fn settings() {
         let f = Fake::default();
@@ -235,20 +340,20 @@ mod tests {
         let mut after = everyday(1);
         after[8..12].copy_from_slice(&(-3f32).to_le_bytes());
         let name = padded(b"\x02\xa7\x04\x17\x08Everyday", 64);
-        let mut replies = vec![state(1, 0, 60, 0), everyday(1), name, vec![2, 0xa7, 1, 0]];
+        let mut replies = vec![state(1, 0, 60, 0), everyday(1), everyday(1), name.clone(), name, vec![2, 0xa7, 1, 0]];
         replies.extend(vec![vec![2, 0xa7, 2, 0]; 9]);
         replies.extend([vec![2, 0xa7, 3, 0, 3], after.clone()]);
         f.0.borrow_mut().replies = replies.into();
         write(&f.io(), false, "eq", &gains(vec![-3.0, -2.0, -2.0])).unwrap();
         let sent = f.sent();
-        assert_eq!((sent.len(), &sent[3].0[..4], &padded(&sent[3].0, 64)[4..]), (15, &[2, 0xa7, 1, 0x17][..], &after[4..]));
+        assert_eq!((sent.len(), &sent[5].0[..4], &padded(&sent[5].0, 64)[4..]), (17, &[2, 0xa7, 1, 0x17][..], &after[4..]));
         let hex = |s: &[u8]| s.iter().map(|b| format!("{b:02x}")).collect::<String>();
         // Worked out apart with the formulas of the source.
-        assert_eq!(hex(&sent[4].0), "02a702010100".to_owned() + "8c8c7f3f9628fdbfc0cf7a3f7127fdbf975e7a3f");
-        assert_eq!(hex(&sent[8].0), "02a702010201".to_owned() + "52307a3f2142ccbf234d4d3f2142ccbf757d473f");
-        assert_eq!(sent[13].0, b"\x02\xa7\x03\x01\x02\0\0\0\0\x08Everyday");
+        assert_eq!(hex(&sent[6].0), "02a702010100".to_owned() + "8c8c7f3f9628fdbfc0cf7a3f7127fdbf975e7a3f");
+        assert_eq!(hex(&sent[10].0), "02a702010201".to_owned() + "52307a3f2142ccbf234d4d3f2142ccbf757d473f");
+        assert_eq!(sent[15].0, b"\x02\xa7\x03\x01\x02\0\0\0\0\x08Everyday");
         // The slot has other bands by now.
-        f.0.borrow_mut().replies = [state(1, 0, 60, 0), everyday(1)].into();
+        f.0.borrow_mut().replies = [state(1, 0, 60, 0), everyday(1), everyday(1)].into();
         assert!(matches!(write(&f.io(), false, "eq", &gains(vec![1.0])), Err(Error::Rejected(_))));
     }
 }

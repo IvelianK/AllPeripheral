@@ -285,6 +285,9 @@ impl<P: Port> Wolverine<P> {
 
     fn set_light(&self, profile: u8, v: &Value) -> Result<()> {
         let (id, colors) = look(&EFFECTS, v)?;
+        if !matches!(self.get(0x0f, 2, 80, &[profile, 0])?[2], 0 | SPECTRUM | STATIC) {
+            return invalid(OTHERS);
+        }
         let data = match id {
             "static" => {
                 // The first one of the user. The rest stay.
@@ -456,7 +459,15 @@ mod tests {
                 }
                 r[9] = s.profile;
             } else {
-                let key = (class, id & 0x7f, args[..about(class, id & 0x7f)].to_vec());
+                let mut key = (class, id & 0x7f, args[..about(class, id & 0x7f)].to_vec());
+                // The colors of the user are kept with any effect.
+                if (class, id & 0x7f) == (0x0f, 2) && args.get(2) == Some(&STATIC) {
+                    if id & 0x80 == 0 {
+                        s.data.insert((0x0f, 0x7e, args[..2].to_vec()), args.clone());
+                    } else if s.data.contains_key(&(0x0f, 0x7e, args[..2].to_vec())) {
+                        key.1 = 0x7e;
+                    }
+                }
                 if id & 0x80 == 0 {
                     s.data.insert(key, args);
                 } else if let Some(v) = s.data.get(&key) {
@@ -512,6 +523,37 @@ mod tests {
             (0x0c, 6, "010543"), (0x0f, 4, "01003f"), (0x0f, 2, "01000d00000800ff0000ffff0000ff800080ff0000ffa500ffff00ffffff"),
             (2, 0x0c, "0110001001220000"), (2, 0x0c, "0111001001230000"), (2, 0x0c, "01120010012c0000"), (2, 0x0c, "0113001001210000"), (2, 0x0c, "0114000202061e00"), (2, 0x0c, "0115001001150000"),
         ])
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            let s = f.0.borrow();
+            s.data.values().flatten().copied().chain([s.profile]).collect()
+        }
+        // The same in all of its profiles.
+        let v3 = || {
+            let f = v3();
+            let own: Vec<_> = f.0.borrow().data.iter().filter(|((class, id, _), _)| matches!(class, 0x0c | 0x0f) || matches!((*class, *id), (2, 0x0c) | (0, 0x0e))).map(|(k, v)| (k.clone(), v.clone())).collect();
+            for (p, ((class, id, mut about), mut v)) in (2..5).flat_map(|p| own.clone().into_iter().map(move |o| (p, o))) {
+                (about[0], v[0]) = (p, p);
+                f.0.borrow_mut().data.insert((class, id, about), v);
+            }
+            for p in 1..5 {
+                let s = &mut *f.0.borrow_mut();
+                s.data.extend((5..9).map(|m| ((0x0c, 6, vec![p, m]), vec![p, m, 0x43])));
+                s.data.insert((0x0f, 0x7e, vec![p, 0]), s.data[&(0x0f, 2, vec![p, 0])].clone());
+            }
+            f
+        };
+        crate::fuzz::contract(&mut pad(&v3(), 0), &[]);
+        // Each order is an answer of its own, and the one who calls reads it back.
+        let all: Vec<_> = pad(&v3(), 0).read().unwrap().iter().map(|s| s.id).collect();
+        crate::fuzz::ordeal(v3, |io| Box::new(Wolverine { io, pid: MODELS[0].0, name: MODELS[0].1, version: MODELS[0].2, tid: Cell::new(0) }), memory, &all);
+        // An effect of another program.
+        let f = v3();
+        f.0.borrow_mut().data.get_mut(&(0x0f, 2, vec![1, 0])).unwrap()[2] = 9;
+        assert!(matches!(pad(&f, 0).write("effect", &json!({ "effect": "off" })), Err(Error::Invalid(_))));
     }
 
     fn value(d: &mut dyn Driver, id: &str) -> Value {

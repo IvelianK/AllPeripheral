@@ -43,6 +43,10 @@ fn active(d: &Dev) -> Result<Vec<u8>> {
     }
     command(d, &[0x0c, slot])?;
     let mut b = wait(d, PROFILE, LEN, |b| b[..3] == [PROFILE, 0xb0, slot] && b[3] == sum(b))?;
+    // Erased, it is not one to be stored.
+    if b[DATA].iter().all(|x| *x == b[DATA.start]) {
+        return rejected("configuration of unknown format");
+    }
     b[1] = 0;
     Ok(b)
 }
@@ -128,6 +132,25 @@ mod tests {
         assert_eq!(m.val("brightness"), json!(50));
         m.set("light", json!({"effect": "off"})).unwrap();
         assert_eq!((m.val("light")["effect"].clone(), m.val("brightness")), (json!("off"), json!(0)));
+        crate::fuzz::contract(m.driver(), &[]);
+        // Everything else stays as it was.
+        sim.edit(|b| {
+            b[DATA].iter_mut().enumerate().filter(|(i, _)| !ZONES.iter().any(|z| (z - 4..z + 1).contains(i))).for_each(|(i, x)| *x = i as u8);
+            b[3] = sum(b);
+        });
+        m.set("light", json!({"effect": "static", "colors": ["#010203"]})).unwrap();
+        sim.edit(|b| assert!(b[DATA].iter().enumerate().filter(|(i, _)| !ZONES.iter().any(|z| (z - 4..z + 1).contains(i))).all(|(i, x)| *x == i as u8)));
+        for with in [0, 0xff] {
+            sim.edit(|b| {
+                b[DATA].fill(with);
+                b[3] = sum(b);
+            });
+            assert!(m.driver().write("light", &json!({"effect": "off"})).is_err() && m.sim.sent().iter().all(|s| s[0] == COMMAND));
+        }
+        sim.edit(|b| {
+            ZONES.iter().for_each(|z| b[*z..z + 5].copy_from_slice(&[1, 2, 3, 4, 5]));
+            b[3] = sum(b);
+        });
         // One zone of its own.
         sim.edit(|b| {
             b[ZONES[1]] = 2;

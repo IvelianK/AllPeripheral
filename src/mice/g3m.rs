@@ -127,6 +127,11 @@ pub(super) fn read(d: &Dev) -> Result<Vec<Setting>> {
 
 pub(super) fn write(d: &Dev, id: &str, i: &Input) -> Result<()> {
     let s = state(d)?;
+    // A piece says nothing of its place: a late one would pass for the next, and be stored there.
+    let again = state(d)?;
+    if (&again.header, again.profile, &again.b) != (&s.header, s.profile, &s.b) {
+        return rejected("response to another command");
+    }
     let mut b = s.b.clone();
     let mut now = None;
     match (id, place(&DPI, id)) {

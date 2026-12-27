@@ -274,6 +274,10 @@ mod cougar {
         if b[1] != 0xb0 {
             return rejected("the configuration did not arrive complete");
         }
+        // Erased, it is not one to be stored.
+        if b[4..].iter().all(|x| *x == b[4]) {
+            return rejected("configuration of unknown format");
+        }
         b.resize(LEN, 0);
         Ok(b)
     }
@@ -403,7 +407,80 @@ mod delux {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mice::tests::{Test, ok, val};
+    use crate::mice::tests::{Sim, Test, ok, val};
+
+    /// They keep what they are sent, and say it when asked.
+    #[test]
+    fn everything_comes_back() {
+        use crate::fuzz::contract;
+        for v in [Classic, Pro] {
+            let all = if v == Classic { vec![(0x96, vec![0, 0x40, 6])] } else { vec![(0x83, vec![1]), (0x96, vec![0x5e, 1]), (0xb8, vec![1]), (0xb2, vec![255, 128, 0]), (3, vec![3, 9, 0, 1, 3]), (4, vec![4, 9, 0, 1, 4])] };
+            let sim = Sim::new(all, |all: &mut Vec<(u8, Vec<u8>)>, sent| {
+                let (what, data) = (sent[1], &sent[3..3 + sent[2] as usize]);
+                let ask = matches!(what, 0x97 | 0x84 | 0xb6 | 0xb3 | 0x89);
+                let key = match what {
+                    0x88 | 0x89 => data[0],
+                    // The lift-off distance is read with another number.
+                    0xb6 => 0xb8,
+                    _ if ask => what - 1,
+                    _ => what,
+                };
+                let now = &mut all.iter_mut().find(|r| r.0 == key).unwrap().1;
+                if ask {
+                    return vec![[&[0x27, what, 2, now.len() as u8], &now[..], &[0; 32]].concat()];
+                }
+                now.copy_from_slice(data);
+                vec![]
+            });
+            contract(sim.mouse(Proto::Pending(v)).driver(), &[]);
+        }
+        let sim = Sim::new(vec![profile(); 5], |all, sent| match (sent[0], sent[1], sent.len()) {
+            (0x60, 7, _) => vec![all[sent[5] as usize].clone()],
+            (0x61, 8, 1041) if sent[6] == 0 => {
+                all[sent[5] as usize][2..].copy_from_slice(&sent[2..]);
+                vec![]
+            }
+            _ => vec![],
+        });
+        contract(sim.mouse(Proto::Pending(Castor)).driver(), &[]);
+        let mut b = vec![0; 2053];
+        (b[0], b[4]) = (5, 1);
+        for (i, r) in b[0x45..].chunks_mut(5).take(14).enumerate() {
+            r[..2].copy_from_slice(&[1, 1 << (i % 5)]);
+        }
+        let sim = Sim::new(b, |b, sent| match *sent {
+            [0x0c, 0xc4, 0x0c, ..] => {
+                let mut r = b[..2052].to_vec();
+                r[1] = 0xb0;
+                vec![r]
+            }
+            [5, ..] => {
+                assert_eq!(sent[3], sent[4..].iter().fold(0u8, |s, x| s.wrapping_sub(*x)));
+                b.copy_from_slice(sent);
+                vec![]
+            }
+            _ => vec![],
+        });
+        contract(sim.mouse(Proto::Pending(Dualblader)).driver(), &[]);
+        let mut c = vec![0; 154];
+        (c[0], c[9], c[10], c[11], c[69]) = (8, 0x0b, 4, 0x25, 2);
+        for (i, n) in [8, 16, 50, 51, 59].into_iter().enumerate() {
+            c[13 + 2 * i] = n;
+        }
+        for radio in [false, true] {
+            let sim = Sim::new(c.clone(), |c, sent| match *sent {
+                [5, 1, ..] => vec![b"\x05\x012800\0\0".to_vec()],
+                [5, 0x11 | 0x21, ..] => vec![c.clone()],
+                [5, what, ..] => vec![vec![5, what, 1, 0, 0, 0, 0, 0]],
+                _ => {
+                    assert_eq!((sent.len(), sent[3]), (520, 146));
+                    c.copy_from_slice(&sent[..154]);
+                    vec![]
+                }
+            });
+            contract(sim.mouse(Proto::Pending(M800(radio))).driver(), &[]);
+        }
+    }
 
     #[test]
     fn intellimouse() {

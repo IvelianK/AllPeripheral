@@ -251,10 +251,15 @@ impl<P: Port> Pad<P> {
     fn next(&self, command: u8, ms: i32) -> Result<Option<[u8; 64]>> {
         for _ in 0..2000 {
             let mut r = [0; 65];
-            if self.io.read(&mut r, ms)? == 0 {
+            let n = self.io.read(&mut r, ms)?;
+            if n == 0 {
                 return Ok(None);
             }
             let at = (r[0] != 0x5a) as usize;
+            // Of a piece cut short, the rest would be zeros.
+            if matches!(command, READ | READ_LIGHT) && n < at + 6 + PIECE {
+                continue;
+            }
             if r[at..at + 2] == [0x5a, 0xa5] && r[at + 2] == command && command != STATE {
                 return Ok(Some(r[at..at + 64].try_into().unwrap()));
             }
@@ -264,6 +269,7 @@ impl<P: Port> Pad<P> {
 
     fn ask(&self, command: u8, data: &[u8]) -> Result<[u8; 64]> {
         for _ in 0..3 {
+            drain(&self.io)?;
             self.io.write(&self.frame(command, data))?;
             // It takes a while to save.
             if let Some(r) = self.next(command, if command == SAVE { 5000 } else { 500 })? {
@@ -294,6 +300,8 @@ impl<P: Port> Pad<P> {
     fn collect(&self, command: u8, p: u8, size: usize) -> Result<Vec<u8>> {
         let total = size / PIECE;
         for _ in 0..3 {
+            // Pieces of one before would get mixed in.
+            drain(&self.io)?;
             self.io.write(&self.frame(command, &[p, PIECE as u8]))?;
             let mut parts = vec![None; total];
             while parts.iter().any(Option::is_none) {
@@ -385,6 +393,9 @@ impl<P: Port> Pad<P> {
         let next = if version >= 0xfffe { 1 } else { version + 1 };
         let saved = self.ask(SAVE, &next.to_le_bytes());
         if self.slot()? != (p, next) {
+            // What it has now would be saved with the next change.
+            self.block(p).and_then(|now| self.send(p, &now, &old))?;
+            self.feels(&old)?;
             return saved.and(Err(Error::Rejected("it did not save the change".into())));
         }
         self.feels(&new)
@@ -424,6 +435,9 @@ impl<P: Port> Driver for Pad<P> {
     }
     fn stored(&self, _: &str) -> bool {
         true
+    }
+    fn fit(&self, id: &str, v: &Value) -> Value {
+        if id == BUTTONS { itself(v) } else { v.clone() }
     }
     fn reloads(&self, id: &str) -> bool {
         id == PROFILE
@@ -763,6 +777,33 @@ mod tests {
         let blocks = (0..4).map(|i| (i, factory())).collect();
         let options = [0, 0, 0, 11, 0, 0b1111_0011, 0b0011_0001, 3, 2, 5, 1, 2, 17];
         Fake(RefCell::new(State { kind, report, slot: 0, versions: [0xffff; 4], blocks, run: (0, 0), options, out: VecDeque::new(), sent: vec![], deaf: false, asleep: false }))
+    }
+
+    #[test]
+    fn on_a_bad_day() {
+        fn memory(f: &Fake) -> Vec<u8> {
+            let s = f.0.borrow();
+            // Without the number of times it was saved.
+            let blocks = s.blocks.values().flat_map(|b| b.iter().enumerate().map(|(i, b)| if (225..227).contains(&i) { 0 } else { *b }));
+            blocks.chain(s.options).collect()
+        }
+        fn poke(f: &Fake, at: usize, b: u8) {
+            let s = &mut *f.0.borrow_mut();
+            let size = BLOCK + LIGHT;
+            match s.blocks.get_mut(&((at / size) as u8)) {
+                Some(p) => p[at % size] = b,
+                None => s.options[at - 4 * size] = b,
+            }
+        }
+        for (m, kind, report) in [(0, 136, 3), (1, 130, 0)] {
+            let make = || fake(kind, report);
+            crate::fuzz::contract(&mut Pad { io: &make(), model: &MODELS[m] }, &[]);
+            // These two take several orders, and it only keeps them for good with the last one.
+            crate::fuzz::ordeal(make, |io| Box::new(Pad { io, model: &MODELS[m] }), memory, &["~effect", "~gyro"]);
+            // The lights are changed whole, and what the gyroscope moves takes two bytes.
+            crate::fuzz::strangers(make, |f| Box::new(Pad { io: f, model: &MODELS[m] }), memory, poke, |at| at >= 4 * (BLOCK + LIGHT) || (225..227).contains(&(at % (BLOCK + LIGHT))) || at % (BLOCK + LIGHT) >= BLOCK || at % (BLOCK + LIGHT) == GYRO + 6);
+            crate::fuzz::erased(make, |f| Box::new(Pad { io: f, model: &MODELS[m] }), |f| f.0.borrow().blocks.values().flatten().copied().collect(), |f, b| f.0.borrow_mut().blocks.values_mut().for_each(|p| p.fill(b)), &["profile", "sleep", "rate"]);
+        }
     }
 
     fn all(d: &mut dyn Driver) -> BTreeMap<&'static str, Value> {
