@@ -655,7 +655,12 @@ fn centurion_write(c: &Centurion, id: &str, i: &Input) -> Result<()> {
                 return rejected("the number of bands changed");
             }
             b.iter_mut().zip(&i.bands).for_each(|(b, g)| b.gain = g.round() as i8);
-            c.call(ONBOARD_EQ, 2, &onboard_payload(&b))
+            c.call(ONBOARD_EQ, 2, &onboard_payload(0, &b))?;
+            // Copy that outlasts turning it off; it is not essential for hearing the change.
+            match c.call(ONBOARD_EQ, 2, &onboard_payload(0x80, &b)) {
+                Err(Error::Rejected(_)) => return Ok(()),
+                r => r,
+            }
         }
         (_, "eq") => {
             let mut p = vec![0; 3];
@@ -728,8 +733,8 @@ fn onboard(c: &Centurion) -> Result<Vec<Band>> {
 }
 
 /// The bands and, computed here, the filters for playback and for the microphone.
-fn onboard_payload(bands: &[Band]) -> Vec<u8> {
-    let mut p = vec![0, bands.len() as u8];
+fn onboard_payload(slot: u8, bands: &[Band]) -> Vec<u8> {
+    let mut p = vec![slot, bands.len() as u8];
     for b in bands {
         let [hi, lo] = b.freq.to_be_bytes();
         p.extend([hi, lo, b.gain as u8, b.q]);
@@ -956,20 +961,22 @@ mod tests {
         assert_eq!(f.sent()[3].0, [0x51, 10, 0, 5, 0x11, 0, 5, 0, 6, 0x11, 1, 100]);
 
         let bands = [0, 5, 0, 80, 4, 1, 0, 240, 0xfe, 1, 2, 0xee, 0, 1, 8, 0x98, 0, 1, 0x19, 0xc8, 0, 1];
-        let f = play(vec![bridge(P), r(0, &[6]), r(6, &[0; 5]), r(6, &bands), r(6, &[])]);
+        let f = play(vec![bridge(P), r(0, &[6]), r(6, &[0; 5]), r(6, &bands), r(6, &[]), r(6, &[])]);
         write(&f.io(), ProX2, "eq", &gains(vec![4.0, 2.0, 0.0, 0.0, 0.0])).unwrap();
         let sent = f.sent();
         // 253 data bytes and 3 header bytes, in chunks of 56 and 60.
         let head: Vec<_> = sent[4..].iter().map(|s| s.0[1..3].to_vec()).collect();
-        assert_eq!(head, [[61, 1], [61, 3], [61, 5], [61, 7], [21, 8]]);
+        assert_eq!(head, [[61, 1], [61, 3], [61, 5], [61, 7], [21, 8]].repeat(2));
         assert_eq!(sent[4].0[3..20], [5, 0x11, 1, 0, 0, 6, 0x21, 0, 5, 0, 80, 4, 1, 0, 240, 2, 1]);
+        // The same in the stored copy, as Solaar does.
+        assert_eq!(sent[9].0[3..20], [5, 0x11, 1, 0, 0, 6, 0x21, 0x80, 5, 0, 80, 4, 1, 0, 240, 2, 1]);
     }
 
     /// The bytes are those HeadsetControl produces for the same bands.
     #[test]
     fn filter_bytes() {
         let band = |freq, gain, q| Band { freq, gain, q };
-        let p = onboard_payload(&[band(80, 4, 1), band(240, -2, 1), band(750, 0, 1), band(2200, 0, 1), band(6600, -12, 2)]);
+        let p = onboard_payload(0, &[band(80, 4, 1), band(240, -2, 1), band(750, 0, 1), band(2200, 0, 1), band(6600, -12, 2)]);
         let text: String = p.iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(text, "00050050040100f0fe0102ee00010898000119c8f402055ae300030e0002000000010035000500906b0022259500af276a007f89800081f07e0090eb6a00c19b960068f867001047820051917b00244d6b0096339a00da466100e39186004d0a74003a4d6b0096e8a500c59d5000f3889400452a6000a73555000d79cd00df62460015bbc3001a993900e0c5040083020035000500906b0022939600136467005ca38100b8d87c007fb1690021039b00242f610014f58600622973007fcb6a001bc2a60006b84f00db0995005c8d5f0091cb6a001bbfcd00b5f42f00f5c5c3002b7a3900de425a00a23b4800152b4f0012925600f8124b00b0cb040057");
     }
