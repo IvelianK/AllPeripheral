@@ -196,4 +196,4 @@ AllPeripheral является независимым проектом, кото
 
 ## Лицензия
 
-GPL-3.0. Наш собственный код распространяется под GPL-3.0-or-later; то, что адаптировано из HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs и VIA, под GPL-3.0-only. Для частей, адаптированных из проектов под MIT и Apache-2.0, их уведомления сохранены в [THIRD_PARTY.md](../../THIRD_PARTY.md). В каждом файле указана его лицензия.
+GPL-3.0. Наш собственный код распространяется под GPL-3.0-or-later; то, что адаптировано из HeadsetControl, OpenLinkHub, VIA и других проектов, отмеченных так в THIRD_PARTY.md, под GPL-3.0-only. Для частей, адаптированных из проектов под MIT и Apache-2.0, их уведомления сохранены в [THIRD_PARTY.md](../../THIRD_PARTY.md). В каждом файле указана его лицензия.

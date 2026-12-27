@@ -196,4 +196,4 @@ AllPeripheralは独立したプロジェクトであり、いかなるメーカ�
 
 ## ライセンス
 
-GPL-3.0。独自のコードはGPL-3.0-or-later、HeadsetControl、OpenLinkHub、vaxee-autoswitch、libatk-rs、VIAから改変して取り入れた部分はGPL-3.0-onlyです。MITおよびApache-2.0のプロジェクトから改変して取り入れた部分については、元の著作権表示とライセンス表示を[THIRD_PARTY.md](../../THIRD_PARTY.md)に残しています。各ファイルにそれぞれのライセンスを明記しています。
+GPL-3.0。独自のコードはGPL-3.0-or-later、HeadsetControl、OpenLinkHub、VIA、およびTHIRD_PARTY.mdにGPL-3.0-onlyと記載されたその他のプロジェクトから改変して取り入れた部分はGPL-3.0-onlyです。MITおよびApache-2.0のプロジェクトから改変して取り入れた部分については、元の著作権表示とライセンス表示を[THIRD_PARTY.md](../../THIRD_PARTY.md)に残しています。各ファイルにそれぞれのライセンスを明記しています。

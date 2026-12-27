@@ -196,4 +196,4 @@ AllPeripheral은 독립 프로젝트이며, 어떤 제조사와도 제휴 관계
 
 ## 라이선스
 
-GPL-3.0. 자체 코드는 GPL-3.0-or-later이고, HeadsetControl, OpenLinkHub, vaxee-autoswitch, libatk-rs, VIA에서 가져와 수정한 코드는 GPL-3.0-only입니다. MIT 및 Apache-2.0 프로젝트에서 가져와 수정한 부분은 해당 고지를 [THIRD_PARTY.md](../../THIRD_PARTY.md)에 그대로 유지합니다. 각 파일에 해당 라이선스가 명시되어 있습니다.
+GPL-3.0. 자체 코드는 GPL-3.0-or-later이고, HeadsetControl, OpenLinkHub, VIA 및 THIRD_PARTY.md에 GPL-3.0-only로 표시된 다른 프로젝트에서 가져와 수정한 코드는 GPL-3.0-only입니다. MIT 및 Apache-2.0 프로젝트에서 가져와 수정한 부분은 해당 고지를 [THIRD_PARTY.md](../../THIRD_PARTY.md)에 그대로 유지합니다. 각 파일에 해당 라이선스가 명시되어 있습니다.

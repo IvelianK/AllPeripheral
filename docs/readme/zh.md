@@ -196,4 +196,4 @@ AllPeripheral 是独立项目，与任何厂商均无关联，也未获得任何
 
 ## 许可证
 
-GPL-3.0。我们自己的代码采用 GPL-3.0-or-later；改编自 HeadsetControl、OpenLinkHub、vaxee-autoswitch、libatk-rs 和 VIA 的部分采用 GPL-3.0-only。改编自 MIT 和 Apache-2.0 项目的部分，其原有声明保留在 [THIRD_PARTY.md](../../THIRD_PARTY.md) 中。每个文件都注明了各自的许可证。
+GPL-3.0。我们自己的代码采用 GPL-3.0-or-later；改编自 HeadsetControl、OpenLinkHub、VIA 以及 THIRD_PARTY.md 中标为 GPL-3.0-only 的其他项目的部分采用 GPL-3.0-only。改编自 MIT 和 Apache-2.0 项目的部分，其原有声明保留在 [THIRD_PARTY.md](../../THIRD_PARTY.md) 中。每个文件都注明了各自的许可证。
