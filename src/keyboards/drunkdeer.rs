@@ -55,8 +55,9 @@ const FLAGS: [(&str, &str, usize, u8); 3] = [("deer_win_lock_", "Lock the Window
 /// Only on the A75 Pro: on the others the bit has not been checked.
 const LAST_WIN_FLAG: (&str, &str, usize, u8) = ("deer_last_win_", "Last Win", 7, 8);
 type Choices = (&'static str, &'static str, usize, u8, &'static [(u8, &'static str)]);
+const RATE_BYTE: usize = 4;
 /// Only on the A75 Ultra.
-const CHOICES: [Choices; 2] = [("deer_rate_", "Polling rate", 4, 0x0f, &[(4, "1000 Hz"), (3, "2000 Hz"), (2, "4000 Hz"), (1, "8000 Hz")]), ("deer_debounce_", "Debounce time", 7, 0x60, &[(0, "Low"), (1, "Medium"), (2, "High")])];
+const CHOICES: [Choices; 2] = [("deer_rate_", "Polling rate", RATE_BYTE, 0x0f, &[(4, "1000 Hz"), (3, "2000 Hz"), (2, "4000 Hz"), (1, "8000 Hz")]), ("deer_debounce_", "Debounce time", 7, 0x60, &[(0, "Low"), (1, "Medium"), (2, "High")])];
 const LAST_WIN_HELP: &str = "Between two paired keys, the last one pressed wins. The pairs are set in the DrunkDeer app.";
 
 pub fn link(d: &DeviceInfo) -> Option<Link> {
@@ -386,8 +387,18 @@ impl<P: Port> Deer<P> {
     fn put_block(&self, p: u8, byte: usize, mask: u8, value: u8) -> Result<()> {
         let at = 64 * p as usize;
         let mut block = self.load(area::FUNCTIONS, at, 64)?;
-        block[byte] = block[byte] & !mask | value;
-        self.store(area::PUT_FUNCTIONS, at, &block)
+        let new = block[byte] & !mask | value;
+        if byte != RATE_BYTE {
+            block[byte] = new;
+            return self.store(area::PUT_FUNCTIONS, at, &block);
+        }
+        if new == block[byte] {
+            return Ok(());
+        }
+        block[byte] = new;
+        // It reconnects to apply it, sometimes without answering: in one piece, and only an old value read back is a failure.
+        let sent = self.store(area::PUT_FUNCTIONS, at + byte, &block[byte..byte + 4]);
+        if sent.is_err() && self.load(area::FUNCTIONS, at, 64).is_ok_and(|b| b[byte] != new) { sent } else { Ok(()) }
     }
 
     /// Keys of the newest ones, where each keyboard has its own order.
@@ -613,12 +624,18 @@ mod tests {
         writes: Vec<Vec<u8>>,
         /// Bytes missing from each memory reply.
         cut: usize,
+        /// Leaves when its settings change.
+        leaves: bool,
+        gone: bool,
     }
     struct Fake(RefCell<State>);
 
     impl Port for &Fake {
         fn write(&self, data: &[u8]) -> Result<()> {
             let s = &mut *self.0.borrow_mut();
+            if s.gone {
+                return Err(Error::Offline);
+            }
             assert!(data[0] == 4 && (data.len() == 64 || data[1] == 0x55 && data.len() == 65));
             let b = &data[1..];
             let mut reply = |mut r: Vec<u8>| {
@@ -661,6 +678,10 @@ mod tests {
                     } else {
                         area.copy_from_slice(&b[8..8 + n]);
                         s.writes.push(b[..8 + n].to_vec());
+                        if s.leaves {
+                            s.gone = true;
+                            return Ok(());
+                        }
                     }
                     r.resize(b.len(), 0);
                     r.truncate(b.len() - s.cut);
@@ -696,7 +717,7 @@ mod tests {
         let mut base = vec![0; 32];
         base[0] = 1;
         let areas = HashMap::from([(4, base), (5, vec![0; 256]), (7, keys.clone()), (8, keys), (0xa0, travel)]);
-        Fake(RefCell::new(State { identity, fine: [vec![400; 126], vec![40; 126], vec![60; 126]], areas, inbox: VecDeque::new(), writes: vec![], cut: 0 }))
+        Fake(RefCell::new(State { identity, fine: [vec![400; 126], vec![40; 126], vec![60; 126]], areas, inbox: VecDeque::new(), writes: vec![], cut: 0, leaves: false, gone: false }))
     }
 
     fn value(d: &mut impl Driver, id: &str) -> Value {
@@ -757,6 +778,9 @@ mod tests {
         ultra.write("deer_debounce_0", &json!(2)).unwrap();
         assert_eq!(value(&mut ultra, "deer_debounce_0"), json!(2));
         assert_eq!(f.0.borrow().areas[&5][7], 0x40);
+        f.0.borrow_mut().leaves = true;
+        ultra.write("deer_rate_0", &json!(4)).unwrap();
+        assert_eq!(f.0.borrow().writes.last().unwrap()[..], [0x55, 6, 0, 0x4d, 4, 4, 0, 1, 4, 0, 0, 0x40]);
         let known = actions();
         assert!(known.iter().all(|a| parse(&a.value, &known).is_some_and(|e| text(&e) == a.value)) && parse("0010ñ4", &known).is_none());
     }
