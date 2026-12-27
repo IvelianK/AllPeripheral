@@ -39,10 +39,10 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 |---|---|
 | **Claviers** | Éclairage et couleur de chaque touche, fonction de chaque touche, point d'activation, Rapid Trigger, SOCD (Snap Tap chez Razer), macros, profils intégrés |
 | **Souris** | DPI et niveaux de DPI, fréquence d'interrogation, distance de lift-off, boutons, molette, capteur, éclairage, macros, profils intégrés, batterie |
-| **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit, extinction automatique, éclairage, batterie |
+| **Casques** | Égaliseur, retour voix, micro, mixage jeu/chat, réduction de bruit active, extinction automatique, éclairage, batterie |
 | **Adaptateurs USB pour écouteurs filaires** | Égaliseur par bandes, avec la fréquence et la largeur de chacune, enregistré dans l'adaptateur |
 | **Manettes** (Xbox, PlayStation, Nintendo et compatibles) | Test des boutons, des sticks et de la dérive, vibration, éclairage, zones mortes, courbes, gâchettes, fonction de chaque bouton |
-| **Caméras** | Exposition, couleur, focus, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
+| **Caméras** | Exposition, couleur, mise au point, zoom, champ de vision et HDR, profils, aperçu avec grille et histogramme |
 
 Chaque appareil a sa page avec un dessin : appuyez sur un bouton, une touche ou la molette pour changer sa fonction. Les autres réglages sont dans des cartes que vous pouvez déplacer, redimensionner et masquer, et une vue d'ensemble réunit vos appareils, le son et les scènes. Vous pouvez rechercher un réglage (Ctrl+K), annuler des modifications, tester les boutons et les touches, et mettre la même lumière sur tous vos appareils ou l'éteindre quand l'écran est verrouillé et, sous Windows, quand l'ordinateur n'est pas utilisé. Vous pouvez aussi éteindre les lumières la nuit, entre les heures de votre choix, ou avec un raccourci.
 
@@ -52,7 +52,7 @@ Certains modèles ont une deuxième couche de fonctions, active tant qu'une touc
 
 Il y a aussi des pages pour le reste du bureau, et vous pouvez désactiver celles que vous n'utilisez pas :
 
-- **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction de bruit et des effets de voix. C'est facultatif.
+- **Son :** volume, balance et périphérique par défaut de chaque sortie et microphone, un test des haut-parleurs et un test du microphone. Si vous installez [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), aussi un égaliseur pour tout l'ordinateur, la réduction du bruit et des effets de voix. C'est facultatif.
 - **Éclairage :** un effet, une palette ou un éclairage enregistré pour tous vos appareils.
 - **Manettes :** les zones mortes, les courbes et les changements de boutons nécessitent l'émulation, qui est désactivée par défaut et utilise des pilotes que vous installez vous-même. [Beaucoup de jeux l'interdisent](../anti-cheat.md). Les quatre modèles de la liste des appareils les conservent eux-mêmes et n'en ont pas besoin.
 - **Mises à jour :** la version de chaque appareil et la page officielle de son fabricant. Sous Linux, cette page peut aussi installer des firmwares via fwupd.
@@ -125,7 +125,7 @@ Depuis un terminal, `--background` le démarre sans ouvrir le navigateur et `--q
 
 `allperipheral --restore [fichier]` démarre avec la dernière copie de vos réglages, ou avec ce fichier. Le répéter alterne entre les deux dernières. Les copies sont à côté de `config.json` et se font toutes seules au changement de version.
 
-`--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. Elle attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
+`--scene "Nom"` applique une scène dans l'instance en cours, pour un raccourci du bureau, un Stream Deck ou une tâche planifiée. La page des scènes a un bouton qui copie la commande complète ; dans PowerShell, écrivez `&` devant. La commande attend que la scène soit appliquée et se termine avec 0 si tout s'est bien passé, 1 si quelque chose a échoué, 2 si AllPeripheral n'est pas en cours d'exécution, 3 si aucune scène ne porte ce nom et 4 si, après deux minutes et demie, elle n'a pas terminé.
 
 `--status` affiche vos appareils en JSON, avec leur batterie, s'ils sont en charge et leur profil, pour une barre d'état ou un script. La commande se termine avec 0, avec 2 si AllPeripheral n'est pas en cours d'exécution et avec 1 si quelque chose a échoué. Sous Windows, envoyez le résultat vers un autre programme ou un fichier, par exemple `allperipheral --status | ConvertFrom-Json`.
 
