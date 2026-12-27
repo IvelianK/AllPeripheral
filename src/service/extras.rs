@@ -6,7 +6,7 @@ use super::*;
 use crate::{actions::{EFFECTS, Light}, audio, store::Card};
 
 const STEPS: usize = 30;
-const MAX_CARDS: usize = 200;
+pub(super) const MAX_CARDS: usize = 200;
 /// Changes to the same setting closer than this count as one: a slider moved with the keyboard makes many.
 const TOGETHER: Duration = Duration::from_secs(3);
 
@@ -191,10 +191,7 @@ impl Service {
 
     /// Saves the order and size of the cards of a page or, without them, goes back to the usual one.
     pub fn set_layout(&self, page: &str, cards: Option<Vec<Card>>) -> Result<()> {
-        let ok = |s: &str| !s.is_empty() && s.len() <= 200 && !s.chars().any(char::is_control);
-        if !ok(page) || cards.as_ref().is_some_and(|c| c.len() > MAX_CARDS || c.iter().any(|c| !ok(&c.id) || !(1..=4).contains(&c.width) || c.at.iter().any(|(columns, (first, _))| !(1..=4).contains(columns) || first >= columns))) {
-            return invalid("unknown layout");
-        }
+        check_layout(page, cards.as_deref().unwrap_or_default())?;
         self.alter(|c| {
             match cards {
                 None => drop(c.layout.remove(page)),
@@ -304,6 +301,15 @@ impl Service {
         }
         Ok(())
     }
+}
+
+/// The order and size of the cards of a page.
+pub(super) fn check_layout(page: &str, cards: &[Card]) -> Result<()> {
+    let ok = |s: &str| !s.is_empty() && s.len() <= 200 && !s.chars().any(char::is_control);
+    if !ok(page) || cards.len() > MAX_CARDS || cards.iter().any(|c| !ok(&c.id) || !(1..=4).contains(&c.width) || c.at.iter().any(|(columns, (first, _))| !(1..=4).contains(columns) || first >= columns)) {
+        return invalid("unknown layout");
+    }
+    Ok(())
 }
 
 /// When the keyboard or the mouse was last used and what time it is, in milliseconds that start over every 49 days.

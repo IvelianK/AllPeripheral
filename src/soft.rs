@@ -21,7 +21,8 @@ pub struct Soft {
 
 /// The key that launches a macro.
 pub fn trigger(id: u8) -> u8 {
-    F13 + id - 1
+    // A file edited by hand can carry any number.
+    F13.saturating_add(id.saturating_sub(1))
 }
 
 pub fn parse(v: &Value) -> Result<Soft> {

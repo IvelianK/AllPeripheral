@@ -183,6 +183,11 @@ fn onboard(v: &View) -> Vec<(To, String, bool)> {
     options.iter().map(|o| (To::Onboard(o.value.clone()), o.label.clone(), o.value == *value)).collect()
 }
 
+/// The gains of an equalizer curve.
+pub(super) fn check_curve(gains: &[f64]) -> Result<()> {
+    if gains.is_empty() || gains.len() > 64 { invalid("the curve does not fit the device") } else { Ok(()) }
+}
+
 impl Service {
     fn t(&self, key: &str) -> String {
         text(&tray::language(self), key)
@@ -733,12 +738,8 @@ impl Service {
     /// Saves or, without gains, deletes an equalizer curve of a device.
     pub fn set_curve(&self, device: &str, name: &str, gains: Option<Vec<f64>>) -> Result<()> {
         let name = name.trim();
-        if name.is_empty() || name.chars().count() > 60 || name.chars().any(char::is_control) {
-            return invalid("the name must have between 1 and 60 characters");
-        }
-        if gains.as_ref().is_some_and(|g| g.is_empty() || g.len() > 64) {
-            return invalid("the curve does not fit the device");
-        }
+        actions::check_name(name)?;
+        gains.as_deref().map_or(Ok(()), check_curve)?;
         let label = lock(&self.views).get(device).map(|v| v.name.clone()).ok_or(Error::Offline)?;
         self.alter(|c| {
             let s = c.devices.entry(device.into()).or_default();

@@ -88,7 +88,7 @@ pub fn decode(mut b: &[u8], f: Format) -> Option<Vec<Event>> {
         };
         b = match (op, rest) {
             (TAP..=UP, [k, rest @ ..]) => {
-                let button = k.wrapping_sub(BUTTON) + 1;
+                let button = k.wrapping_sub(BUTTON - 1);
                 match (op, *k) {
                     (TAP, k) if WHEEL.contains(&k) => out.push(Event::Wheel { up: k == WHEEL[1] }),
                     (_, key) => {

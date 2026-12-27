@@ -72,12 +72,19 @@ fn walk(m: &Value, group: &str, out: &mut Vec<Item>) {
         },
         "dropdown" => {
             let one = |(i, o): (usize, &Value)| match o {
-                Value::String(s) => Some((i as u16, s.clone())),
+                Value::String(s) => Some((u16::try_from(i).ok()?, s.clone())),
                 Value::Array(p) => Some((p.get(1)?.as_u64()?.try_into().ok()?, p.first()?.as_str()?.to_string())),
                 _ => None,
             };
             match options.iter().enumerate().map(one).collect::<Option<Vec<_>>>() {
-                Some(list) if !list.is_empty() => vec![Control::Choice(list)],
+                // The value takes one byte.
+                Some(mut list) => {
+                    list.retain(|(v, _)| *v < 256);
+                    if list.is_empty() {
+                        return;
+                    }
+                    vec![Control::Choice(list)]
+                }
                 _ => return,
             }
         }
@@ -85,13 +92,17 @@ fn walk(m: &Value, group: &str, out: &mut Vec<Item>) {
         _ => return,
     };
     for control in controls {
+        // Before keeping its texts, which stay for good.
+        if out.len() >= MAX {
+            return;
+        }
         let (tail, label) = match control {
             Control::Color(0) => ("_hue", format!("{label}: hue")),
             Control::Color(_) => ("_saturation", format!("{label}: saturation")),
             _ => ("", label.to_string()),
         };
         let id = intern(&format!("menu{}{tail}", address.iter().map(|a| format!("_{a}")).collect::<String>()));
-        if out.len() < MAX && out.iter().all(|i| i.id != id) {
+        if out.iter().all(|i| i.id != id) {
             out.push(Item { id, group: intern(group), label, control, address: address.clone() });
         }
     }
@@ -119,7 +130,7 @@ fn common(name: &str, out: &mut Vec<Item>) {
 /// Names of the effects at that address, if the definition gives one for the current value.
 pub fn effects(items: &[Item], address: &[u8], now: u8) -> Option<Vec<Opt>> {
     items.iter().find(|i| i.address == address).and_then(|i| match &i.control {
-        Control::Choice(list) if list.iter().any(|(v, _)| *v == now as u16) => Some(list.iter().filter(|(v, _)| *v < 256).map(|(v, l)| opt(*v, l.clone())).collect()),
+        Control::Choice(list) if list.iter().any(|(v, _)| *v == now as u16) => Some(list.iter().map(|(v, l)| opt(*v, l.clone())).collect()),
         _ => None,
     })
 }

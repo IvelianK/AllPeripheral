@@ -300,6 +300,7 @@ pub fn parse(text: &str) -> Result<(f64, Vec<Band>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fuzz::Dice;
     use std::path::PathBuf;
 
     const GUID: &str = "{15da89ff-beec-429d-bdd1-5480b0a2c70e}";
@@ -421,5 +422,26 @@ mod tests {
         for bad in ["", "Preamp: -6 dB", "GraphicEQ: 20 -7", "hello", "Filter 1: ON PK Fc x Hz Gain 1 dB Q 1", "Filter 1: ON PK Fc 100 Hz Q 1", "Filter 1: ON PK Fc 100 Hz Gain 1 dB", "Filter 1: ON PK Fc NaN Hz Gain 1 dB Q 1", "Filter 1: ON", "Preamp: inf dB", "Include: x.txt"] {
             assert!(parse(bad).is_err(), "{bad}");
         }
+    }
+
+    /// A line said to be wrong, or numbers that are numbers.
+    #[test]
+    fn any_text() {
+        const WORDS: [&str; 24] = ["Preamp:", "Filter 1:", "Filter:", "ON", "ON", "OFF", "PK", "LSC", "HP", "None", "Fc", "Fc", "Gain", "Gain", "Q", "Q", "Hz", "dB", "NaN", "inf", "1e999", "-3.5", "1000", "\n"];
+        let (mut dice, mut fine) = (Dice(5), 0);
+        for i in 0..20_000 {
+            let mut words = vec!["Filter 1:", "ON", "PK", "Fc", "1000", "Hz", "Gain", "-3", "dB", "Q", "1", "\n"];
+            for _ in 0..i % 4 {
+                let (at, new) = (dice.next(words.len()), WORDS[dice.next(WORDS.len())]);
+                words[at] = new;
+            }
+            words.truncate(1 + dice.next(24));
+            if let Ok((preamp, bands)) = parse(&words.join(" ")) {
+                fine += 1;
+                assert!(preamp.is_finite() && !bands.is_empty() && bands.iter().all(|b| b.freq.is_finite() && b.gain.is_finite() && b.q.is_finite()), "{words:?}");
+            }
+        }
+        assert!(fine > 1_000, "{fine}");
+        assert!(parse(&"Filter 1: ON PK Fc 1000 Hz Gain 1 dB Q 1 ".repeat(50_000)).is_ok());
     }
 }

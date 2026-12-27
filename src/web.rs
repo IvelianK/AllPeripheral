@@ -200,28 +200,45 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         let b = r.body(if path == "/api/import" { MAX_IMPORT } else { MAX_BODY }).map_err(|e| (400, e.to_string()))?.ok_or((413, "Too large".to_string()))?;
         serde_json::from_slice(&b).map_err(|e| (400, format!("Invalid JSON: {e}")))?
     };
+    let left = match obey(&r.method, &path, body, s)? {
+        Done::Text(t) => return Ok(("application/json", t)),
+        Done::State(left) => left,
+    };
+    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
+    if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
+        all.extend(more);
+    }
+    Ok(("application/json", state.to_string()))
+}
+
+pub(crate) enum Done {
+    Text(String),
+    /// The page wants to know how everything is now. With the devices that a request for all of them did not reach.
+    State(Option<Vec<String>>),
+}
+
+pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> Result<Done, (u16, String)> {
     let text = |k: &str| body[k].as_str().ok_or((400, format!("Missing {k}")));
     let list = |k: &str| serde_json::from_value::<Vec<String>>(body[k].clone()).map_err(|_| (400, format!("Missing {k}")));
     let device = |e: Error| (if matches!(e, Error::Invalid(_)) { 422 } else { 502 }, e.to_string());
     if let Some(name) = path.strip_prefix("/api/part/") {
-        if !get {
+        if method != "GET" {
             parts::act(s, name, &body).map_err(device)?;
         }
-        return Ok(("application/json", parts::view(s, name).map_err(device)?.to_string()));
+        return Ok(Done::Text(parts::view(s, name).map_err(device)?.to_string()));
     }
     // Asked for several times a second: without the rest of the state.
-    if path == "/api/heard" && !get {
-        return Ok(("application/json", s.heard(body["hold"].as_bool().ok_or((400, "Missing hold".into()))?).to_string()));
+    if path == "/api/heard" && method != "GET" {
+        return Ok(Done::Text(s.heard(body["hold"].as_bool().ok_or((400, "Missing hold".into()))?).to_string()));
     }
     if path == "/api/status" {
-        return Ok(("application/json", serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
+        return Ok(Done::Text(serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
     }
-    // Devices a request for all of them did not reach.
     let mut left = None;
-    match (r.method.as_str(), path.as_str()) {
+    match (method, path) {
         ("GET", "/api/state") => {}
-        ("GET", "/api/export") => return Ok(("application/json", serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
-        ("GET", "/api/report") => return Ok(("application/json", json!({ "text": report::text(&s.views()) }).to_string())),
+        ("GET", "/api/export") => return Ok(Done::Text(serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
+        ("GET", "/api/report") => return Ok(Done::Text(json!({ "text": report::text(&s.views()) }).to_string())),
         ("POST", "/api/set") => s.request_set(text("device")?, text("setting")?, body["value"].clone()).map_err(device)?,
         ("POST", "/api/profile") => {
             let op = match text("action")? {
@@ -271,11 +288,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
-    if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
-        all.extend(more);
-    }
-    Ok(("application/json", state.to_string()))
+    Ok(Done::State(left))
 }
 
 #[cfg(test)]

@@ -66,6 +66,7 @@ impl Hostile {
 
     pub(crate) fn saying(say: Say, seed: u64) -> Self {
         Hostile { wire: Rc::default(), say, state: Cell::new(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1), last: RefCell::default(), left: Cell::new(400), habit: None, board: 0, fair: None }
+    }
 
     fn steady(seed: u64) -> Self {
         let mut p = Self::new(seed);

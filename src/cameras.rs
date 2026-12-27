@@ -10,7 +10,7 @@ mod system;
 #[path = "cameras/windows.rs"]
 mod system;
 
-use crate::{device::{Error, Result, invalid}, service::{Service, lock}, store::Config};
+use crate::{actions::check_name, device::{Error, Result, invalid}, service::{Service, lock}, store::Config};
 use models::{Extra, Shape};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -339,6 +339,7 @@ fn saved(s: &Service) -> BTreeMap<String, Kept> {
 /// Adds what a file has. Each value is checked against the camera when it is sent.
 pub fn merge(c: &mut Config, new: Saved) -> Result<()> {
     for (key, k) in new.cameras {
+        k.profiles.keys().try_for_each(|n| check_name(n))?;
         let old = c.cameras.cameras.entry(key).or_default();
         (old.name, old.apply) = (k.name, k.apply);
         old.now.extend(k.now);
@@ -522,9 +523,7 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
         }
         "save" => {
             let name = text("name").trim();
-            if name.is_empty() || name.chars().count() > 60 {
-                return invalid("the name must have between 1 and 60 characters");
-            }
+            check_name(name)?;
             // The automatic values move on their own: read again.
             let now = read(&mut *touch()?, id);
             keep(s, &camera, |k| {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{cameras, controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
+use crate::{actions, cameras, controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -1131,7 +1131,11 @@ impl Service {
             controllers::merge(config, c.controllers.profiles)?;
             controllers::merge_named(config, c.controllers.named)?;
             cameras::merge(config, c.cameras)?;
+            c.layout.iter().try_for_each(|(page, cards)| extras::check_layout(page, cards))?;
             config.layout.extend(c.layout);
+            if config.layout.len() > extras::MAX_CARDS {
+                return invalid("unknown layout");
+            }
             for (id, new) in c.devices {
                 let s = config.devices.entry(id).or_default();
                 s.name = new.name;
@@ -1149,6 +1153,8 @@ impl Service {
                 for (slot, all) in new.others {
                     s.others.entry(slot).or_default().extend(all);
                 }
+                new.profiles.keys().chain(new.curves.keys()).try_for_each(|n| actions::check_name(n))?;
+                new.curves.values().try_for_each(|g| control::check_curve(g))?;
                 s.profiles.extend(new.profiles);
                 if s.profiles.len() > MAX_PROFILES {
                     return invalid("there are more than 50 profiles for one device");
@@ -1742,6 +1748,31 @@ pub(crate) mod tests {
         s.retry(None);
         assert_eq!(asked(), ["good", "unopened"]);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// With a connected device, of which only what the page asks for is attended.
+    pub(crate) fn served(name: &str, open: fn() -> Box<dyn Driver>) -> (Arc<Service>, std::path::PathBuf) {
+        let (s, dir) = service(name);
+        let (s, (tx, rx), (ready, wait)) = (Arc::new(s), channel(), channel());
+        lock(&s.links).insert(link().key, tx);
+        let me = s.clone();
+        thread::spawn(move || {
+            let (mut d, l) = (open(), link());
+            me.restore(d.as_mut(), &l);
+            let _ = ready.send(());
+            for job in rx {
+                match job {
+                    Job::Set { id, value, reply, .. } => drop(reply.send(me.set(d.as_mut(), &l, &id, &value))),
+                    Job::Profile { op, reply, .. } => drop(reply.send(me.profile(d.as_mut(), &l, op))),
+                    Job::Reset { reply, .. } => drop(reply.send(me.reset(d.as_mut(), &l))),
+                    Job::Undo { reply, .. } => drop(reply.send(me.step_back(d.as_mut(), &l))),
+                    Job::Apply => me.restore(d.as_mut(), &l),
+                    _ => {}
+                }
+            }
+        });
+        wait.recv().unwrap();
+        (s, dir)
     }
 
     fn link() -> Link {

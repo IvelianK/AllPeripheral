@@ -141,6 +141,14 @@ pub fn fake(i: usize, io: impl Io + 'static) -> Box<dyn Driver> {
     Box::new(k)
 }
 
+/// One whose definition was imported.
+#[cfg(test)]
+pub fn fake_with(io: impl Io + 'static, layout: Layout) -> Box<dyn Driver> {
+    let mut k = Via::new(io, (0x3434, 0x0a1b), String::new());
+    (k.version, k.layout) = (12, Some(layout));
+    Box::new(k)
+}
+
 struct Hid(HidDevice);
 impl Io for Hid {
     fn write(&self, b: &[u8]) -> Result<()> {
