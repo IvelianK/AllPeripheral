@@ -264,7 +264,7 @@ pub const fn hyperlight(hz: u16) -> Variant {
     whole(Conf { dpi: Dpi::Steps(12800), hz, stages: 8, fields: HYPERLIGHT_FIELDS, buttons: Buttons::Clicks })
 }
 pub const fn helios(hz: u16) -> Variant {
-    let conf = Conf { dpi: Dpi::Steps(26000), hz, stages: 8, fields: HELIOS_FIELDS, buttons: Buttons::Keys };
+    let conf = Conf { dpi: Dpi::Steps(32000), hz, stages: 8, fields: HELIOS_FIELDS, buttons: Buttons::Keys };
     Variant { id: Id::Locked([[0x28, 0x43, 0x48, 0x69], [0x35, 0x35, 0x69, 0x66]]), feature: true, ..whole(conf) }
 }
 pub const RUKH: Variant = whole(Conf { dpi: Dpi::Steps(30000), hz: 2000, stages: 8, fields: RUKH_FIELDS, buttons: Buttons::Keys });
@@ -1441,6 +1441,9 @@ mod tests {
         // As in its captures.
         assert_eq!(sent[0], [8, 1, 0, 0, 0, 8, 0x28, 0x43, 0x48, 0x69, 0, 0, 0, 0, 0, 0, 0x28]);
         assert!(sent.contains(&vec![8, 7, 0, 0, 0, 2, 1, 0x54, 0, 0, 0, 0, 0, 0, 0, 0, 0xef]));
+        let sent = m.set("dpi_1", json!(32000)).unwrap();
+        assert!(sent.contains(&vec![8, 7, 0, 0, 0x0c, 4, 0x3f, 0x3f, 0x55, 0x82, 0, 0, 0, 0, 0, 0, 0xe1]));
+        assert_eq!(m.val("dpi_1"), json!(32000));
     }
 
     #[test]
