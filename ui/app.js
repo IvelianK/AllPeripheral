@@ -77,6 +77,10 @@ function cap(label) {
   return upper.length === 1 ? upper : c;
 }
 
+/// The legend of a key of the device on view. The buttons of a controller are not keys: they do not follow the layout, and these three go by their name.
+const padCap = (label) => (["Home", "Menu", "View"].includes(label) ? label : t(label));
+const faceCap = (k) => (state.devices[current]?.category === "controller" ? padCap(k.label) : cap(k.label));
+
 async function setLang(wanted) {
   const all = wanted ? [wanted] : navigator.languages.map((l) => l.slice(0, 2).toLowerCase());
   const next = all.find((l) => l in LANGS) ?? "en";
@@ -478,7 +482,7 @@ function keyboard(s, face, edit, still = false) {
   const place = (e, { row, x, w, h = 1 }) => Object.assign(e.style, { left: unit(x), top: unit(row), width: `calc(var(--u) * ${w} - 4px)`, height: `calc(var(--u) * ${h} - 4px)` });
   for (const k of s.keys) {
     const single = !mouse && isControl(k) && !inside.has(k);
-    const b = el("button", { type: "button" }, el("span", {}, (single && markOf(k)) || cap(k.label)));
+    const b = el("button", { type: "button" }, el("span", {}, (single && markOf(k)) || faceCap(k)));
     if (single) { b.classList.add("control", k.form); b.ariaLabel = cap(k.label); }
     if (!mouse && !inside.has(k)) place(b, k);
     // The Enter of two rows is wider in the first.
@@ -492,7 +496,7 @@ function keyboard(s, face, edit, still = false) {
   // What the arrows go through: keys and pieces.
   const cells = [...s.keys.filter((k) => !inside.has(k)).map((k) => ({ at: k, ids: [k.id], piece: buttons.get(k.id) })), ...pieces].sort((a, b) => a.at.row - b.at.row || a.at.x - b.at.x);
   if (mouse) {
-    const names = (n) => el("div", { className: "names" }, ...s.keys.flatMap((k, i) => { if (k.x !== n) return []; buttons.get(k.id).prepend(el("i", { "aria-hidden": "true" }, String(i + 1))); return [buttons.get(k.id)]; }));
+    const names = (n) => el("div", { className: "names" }, ...s.keys.flatMap((k, i) => { if (k.x !== n) return []; buttons.get(k.id).prepend(el("i", { "aria-hidden": "true", "data-mark": i + 1 })); return [buttons.get(k.id)]; }));
     board.classList.add("around");
     board.append(names(0), mousePicture(s.keys), names(1));
   } else {
@@ -590,7 +594,7 @@ function keyboard(s, face, edit, still = false) {
   ];
 }
 
-const names = (s, ids) => (ids.length > 8 ? t("{} keys", ids.length) : s.keys.filter((k) => ids.includes(k.id)).map((k) => cap(k.label)).join(", "));
+const names = (s, ids) => (ids.length > 8 ? t("{} keys", ids.length) : s.keys.filter((k) => ids.includes(k.id)).map(faceCap).join(", "));
 const hint = (text) => el("p", { className: "help" }, text);
 const editor = (s, value) => {
   const e = el("div", { className: "edit" });
@@ -669,12 +673,12 @@ function keymap(s) {
   const [groups, board] = keyboard(s, (b, k) => {
     const now = functionName({ ...s, sends: k.sends }, s.value[k.id]?.[layer]);
     const why = stuck(sentAt(s, k, layer));
-    b.title = `${cap(k.label)}: ${now}${why ? `. ${why}` : ""}`;
+    b.title = `${faceCap(k)}: ${now}${why ? `. ${why}` : ""}`;
     b.classList.toggle("stuck", !!why);
     const always = APART.test(k.label) || mouse || why;
-    if (!always && now === cap(k.label)) return;
+    if (!always && now === faceCap(k)) return;
     b.ariaLabel = b.title;
-    b.append(el("span", { className: "now" }, now), ...(mouse || isControl(k) ? [] : [pictureOf({ ...s, sends: k.sends }, s.value[k.id]?.[layer])]));
+    b.append(" ", el("span", { className: "now" }, now), ...(mouse || isControl(k) ? [] : [pictureOf({ ...s, sends: k.sends }, s.value[k.id]?.[layer])]));
   }, (ids) => {
     change = undefined;
     const [one] = ids.length === 1 ? s.keys.filter((k) => k.id === ids[0] && k.sends !== undefined) : [];
@@ -1230,7 +1234,7 @@ async function copyOrder(name) {
 
 /// Keys that work in any program, and sets of changes made at once.
 function control() {
-  const actions = (name, tryIt, edit, del) => el("div", { className: "fields" }, button(t("Try"), tryIt, { ariaLabel: t("Try {}", name) }), button(t("Edit"), edit, { ariaLabel: t("Edit {}", name) }), button(t("Delete"), del, { ariaLabel: t("Delete {}", name) }));
+  const actions = (name, tryIt, edit, del, ...more) => el("div", { className: "fields" }, ...more, button(t("Try"), tryIt, { ariaLabel: t("Try {}", name) }), button(t("Edit"), edit, { ariaLabel: t("Edit {}", name) }), button(t("Delete"), del, { ariaLabel: t("Delete {}", name) }));
   const drop = async (list, i, name, heading, save) => { if (await ask(heading, t('"{}" will be deleted.', name), t("Delete"))) save(list.toSpliced(i, 1)); };
   const shortcuts = state.shortcuts.map((s, i) => {
     const name = comboName(s.keys);
@@ -1238,7 +1242,8 @@ function control() {
       el("div", { className: "name" }, el("span", {}, el("kbd", {}, name), ` ${describe(s.action)}`), ...(s.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : [])),
       actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted")))));
   });
-  const scenes = state.scenes.map((s, i) => line(s.name, button(t("Copy command"), () => copyOrder(s.name), { className: "plain", ariaLabel: t("Copy the command of {}", s.name), title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") }), actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))))));
+  const scenes = state.scenes.map((s, i) => line(s.name, actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))),
+    button(t("Copy command"), () => copyOrder(s.name), { ariaLabel: `${t("Copy command")}: ${s.name}`, title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") }))));
   return [
     title(t("Shortcuts and scenes")),
     ...(state.shortcut_error ? [el("p", { className: "notice bad" }, t("The shortcuts do not work: {}.", t(state.shortcut_error)))] : []),
@@ -1285,7 +1290,7 @@ function profiles(d) {
   name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) add.click(); };
   const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
   file.onchange = importProfiles;
-  const rows = [row({ label: t("Profiles on this computer"), help: t("They do not include macros or what is in the memory of the device, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add, button(t("Import"), () => file.click(), { ariaLabel: t("Import profiles from a file") }), file))];
+  const rows = [row({ label: t("Profiles on this computer"), help: t("They do not include macros or what is in the memory of the device, such as the buttons and DPI stages of some mice.") }, el("div", { className: "fields" }, name, add, button(t("Import"), () => file.click(), { ariaLabel: `${t("Import")}: ${t("Profiles")}` }), file))];
   for (const [n, now] of Object.entries(d.profiles)) {
     const load = button(now ? t("In use") : t("Use"), () => go({ action: "load", name: n }, t("Profile applied")), { ariaLabel: t("Use {}", n), disabled: now });
     const del = button(t("Delete"), async () => { if (await ask(t("Delete the profile?"), t('"{}" will be deleted from this computer.', n), t("Delete"))) go({ action: "delete", name: n }, t("Profile deleted")); }, { ariaLabel: t("Delete {}", n) });
@@ -1474,8 +1479,10 @@ function render(force = false) {
   watcher.disconnect();
   const parts = current === "shortcuts" ? control() : current === "soft" ? software() : current === "preferences" ? preferences() : current === HOME ? home() : PARTS[current] ? showPart(current) : state.devices[current] ? device(state.devices[current])
     : [title(seen.name), trouble(OFFLINE)];
-  const notice = (text) => parts.unshift(el("p", { className: "notice" }, text));
-  if (state.update?.version) parts.unshift(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
+  // Under the title, like the rest of them.
+  const above = (e) => parts.splice(1, 0, e);
+  const notice = (text) => above(el("p", { className: "notice" }, text));
+  if (state.update?.version) above(el("p", { className: "notice" }, t("AllPeripheral {} is available", state.update.version), ". ", el("a", { href: state.update.url, target: "_blank", rel: "noreferrer" }, t("See what is new and download it"))));
   if (state.aside) {
     const { now, file } = state.aside;
     notice(now === "rest" ? t("Some of your settings could not be read. The others are in use, and the file as it was is in {}.", file) : now === "copy" ? t("Your settings could not be read. They were set aside in {} and the last copy is in use.", file) : t("Your settings could not be read. They were set aside in {} and the program started without them.", file));

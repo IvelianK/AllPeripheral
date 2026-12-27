@@ -67,6 +67,8 @@ main { width: 100%; max-width: 124rem; padding: 1.5rem clamp(1rem, 2.5vw, 2.5rem
 .head > :last-child:not(h2) { margin-left: auto; }
 .head > .fields { justify-content: end; }
 .notice { border-left: 3px solid var(--accent); padding: .6rem 1rem; background: var(--panel); border-radius: 0 var(--rm) var(--rm) 0; overflow-wrap: anywhere; }
+/* Several in a row go together. */
+.notice + .notice { margin-top: -.6rem; }
 .notice.bad { border-color: var(--bad); }
 .empty { color: var(--soft); max-width: 55ch; }
 
@@ -137,9 +139,14 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .sheet > .top { display: flex; align-items: center; gap: .5rem; min-height: 1.75rem; margin-bottom: .75rem; }
 .sheet > .top h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; color: var(--soft); }
 .sheet > .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
-.sheet > .body > .row + .row { border-top: 1px solid var(--line); padding-top: .9rem; }
+.sheet > .body > :is(.row, .sides) + :is(.row, .sides), .side > .row + .row { border-top: 1px solid var(--line); padding-top: .9rem; }
 .sheet .row { gap: .5rem 1rem; }
 .sheet .row > .name { flex-basis: 9rem; }
+/* A long help is not squeezed beside its control: that goes below. */
+.sheet .row > .name:has(> .help) { flex-basis: 14rem; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1.25rem 2rem; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-content: start; min-width: 0; }
+.side h4, #edit-fields section h3 { margin: 0; font-size: 1rem; font-weight: 500; color: var(--soft); border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
 .sheet .bands { grid-auto-columns: minmax(2.4rem, 1fr); }
 .sheet input[type=range] { flex: 1 1 7rem; width: 7rem; min-width: 5rem; }
 .sheet .bands input { width: 1.75rem; min-width: 0; }
@@ -176,7 +183,7 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .summary { display: grid; grid-template-columns: min(6rem, 28%) minmax(0, 1fr); gap: 1rem; align-items: center; }
 .summary > .block { gap: .75rem; justify-items: start; }
 .summary > .block > .row { width: 100%; }
-.summary.keyboard, .summary.mouse { grid-template-columns: minmax(0, 1fr); }
+.summary.keyboard, .summary.mouse, .summary.controller { grid-template-columns: minmax(0, 1fr); }
 .picture { height: 7.5rem; padding: .5rem; display: grid; place-items: center; border-color: transparent; background: var(--bg); }
 .picture svg { width: 100%; height: 100%; max-height: 6.5rem; }
 .picture svg.icon { width: 4.5rem; stroke-width: .8; }
@@ -338,7 +345,6 @@ dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg)
 #edit { width: min(44rem, 92vw); }
 #edit-fields, #edit-fields .part { display: grid; gap: 1rem; min-width: 0; }
 #edit-fields .row > .name { flex-basis: 9rem; }
-#edit-fields section h3 { font-size: 1rem; font-weight: 500; color: var(--soft); border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
 .making { display: grid; gap: .75rem; padding: .85rem 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
 .making .fields > input[type=text] { flex: 1 1 9rem; min-width: 0; }
 #edit-fields select { max-width: min(18rem, 100%); }
@@ -440,7 +446,7 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 
 /* Drawing of the keyboards: controls that are not keys, and the Enter of two rows. */
 .keys button.control { overflow: hidden; background: var(--raised); border: 2px solid var(--edge); }
-.keys .control.button, .keys .control.dial { border-radius: 50%; }
+.keys .control.button, .keys .control.dial { border-radius: 50%; min-width: 24px; min-height: 24px; }
 .keys .control.dial { background: radial-gradient(closest-side, var(--raised) 68%, var(--panel) 70%); }
 .keys .control.lever { border-radius: 40% / 25%; }
 .keys .control:has(.zone) { place-content: stretch; grid: "up up up" auto "left press right" minmax(0, 1fr) "down down down" auto / 1fr 1.1fr 1fr; }
@@ -448,6 +454,7 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
 .keys .control .now { display: none; }
 .keys .fixed { position: absolute; display: grid; place-items: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--soft); font-size: clamp(.6rem, calc(var(--u) * .25), .82rem); }
 .zone { display: grid; place-items: center; cursor: pointer; line-height: 1; }
+.zone::before, .names i::before { content: attr(data-mark); }
 .zone.at-left { grid-area: left; } .zone.at-right { grid-area: right; } .zone.at-up { grid-area: up; } .zone.at-down { grid-area: down; } .zone.at-press { grid-area: press; }
 /* It is one button: pressing it more times does not make more of them. */
 .keys .button .zone { grid-area: 1 / 1; }
@@ -499,7 +506,7 @@ svg.plot .dot { fill: var(--accent); stroke: var(--panel); }
 .pad-steps { padding-left: 2.5rem; display: grid; gap: 1.5rem; }
 .pad-steps > li { display: list-item; }
 .pad-steps > li > * + * { margin-top: .75rem; }
-.pad-steps > li > a { display: table; }
+.pad-steps > li > a { display: table; padding-block: .15rem; }
 .pad-steps > li::marker { font-weight: 700; color: var(--accent); }
 .pad-steps .head { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; }
 .pad-steps .state { color: var(--bad); }

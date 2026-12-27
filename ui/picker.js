@@ -87,7 +87,9 @@ const isKey = (s, code) => !!s.combo && s.combo !== "none" && String(code).start
 /// A key carries its modifiers in the third byte, the ones of the right side in its high half.
 const modsOf = (s, code) => (isKey(s, code) ? parseInt(code.slice(4, 6), 16) : 0);
 const plainKey = (s, code) => (isKey(s, code) ? `${s.combo}00${code.slice(6)}` : code);
-const named = (s, a) => (a.group === "Macros" ? t(a.label) : cap(a.label));
+/// The buttons of a controller, some of which are called like a key.
+const onPad = (a) => a?.group === "Buttons";
+const named = (s, a) => (onPad(a) ? padCap(a.label) : a.group === "Macros" ? t(a.label) : cap(a.label));
 
 /// The media key a control always sends, if this program can take it.
 const ownKey = (k) => state.media.find((m) => m.key === k.sends);
@@ -95,7 +97,7 @@ const ownKey = (k) => state.media.find((m) => m.key === k.sends);
 /// The keys a function sends, as those of a shortcut.
 function sentBy(s, code) {
   if (s.sends) return { mods: 0, key: s.sends };
-  const label = s.actions.find((a) => a.value === plainKey(s, code))?.label;
+  const label = s.actions.find((a) => a.value === plainKey(s, code) && !onPad(a))?.label;
   const key = state.keys.find((k) => k.label === label && k.group !== "Modifiers")?.key;
   const m = modsOf(s, code);
   return key && { mods: (m | m >> 4) & 15, key };
@@ -105,7 +107,7 @@ function sentBy(s, code) {
 function sender(s, { mods, key }) {
   if (s.sends) return !mods && key === s.sends ? "" : undefined;
   const label = state.keys.find((k) => k.key === key)?.label;
-  const plain = s.actions.find((a) => a.label === label && a.group !== "Macros")?.value;
+  const plain = s.actions.find((a) => a.label === label && a.group !== "Macros" && !onPad(a))?.value;
   if (plain === undefined || !mods) return plain;
   return isKey(s, plain) ? `${s.combo}${mods.toString(16).padStart(2, "0")}${plain.slice(6)}` : undefined;
 }

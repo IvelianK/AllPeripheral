@@ -274,7 +274,7 @@ function visible(id, d) {
 }
 
 /// What is changed most, for the overview.
-const QUICK = [/^(dpi|memory_\d_dpi_1|stage_1|dpi_1)$/, /^brightness/, /sidetone/, /^(anc|noise|ambient)/, /volume/, /rate$/, /^snap_tap$/, /./];
+const QUICK = [/^(dpi|memory_\d_dpi_1|stage_1|dpi_1)$/, /^brightness/, /sidetone/, /^(anc|noise|ambient)/, /volume/, /rate$/, /^snap_tap$/, /^vibration/, /./];
 const quick = (id, d) => visible(id, d).filter((s) => ["toggle", "range", "choice"].includes(s.type) && !["profile", "managed"].includes(s.id))
   .sort((a, b) => QUICK.findIndex((q) => q.test(a.id)) - QUICK.findIndex((q) => q.test(b.id))).slice(0, 2);
 
@@ -330,10 +330,10 @@ async function sameLight(devices, effect) {
 }
 
 /// They are off for a while: what the page shows is what they had.
-const asleep = () => (state.asleep ? [el("div", { className: "notice row" }, el("div", { className: "name" }, el("p", {}, t("The lights are off for now.")), hint(t("They come back as they were."))), button(t("Turn on"), () => act({ do: "lights" }), { ariaLabel: t("Turn the lights on") }))] : []);
+const asleep = () => (state.asleep ? [el("div", { className: "notice row" }, el("div", { className: "name" }, el("p", {}, t("The lights are off for now.")), hint(t("They come back as they were."))), button(t("Turn the lights on"), () => act({ do: "lights" })))] : []);
 
-/// Hours without lights.
-function nightRows() {
+/// When they go off by themselves.
+function offRows() {
   const night = state.ui.night;
   const save = (night) => send("ui", { ...state.ui, night });
   const clock = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
@@ -348,7 +348,10 @@ function nightRows() {
     };
     return c;
   };
+  const idle = state.ui.idle, rest = t("Turn them off when the computer is not used");
   return [
+    line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
+    ...(state.system === "windows" ? [row({ label: rest, help: t("Playing with a controller does not count as using it.") }, choice(rest, [...new Set([0, 5, 10, 15, 30, 60, idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), idle, (idle) => send("ui", { ...state.ui, idle })))] : []),
     line(t("Turn them off at night"), toggle(t("Turn them off at night"), !!night, (on) => save(on ? [23 * 60, 7 * 60] : null))),
     ...(night ? [line(t("Between these times"), el("div", { className: "fields" }, time(0, t("Lights off at")), time(1, t("Lights back at"))))] : []),
   ];
@@ -364,9 +367,7 @@ function lightCard() {
   return card("lights", t("All the lights"), 1,
     el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value) })), el("label", { className: "fields" }, color, t("Color"))),
     hint(t("The same light on every device that has it.")),
-    line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
-    ...(state.system === "windows" ? [line(t("Turn them off when the computer is not used"), choice(t("Turn them off when the computer is not used"), [...new Set([0, 5, 10, 15, 30, 60, state.ui.idle])].sort((a, b) => a - b).map((value) => ({ value, label: value ? t("{} min", value) : t("Never") })), state.ui.idle, (idle) => send("ui", { ...state.ui, idle }))), hint(t("Playing with a controller does not count as using it."))] : []),
-    ...nightRows());
+    ...offRows());
 }
 
 const WHY = {
@@ -383,11 +384,10 @@ const welcome = () => (told("welcome") ? [] : [el("div", { className: "notice ro
 /// What is plugged in and cannot be set up, until its owner has seen it.
 function unusableCard() {
   const all = state.unusable.filter((u) => !told(`device ${u.id}`));
-  return all.length ? [card("unusable", t("Connected, but cannot be set up"), 1, ...all.map((u) => el("div", { className: "block" },
-    row({ label: u.name, help: WHY[u.why]() }),
+  return all.length ? [card("unusable", t("Connected, but cannot be set up"), 1, ...all.map((u) => row({ label: u.name, help: WHY[u.why]() },
     el("div", { className: "fields" },
-      ...(u.why === "unsupported" ? [outside(t("Ask for support"), deviceForm("Support request", u.name, u.id), t("Ask for support for {}", u.name))] : [button(t("Try again"), () => retry(), { ariaLabel: t("Try again with {}", u.name) })]),
-      button(t("Do not show again"), () => remember(`device ${u.id}`), { ariaLabel: t("Do not show {} again", u.name) })))))] : [];
+      ...(u.why === "unsupported" ? [outside(t("Ask for support"), deviceForm("Support request", u.name, u.id), `${t("Ask for support")}: ${u.name}`)] : [button(t("Try again"), () => retry(), { ariaLabel: `${t("Try again")}: ${u.name}` })]),
+      button(t("Do not show again"), () => remember(`device ${u.id}`), { ariaLabel: `${t("Do not show again")}: ${u.name}` })))))] : [];
 }
 
 function home() {
@@ -468,7 +468,31 @@ function workbench(d, list) {
     el("div", { className: "bar" }, ...bar), view);
 }
 
-const ORDER = ["DPI stages", "Performance", "Sound", "Lighting"];
+const ORDER = ["Profile", "DPI stages", "Performance", "Sound", "Sticks", "Triggers", "Lighting"];
+const SIDE = /^(Left|Right) ([^:]+): /;
+/// The settings of the left and right of the same thing go side by side, under its name. The rest stay as they are.
+function bySides(list, draw) {
+  const parts = [], done = new Set();
+  const of = (s) => s.label.match(SIDE) ?? [];
+  for (const s of list) {
+    if (done.has(s)) continue;
+    const [, , what] = of(s), both = what ? ["Left", "Right"].map((side) => list.filter((o) => of(o)[1] === side && of(o)[2] === what)) : [];
+    if (!both.length || both.some((l) => !l.length)) { parts.push(draw(s)); continue; }
+    parts.push(el("div", { className: "sides" }, ...both.map((some) => {
+      let name;
+      const rows = some.map((s) => {
+        done.add(s);
+        const e = draw(s), label = e.querySelector(".name > span")?.firstChild, [, whose, rest] = t(s.label).match(/^(.+?)\s*[:：]\s*(.+)$/s) ?? [];
+        name ??= whose;
+        if (label && rest) label.data = rest[0].toLocaleUpperCase(lang) + rest.slice(1);
+        return e;
+      });
+      return el("div", { className: "side", role: "group", ariaLabel: name }, el("h4", {}, name), ...rows);
+    })));
+  }
+  return parts;
+}
+
 /// The cards of a device, each with the settings of a group.
 function sections(d) {
   const list = visible(current, d);
@@ -494,7 +518,9 @@ function sections(d) {
   const cards = [...groups].sort(([a], [b]) => (a === "Macros") - (b === "Macros") || first(a) - first(b)).map(([group, some]) => {
     const steps = some.filter((s) => STAGE.test(s.label));
     const together = steps.length > 1 ? steps : [];
-    return card(group, t(group), together.length || some.some((s) => s.type === "bands") ? 2 : 1, ...(together.length ? [stages(together)] : []), ...some.filter((s) => !together.includes(s)).map(draw));
+    const rest = bySides(some.filter((s) => !together.includes(s)), draw);
+    const wide = together.length || some.some((s) => s.type === "bands") || rest.some((e) => e.className === "sides");
+    return card(group, t(group), wide ? 2 : 1, ...(together.length ? [stages(together)] : []), ...rest);
   });
   const facts = info.filter((s) => s.id !== "battery");
   const about = card("Information", t("Information"), 1, el("div", { className: `summary ${d.category}` }, ...(bench ? [] : [picture(d)]), el("div", { className: "block" }, ...battery(d), el("dl", {}, ...facts.flatMap((s) => [el("dt", {}, t(s.label)), el("dd", {}, t(s.value ?? "Unknown"))])))));
@@ -550,7 +576,7 @@ function index() {
     const buttons = list.filter((s) => s.type === "key_map").flatMap((s) => (d.category === "mouse" ? s.keys : s.keys.filter((k) => APART.test(k.label))).map((k) => ({ label: cap(k.label), extra: `${k.label} button`, where: d.name, open: async () => { sessionStorage[`mode ${id}`] = s.id; await go(id, "drawing"); picks[s.id] = new Set([k.id]); render(true); } })));
     return [{ label: d.name, extra: d.category, where: "", open: () => go(id) },
       ...list.filter((s) => s.id !== "profile" || !d.settings.some(slotOf)).map((s) => ({ label: t(s.label), extra: `${s.label} ${s.group}`, where: d.name, open: () => { if (at(s) === "drawing") sessionStorage[`mode ${id}`] = s.id; return go(id, at(s)); } })),
-      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => d.category !== "headset" || !/^test /.test(e.extra));
+      ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller"].includes(d.category) || !/^test /.test(e.extra));
   });
   return [...pages, ...devices, ...cards, ...scenes, ...prefs];
 }

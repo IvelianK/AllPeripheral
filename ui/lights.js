@@ -113,8 +113,7 @@ function together(all) {
     el("div", { className: "tiles small" }, ...Object.entries(EFFECTS).map(([value, label]) => button(t(label), () => go(value), { ariaPressed: String(light.effect === value), disabled: none })), el("label", { className: "fields" }, color, t("Color"))),
     line(t("Brightness"), level),
     el("div", { className: "fields", role: "group", ariaLabel: t("Change together") }, el("span", {}, t("Change together")), ...all.map(([id, d]) => el("label", {}, el("input", { type: "checkbox", checked: !spared.has(id), onchange: (e) => { spared[e.target.checked ? "delete" : "add"](id); render(true); } }), d.name))),
-    line(t("Turn them off while the screen is locked"), toggle(t("Turn them off while the screen is locked"), state.ui.dark, (dark) => send("ui", Object.assign(state.ui, { dark })))),
-    ...nightRows());
+    ...offRows());
 }
 
 function palettes() {

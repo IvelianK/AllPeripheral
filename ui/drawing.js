@@ -122,7 +122,9 @@ function missingFn(keys) {
 function several(list, buttons) {
   const name = t(nameOf(list[0]));
   const piece = el("button", { type: "button", className: `control ${list[0].form}`, ariaLabel: name }, ...list.map((k) => {
-    const zone = el("span", { className: `zone at-${{ left: "left", right: "right", up: "up", down: "down", press: "press", "": "main", once: "main" }[actionOf(k)] ?? "more"}`, "aria-hidden": "true" }, (actionOf(k) === "once" ? faceOf(k) : markOf(k)) ?? "•");
+    const zone = el("span", { className: `zone at-${{ left: "left", right: "right", up: "up", down: "down", press: "press", "": "main", once: "main" }[actionOf(k)] ?? "more"}`, "aria-hidden": "true" });
+    // It is a drawing: the name of the piece is its text.
+    zone.dataset.mark = (actionOf(k) === "once" ? faceOf(k) : markOf(k)) ?? "•";
     zone.dataset.key = k.id;
     return zone;
   }));
