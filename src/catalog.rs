@@ -905,6 +905,131 @@ fn offered(id: &str, seed: u64, model: usize, open: Open, want: Option<&Ids>, ro
     found
 }
 
+/// Every text of a setting that a person reads.
+fn texts(v: &Value, out: &mut BTreeSet<String>) {
+    match v {
+        Value::Array(all) => all.iter().for_each(|v| texts(v, out)),
+        Value::Object(all) => {
+            for (k, v) in all {
+                match (k.as_str(), v) {
+                    ("label" | "group" | "help" | "unit", Value::String(s)) => _ = out.insert(s.clone()),
+                    ("layers", Value::Array(l)) => out.extend(l.iter().filter_map(|l| l.as_str().map(String::from))),
+                    ("value", Value::String(s)) if all.get("type").is_some_and(|t| t == "info") => _ = out.insert(s.clone()),
+                    ("options" | "keys" | "actions", _) => texts(v, out),
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Whether the interface has a translation for it, looking for it like `t` in `ui/app.js`. What is not a word needs none.
+fn translated(dict: &BTreeMap<String, String>, text: &str) -> bool {
+    let code = text.len() <= 3 && text.contains(|c: char| c.is_ascii_digit());
+    if code || dict.contains_key(text) || ENGLISH.contains(&text) || !text.contains(|c: char| c.is_alphabetic()) || text.chars().count() == 1 {
+        return true;
+    }
+    dict.keys().filter(|k| k.contains("{}")).any(|k| {
+        let (first, parts) = k.split_once("{}").unwrap();
+        let Some(mut rest) = text.strip_prefix(first) else { return false };
+        let parts: Vec<_> = parts.split("{}").collect();
+        parts.iter().enumerate().all(|(i, part)| {
+            let at = if i + 1 == parts.len() { rest.strip_suffix(part).map(str::len) } else { rest.find(part) };
+            let Some(at) = at.filter(|at| *at > 0) else { return false };
+            let (value, after) = rest.split_at(at);
+            rest = &after[part.len()..];
+            value.chars().all(|c| c.is_ascii_hexdigit()) || value.contains(|c: char| c.is_ascii_digit()) || value == "{}" || translated(dict, value)
+        })
+    })
+}
+
+/// What a driver writes between quotes that looks like a text for people: a capital letter first, or several words.
+fn written(code: &str, brands: &BTreeSet<String>, out: &mut BTreeSet<String>) {
+    const SKIP: [&str; 10] = ["expect(", "#[", "include_str!", "println!", "panic!", "assert", "starts_with", "strip_prefix", "contains(", "concat!"];
+    // How far in is what is only for tests.
+    let mut test = None;
+    for line in code.lines() {
+        let far = line.len() - line.trim_start().len();
+        if line.trim() == "#[cfg(test)]" {
+            test = Some(far);
+        }
+        if let Some(from) = test {
+            if far == from && line.ends_with(['}', ';', ',']) {
+                test = None;
+            }
+            continue;
+        }
+        if line.trim_start().starts_with("//") || SKIP.iter().any(|s| line.contains(s)) {
+            continue;
+        }
+        let line = line.replace("\\\\", "\u{1}").replace("\\\"", "\u{2}").replace("'\"'", "");
+        for text in line.split(" // ").next().unwrap().split('"').skip(1).step_by(2) {
+            let mut plain = String::new();
+            for (i, piece) in text.replace('\u{1}', "\\").replace('\u{2}', "\"").split('{').enumerate() {
+                plain += &if i == 0 { piece.to_string() } else { piece.split_once('}').map_or(format!("{{{piece}"), |(_, after)| format!("{{}}{after}")) };
+            }
+            let words: Vec<_> = plain.split(' ').collect();
+            let two: Vec<_> = plain.chars().take(2).collect();
+            let title = matches!(two[..], [a, b] if a.is_ascii_uppercase() && b.is_ascii_lowercase()) && !plain[1..].split([' ', '-']).next().unwrap().contains(|c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || "_|:{".contains(c));
+            let phrase = words.len() > 1 && words.iter().all(|w| !w.is_empty()) && plain.starts_with(|c: char| c.is_ascii_lowercase()) && !words.iter().all(|w| !word(w).is_empty());
+            if (title || phrase) && !plain.contains('|') && !brands.iter().any(|b| plain.to_lowercase().starts_with(b)) {
+                out.insert(plain);
+            }
+        }
+    }
+}
+
+/// Texts that stay in English: names of effects of QMK, of games and of keys, and parts of names of models.
+#[rustfmt::skip]
+const ENGLISH: &[&str] = &[
+    "Alphas Mods", "AltGr", "Apex Legends", "Azoth", "Baldur's Gate 3", "Band Pinwheel Sat", "Band Pinwheel Val", "Band Sat", "Band Spiral Sat", "Band Spiral Val", "Band Val", "CoD MWII", "CoD Warzone 2",
+    "Cycle All", "Cycle Left Right", "Cycle Out In", "Cycle Out In Dual", "Cycle Pinwheel", "Cycle Spiral", "Cycle Up Down", "DPI", "Destiny 2", "Diablo IV", "Digital Rain", "Dual Beacon", "Fortnite",
+    "GTA V", "Gaming Keyboard Pro", "Gradient Left Right", "Gradient Up Down", "Grave Escape", "Hue Breathing", "Hue Pendulum", "Hue Wave", "Jellybean Raindrops", "Legion, ISO {}", "Minecraft",
+    "Multisplash", "Overwatch 2", "PUBG", "Pixel Fractal", "Pixel Rain", "Rainbow Beacon", "Rainbow Moving Chevron", "Rainbow Pinwheels", "Rainbow Six Siege", "Rocket League", "Solid Color",
+    "Solid Multisplash", "Solid Reactive", "Solid Reactive Cross", "Solid Reactive Multicross", "Solid Reactive Multinexus", "Solid Reactive Multiwide", "Solid Reactive Nexus", "Solid Reactive Simple",
+    "Solid Reactive Wide", "Solid Splash", "Splash", "Typing Heatmap", "\\ (US)",
+];
+
+/// `translations_are_complete` sees to it that every language has what Spanish has.
+#[test]
+fn translations_of_what_the_drivers_say() {
+    let dict: BTreeMap<String, String> = serde_json::from_str(include_str!("../ui/lang/es.json")).unwrap();
+    let mut all = BTreeSet::new();
+    let brands: BTreeSet<_> = brands().into_keys().filter(|b| !b.0).map(|b| b.1).chain(["holtek".into(), "plantronics".into()]).collect();
+    let logitech: Open = |i, p| Box::new(crate::logitech::fake(i == 1, p));
+    for (table, (count, open)) in (0u64..).zip(tables().into_iter().chain([(2, logitech)])) {
+        for i in 0..count {
+            for n in 0..10 {
+                let port = Hostile::steady((table << 40 | (i as u64) << 20) + n);
+                texts(&json!(open(i, port).read().unwrap_or_default()), &mut all);
+            }
+        }
+    }
+    // Noise as the name of something.
+    all.retain(|t| !t.contains(char::is_control));
+    // The noise does not get to read every model, and errors are not in what is read.
+    let mut left = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
+    const DRIVERS: [&str; 17] = ["buttons", "device", "gamepads", "headsets", "hidpp", "keyboards", "keychron", "keymap", "keys", "lamps", "logitech", "macros", "madlions", "mice", "razer", "usages", "via"];
+    while let Some(dir) = left.pop() {
+        let top = dir.ends_with("src");
+        for path in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
+            let name = path.file_stem().unwrap().to_str().unwrap();
+            if top && !DRIVERS.iter().any(|d| name.starts_with(d)) {
+                continue;
+            }
+            if path.is_dir() {
+                left.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                written(&std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n"), &brands, &mut all);
+            }
+        }
+    }
+    assert!(all.len() > 1500, "{}", all.len());
+    let missing: Vec<_> = all.iter().filter(|t| !translated(&dict, t)).collect();
+    assert!(missing.is_empty(), "{} of {} without a translation: {missing:#?}", missing.len(), all.len());
+}
+
 /// The settings file goes by these: one that disappears or changes its kind leaves without them whoever had saved it.
 /// With `UPDATE` in the environment the new ones are added. The ones that are there never go away by themselves.
 #[test]
