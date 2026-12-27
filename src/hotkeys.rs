@@ -3,7 +3,7 @@
 //! Global shortcuts, asked for by name to the system: no keyboard hooks, so no other key is ever seen.
 
 use crate::actions::Combo;
-use std::{collections::BTreeSet, sync::{Arc, Mutex}};
+use std::{collections::{BTreeSet, VecDeque}, sync::{Arc, Mutex}, time::{Duration, Instant}};
 
 /// What became of the shortcuts asked for. On Wayland the answer comes later, once the user accepts them.
 #[derive(Default)]
@@ -14,6 +14,31 @@ pub struct Status {
     pub error: Option<String>,
 }
 pub type Shared = Arc<Mutex<Status>>;
+
+/// The last ones pressed, for the page to show: the system gives them to this program and the browser never sees them.
+#[derive(Default)]
+pub struct Heard {
+    count: u64,
+    last: VecDeque<Combo>,
+    /// Until when the page only wants to see them. It asks again and again, so closing it gives them back.
+    hold: Option<Instant>,
+}
+
+impl Heard {
+    /// Gives back whether to do what it is for.
+    pub fn note(&mut self, c: Combo) -> bool {
+        self.count += 1;
+        self.last.truncate(31);
+        self.last.push_front(c);
+        self.hold.is_none_or(|until| Instant::now() >= until)
+    }
+
+    /// How many there have been and the last ones, the newest first.
+    pub fn ask(&mut self, hold: bool) -> (u64, Vec<Combo>) {
+        self.hold = hold.then(|| Instant::now() + Duration::from_secs(2));
+        (self.count, self.last.iter().copied().collect())
+    }
+}
 
 /// Called with what was pressed.
 pub type Press = Box<dyn Fn(Combo) + Send>;

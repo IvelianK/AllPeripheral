@@ -116,16 +116,78 @@ const macroOf = (keys) => (has("soft") ? state.soft?.macros.find((m) => F13 + m.
 const uses = (o, keys) => o.keys.mods === keys.mods && o.keys.key === keys.key;
 const shortcutOf = (keys) => keys && has("shortcuts") && state.shortcuts.find((o) => uses(o, keys));
 
+/// What this program does with those keys.
+function launched(keys) {
+  const mine = shortcutOf(keys), macro = !mine && macroOf(keys);
+  return mine ? describe(mine.action) : macro ? `${t("Macro")}: ${macro.name}` : undefined;
+}
+/// The keys sent by a key of a board.
+const sentAt = (s, k, layer) => (k.sends === undefined ? sentBy(s, s.value[k.id]?.[layer]) : ownKey(k) && { mods: 0, key: k.sends });
+/// Whether what arrived is what a button sends. A macro takes its key with any modifier.
+const arrives = (keys, got) => !!keys && keys.key === got.key && (keys.mods === got.mods || !shortcutOf(keys) && !!macroOf(keys));
+
+/// Why the keys of a button do nothing, if this program knows.
+function stuck(keys) {
+  const mine = shortcutOf(keys);
+  if (mine && state.shortcut_error) return t("The shortcuts do not work: {}.", t(state.shortcut_error));
+  if (mine) return mine.busy ? t("It does nothing: another program or the system has the key it sends. Close that program and try again.") : undefined;
+  if (macroOf(keys)) return state.soft.on ? state.soft.error && t(state.soft.error) : t("Software macros are turned off.");
+}
+
+/// Tells `got` each shortcut that arrives, which the browser never sees, while `going` says so.
+/// With `hold` they are not carried out, unless the user is in another window.
+async function hear(hold, going, got) {
+  let count;
+  while (going()) {
+    const r = document.hidden ? null : await api("heard", { hold: hold && document.hasFocus() }).catch(() => null);
+    if (r && going()) {
+      if (r.count > count) r.last.slice(0, r.count - count).reverse().forEach(got);
+      count = r.count;
+    }
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
+  if (hold) api("heard", { hold: false }).catch(() => {});
+}
+
+/// The button that has just been given something of this program, until its panel goes away.
+let trying;
+function invite(s, keys, layer) {
+  trying = undefined;
+  if (s.device !== current || !launched(keys) || stuck(keys)) return;
+  const d = state.devices[s.device], { active } = slotShown(s.device, d), slot = slotOf(s);
+  const managed = slot && d.settings.some((o) => o.id === "managed" && o.value);
+  const other = managed ? t("This mouse is not using its own memory. Keep everything in the mouse and its buttons and stages will work on any computer.") : slot && active && slot !== active && t("It is in onboard profile {}, and the device is not using that one.", slot);
+  const view = el("div", { className: "help", role: "status" }, other || `${t("Press it to check that it arrives.")}${layer ? ` (${t(layer)})` : ""}`);
+  const it = (trying = { device: s.device, keys, view }), from = performance.now();
+  refreshed();
+  if (!other) setTimeout(() => {
+    if (trying !== it || it.done) return;
+    // A control with a key of its own does not depend on what the device keeps.
+    const why = [...(s.sends ? [] : [...(d.settings.some((o) => o.id === "profile") ? [t("The device may be using another onboard profile.")] : []), t("The device may keep this function without using it: try another key or button.")]), ADVICE()];
+    view.replaceChildren(t("Nothing has arrived yet. If you have already pressed it:"), el("ul", {}, ...why.map((w) => el("li", {}, w))));
+  }, 8000);
+  hear(false, () => trying === it && !it.done && (view.isConnected || performance.now() - from < 4000), (c) => {
+    if (!arrives(keys, c)) return;
+    it.done = true;
+    view.replaceChildren("✓ ", t("It has arrived: {}", launched(keys) ?? comboName(c)));
+  }).then(() => { if (trying === it && !it.done) trying = undefined; });
+}
+
+/// What there is to say of the keys a button sends: why they do nothing, or how to check them.
+function notes(s, keys) {
+  const why = stuck(keys);
+  if (why) return [el("p", { className: "bad-text" }, why), ...(shortcutOf(keys) ? [button(t("Try again"), () => saveShortcuts(state.shortcuts, t("Trying again…")))] : [])];
+  return trying && keys && trying.device === s.device && uses(trying, keys) ? [trying.view] : [];
+}
+
 /// What a function does, in a line.
 function functionName(s, code) {
   if (s.sends === undefined && !code) return t("Default");
   if (s.sends !== undefined && !ownKey(s)) return t("Cannot be changed");
   const keys = sentBy(s, code);
-  const mine = shortcutOf(keys);
-  if (mine) return describe(mine.action);
+  const mine = launched(keys);
+  if (mine) return mine;
   if (s.sends !== undefined) return cap(ownKey(s).label);
-  const macro = macroOf(keys);
-  if (macro) return `${t("Macro")}: ${macro.name}`;
   const m = modsOf(s, code), a = s.actions.find((a) => a.value === plainKey(s, code));
   return [...MODS.filter(([, bit]) => (m | m >> 4) & bit).map(([n]) => t(n)), a ? named(s, a) : t("Other")].join(" + ");
 }
@@ -148,7 +210,7 @@ const full = () => void say(t("There are no free keys from F13 to F24. Delete a 
 
 /// The function that does that, with a shortcut made for it if there was none the device can send.
 async function carrying(s, action) {
-  const old = state.shortcuts.find((o) => same(o.action, action) && sender(s, o.keys) !== undefined);
+  const old = state.shortcuts.find((o) => !o.busy && same(o.action, action) && sender(s, o.keys) !== undefined);
   if (old) return sender(s, old.keys);
   const keys = spare(s);
   if (!keys) return full();
@@ -236,11 +298,11 @@ function fixedControl(s, k) {
   const open = async () => {
     const factory = { label: cap(own.label), note: t("Default"), on: !mine, run: () => mine && saveShortcuts(state.shortcuts.filter((o) => !uses(o, mine.keys))) };
     const got = await pickOne(t("Function of {}", cap(k.label)), [{ label: "", items: [factory, ...programItems(c)] }]);
-    await got?.run();
+    if (((await got?.run()) ?? false) !== false) invite(c, sentBy(c));
   };
   return [[
     name, el("p", { className: "now" }, mine ? describe(mine.action) : cap(own.label)),
-    ...(mine?.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : []),
+    ...notes(c, sentBy(c)),
     primary(t("Change function"), open),
     hint(t('The keyboard always sends "{}" with this control. AllPeripheral takes it and does what you choose while it is running, also when it comes from another keyboard.', cap(own.label))),
   ], open];
@@ -250,8 +312,9 @@ function fixedControl(s, k) {
 function ownButton(s) {
   const f = { ...s, actions: s.options, carriers: true };
   const now = s.value === null ? t("Unknown") : functionName(f, s.value);
-  return row(s, button(now, async () => {
+  const control = row(s, button(now, async () => {
     const next = await pickFunction(f, s.value, t("Function of {}", s.label));
-    if (next !== undefined && next !== s.value) set(s, next);
-  }, { className: "choose", ariaLabel: `${s.label}: ${now}`, "aria-haspopup": "dialog" }));
+    if (next !== undefined && next !== s.value && (await set(s, next))) invite(f, sentBy(f, next));
+  }, { className: "choose", ariaLabel: `${s.label}: ${now}`, "aria-haspopup": "dialog" })), more = notes(f, sentBy(f, s.value));
+  return more.length ? el("div", { className: "block" }, control, ...more) : control;
 }

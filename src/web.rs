@@ -198,6 +198,10 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         }
         return Ok(("application/json", parts::view(s, name).map_err(device)?.to_string()));
     }
+    // Asked for several times a second: without the rest of the state.
+    if path == "/api/heard" && !get {
+        return Ok(("application/json", s.heard(body["hold"].as_bool().ok_or((400, "Missing hold".into()))?).to_string()));
+    }
     // Devices a request for all of them did not reach.
     let mut left = None;
     match (r.method.as_str(), path.as_str()) {

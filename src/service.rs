@@ -318,14 +318,15 @@ fn denied(path: &str) -> bool {
 }
 
 /// With macros off, or none defined, nothing is registered with the system.
-fn run(s: &Soft, ui: &Ui) -> Option<Result<Runner>> {
-    (ui.has("soft") && s.on && !s.macros.is_empty()).then(|| Runner::start(&s.macros))
+fn run(s: &Soft, ui: &Ui, control: &control::Control) -> Option<Result<Runner>> {
+    (ui.has("soft") && s.on && !s.macros.is_empty()).then(|| Runner::start(&s.macros, control.ear()))
 }
 
 impl Service {
     fn new(store: Store) -> Self {
-        let runner = Mutex::new(run(&store.config.soft, &store.config.ui));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, plugged: Default::default(), again: Default::default(), here, control: Default::default(), past: Default::default(), parts: Default::default(), turn: Default::default() }
+        let control = control::Control::default();
+        let runner = Mutex::new(run(&store.config.soft, &store.config.ui, &control));
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, plugged: Default::default(), again: Default::default(), here, control, past: Default::default(), parts: Default::default(), turn: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
@@ -978,7 +979,7 @@ impl Service {
         let mut store = lock(&self.store);
         // Release the previous hotkeys first: they would be the same ones.
         *runner = None;
-        let next = run(&new, &store.config.ui).transpose();
+        let next = run(&new, &store.config.ui, &self.control).transpose();
         let old = std::mem::replace(&mut store.config.soft, new);
         let r = next.and_then(|n| {
             *runner = n.map(Ok);
@@ -986,7 +987,7 @@ impl Service {
         });
         if r.is_err() {
             *runner = None;
-            *runner = run(&old, &store.config.ui);
+            *runner = run(&old, &store.config.ui, &self.control);
             store.config.soft = old;
         }
         r
@@ -1013,7 +1014,7 @@ impl Service {
         let mut runner = lock(&self.runner);
         *runner = None;
         let store = lock(&self.store);
-        *runner = run(&store.config.soft, &store.config.ui);
+        *runner = run(&store.config.soft, &store.config.ui, &self.control);
     }
 
     pub fn ui(&self) -> Ui {

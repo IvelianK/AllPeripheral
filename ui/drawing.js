@@ -126,6 +126,7 @@ function several(list, buttons) {
     zone.dataset.key = k.id;
     return zone;
   }));
+  piece.classList.toggle("stuck", list.some((k) => buttons.get(k.id).classList.contains("stuck")));
   piece.title = list.map((k) => buttons.get(k.id).title || cap(k.label)).join("\n");
   for (const k of list) buttons.get(k.id).prepend(el("i", { "aria-hidden": "true" }, markOf(k) ?? "•"));
   const strip = el("div", { className: "strip", id: `strip-${list[0].id}-${++segs}`, role: "group", ariaLabel: name, hidden: true }, el("strong", {}, name), ...list.map((k) => buttons.get(k.id)));
@@ -160,10 +161,12 @@ const MEDIA = {
   AudioVolumeDown: ["Volume down", /^Knob( \d+)?, left/], AudioVolumeUp: ["Volume up", /^Knob( \d+)?, right/], AudioVolumeMute: ["Mute", /^Knob( \d+)?, press/],
   MediaPlayPause: ["Play/pause", /^Media button, once/], MediaTrackNext: ["Next track", /^Media button, twice/], MediaTrackPrevious: ["Previous track", /^Media button, three/], MediaStop: ["Stop", /^$/],
 };
+const settingsTested = () => visible(testing.device, state.devices[testing.device] ?? { settings: [] });
+const mapTested = () => settingsTested().find((s) => s.type === "key_map" && s.value);
 /// Which keys send something, by its name: those that have it assigned now or, of those whose function is not known, the ones that `factory` says.
 /// Two with the same function cannot be told apart, so it is both.
 function senders(keys, names, factory) {
-  const map = visible(testing.device, state.devices[testing.device] ?? { settings: [] }).find((s) => s.type === "key_map" && s.value);
+  const map = mapTested();
   const labels = new Map(map?.actions.map((a) => [a.value, a.label]));
   const now = (k) => { if (k.sends !== undefined) return ownKey(k)?.label; const code = map?.value[k.id]?.n; return labels.get(code) ?? (code?.startsWith(map.combo) ? labels.get(`${map.combo}00${code.slice(6)}`) : undefined); };
   const found = keys.filter((k) => names.includes(now(k)));
@@ -184,15 +187,16 @@ function startTest(device, keys, isMouse) {
   const off = new AbortController();
   const hits = new Map();
   const it = (testing = { device, hits, off, last: "", rate: 0, top: 0, bounced: new Map(), show: () => {} });
-  const press = (found, other, down) => {
+  // `what` is what a shortcut of this program does. It is told a little late, so it says nothing of the switch.
+  const press = (found, other, down, what) => {
     const name = found.map((k) => cap(k.label)).join(", ") || other;
     const ids = found.length ? found.map((k) => k.id) : [name];
     const h = hits.get(ids[0]) ?? { n: 0, up: -Infinity, down: false };
     const now = performance.now();
-    if (down && !h.down) {
+    if (down && (what || !h.down)) {
       h.n++;
-      if (now - h.up < BOUNCE) it.bounced.set(name, (it.bounced.get(name) ?? 0) + 1);
-      it.last = name;
+      if (!what && now - h.up < BOUNCE) it.bounced.set(name, (it.bounced.get(name) ?? 0) + 1);
+      it.last = what ? `${name}: ${what}` : name;
     }
     if (!down) h.up = now;
     h.down = down;
@@ -200,9 +204,15 @@ function startTest(device, keys, isMouse) {
     it.show();
   };
   // A turn has no release.
-  const turn = (found, name) => { press(found, name, true); setTimeout(() => testing === it && press(found, name, false), 120); };
+  const turn = (found, name, what) => { press(found, name, true, what); setTimeout(() => testing === it && press(found, name, false), 120); };
   const on = (type, f, more) => addEventListener(type, f, { signal: off.signal, capture: true, passive: false, ...more });
   const inside = (e) => e.target.closest?.(".test-area");
+  hear(true, () => testing === it, (c) => {
+    const map = mapTested();
+    const found = map ? keys.filter((k) => ["n", "f"].some((layer) => arrives(sentAt(map, k, layer), c))) : [];
+    const own = settingsTested().find((s) => s.type === "choice" && s.options.some((o) => CARRIER.test(o.label)) && arrives(sentBy({ ...s, actions: s.options }, s.value), c));
+    turn(found, own ? t(own.label) : comboName(c), launched(c) ?? t("Shortcut"));
+  });
   if (isMouse) {
     const click = (down) => (e) => {
       // Back and Forward would leave the page.
@@ -282,5 +292,5 @@ function tester(d, keys) {
     : primary(t("Start"), () => { startTest(current, keys, isMouse); render(true); });
   const help = isMouse ? t("Press the buttons and turn the wheel over the drawing, and move the mouse quickly to see its polling rate. The browser may show less than the real one.") : t("Press any key: it lights up in the drawing. Hold Esc for one second to finish. Some keys, such as Fn, never reach the computer.");
   if (mine) requestAnimationFrame(show);
-  return el("div", { className: `block work${mine ? " test-area" : ""}` }, ...(board ? [board] : []), el("div", { className: "edit" }, hint(`${help} ${t("Nothing is stored.")}`), facts, el("div", { className: "actions" }, start)));
+  return el("div", { className: `block work${mine ? " test-area" : ""}` }, ...(board ? [board] : []), el("div", { className: "edit" }, hint(`${help} ${t("Nothing is stored.")}${state.shortcuts.length || state.soft?.on ? ` ${t("What AllPeripheral does with a key or button is shown, but not carried out until you finish.")}` : ""}`), facts, el("div", { className: "actions" }, start)));
 }

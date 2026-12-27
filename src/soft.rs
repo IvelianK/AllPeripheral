@@ -42,12 +42,15 @@ pub fn view(s: &Soft, error: Option<&Error>) -> Value {
     json!({ "on": s.on, "macros": s.macros, "max": MAX, "error": error.map(|e| e.to_string()) })
 }
 
+/// Told the key pressed, says whether to go on.
+pub type Heard = Box<dyn Fn(u8) -> bool + Send>;
+
 #[cfg(not(windows))]
 pub struct Runner;
 
 #[cfg(not(windows))]
 impl Runner {
-    pub fn start(_: &[Macro]) -> Result<Self> {
+    pub fn start(_: &[Macro], _: Heard) -> Result<Self> {
         invalid("software macros only work on Windows")
     }
     pub fn launch(&self, _: u8) {}
@@ -70,7 +73,7 @@ mod windows {
     }
 
     impl Runner {
-        pub fn start(macros: &[Macro]) -> Result<Self> {
+        pub fn start(macros: &[Macro], heard: Heard) -> Result<Self> {
             let list = macros.to_vec();
             let (tx, rx) = channel();
             let join = thread::spawn(move || {
@@ -84,7 +87,7 @@ mod windows {
                 // SAFETY: no arguments.
                 let _ = tx.send(failed.map_or(Ok(unsafe { GetCurrentThreadId() }), Err));
                 if failed.is_none() {
-                    listen(&list);
+                    listen(&list, &heard);
                 }
                 for (m, mods) in list.iter().flat_map(|m| (0..16).map(move |mods| (m, mods))) {
                     // SAFETY: same as when registering; if it was not registered, it just fails.
@@ -122,7 +125,7 @@ mod windows {
         }
     }
 
-    fn listen(list: &[Macro]) {
+    fn listen(list: &[Macro], heard: &Heard) {
         thread::scope(|s| {
             let (tx, rx) = channel::<i32>();
             s.spawn(move || {
@@ -136,8 +139,10 @@ mod windows {
             unsafe {
                 let mut m: MSG = mem::zeroed();
                 while GetMessageW(&mut m, ptr::null_mut(), 0, 0) > 0 {
-                    if m.message == WM_HOTKEY {
-                        let _ = tx.send(m.wParam as i32 % 16);
+                    let id = m.wParam as i32 % 16;
+                    // The ones from `launch` come without a key.
+                    if m.message == WM_HOTKEY && (m.lParam == 0 || heard(trigger(id as u8))) {
+                        let _ = tx.send(id);
                     }
                 }
             }
@@ -219,7 +224,7 @@ mod windows {
             thread::sleep(Duration::from_millis(400));
             down(&Event::Up { key: shift })
         };
-        let runner = Runner::start(&list).unwrap();
+        let runner = Runner::start(&list, Box::new(|_| true)).unwrap();
         assert!(tap(), "it does not start");
         assert!(!tap(), "it does not stop");
         assert!(tap(), "it does not start again");

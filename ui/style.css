@@ -226,6 +226,7 @@ input[role=switch]:indeterminate::before { translate: .625rem; }
 .device-board button[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--tint); }
 .device-board button[aria-pressed=true]:focus-visible { outline: 5px double var(--accent); outline-offset: -4px; }
 .device-board .now { color: var(--accent); }
+.device-board .stuck.stuck { border: 2px dashed var(--bad); }
 .keys button.rt { border-bottom-color: var(--accent); }
 .device-board button:disabled { opacity: 1; }
 .device-board button.hit { background: var(--tint); }
@@ -342,6 +343,7 @@ dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg)
 .checks label { display: flex; gap: .6rem; align-items: center; overflow-wrap: anywhere; }
 .checks input { flex: none; }
 .bad-text { color: var(--bad); }
+.help > ul { margin: .35rem 0 0; padding-inline-start: 1.1rem; }
 kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--raised); white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
 

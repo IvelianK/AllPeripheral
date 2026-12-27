@@ -228,7 +228,8 @@ async function apply(s, value) {
   const keys = [...picked(s.id)];
   delete drafts[s.id];
   applied.add(s.id);
-  if ((await set(s, value)) || !draft) return;
+  const ok = await set(s, value);
+  if (ok || !draft) return ok;
   if (s.device !== current || drafts[s.id] !== undefined) return;
   applied.delete(s.id);
   picks[s.id] = new Set(keys);
@@ -666,8 +667,10 @@ function keymap(s) {
   let change;
   const [groups, board] = keyboard(s, (b, k) => {
     const now = functionName({ ...s, sends: k.sends }, s.value[k.id]?.[layer]);
-    b.title = `${cap(k.label)}: ${now}`;
-    const always = APART.test(k.label) || mouse;
+    const why = stuck(sentAt(s, k, layer));
+    b.title = `${cap(k.label)}: ${now}${why ? `. ${why}` : ""}`;
+    b.classList.toggle("stuck", !!why);
+    const always = APART.test(k.label) || mouse || why;
     if (always) b.ariaLabel = b.title;
     if (always || now !== cap(k.label)) b.append(el("span", { className: "now" }, now));
   }, (ids) => {
@@ -682,9 +685,11 @@ function keymap(s) {
     const code = s.value[ids[0]]?.[layer] ?? "";
     change = async () => {
       const next = await pickFunction(s, code, t("Function of {}", names(s, ids)));
-      if (next !== undefined && next !== code || next !== undefined && ids.length > 1) apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: next }])));
+      if (next !== undefined && next !== code || next !== undefined && ids.length > 1) {
+        if (await apply(s, Object.fromEntries(ids.map((id) => [id, { [layer]: next }])))) invite(s, sentBy(s, next), layer === "f" && s.layers[1]);
+      }
     };
-    panel.replaceChildren(el("h3", {}, names(s, ids)), el("p", { className: "now" }, functionName(s, code)), primary(t("Change function"), change));
+    panel.replaceChildren(el("h3", {}, names(s, ids)), el("p", { className: "now" }, functionName(s, code)), ...notes(s, sentBy(s, code)), primary(t("Change function"), change));
   });
   // The buttons of a mouse go one at a time: a click is enough.
   if (mouse) box.addEventListener("click", (e) => e.target.closest("[data-key]") && change?.());

@@ -121,6 +121,7 @@ pub(super) struct Control {
     listener: Mutex<Option<Listener>>,
     keys: Mutex<Option<hotkeys::Runner>>,
     status: Mutex<hotkeys::Shared>,
+    heard: Arc<Mutex<hotkeys::Heard>>,
     /// Whether the page is waiting for a key, and which wait it is.
     pause: Mutex<(bool, u32)>,
     /// The last profile asked of each device, since two can be the same, and whether it failed.
@@ -136,6 +137,14 @@ pub(super) struct Control {
     search: Mutex<u32>,
     update: Mutex<Option<std::result::Result<Option<Update>, String>>>,
     pub(super) queue: Mutex<Option<Sender<Vec<Action>>>>,
+}
+
+impl Control {
+    /// Where the software macros say that their key was pressed.
+    pub(super) fn ear(&self) -> soft::Heard {
+        let heard = self.heard.clone();
+        Box::new(move |key| lock(&heard).note(Combo { mods: 0, key }))
+    }
 }
 
 /// Percentage and whether it is charging, of the part with the least.
@@ -212,7 +221,8 @@ impl Service {
             while let Ok(key) = keys.recv() {
                 let Some(me) = me.upgrade() else { return };
                 let all = me.meant(key);
-                if !all.is_empty()
+                if lock(&me.control.heard).note(Combo { mods: 0, key })
+                    && !all.is_empty()
                     && let Some(q) = &*lock(&me.control.queue)
                 {
                     let _ = q.send(all);
@@ -536,13 +546,25 @@ impl Service {
         for s in &list {
             all.entry(s.keys).or_default().push(self.describe(&s.action));
         }
-        let queue = lock(&self.control.queue).clone();
-        let press = Box::new(move |c: Combo| {
-            if let Some(q) = &queue {
+        *keys = Some(hotkeys::Runner::start(all.into_iter().map(|(c, what)| (c, what.join(", "))).collect(), self.presser(list), status));
+    }
+
+    /// What follows when one of those is pressed.
+    fn presser(&self, list: Vec<Shortcut>) -> hotkeys::Press {
+        let (queue, heard) = (lock(&self.control.queue).clone(), self.control.heard.clone());
+        Box::new(move |c| {
+            if lock(&heard).note(c)
+                && let Some(q) = &queue
+            {
                 let _ = q.send(list.iter().filter(|s| s.keys == c).map(|s| s.action.clone()).collect());
             }
-        });
-        *keys = Some(hotkeys::Runner::start(all.into_iter().map(|(c, what)| (c, what.join(", "))).collect(), press, status));
+        })
+    }
+
+    /// The shortcuts that have arrived. With `hold`, they do nothing for a moment: the page is testing keys.
+    pub fn heard(&self, hold: bool) -> Value {
+        let (count, last) = lock(&self.control.heard).ask(hold);
+        json!({ "count": count, "last": last })
     }
 
     /// On the way out. If they are being registered it does not wait: that may need this same thread, and the system frees them anyway.
@@ -885,6 +907,35 @@ mod tests {
 
     fn labels(s: &Section) -> Vec<(&str, &str, bool)> {
         s.items.iter().map(|i| (&*i.label, &*i.short, i.on)).collect()
+    }
+
+    #[test]
+    fn a_test_sees_the_shortcuts_without_carrying_them_out() {
+        let s = with("heard", &[], |_| {});
+        let (tx, rx) = channel();
+        *lock(&s.control.queue) = Some(tx);
+        let c = |key| Combo { mods: 0, key };
+        let press = s.presser(vec![Shortcut { keys: c(0x73), action: Action::Mute }]);
+        assert_eq!(s.heard(false), json!({ "count": 0, "last": [] }));
+        press(c(0x73));
+        assert_eq!(rx.try_recv().unwrap(), [Action::Mute]);
+        assert_eq!(s.heard(true), json!({ "count": 1, "last": [{ "mods": 0, "key": 0x73 }] }));
+        press(c(0x73));
+        // The key of a software macro too.
+        assert!(!s.control.ear()(0x68) && rx.try_recv().is_err());
+        assert_eq!(s.heard(false), json!({ "count": 3, "last": [{ "mods": 0, "key": 0x68 }, { "mods": 0, "key": 0x73 }, { "mods": 0, "key": 0x73 }] }));
+        press(c(0x73));
+        assert!(rx.try_recv().is_ok());
+        // A page that closes in the middle of a test does not leave them dead.
+        s.heard(true);
+        thread::sleep(Duration::from_millis(2100));
+        press(c(0x73));
+        assert!(rx.try_recv().is_ok());
+        for _ in 0..99 {
+            press(c(1));
+        }
+        let all = s.heard(false);
+        assert_eq!((&all["count"], all["last"].as_array().unwrap().len()), (&json!(104), 32));
     }
 
     #[test]

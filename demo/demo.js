@@ -113,6 +113,22 @@
     },
     firmware: () => {},
   };
+  // The keys of the shortcuts, if the browser gets them.
+  let paused = false, hold = false, count = 0;
+  const last = [];
+  addEventListener("keydown", (e) => {
+    const key = !paused && !e.repeat && [...state?.keys ?? [], ...state?.media ?? []].find((k) => k.code === e.code)?.key;
+    const mods = e.ctrlKey + 2 * e.shiftKey + 4 * e.altKey + 8 * e.metaKey;
+    const all = key ? state.shortcuts.filter((s) => s.keys.key === key && s.keys.mods === mods && !s.busy) : [];
+    if (!all.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    count++;
+    last.unshift({ mods, key });
+    last.length = Math.min(last.length, 32);
+    if (!hold) all.forEach((s) => perform(s.action));
+  }, true);
+
   const part = (id, body) => orders[id](state.parts[id], body) ?? { status: 200, body: state.parts[id] };
 
   const actions = {
@@ -142,7 +158,11 @@
       d.settings.find((s) => s.id === last.id).value = last.before;
     },
     quit: () => {},
-    pause: () => {},
+    pause: (b) => void (paused = b.on),
+    heard(b) {
+      hold = b.hold;
+      return { status: 200, body: { count, last } };
+    },
     ui: (b) => void (state.ui = b),
     shortcuts: (b) => void (state.shortcuts = b.list.map((s) => ({ ...s, busy: false }))),
     scenes: (b) => (b.list.some((s, i) => b.list.findIndex((o) => o.name === s.name) !== i) ? fail(422, "there is already a scene with that name") : void (state.scenes = b.list)),
