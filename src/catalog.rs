@@ -1413,6 +1413,8 @@ fn translations_of_what_the_drivers_say() {
     }
     // Noise as the name of something.
     all.retain(|t| !t.contains(char::is_control));
+    let models: BTreeSet<_> = include_str!("mice/compx.tsv").lines().filter_map(|l| l.split('\t').nth(2)).collect();
+    all.retain(|t| !models.contains(t.as_str()));
     // The noise does not get to read every model, and errors are not in what is read.
     let mut left = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
     const DRIVERS: [&str; 18] = ["buttons", "decks", "device", "gamepads", "headsets", "hidpp", "keyboards", "keychron", "keymap", "keys", "lamps", "logitech", "macros", "madlions", "mice", "razer", "usages", "via"];
