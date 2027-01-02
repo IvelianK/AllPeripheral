@@ -375,7 +375,8 @@ mod tests {
         let writes = |id, i: Input, replies: Vec<Vec<u8>>| {
             let f = with_replies(replies);
             let r = write(&f.io(), StealthPro2, id, &i);
-            let text = |m: &[u8]| m.iter().position(|b| *b == b'{').map(|at| String::from_utf8_lossy(&m[at..]).into_owned());
+            // The clock in the header can be a brace.
+            let text = |m: &[u8]| m.windows(2).position(|b| b == b"{\"").map(|at| String::from_utf8_lossy(&m[at..]).into_owned());
             (r, f.sent().iter().filter_map(|m| text(&m.0)).collect::<Vec<_>>())
         };
         assert_eq!(writes("buttons_wheel", n(3), vec![done(0x43)]), (Ok(()), vec![r#"{"0xa20":"5"}"#.into()]));
