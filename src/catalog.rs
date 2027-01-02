@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
 
-use crate::{decks, device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via};
+use crate::{decks, device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via, via_known};
 use serde_json::{Map, Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -1135,11 +1135,22 @@ fn counts(all: &[Entry]) -> [usize; 6] {
     [of(|k| k == "Mouse"), of(|k| k == "Keyboard"), of(|k| !matches!(k, "Mouse" | "Keyboard" | "Controller" | DECK | "Mouse mat" | "Dock or stand")), of(|k| k == "Controller"), of(|k| k == DECK), of(|k| matches!(k, "Mouse mat" | "Dock or stand"))]
 }
 
+/// The keyboards with a published VIA definition that no table has, by name, with their ids.
+fn published() -> BTreeMap<String, Vec<(u16, u16)>> {
+    let listed: BTreeSet<_> = entries().into_iter().flat_map(|e| e.ids).collect();
+    let mut out = BTreeMap::<String, Vec<_>>::new();
+    for (id, definitions) in via_known::all().iter().filter(|(id, _)| !listed.contains(&(id.0, Some(id.1)))) {
+        out.entry(definitions.last().unwrap()["name"].as_str().unwrap().into()).or_default().push(*id);
+    }
+    out
+}
+
 fn list() -> String {
     let brands = brands();
+    let published = published();
     let rows: usize = brands.values().map(Vec::len).sum();
     let number = |n: usize| if n == 0 { String::new() } else { n.to_string() };
-    let mut out = format!("{}\n{rows} models of {} brands. A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |\n|---|---|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1);
+    let mut out = format!("{}\n{rows} models of {} brands, and {} keyboards with VIA in [a list of their own](#keyboards-with-a-built-in-definition). A row can cover several versions of the same device.\n\n| Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |\n|---|---|---|---|---|---|---|\n", INTRO.trim_start(), brands.len() - 1, published.len());
     for all in brands.values() {
         let b = brand(&all[0].name);
         let anchor: String = b.to_lowercase().replace(' ', "-").chars().filter(|c| c.is_alphanumeric() || *c == '-').collect();
@@ -1147,6 +1158,13 @@ fn list() -> String {
         out += &format!("| [{b}](#{anchor}) | {m} | {k} | {h} | {c} | {d} | {a} |\n");
     }
     out += OPEN;
+    let ids: usize = published.values().map(Vec::len).sum();
+    out += &format!("\n### Keyboards with a built-in definition\n\n{} keyboards, with {ids} USB ids, whose definition is published by the [VIA project](https://github.com/the-via/keyboards). None has been tested.\n\n| Keyboard | USB ids |\n|---|---|\n", published.len());
+    let mut names: Vec<_> = published.iter().collect();
+    names.sort_by_key(|(name, _)| name.to_lowercase());
+    for (name, ids) in names {
+        out += &format!("| {name} | {} |\n", ids.iter().map(|(v, p)| format!("`{v:04x}:{p:04x}`")).collect::<Vec<_>>().join(" "));
+    }
     for all in brands.values() {
         out += &format!("\n## {}\n\n| Model | Type | What you can change | USB ids | Tested |\n|---|---|---|---|---|\n", brand(&all[0].name));
         for e in all {
@@ -1179,7 +1197,7 @@ Current Logitech devices say which functions they have, so models that are not i
 
 ## QMK, VIA and Vial
 
-Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, though this has not been tested on real hardware: key assignments, layers, macros, lighting and the menus of its VIA definition. Without a built-in definition, load the VIA file of your keyboard. Vial adds tap dance, combos, key overrides and its own settings. Keychron keyboards also offer polling rate, debounce and per-key lighting and, on the magnetic ones, actuation, Rapid Trigger and opposite keys. On Linux, they may need [a udev rule of their own](packaging.md#keyboards-with-via-or-vial).
+Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, though this has not been tested on real hardware: key assignments, layers, macros, lighting and the menus of its VIA definition. The ones in the list below come with their definition; for any other, load the VIA file of your keyboard. Vial adds tap dance, combos, key overrides and its own settings. Keychron keyboards also offer polling rate, debounce and per-key lighting and, on the magnetic ones, actuation, Rapid Trigger and opposite keys. On Linux, those that are not in the list may need [a udev rule of their own](packaging.md#keyboards-with-via-or-vial).
 ";
 
 /// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
@@ -1194,6 +1212,11 @@ fn rules() -> String {
     for (vid, pid) in entries().into_iter().flat_map(|e| e.ids) {
         vendors.entry(vid).or_default().insert(pid);
     }
+    // Who made a keyboard with VIA often chose its vendor id, so only the known products.
+    let whole: BTreeSet<u16> = vendors.keys().copied().filter(|v| !SHARED.contains(v)).collect();
+    for (vid, pid) in published().into_values().flatten().filter(|id| !whole.contains(&id.0)) {
+        vendors.entry(vid).or_default().insert(Some(pid));
+    }
     let mut out = String::from(
         "# Gives the logged-in user access to supported devices, without administrator rights.\n\
          # sudo cp 60-allperipheral.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger\n\
@@ -1203,7 +1226,7 @@ fn rules() -> String {
     vendors.remove(&0x0cf2);
     for (vid, pids) in vendors {
         // The HID device itself: idVendor would also match a hub of that brand with somebody else's keyboard in it.
-        let ids: Vec<_> = if SHARED.contains(&vid) { pids.into_iter().flatten().map(|p| format!("0003:{vid:04X}:{p:04X}.*")).collect() } else { vec![format!("0003:{vid:04X}:*")] };
+        let ids: Vec<_> = if !whole.contains(&vid) { pids.into_iter().flatten().map(|p| format!("0003:{vid:04X}:{p:04X}.*")).collect() } else { vec![format!("0003:{vid:04X}:*")] };
         out += &format!("KERNEL==\"hidraw*\", KERNELS==\"{}\", TAG+=\"uaccess\"\n", ids.join("|"));
     }
     out += "# Game controllers, over the cable or Bluetooth.\n";
@@ -1213,7 +1236,7 @@ fn rules() -> String {
     }
     out + "# Acer Nitro laptops: the keyboard is on I2C, with no idVendor.\n\
            KERNEL==\"hidraw*\", KERNELS==\"0018:0CF2:5130.*\", TAG+=\"uaccess\"\n\
-           # A QMK or VIA keyboard has whatever vendor id its author chose: docs/packaging.md says how to add yours in a file of its own.\n"
+           # A QMK or VIA keyboard has whatever vendor id its author chose: docs/packaging.md says how to add yours, if it is not here, in a file of its own.\n"
 }
 
 /// With `UPDATE` in the environment, writes them.
