@@ -9,7 +9,7 @@ Adapted to Rust and modified in 2026.
 | Project | Copyright | License | What is used |
 |---|---|---|---|
 | [OpenRazer](https://github.com/openrazer/openrazer/tree/d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd) | 2015 Terri Cain, 2015 Tim Theede and contributors | GPL-2.0-or-later | Razer protocol, table of mice, keyboards, mats and docks, and Kraken headsets |
-| [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB/tree/68d357ca6d6ba8c088170236ca9dfc53f3c5a045) | 2021 Adam Honse and contributors | GPL-2.0-or-later | HID interfaces and key positions of Razer keyboards, Kraken lighting and lighting of other brands' keyboards, mice, mats and stands |
+| [OpenRGB](https://github.com/CalcProgrammer1/OpenRGB/tree/a162efbd79b7cf56871ff06a8508844921ed0bf5) | 2021 Adam Honse and contributors | GPL-2.0-or-later | HID interfaces and key positions of Razer keyboards, Kraken lighting and lighting of other brands' keyboards, mice, mats, stands, headsets and gamepads |
 | [EasyRazer](https://github.com/janeblower/easyrazer/tree/695830eb6d4f6a343d3e804c9d66ab4607fc1e09) | 2026 Jyn | GPL-3.0-or-later | Protocol and layout of the analog Huntsman keyboards |
 | [Solaar](https://github.com/pwr-Solaar/Solaar/tree/e7304c4c451cc9bb4f206a914844525e67856a28) | 2012-2013 Daniel Pavel, 2014-2024 Solaar contributors | GPL-2.0-or-later | HID++ protocol |
 | [libratbag](https://github.com/libratbag/libratbag/tree/f77322f9c8fa3d6ef27685628a5bed8080954ac9) | 2015 Red Hat, Inc., 2015 Benjamin Tissoires, 2015 David Herrmann and contributors | MIT | Mouse protocols of several brands and Logitech onboard memory |

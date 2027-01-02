@@ -26,7 +26,7 @@ for target in TARGETS:
 # Projects whose code or data was adapted. They are not dependencies, so this is maintained by hand.
 ADAPTED = [
     ("OpenRazer", "openrazer/openrazer", "d2ef6275b0a4b8accc30df10993dd0c2ed7f26dd", "GPL-2.0-or-later", "2015 Terri Cain, 2015 Tim Theede and contributors", "Razer protocol, table of mice, keyboards, mats and docks, and Kraken headsets"),
-    ("OpenRGB", "CalcProgrammer1/OpenRGB", "68d357ca6d6ba8c088170236ca9dfc53f3c5a045", "GPL-2.0-or-later", "2021 Adam Honse and contributors", "HID interfaces and key positions of Razer keyboards, Kraken lighting and lighting of other brands' keyboards, mice, mats and stands"),
+    ("OpenRGB", "CalcProgrammer1/OpenRGB", "a162efbd79b7cf56871ff06a8508844921ed0bf5", "GPL-2.0-or-later", "2021 Adam Honse and contributors", "HID interfaces and key positions of Razer keyboards, Kraken lighting and lighting of other brands' keyboards, mice, mats, stands, headsets and gamepads"),
     ("EasyRazer", "janeblower/easyrazer", "695830eb6d4f6a343d3e804c9d66ab4607fc1e09", "GPL-3.0-or-later", "2026 Jyn", "Protocol and layout of the analog Huntsman keyboards"),
     ("Solaar", "pwr-Solaar/Solaar", "e7304c4c451cc9bb4f206a914844525e67856a28", "GPL-2.0-or-later", "2012-2013 Daniel Pavel, 2014-2024 Solaar contributors", "HID++ protocol"),
     ("libratbag", "libratbag/libratbag", "f77322f9c8fa3d6ef27685628a5bed8080954ac9", "MIT", "2015 Red Hat, Inc., 2015 Benjamin Tissoires, 2015 David Herrmann and contributors", "Mouse protocols of several brands and Logitech onboard memory"),
