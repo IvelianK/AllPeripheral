@@ -11,16 +11,21 @@
 0300-3003 brightness:range deck_keys:deck @0
 0300-3010 brightness:range deck_keys:deck @0
 0300-3011 brightness:range deck_keys:deck @0
+03eb-ff01 brightness:range effect:effect keys:offered light:offered @0
+03eb-ff02 brightness:range effect:effect keys:offered light:offered @0
 03f0-018b idle:range @0
 03f0-028c effect:effect @0
 03f0-028e buttons:offered dpi_1:offered light:offered lod:offered low_battery:offered rate:offered
 03f0-0294 effect:effect @0
 03f0-02b5 effect:effect @0
 03f0-02cc eq:bands idle:range sidetone:choice-bool sidetone_level:range voice:choice-bool @148
+03f0-038f brightness:range effect:effect keys:offered light:offered @0
 03f0-03cc sidetone:choice-bool sidetone_level:range @0
 03f0-048c effect:effect @0
 03f0-048e buttons:offered dpi_1:offered light:offered lod:offered low_battery:offered rate:offered
+03f0-0490 brightness:range light:offered light_logo:effect light_strip:effect @0
 03f0-04bf dpi_1:offered light:offered rate:offered
+03f0-058f brightness:range effect:effect keys:offered light:offered @0
 03f0-05b7 idle:range sidetone:choice-bool sidetone_level:range @382
 03f0-068c effect:effect @0
 03f0-068e buttons:offered dpi_1:offered light:offered rate:offered
@@ -32,17 +37,24 @@
 03f0-088e buttons:offered dpi_1:offered light:offered rate:offered
 03f0-089d sidetone:choice-bool sidetone_level:range @0
 03f0-08be eq_preset:offered sidetone:offered
+03f0-08c2 brightness:range effect:effect light:offered @0
 03f0-098c effect:effect @0
 03f0-098d idle:range sidetone:range voice:choice-bool @0
+03f0-098f brightness:range effect:effect keys:offered light:offered @0
 03f0-0995 idle:range mic_gate:choice-bool sidetone:choice-bool sidetone_level:range @172
 03f0-09af brightness:range @0
 03f0-0ac1
 03f0-0c8c
+03f0-0c8e brightness:range effect:effect keys:offered light:offered @0
 03f0-0c9d idle:range sidetone:choice-bool sidetone_level:range @265
+03f0-0cc2 brightness:range effect:effect keys:offered light:offered @0
 03f0-0d8b effect:effect @0
+03f0-0d8f brightness:range light:effect @0
 03f0-0d93 idle:range sidetone:choice-bool @0
 03f0-0e90
 03f0-0f8b effect:effect @0
+03f0-0f8d brightness:range light:effect @0
+03f0-0f8f brightness:range light:effect @0
 03f0-0f98 buttons:offered dpi_1:offered light:offered lod:offered rate:offered
 03f0-0fcc idle:range sidetone:choice-bool sidetone_level:range @214
 0400-1000 brightness:range deck_keys:deck @0
@@ -165,6 +177,7 @@
 04d9-8008 effect:effect keys:offered light:offered @0
 04d9-8009 effect:effect keys:offered light:offered @0
 04d9-a070 light:effect @0
+04d9-a1e8 brightness:range light:effect @0
 04d9-a1fa light:effect @0
 04d9-a292 effect:effect keys:offered light:offered @0
 04d9-a293 effect:effect keys:offered light:offered @0
@@ -197,6 +210,8 @@
 05ac:024f-nuphy-halo75 nuphy_keymap_mac:key_map nuphy_keymap_win:key_map @3
 0600-1000 brightness:range deck_keys:deck @0
 060b-7010 brightness:range effect:effect keys:offered light:offered @0
+0738-2221 brightness:range effect:effect light:offered @0
+0738-a221 brightness:range effect:effect light:offered @0
 093a-522c buttons:offered debounce:offered dpi_1:offered led:offered lod:offered rate:offered sensor:offered sleep:offered stages:offered
 093a-622c buttons:offered debounce:offered dpi_1:offered lod:offered rate:offered sensor:offered sleep:offered stages:offered
 093a-e010 dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number lod:choice-number motion_sync:toggle rate:choice-number @1,50
@@ -206,14 +221,25 @@
 093a-eb02 dpi_1:offered lod:offered rate:offered
 0951-16be effect:effect keys:offered light:offered @0
 0951-16c4
+0951-16d3 brightness:range light:offered light_logo:effect light_strip:effect @0
+0951-16d7 brightness:range light:effect @0
+0951-16dc brightness:range effect:effect keys:offered light:offered @0
+0951-16de brightness:range light:effect @0
 0951-16e1 buttons:offered dpi_1:offered light:offered rate:offered
 0951-16e2 buttons:offered dpi_1:offered light:offered rate:offered
+0951-16e4 brightness:range light:offered light_logo:effect light_wheel:effect @0
+0951-16e6 brightness:range effect:effect keys:offered light:offered @0
 0951-16ea idle:offered sidetone:offered
 0951-16eb idle:offered sidetone:offered
 0951-16ed sidetone:choice-bool @52
+0951-1705 brightness:range light:effect @0
+0951-1711 brightness:range effect:effect keys:offered light:offered @0
 0951-1718 idle:offered sidetone:offered
 0951-171f effect:effect @0
 0951-1723
+0951-1727 brightness:range light:effect @0
+0951-1734 brightness:range effect:effect keys:offered light:offered @0
+0951-1741 brightness:range light:effect @0
 0951-1749
 09da-3666 light:effect @0
 09da-37ea light:effect @0
@@ -227,13 +253,16 @@
 0b00-1001 brightness:range deck_keys:deck @0
 0b00-1005 brightness:range deck_keys:deck @0
 0b05-1816 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number profile:choice-number rate:choice-number @22
+0b05-181c brightness:range light:offered light_logo:effect light_side:effect light_wheel:effect @0
+0b05-1824 brightness:range light:offered light_logo:effect light_side:effect light_wheel:effect @0
 0b05-1835 brightness:range effect:effect light:offered @0
 0b05-1845 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @22
 0b05-1846 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:offered light_base:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @1
 0b05-1847 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect profile:choice-number rate:choice-number @5
+0b05-184d brightness:range effect:effect keys:offered light:offered @0
 0b05-185b angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect lod:choice-number profile:choice-number rate:choice-number @4
 0b05-1866 brightness:range effect:effect light:offered @0
-0b05-1875 brightness:range effect:effect light:offered @0
+0b05-1875 brightness:range effect:effect keys:offered light:offered @0
 0b05-1877 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @10
 0b05-1890 brightness:range light:effect @0
 0b05-1891 brightness:range light:effect @0
@@ -241,32 +270,32 @@
 0b05-1899 brightness:range effect:effect light:offered @0
 0b05-189e brightness:range light:effect @0
 0b05-18a0 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number sleep:choice-number @10
-0b05-18aa brightness:range effect:effect light:offered @0
-0b05-18af brightness:range effect:effect light:offered @0
+0b05-18aa brightness:range effect:effect keys:offered light:offered @0
+0b05-18af brightness:range effect:effect keys:offered light:offered @0
 0b05-18b1 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @10
 0b05-18b4 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range lod:choice-number profile:choice-number rate:choice-number sleep:choice-number @1
 0b05-18c5 brightness:range light:effect @0
 0b05-18cd angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number light:effect light_base:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @16
-0b05-18cf brightness:range effect:effect light:offered @0
+0b05-18cf brightness:range effect:effect keys:offered light:offered @0
 0b05-18d9 brightness:range light:effect @0
 0b05-18dd angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number @30
 0b05-18e1 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number @7
 0b05-18e3 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @20
 0b05-18e5 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @40
-0b05-18f8 brightness:range effect:effect light:offered @0
+0b05-18f8 brightness:range effect:effect keys:offered light:offered @0
 0b05-1906 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @7
 0b05-1908 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @1
-0b05-190c brightness:range effect:effect light:offered @0
+0b05-190c brightness:range effect:effect keys:offered light:offered @0
 0b05-1910 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect profile:choice-number rate:choice-number @7
-0b05-193c brightness:range effect:effect light:offered @0
-0b05-193e brightness:range effect:effect light:offered @0
+0b05-193c brightness:range effect:effect keys:offered light:offered @0
+0b05-193e brightness:range effect:effect keys:offered light:offered @0
 0b05-1943 effect:effect mic_noise:choice-number @0
 0b05-1945 brightness:range effect:effect light:offered @0
 0b05-1947 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @13
 0b05-1949 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @11
-0b05-194b brightness:range effect:effect light:offered @0
-0b05-1951 brightness:range effect:effect light:offered @0
-0b05-1954 brightness:range effect:effect light:offered @0
+0b05-194b brightness:range effect:effect keys:offered light:offered @0
+0b05-1951 brightness:range effect:effect keys:offered light:offered @0
+0b05-1954 brightness:range effect:effect keys:offered light:offered @0
 0b05-1956 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number @0
 0b05-1958 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range light:effect light_logo:effect light_wheel:effect lod:choice-number profile:choice-number rate:choice-number @13
 0b05-195b effect:effect mic_noise:choice-number @0
@@ -281,15 +310,15 @@
 0b05-197f angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @16
 0b05-1994 brightness:range light:effect @0
 0b05-19b6 brightness:range effect:effect light:offered @0
-0b05-19d0 brightness:range effect:effect light:offered @0
+0b05-19d0 brightness:range effect:effect keys:offered light:offered @0
 0b05-19d2 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number @4
 0b05-19f4 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @4
-0b05-19f6 brightness:range effect:effect light:offered @0
-0b05-19f8 brightness:range effect:effect light:offered @0
-0b05-19fc brightness:range effect:effect light:offered @0
-0b05-19fe brightness:range effect:effect light:offered @0
+0b05-19f6 brightness:range effect:effect keys:offered light:offered @0
+0b05-19f8 brightness:range effect:effect keys:offered light:offered @0
+0b05-19fc brightness:range effect:effect keys:offered light:offered @0
+0b05-19fe brightness:range effect:effect keys:offered light:offered @0
 0b05-1a03 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number lod:choice-number profile:choice-number rate:choice-number @1
-0b05-1a05 brightness:range effect:effect light:offered @0
+0b05-1a05 brightness:range effect:effect keys:offered light:offered @0
 0b05-1a18 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @16
 0b05-1a1a angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @4
 0b05-1a24 angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_stage:choice-number profile:choice-number rate:choice-number @10
@@ -300,16 +329,16 @@
 0b05-1a68 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @31
 0b05-1a70 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @17
 0b05-1a72 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @1
-0b05-1a83 brightness:range effect:effect keymap:key_map lever_custom:toggle lever_effect:toggle lever_light:toggle lever_media:toggle lever_screen:toggle lever_volume:toggle light:offered low_battery:range profile:choice-number saver:choice-number sleep:choice-number @1,3
-0b05-1a85 brightness:range effect:effect keymap:key_map lever_custom:toggle lever_effect:toggle lever_light:toggle lever_media:toggle lever_screen:toggle lever_volume:toggle light:offered low_battery:range profile:choice-number saver:choice-number sleep:choice-number @1,7
+0b05-1a83 brightness:range effect:effect keymap:key_map keys:offered lever_custom:toggle lever_effect:toggle lever_light:toggle lever_media:toggle lever_screen:toggle lever_volume:toggle light:offered low_battery:range profile:choice-number saver:choice-number sleep:choice-number @1,3
+0b05-1a85 brightness:range effect:effect keymap:key_map keys:offered lever_custom:toggle lever_effect:toggle lever_light:toggle lever_media:toggle lever_screen:toggle lever_volume:toggle light:offered low_battery:range profile:choice-number saver:choice-number sleep:choice-number @1,6
 0b05-1a88 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect light_logo:effect light_wheel:effect profile:choice-number rate:choice-number @4
 0b05-1a8d angle_snap:toggle buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number low_battery:range profile:choice-number rate:choice-number sleep:choice-number @13
 0b05-1a92 acceleration:range angle_snap:toggle brightness:range buttons:key_map debounce:choice-number deceleration:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @1
 0b05-1a94 acceleration:range angle_snap:toggle brightness:range buttons:key_map debounce:choice-number deceleration:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @31
 0b05-1a9b angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect profile:choice-number rate:choice-number @1
-0b05-1aae brightness:range effect:effect light:offered @0
-0b05-1ab3 brightness:range effect:effect light:offered @0
-0b05-1ab5 brightness:range effect:effect light:offered @0
+0b05-1aae brightness:range effect:effect keys:offered light:offered @0
+0b05-1ab3 brightness:range effect:effect keys:offered light:offered @0
+0b05-1ab5 brightness:range effect:effect keys:offered light:offered @0
 0b05-1ace angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @13
 0b05-1ad0 angle_snap:toggle brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range motion_sync:toggle profile:choice-number rate:choice-number rotation:range sleep:choice-number stages:range @31
 0b05-1ad3 anc:choice-number anc_adaptive:choice-bool anc_level:choice-number dirac:choice-bool effect:effect eq:bands eq_on:choice-bool voice:choice-number @3
@@ -318,17 +347,17 @@
 0b05-1afa brightness:range effect:effect eq:bands eq_on:choice-bool idle:choice-number low_battery:range mic_noise:choice-number sidetone:range voice:choice-number @3
 0b05-1b0a angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @7
 0b05-1b0c angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @1
-0b05-1b12 brightness:range effect:effect light:offered @0
+0b05-1b12 brightness:range effect:effect keys:offered light:offered @0
 0b05-1b16 angle_snap:toggle brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @16
-0b05-1b30 brightness:range effect:effect light:offered @0
+0b05-1b30 brightness:range effect:effect keys:offered light:offered @0
 0b05-1b63 angle_snap:toggle brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number stages:range @1
 0b05-1b67 acceleration:range angle_snap:toggle brightness:range buttons:key_map debounce:choice-number deceleration:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number @16
-0b05-1b78 brightness:range effect:effect light:offered @0
+0b05-1b78 brightness:range effect:effect keys:offered light:offered @0
 0b05-1b84 brightness:range effect:effect eq:bands eq_on:choice-bool idle:choice-number low_battery:range mic_noise:choice-bool sidetone:range voice:choice-number @1
 0b05-1c0c angle_snap:toggle brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect light_base:effect light_logo:effect light_wheel:effect lod:choice-number low_battery:range profile:choice-number rate:choice-number rotation:range sleep:choice-number stages:range @37
 0b05-1c56 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect low_battery:range profile:choice-number rate:choice-number sleep:choice-number @4
 0b05-1c57 angle_snap:toggle brightness:range buttons:key_map debounce:choice-number dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number light:effect low_battery:range profile:choice-number rate:choice-number sleep:choice-number @16
-0b05-1c5e brightness:range effect:effect light:offered @0
+0b05-1c5e brightness:range effect:effect keys:offered light:offered @0
 0b05-1c69 angle_snap:toggle brightness:range buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_color_1:effect dpi_color_2:effect dpi_color_3:effect dpi_color_4:effect dpi_stage:choice-number light:effect lod:choice-number low_battery:range motion_sync:toggle profile:choice-number rate:choice-number rotation:range sleep:choice-number stages:range @1
 0b05-1c7d brightness:range effect:effect light:offered travel:range @0
 0b05-1c8d brightness:range light:effect @0
@@ -396,6 +425,7 @@
 0fd9-00b9 brightness:range deck_keys:deck @0
 0fd9-00ba brightness:range deck_keys:deck @0
 0fd9-00e4 brightness:range deck_keys:deck @0
+1038-0616 effect:effect keys:offered light:offered @0
 1038-113a effect:effect keys:offered light:offered @0
 1038-1202 brightness:range effect:effect light:offered @0
 1038-1206 brightness:range effect:effect light:offered @0
@@ -421,7 +451,7 @@
 1038-12d7 idle:range mic_volume:range sidetone:range @0
 1038-12e0 anc:choice-number anc_ambient:range bright_screen:range bright_screen_idle:choice-number bt_call:choice-number bt_on:choice-bool eq:bands eq_preset:choice-number gain:choice-number idle:choice-number lights:choice-bool line_out:choice-number long_range:choice-bool mic_light:range mic_volume:range sidetone:range stream_aux:range stream_main:range stream_mic:range @0,18
 1038-12e5 anc:choice-number anc_ambient:range bright_screen:range bright_screen_idle:choice-number bt_call:choice-number bt_on:choice-bool eq:bands eq_preset:choice-number gain:choice-number idle:choice-number lights:choice-bool line_out:choice-number long_range:choice-bool mic_light:range mic_volume:range sidetone:range stream_aux:range stream_main:range stream_mic:range @3
-1038-12ec eq:bands mic_light:range mic_volume:range sidetone:range @0
+1038-12ec eq:bands light:offered light_left:effect light_right:effect mic_light:range mic_volume:range sidetone:range @0
 1038-12f2 eq:bands idle:range limiter:choice-bool mic_light:range mic_volume:range sidetone:range @20
 1038-12f6 eq:bands idle:range limiter:choice-bool mic_light:range mic_volume:range sidetone:range @23
 1038-12fa bright_screen:range bright_screen_idle:choice-number eq:bands eq_preset:choice-number gain:choice-number line_out:choice-number mic_volume:range sidetone:range stream_aux:range stream_main:range stream_mic:range @0
@@ -576,7 +606,9 @@
 10f5-5001 brightness:range effect:effect keys:offered light:offered @0
 10f5-501b brightness:range effect:effect keys:offered light:offered @0
 10f5-5023 brightness:range effect:effect keys:offered light:offered @0
+10f5-5024 brightness:range effect:effect light:offered @0
 10f5-502c angle_snap:offered bright_screen:offered buttons:offered debounce:offered dpi_1:offered light:offered lod:offered motion_sync:offered profile:offered rate:offered rotation:offered saver:offered sleep:offered vibration:offered
+10f5-503a brightness:range effect:effect keys:offered light:offered @0
 11c0-5505 buttons:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 1200-2014 brightness:range deck_keys:deck @0
 1200-2026 brightness:range deck_keys:deck @0
@@ -587,6 +619,7 @@
 1395-0101 mic_noise:choice-bool sidetone:range @90
 1395-0303 mic_noise:offered sidetone:offered
 145f-0248 brightness:range light:effect @0
+145f-026d brightness:range light:effect @0
 1462-1562 brightness:range effect:effect light:offered @0
 1462-1563 brightness:range effect:effect light:offered @0
 1462-1564 brightness:range effect:effect light:offered @0
@@ -637,6 +670,7 @@
 1532-0065 bright_logo:range dpi:range light:offered light_logo:effect rate:choice-number @0
 1532-0067 bright_all:range dpi:range light:offered light_all:effect rate:choice-number @0
 1532-0068 brightness:range light:effect @0
+1532-0069 bright_all:range light:offered light_all:effect @0
 1532-006a bright_logo:range dpi:range light:offered light_logo:effect rate:choice-number @0
 1532-006b bright_logo:range dpi:range light:offered light_logo:effect rate:choice-number @0
 1532-006c bright_left:range bright_logo:range bright_right:range bright_wheel:range buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dpi:range light:offered light_left:effect light_logo:effect light_right:effect light_wheel:effect macros:offered profile:offered rate:choice-number @0,2,5,8,14,20
@@ -665,7 +699,7 @@
 1532-008f bright_all:range bright_logo:range bright_wheel:range buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dpi:range idle:range light:offered light_all:effect light_logo:effect light_wheel:effect low_battery:range macros:offered profile:offered rate:choice-number sleep:offered @0,2,5,8,11,14
 1532-0090 bright_all:range bright_logo:range bright_wheel:range buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dock_light:effect dpi:range idle:range light:offered light_all:effect light_logo:effect light_wheel:effect low_battery:range macros:offered profile:offered rate:choice-number sleep:offered @0,2,5,8,17,53
 1532-0091 bright_logo:range dpi:range light:offered light_logo:effect rate:choice-number @0
-1532-0093 dpi:range rate:choice-number @0
+1532-0093 bright_all:range dpi:range light:offered light_all:effect rate:choice-number @0
 1532-0094 buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dpi:range idle:range low_battery:range macros:macros profile:offered rate:choice-number sleep:offered @0,2,8,11,14,20,426
 1532-0095 buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dpi:range idle:range low_battery:range macros:offered profile:offered rate:choice-number sleep:offered @0,2,5,11,14,50
 1532-0096 bright_left:range bright_wheel:range buttons:key_map buttons_2:key_map buttons_3:key_map buttons_4:key_map buttons_5:key_map dpi:range light:offered light_left:effect light_wheel:effect macros:offered profile:offered rate:choice-number @0,2,5,8,11,14
@@ -837,6 +871,7 @@
 1532-02a7 brightness:range effect:effect keymap:key_map macros:macros profile:choice-number rt_continuous:toggle snap_tap:key_pair travel:key_travel @0
 1532-02b0 brightness:range effect:effect keymap:key_map macros:macros profile:choice-number rt_continuous:toggle snap_tap:key_pair travel:key_travel @0
 1532-02b3 brightness:range effect:effect game:toggle light:offered rate:choice-number @0
+1532-02b4 brightness:range effect:effect game:toggle light:offered @0
 1532-02b6 brightness:range effect:effect light:offered @0
 1532-02b8 brightness:range effect:effect light:offered @0
 1532-02b9 brightness:range effect:effect game:toggle light:offered low_battery:range @0
@@ -859,6 +894,7 @@
 1532-02e0 brightness:range effect:effect light:offered @0
 1532-02e1 brightness:range effect:effect light:offered @0
 1532-02e3 brightness:range effect:effect game:toggle light:offered @0
+1532-02e4 brightness:range effect:effect game:toggle light:offered @0
 1532-02e5 brightness:range effect:effect keymap:key_map macros:macros profile:choice-number rt_continuous:toggle snap_tap:key_pair travel:key_travel @0
 1532-02e6 brightness:range effect:effect keymap:key_map macros:macros profile:choice-number rt_continuous:toggle snap_tap:key_pair travel:key_travel @0
 1532-02ea brightness:range effect:effect game:toggle light:offered @0
@@ -909,6 +945,7 @@
 1532-0c05 brightness:range light:effect @0
 1532-0c06 brightness:range light:effect @0
 1532-0c08 brightness:range light:effect @0
+1532-0f03 brightness:range effect:effect light:offered @0
 1532-0f07 brightness:range light:effect @0
 1532-0f08 brightness:range light:effect @0
 1532-0f0d brightness:range light:effect @0
@@ -924,6 +961,7 @@
 17ef-a07d eq_preset:offered idle:offered limiter:offered mic_rotate:offered sidetone:offered voice:offered
 1915-0723
 1915-073c
+195d-1016 brightness:range light:offered light_logo:effect light_wheel:effect @0
 195d-2061 effect:effect keys:offered light:offered @0
 19f5-1028
 1a2c-1511 brightness:range effect:effect keys:offered light:offered @0
@@ -953,6 +991,7 @@
 1b1c-0a64 brightness:range idle:range lights:choice-bool sidetone:range @2
 1b1c-0a69 brightness:range idle:range lights:choice-bool @2
 1b1c-0a6b brightness:range idle:range lights:choice-bool @2
+1b1c-0a73 brightness:range idle:range lights:choice-bool @2
 1b1c-0a75 lights:choice-bool sidetone:offered @31
 1b1c-0a8f idle:range sidetone:range @0
 1b1c-0a97 idle:range sidetone:range @0
@@ -985,73 +1024,77 @@
 1b1c-1b44 effect:effect keys:offered light:offered @0
 1b1c-1b48 effect:effect keys:offered light:offered @0
 1b1c-1b49 brightness:range effect:effect light:offered @0
-1b1c-1b4c angle_snap:toggle button_response:toggle dpi:range rate:choice-number @52
+1b1c-1b4b angle_snap:offered dpi_1:offered light:offered lod:offered rate:offered
+1b1c-1b4c angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @52,64
 1b1c-1b4f effect:effect keys:offered light:offered @0
+1b1c-1b51 angle_snap:offered dpi_1:offered light:offered lod:offered
 1b1c-1b55 brightness:range effect:effect light:offered @0
 1b1c-1b5a angle_snap:offered dpi_1:offered light:offered rate:offered
 1b1c-1b5c angle_snap:offered dpi_1:offered light:offered rate:offered
 1b1c-1b5d angle_snap:offered dpi_1:offered light:offered rate:offered
-1b1c-1b5e angle_snap:toggle button_response:toggle dpi:range rate:choice-number @9,89,110
+1b1c-1b5e angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @9,89,93,110
 1b1c-1b65 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b66 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b6b effect:effect keys:offered light:offered @0
 1b1c-1b6e bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,11
-1b1c-1b70 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @0,43,98
+1b1c-1b70 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @0,43,98,565
 1b1c-1b73 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
 1b1c-1b74 angle_snap:offered dpi_1:offered light:offered rate:offered
 1b1c-1b75 angle_snap:offered dpi_1:offered light:offered rate:offered
-1b1c-1b79 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @12,16
-1b1c-1b7a angle_snap:toggle button_response:toggle dpi:range rate:choice-number @66,129,157
+1b1c-1b79 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @12,16,109
+1b1c-1b7a angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @66,129,157,158
 1b1c-1b7c bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,71
 1b1c-1b7d bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,35,735
-1b1c-1b7e angle_snap:toggle button_response:toggle dpi:range rate:choice-number @6,14,103
+1b1c-1b7e angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @6,14,57,103
 1b1c-1b7f angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
-1b1c-1b80 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @39,48,207,248
+1b1c-1b80 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @39,48,207,248,478
 1b1c-1b81 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b82 effect:effect keys:offered light:offered @0
 1b1c-1b83 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,11
 1b1c-1b89 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,23,820
 1b1c-1b8b angle_snap:offered dpi_1:offered light:offered lod:offered rate:offered
 1b1c-1b8d bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5
-1b1c-1b93 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @3,70,73
-1b1c-1b94 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @1
-1b1c-1b98 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @28,29,39,66
-1b1c-1b9e angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @1
+1b1c-1b93 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @3,70,73,112
+1b1c-1b94 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @1,70
+1b1c-1b98 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @28,29,39,66
+1b1c-1b9b brightness:range light:offered light_left:effect light_logo:effect light_right:effect @0
+1b1c-1b9e angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @1,172
 1b1c-1ba0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,71
 1b1c-1ba1 effect:effect light:offered @0
 1b1c-1ba4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,41
 1b1c-1ba5 effect:effect keys:offered light:offered @0
 1b1c-1ba6 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1bab bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,86
-1b1c-1bac angle_snap:toggle button_response:toggle dpi:range rate:choice-number @19,141,165,196
+1b1c-1bac angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @19,141,165,196
 1b1c-1bad bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,14
 1b1c-1baf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,14
-1b1c-1bb2 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @12,64,65,100
+1b1c-1bb2 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @12,64,65,100,109
 1b1c-1bb3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,8
-1b1c-1bb5 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @28
+1b1c-1bb5 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @28
 1b1c-1bb6 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
-1b1c-1bb8 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @1
+1b1c-1bb8 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @1,286
 1b1c-1bb9 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,68,409
-1b1c-1bba angle_snap:toggle button_response:toggle dpi:range rate:choice-number @10,145
+1b1c-1bba angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @10,145
 1b1c-1bc0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,23
 1b1c-1bc3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,5
 1b1c-1bc4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,11
 1b1c-1bc5 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,17
 1b1c-1bc6 effect:effect keys:offered light:offered @0
 1b1c-1bc7 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
+1b1c-1bc9 brightness:range light:offered light_left:effect light_logo:effect light_right:effect @0
 1b1c-1bcf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
 1b1c-1bd3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,38
 1b1c-1bd4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,29
-1b1c-1bd6 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @45,52
+1b1c-1bd6 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @45,52
 1b1c-1bd7 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
-1b1c-1bdb angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @120,133,134
+1b1c-1bdb angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @120,133,134,391
 1b1c-1bdc angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
-1b1c-1be3 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @9,17,31
+1b1c-1be3 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @9,17,31,139
 1b1c-1bed bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
-1b1c-1bf0 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @30,54,137,180,181
-1b1c-1bf1 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @46,47,55
-1b1c-1bf2 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @24,26,82
-1b1c-1bfb angle_snap:toggle button_response:toggle dpi:range rate:choice-number @19,29,87,154
+1b1c-1bf0 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @54,114,137,180,181,219
+1b1c-1bf1 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @46,47,55,114
+1b1c-1bf2 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @24,26,82,361
+1b1c-1bfb angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @19,29,87,154,338
 1b1c-1bfd bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @8,47
 1b1c-1bfe bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,29
 1b1c-1bff bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,5
@@ -1066,27 +1109,28 @@
 1b1c-2b00 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-2b01 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @8
 1b1c-2b02 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
-1b1c-2b03 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @24,36,81,110
+1b1c-2b03 angle_snap:toggle brightness:range button_response:toggle dpi:range rate:choice-number @24,36,81,110,328
 1b1c-2b04 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,11,427
 1b1c-2b05 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,23
-1b1c-2b08 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @109,184
+1b1c-2b08 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @109,184,514
 1b1c-2b0a bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,11,859
 1b1c-2b10 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,14
 1b1c-2b11 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,8
 1b1c-2b14 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
-1b1c-2b1c angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @2,12,14,35
+1b1c-2b1c angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @2,12,14,137
 1b1c-2b20 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,8
-1b1c-2b22 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @50,57,96,124
+1b1c-2b22 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @50,57,96,124,125
 1b1c-2b25 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5,8,26,35
 1b1c-2b28 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @5,17,20,35
 1b1c-2b29 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @8,17,32,56,98
 1b1c-2b2a angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @5,11,14,47,65
-1b1c-2b2e angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @10,28,43
-1b1c-2b32 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @12,13
+1b1c-2b2e angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @10,28,43
+1b1c-2b32 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @12,13,124
 1b1c-2b34 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5
 1b1c-2b35 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,14,20,23,86
-1b1c-2b42 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @73,99,115,123,137
-1b1c-2b43 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @6,7,8,25
+1b1c-2b42 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @28,73,99,115,123,137
+1b1c-2b43 angle_snap:toggle brightness:range button_response:toggle dpi:range lod:choice-number rate:choice-number @7,8,20,25,852
+1c4f-ee88 brightness:range effect:effect keys:offered light:offered @0
 1d57-201b angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
 1d57-201c angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
 1d57-2055 angle_snap:offered debounce:offered dpi_1:offered light:offered motion_sync:offered profile:offered rate:offered ripple:offered sleep:offered
@@ -1164,6 +1208,7 @@
 1e7d-3a34 lights:choice-bool @0
 1e7d-3a37 idle:range lights:choice-bool @0
 1e7d-69a0 brightness:range effect:effect light:offered @0
+1ea7-0907 brightness:range effect:effect keys:offered light:offered @0
 1ea7-4011 buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_6:range profile:choice-number @1,2
 22d4-1316 angle_snap:offered buttons:offered dpi_1:offered light:offered lod:offered profile:choice-number rate:offered rotation:offered @0
 22d4-1503 brightness:range light:effect @0
@@ -1573,13 +1618,19 @@
 2dc8-5200
 2dc8-6013 buttons:offered edited_profile:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 2ea8-2125 brightness:range effect:effect keys:offered light:offered @0
-2f0e-0101 brightness:range effect:effect light:offered @0
-2f0e-0102 brightness:range effect:effect light:offered @0
+2f0e-0101 brightness:range effect:effect keys:offered light:offered @0
+2f0e-0102 brightness:range effect:effect keys:offered light:offered @0
 2f0e-0105 brightness:range effect:effect light:offered @0
 3057-1001 mode:choice-number rate:choice-number @9,12
 3057-1002 mode:choice-number rate:choice-number @3
 3057-2001 mode:choice-number rate:choice-number @0
 3057-2002 mode:choice-number rate:choice-number @0
+3061-4700 effect:effect keys:offered light:offered @0
+3061-4701 effect:effect keys:offered light:offered @0
+3061-4720 effect:effect light:offered @0
+3061-4770 effect:effect keys:offered light:offered @0
+3061-4771 effect:effect keys:offered light:offered @0
+3061-4772 effect:effect keys:offered light:offered @0
 30fa-1030 brightness:range light:effect @0
 30fa-1040 brightness:range light:effect @0
 30fa-1440 brightness:range light:effect @0
@@ -1599,7 +1650,23 @@
 3151-5029 brightness:range effect:effect light:offered @0
 3151-5043 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered
 3151-5045 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered
+31d6-006e brightness:range effect:effect keys:offered light:offered underglow:effect @0
 31e3-0000 actuation_1:range actuation_2:range actuation_3:range actuation_4:range brightness_1:range brightness_2:range brightness_3:range brightness_4:range profile:choice-number rapid_trigger_1:toggle rapid_trigger_2:toggle rapid_trigger_3:toggle rapid_trigger_4:toggle rt_continuous_1:toggle rt_continuous_2:toggle rt_continuous_3:toggle rt_continuous_4:toggle rt_press_1:range rt_press_2:range rt_press_3:range rt_press_4:range rt_release_1:range rt_release_2:range rt_release_3:range rt_release_4:range tachyon_1:toggle tachyon_2:toggle tachyon_3:toggle tachyon_4:toggle @0,3,6,18
+31e3-1100 brightness:range effect:effect keys:offered light:offered @0
+31e3-1101 brightness:range effect:effect keys:offered light:offered @0
+31e3-1102 brightness:range effect:effect keys:offered light:offered @0
+31e3-1200 brightness:range effect:effect keys:offered light:offered @0
+31e3-1201 brightness:range effect:effect keys:offered light:offered @0
+31e3-1202 brightness:range effect:effect keys:offered light:offered @0
+31e3-1210 brightness:range effect:effect keys:offered light:offered @0
+31e3-1211 brightness:range effect:effect keys:offered light:offered @0
+31e3-1212 brightness:range effect:effect keys:offered light:offered @0
+31e3-1220 brightness:range effect:effect keys:offered light:offered @0
+31e3-1221 brightness:range effect:effect keys:offered light:offered @0
+31e3-1222 brightness:range effect:effect keys:offered light:offered @0
+31e3-1300 brightness:range effect:effect keys:offered light:offered @0
+31e3-1301 brightness:range effect:effect keys:offered light:offered @0
+31e3-1302 brightness:range effect:effect keys:offered light:offered @0
 320f-22a0 angle_snap:offered debounce:offered dpi_1:offered light:offered lod:offered motion_sync:offered rate:offered rotation:offered sleep:offered stages:offered
 320f-22b6 angle_snap:offered debounce:offered dpi_1:offered lod:offered motion_sync:offered rate:offered rotation:offered sleep:offered stages:offered
 320f-22b7 angle_snap:offered debounce:offered dpi_1:offered light:offered lod:offered motion_sync:offered rate:offered rotation:offered sleep:offered stages:offered
@@ -1650,6 +1717,7 @@
 3367-1980 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number lod:choice-number max_fps:toggle motion_sync:toggle rate:choice-number slamclick:toggle @2,14,62
 3367-1982 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number lod:choice-number max_fps:toggle motion_sync:toggle rate:choice-number ripple:toggle slamclick:toggle @2,8
 3367-1984 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_stage:choice-number lod:choice-number max_fps:toggle motion_sync:toggle rate:choice-number ripple:toggle slamclick:toggle @2,5,65
+3402-0300 effect:effect keys:offered light:offered @0
 3434-0001 back_brightness:range back_effect:range combos:key_map combos_2:key_map combos_3:key_map glow_brightness:range glow_effect:range glow_hue:range glow_saturation:range glow_speed:range kc_debounce:choice-number kc_debounce_time:range kc_lights_off:range kc_nkro:toggle kc_pair_10:key_pair kc_pair_11:key_pair kc_pair_12:key_pair kc_pair_1:key_pair kc_pair_2:key_pair kc_pair_3:key_pair kc_pair_4:key_pair kc_pair_5:key_pair kc_pair_6:key_pair kc_pair_7:key_pair kc_pair_8:key_pair kc_pair_9:key_pair kc_pair_mode_10:choice-number kc_pair_mode_11:choice-number kc_pair_mode_12:choice-number kc_pair_mode_1:choice-number kc_pair_mode_2:choice-number kc_pair_mode_3:choice-number kc_pair_mode_4:choice-number kc_pair_mode_5:choice-number kc_pair_mode_6:choice-number kc_pair_mode_7:choice-number kc_pair_mode_8:choice-number kc_pair_mode_9:choice-number kc_polling_rate:choice-number kc_sleep:range keymap:key_map keymap_2:key_map keymap_3:key_map keymap_4:key_map led_brightness:range led_effect:range led_speed:range macros:macros matrix_brightness:range matrix_effect:range matrix_hue:range matrix_saturation:range matrix_speed:range qmk_10:range qmk_11:range qmk_12:range qmk_13:range qmk_14:range qmk_15:range qmk_16:range qmk_17:range qmk_18:range qmk_19:range qmk_1_0:toggle qmk_1_1:toggle qmk_1_2:toggle qmk_1_3:toggle qmk_20:range qmk_21_0:toggle qmk_21_1:toggle qmk_21_2:toggle qmk_21_3:toggle qmk_21_4:toggle qmk_21_5:toggle qmk_21_6:toggle qmk_21_7:toggle qmk_21_8:toggle qmk_21_9:toggle qmk_22:toggle qmk_23:toggle qmk_24:toggle qmk_25:range qmk_26:toggle qmk_27:range qmk_2:range qmk_3_0:toggle qmk_3_1:toggle qmk_3_2:toggle qmk_3_3:toggle qmk_3_4:toggle qmk_3_5:toggle qmk_3_6:toggle qmk_4:range qmk_5:range qmk_6:range qmk_7:range qmk_8_0:toggle qmk_8_1:toggle qmk_8_2:toggle qmk_8_3:toggle qmk_9:range tap_dance:key_map tap_dance_2:key_map tap_dance_time_1:range tap_dance_time_2:range vialrgb_brightness:range vialrgb_effect:choice-number vialrgb_hue:range vialrgb_saturation:range vialrgb_speed:range @0,1,2,14,17,20,26,810
 3434-d028 buttons:offered debounce:offered dpi_1:offered lod:offered profile:offered rate:offered sleep:offered wheel_invert:offered
 3434-d030 angle_snap:toggle debounce:range dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle rate:choice-number ripple:toggle wheel_invert:toggle @5,11,62
@@ -1672,7 +1740,7 @@
 3537-0913 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-0914 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-100b buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
-3537-100f buttons:key_map stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @0
+3537-100f buttons:key_map effect:effect stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @0
 3537-101d buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-102a buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-1032 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
@@ -1682,7 +1750,7 @@
 3537-103d buttons:offered gyro:offered profile:offered rate:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-103e buttons:offered effect:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-1053 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
-3537-1098 buttons:key_map stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @6
+3537-1098 buttons:key_map effect:effect stick_left_end:range stick_left_least:range stick_left_round:toggle stick_left_start:range stick_right_end:range stick_right_least:range stick_right_round:toggle stick_right_start:range stick_swap:toggle trigger_left_end:range trigger_left_quick:toggle trigger_left_start:range trigger_right_end:range trigger_right_quick:toggle trigger_right_start:range vibration_left:range vibration_right:range @6
 3537-10b7 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-10b9 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
 3537-10c5 buttons:offered effect:offered gyro:offered profile:offered rate:offered sleep:offered stick_left_start:offered trigger_left_start:offered vibration_left:offered
@@ -2234,6 +2302,7 @@
 6603-1002 brightness:range deck_keys:deck @0
 6603-1003 brightness:range deck_keys:deck @0
 6603-1014 brightness:range deck_keys:deck @0
+8089-0007 brightness:range effect:effect light:offered @0
 9886-002a eq:bands idle:choice-number mic_eq:choice-number mic_volume:range noise:choice-number preset:choice-number prompts:range sidetone:range stream:offered stream_aux:range stream_chat:range stream_game:range stream_mic:range @39
 9886-002c eq:bands idle:choice-number mic_eq:choice-number mic_volume:range noise:choice-number preset:choice-number prompts:range sidetone:range stream:offered stream_aux:range stream_chat:range stream_game:range stream_mic:range @116
 9886-0038 eq:offered mic_volume:offered sidetone:offered stream:offered
@@ -2286,7 +2355,7 @@ evision-320f:505b evision_brightness:range evision_debounce:range evision_effect
 evision-320f:50f6 evision_brightness:range evision_effect:effect evision_profile:choice-number evision_speed:range @0
 evision-3299:0012 evision_brightness:range evision_edge:choice-number evision_effect:effect evision_profile:choice-number evision_speed:range @6
 fake
-hyperx-alloy-origins origins_alt_f4:toggle origins_alt_tab:toggle origins_brightness:range origins_ctrl_esc:toggle origins_game:toggle origins_profile:choice-number origins_shift_tab:toggle @9
+hyperx-alloy-origins effect:effect origins_alt_f4:toggle origins_alt_tab:toggle origins_brightness:range origins_ctrl_esc:toggle origins_game:toggle origins_profile:choice-number origins_shift_tab:toggle @9
 redragon-horus-k609
 redragon-k617-fizz
 royuan-1014 he_brightness:range he_debounce:range he_deep_24:range he_deep_bt:range he_effect:effect he_keymap_0:key_map he_keymap_1:key_map he_keymap_2:key_map he_macros:macros he_pair_0_1:key_pair he_pair_1_1:key_pair he_pair_2_1:key_pair he_profile:choice-number he_sleep_24:range he_sleep_bt:range he_travel_0:key_travel he_travel_1:key_travel he_travel_2:key_travel @0,6,11

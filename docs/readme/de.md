@@ -21,7 +21,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 **Alpha-Version:** Bisher wurden zwei Geräte auf echter Hardware getestet, beide unter Windows. Der Großteil des Codes stammt von KI-Agenten, und [so lief das ab](../how-ai-was-used.md).
 
 - Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus) oder unter Linux mit fwupd nach Firmware, und [das kannst du nachprüfen](../verify.md).
-- Eine einzige, 8 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
+- Eine einzige, 12 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
 - Es schreibt nie Firmware, nur Einstellungen, Profile und Makros. Vor der ersten Änderung sichert es den ursprünglichen Wert, sofern er sich aus dem Gerät auslesen lässt, damit du zurück kannst.
 - Deine Einstellungen liegen in einer Datei, die du exportieren kannst, und der Code ist freie Software.
 
@@ -85,18 +85,18 @@ Die Screenshots zeigen Beispielgeräte, dieselben wie in der [Live-Demo](https:/
 
 **[Such dein Modell in der vollständigen Liste](../devices.md)**. Dort steht für jedes Gerät, was sich ändern lässt und ob es getestet wurde.
 
-Mehr als 1500 Modelle von über 150 Marken:
+Mehr als 2900 Modelle von über 300 Marken:
 
 | | Marken mit den meisten Modellen |
 |---|---|
-| **Mäuse** (über 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
-| **Tastaturen** (über 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Mäuse** (über 950) | ATK, Razer, Rapoo, SteelSeries, DAREU, ASUS, Corsair, VXE, VGN, Logitech, ROCCAT, Attack Shark, MCHOSE |
+| **Tastaturen** (über 1700) | Razer, Akko, Royal Kludge, Attack Shark, HATOR, Corsair, Epomaker, YUNZII, FL ESPORTS, CHERRY, MonsGeek, KeyCool, ASUS |
 | **Headsets und Audio** (über 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze und USB-Adapter von FiiO, Moondrop, Tanchjim und anderen |
-| **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX und der DualSense Edge von Sony, die ihre Einstellungen selbst speichern |
+| **Controller** (16) | GameSir, Razer, Flydigi, 8BitDo, Logitech, BIGBIG WON, EasySMX und der DualSense Edge von Sony, die ihre Einstellungen selbst speichern |
 | **Stream-Controller** (über 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **Mauspads, Docks und Ständer** (über 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: nur ihre Beleuchtung |
 
-Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 400 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
+Wie viel du einstellen kannst, ist sehr unterschiedlich. Bei etwa 500 Modellen ist es nur die Beleuchtung oder der Akkustand: Sieh vor der Installation nach, was bei deinem geht.
 
 Zwei Treiber kommen ohne Liste aus, weil das Gerät selbst mitteilt, was es kann: Logitech HID++ und Tastaturen jeder Marke mit VIA- oder Vial-Firmware. Der zweite wurde nicht auf echter Hardware getestet. Für über 2000 VIA-Tastaturen ist die Zeichnung schon enthalten, die übrigen brauchen eine Definitionsdatei. Auch die Beleuchtung von Geräten, die dem Standard der dynamischen Beleuchtung von Windows 11 folgen (HID LampArray), funktioniert ohne Liste und wurde ebenfalls nicht auf echter Hardware getestet. Einstellungen werden je Modell gespeichert: Zwei gleiche Geräte, die gleichzeitig angeschlossen sind, erscheinen als eines, und ein zweites Exemplar erhält die Einstellungen und die Originalwerte des ersten. Stream Decks werden dagegen voneinander unterschieden. Fehlt deines, [frag danach](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 

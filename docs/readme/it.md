@@ -21,7 +21,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 **Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
 
 - Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, o di cercare firmware con fwupd su Linux, e [puoi verificarlo](../verify.md).
-- Un unico eseguibile da 8 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
+- Un unico eseguibile da 12 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
 - Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
 - Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
 
@@ -85,18 +85,18 @@ Queste schermate mostrano dispositivi di esempio, gli stessi della [demo online]
 
 **[Cerca il tuo modello nell'elenco completo](../devices.md)**, con ciò che si può modificare in ciascuno e se è stato testato.
 
-Oltre 1500 modelli di più di 150 marche:
+Oltre 2900 modelli di più di 300 marche:
 
 | | Marche con più modelli |
 |---|---|
-| **Mouse** (oltre 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
-| **Tastiere** (oltre 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Mouse** (oltre 950) | ATK, Razer, Rapoo, SteelSeries, DAREU, ASUS, Corsair, VXE, VGN, Logitech, ROCCAT, Attack Shark, MCHOSE |
+| **Tastiere** (oltre 1700) | Razer, Akko, Royal Kludge, Attack Shark, HATOR, Corsair, Epomaker, YUNZII, FL ESPORTS, CHERRY, MonsGeek, KeyCool, ASUS |
 | **Cuffie e audio** (oltre 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, e adattatori USB di FiiO, Moondrop, Tanchjim e altri |
-| **Controller** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX e il DualSense Edge di Sony, quelli che conservano da soli le proprie impostazioni |
+| **Controller** (16) | GameSir, Razer, Flydigi, 8BitDo, Logitech, BIGBIG WON, EasySMX e il DualSense Edge di Sony, quelli che conservano da soli le proprie impostazioni |
 | **Stream controller** (oltre 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **Tappetini, basi e supporti** (oltre 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: solo le luci |
 
-Quanto puoi modificare varia molto. In circa 400 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
+Quanto puoi modificare varia molto. In circa 500 di questi si tratta solo dell'illuminazione o del livello della batteria: cerca il tuo prima di installare.
 
 Due driver funzionano senza elenco, perché è il dispositivo a dire che cosa sa fare: quello per Logitech HID++ e quello per le tastiere con firmware VIA o Vial di qualsiasi marca. Il secondo non è stato testato su hardware reale. Oltre 2000 tastiere VIA hanno già il loro disegno incluso; le altre richiedono un file di definizione. Anche le luci dei dispositivi che seguono lo standard di illuminazione dinamica di Windows 11 (HID LampArray) funzionano senza elenco, e nemmeno queste sono state testate su hardware reale. Le impostazioni si conservano per modello: due dispositivi identici collegati insieme compaiono come uno solo, e un secondo esemplare riceve le impostazioni e i valori originali del primo. Gli Stream Deck invece vengono distinti tra loro. Se il tuo dispositivo non c'è, [richiedilo](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 

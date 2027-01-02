@@ -19,7 +19,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 **Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
 
 - No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, or to look for firmware with fwupd on Linux, and [you can check it](docs/verify.md).
-- A single 8 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
+- A single 12 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
 - It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
 - Your settings are a file you can export, and the code is free software.
 
@@ -83,18 +83,18 @@ These screenshots show example devices, the same as the [live demo](https://ivel
 
 **[Search your model in the full list](docs/devices.md)**, with what can be changed in each one and whether it has been tested.
 
-More than 1,500 models from over 150 brands:
+More than 2,900 models from over 300 brands:
 
 | | Brands with the most models |
 |---|---|
-| **Mice** (over 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
-| **Keyboards** (over 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Mice** (over 950) | ATK, Razer, Rapoo, SteelSeries, DAREU, ASUS, Corsair, VXE, VGN, Logitech, ROCCAT, Attack Shark, MCHOSE |
+| **Keyboards** (over 1,700) | Razer, Akko, Royal Kludge, Attack Shark, HATOR, Corsair, Epomaker, YUNZII, FL ESPORTS, CHERRY, MonsGeek, KeyCool, ASUS |
 | **Headsets and audio** (over 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, and USB adapters from FiiO, Moondrop, Tanchjim and others |
-| **Controllers** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX and the Sony DualSense Edge, the ones that keep their settings themselves |
+| **Controllers** (16) | GameSir, Razer, Flydigi, 8BitDo, Logitech, BIGBIG WON, EasySMX and the Sony DualSense Edge, the ones that keep their settings themselves |
 | **Stream controllers** (over 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **Mats, docks and stands** (over 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT: only their lights |
 
-How much you can change varies a lot. In about 400 of them it is only the lighting or the battery level: look yours up before you install.
+How much you can change varies a lot. In about 500 of them it is only the lighting or the battery level: look yours up before you install.
 
 Two drivers work without a list, because the device says what it can do: Logitech HID++, and keyboards with VIA or Vial firmware of any brand. The second has not been tested on real hardware. Over 2,000 VIA keyboards already have their drawing built in, and the rest need a definition file. The lights of devices that follow the dynamic lighting standard of Windows 11 (HID LampArray) work without a list too, and have not been tested on real hardware either. Settings are kept per model: two identical devices connected at once show up as one, and a second unit gets the settings and the original values of the first. Stream Decks are told apart. If yours is not there, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 

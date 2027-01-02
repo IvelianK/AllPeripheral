@@ -21,7 +21,7 @@
 **Alpha 版本**：到目前为止，只有两款设备在实机上测试过，且都是在 Windows 上。大部分代码由 AI 智能体编写，[具体做法见这里](../how-ai-was-used.md)。
 
 - 无需账号，没有云服务，也没有遥测。只有在您启用新版本检查（默认关闭），或在 Linux 上用 fwupd 查找固件时，它才会联网，[您可以自行验证](../verify.md)。
-- 只有一个 8 MB 的可执行文件，用 Rust 编写，不内置浏览器。空闲时占用 3 MB 专用内存，30 秒内仅使用 0.03 秒处理器时间（Windows 11）。
+- 只有一个 12 MB 的可执行文件，用 Rust 编写，不内置浏览器。空闲时占用 3 MB 专用内存，30 秒内仅使用 0.03 秒处理器时间（Windows 11）。
 - 它从不写入固件，只写入设置、配置文件和宏。只要设备允许读取，首次更改前就会保存原始值，方便您恢复。
 - 您的设置就是一个可以导出的文件，代码则是自由软件。
 
@@ -85,18 +85,18 @@
 
 **[在完整列表中搜索您的型号](../devices.md)**，查看每款设备可以更改哪些内容，以及是否经过测试。
 
-支持来自 150 多个品牌的 1500 多款型号：
+支持来自 300 多个品牌的 2900 多款型号：
 
 | | 型号最多的品牌 |
 |---|---|
-| **鼠标**（700 多款） | Razer、Rapoo、SteelSeries、ASUS、Corsair、ATK、VGN、Attack Shark、MCHOSE、Redragon、VXE、Pulsar、ROCCAT |
-| **键盘**（550 多款） | Razer、Royal Kludge、Corsair、CHERRY、ASUS、Madlions、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
+| **鼠标**（950 多款） | ATK、Razer、Rapoo、SteelSeries、DAREU、ASUS、Corsair、VXE、VGN、Logitech、ROCCAT、Attack Shark、MCHOSE |
+| **键盘**（1700 多款） | Razer、Akko、Royal Kludge、Attack Shark、HATOR、Corsair、Epomaker、YUNZII、FL ESPORTS、CHERRY、MonsGeek、KeyCool、ASUS |
 | **耳机和音频设备**（200 多款） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze，以及 FiiO、Moondrop、Tanchjim 等品牌的 USB 适配器 |
-| **手柄**（14 款） | GameSir、Razer、Flydigi、8BitDo、BIGBIG WON、EasySMX 和索尼 DualSense Edge，即自身能保存设置的型号 |
+| **手柄**（16 款） | GameSir、Razer、Flydigi、8BitDo、Logitech、BIGBIG WON、EasySMX 和索尼 DualSense Edge，即自身能保存设置的型号 |
 | **直播控制台**（40 多款） | Elgato、Ajazz、Mirabox、Soomfon、Mad Dog、Mars Gaming |
 | **鼠标垫、底座和支架**（40 多款） | Razer、SteelSeries、ASUS、Cooler Master、Corsair、ROCCAT：仅支持灯光 |
 
-不同型号可更改的内容差别很大。其中约 400 款只支持灯光或电池电量，安装前请先查一下您的型号。
+不同型号可更改的内容差别很大。其中约 500 款只支持灯光或电池电量，安装前请先查一下您的型号。
 
 有两个驱动无需型号列表即可工作，因为设备会自行说明支持哪些功能：一个用于 Logitech HID++，另一个用于采用 VIA 或 Vial 固件的键盘，不限品牌。后者尚未在实机上测试。2000 多款 VIA 键盘已内置布局图，其余的需要定义文件。遵循 Windows 11 动态光效标准（HID LampArray）的设备，其灯光同样无需列表即可使用，也尚未在实机上测试。设置按型号保存：同时连接的两台完全相同的设备会显示为一台，第二台设备会使用第一台的设置和原始值。不过，多台 Stream Deck 可以分别识别。如果列表中没有您的设备，可以[申请添加支持](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
 

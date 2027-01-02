@@ -21,7 +21,7 @@
 **アルファ版です。** これまでに実機で検証したデバイスは2台だけで、どちらもWindows上です。コードの大部分はAIエージェントが書きました。[その進め方はこちら](../how-ai-was-used.md)。
 
 - アカウントもクラウドもテレメトリーもありません。インターネットに接続するのは、新しいバージョンの確認をオンにしたとき（初期設定ではオフ）と、Linuxでfwupdを使ってファームウェアを確認するときだけです。[それを自分で確かめられます](../verify.md)。
-- Rustで書かれた8 MBの実行ファイル1つだけで、ブラウザーは内蔵していません。待機時のプライベートメモリーは3 MBで、30秒間に使ったプロセッサー時間は0.03秒でした（Windows 11）。
+- Rustで書かれた12 MBの実行ファイル1つだけで、ブラウザーは内蔵していません。待機時のプライベートメモリーは3 MBで、30秒間に使ったプロセッサー時間は0.03秒でした（Windows 11）。
 - ファームウェアは決して書き換えません。書き込むのは設定、プロファイル、マクロだけです。デバイスから読み取れる場合は、最初の変更の前に元の値を保存するので、元に戻せます。
 - 設定はエクスポートできるファイルで、コードは自由ソフトウェアです。
 
@@ -85,18 +85,18 @@
 
 **[全リストからモデルを探す](../devices.md)**：各モデルで変更できる項目と、検証済みかどうかを確認できます。
 
-150を超えるブランドの1500以上のモデルに対応しています。
+300を超えるブランドの2900以上のモデルに対応しています。
 
 | | モデル数の多いブランド |
 |---|---|
-| **マウス**（700以上） | Razer、Rapoo、SteelSeries、ASUS、Corsair、ATK、VGN、Attack Shark、MCHOSE、Redragon、VXE、Pulsar、ROCCAT |
-| **キーボード**（550以上） | Razer、Royal Kludge、Corsair、CHERRY、ASUS、Madlions、Cooler Master、Lenovo、SteelSeries、DrunkDeer、ROCCAT、HATOR、AULA |
+| **マウス**（950以上） | ATK、Razer、Rapoo、SteelSeries、DAREU、ASUS、Corsair、VXE、VGN、Logitech、ROCCAT、Attack Shark、MCHOSE |
+| **キーボード**（1700以上） | Razer、Akko、Royal Kludge、Attack Shark、HATOR、Corsair、Epomaker、YUNZII、FL ESPORTS、CHERRY、MonsGeek、KeyCool、ASUS |
 | **ヘッドセットとオーディオ**（200以上） | SteelSeries、Razer、Corsair、HyperX、Logitech、ASUS、MCHOSE、Audeze、およびFiiO、Moondrop、TanchjimなどのUSBアダプター |
-| **コントローラー**（14） | GameSir、Razer、Flydigi、8BitDo、BIGBIG WON、EasySMX、ソニーのDualSense Edge（設定を本体に保存するもの） |
+| **コントローラー**（16） | GameSir、Razer、Flydigi、8BitDo、Logitech、BIGBIG WON、EasySMX、ソニーのDualSense Edge（設定を本体に保存するもの） |
 | **ストリームコントローラー**（40以上） | Elgato、Ajazz、Mirabox、Soomfon、Mad Dog、Mars Gaming |
 | **マウスパッド、ドック、スタンド**（40以上） | Razer、SteelSeries、ASUS、Cooler Master、Corsair、ROCCAT（ライトのみ） |
 
-変更できる範囲はモデルによって大きく異なります。約400モデルでは、ライティングかバッテリー残量だけです。インストールする前に、お使いのモデルを確認してください。
+変更できる範囲はモデルによって大きく異なります。約500モデルでは、ライティングかバッテリー残量だけです。インストールする前に、お使いのモデルを確認してください。
 
 リストに頼らず動作するドライバーが2つあります。デバイス自身が対応機能を知らせてくれるためです。1つはLogitech HID++用、もう1つはブランドを問わずVIAまたはVialファームウェアを搭載したキーボード用です。後者は実機では未検証です。2000を超えるVIAキーボードは配列図を内蔵済みで、それ以外は定義ファイルが必要です。Windows 11の動的ライティングの標準規格（HID LampArray）に対応したデバイスのライトもリストなしで動作しますが、こちらも実機では未検証です。設定はモデルごとに保存されます。まったく同じデバイスを2台同時に接続すると1台として表示され、2台目には1台目の設定と元の値が使われます。ただし、Stream Deckは1台ずつ区別されます。お使いのモデルが見つからなければ、[対応をリクエストしてください](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml)。
 

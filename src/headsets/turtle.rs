@@ -115,7 +115,7 @@ fn tones(id: &'static str, group: &'static str, label: &str, hz: [u16; 10]) -> S
 fn message(io: &Io, op: u8, body: &[u8], accept: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>> {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_micros();
     let args = [&[0x48, op, (now >> 8) as u8, now as u8, 1, 0, 0, 0, 0, 0, 0, 0], body].concat();
-    request(io, 0, RECORDS, &args, 1, |m| m[1] == 0x5b && m[4..6] == RECORDS && accept(m))
+    request(io, 0, RECORDS, &args, 1, |m| m.get(1) == Some(&0x5b) && m.get(4..6) == Some(&RECORDS[..]) && accept(m))
 }
 
 /// The header can hold a brace too.
@@ -388,5 +388,7 @@ mod tests {
         let bands = Input { bands: vec![5.0, 5.0, 3.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -2.4], ..Input::default() };
         assert_eq!(writes("eq", bands, [game, vec![done(0x43)]].concat()), (Ok(()), vec![r#"{"0x12b0":"-25"}"#.into()]));
         assert_eq!(read(&Fake::default().io(), StealthPro2).unwrap_err(), Error::Offline);
+        // A short report is not an answer.
+        assert_eq!(writes("idle", n(20), vec![vec![7, 2, 0x80, 5, 0x5b], done(0x43)]).0, Ok(()));
     }
 }

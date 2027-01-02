@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-2947 models of 307 brands, and 2018 keyboards with VIA in [a list of their own](#keyboards-with-a-built-in-definition). A row can cover several versions of the same device.
+2998 models of 313 brands, and 2018 keyboards with VIA in [a list of their own](#keyboards-with-a-built-in-definition). A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [AOC](#aoc) | 1 | 1 |  |  |  | 1 |
 | [Ardor Gaming](#ardor-gaming) | 5 | 1 |  |  |  |  |
 | [ASTROMEDA](#astromeda) |  | 1 |  |  |  |  |
-| [ASUS](#asus) | 50 | 28 | 8 |  |  | 5 |
+| [ASUS](#asus) | 52 | 29 | 8 |  |  | 5 |
 | [Atas](#atas) |  | 1 |  |  |  |  |
 | [ATK](#atk) | 141 |  | 1 |  |  |  |
 | [Attack Shark](#attack-shark) | 24 | 64 |  |  |  |  |
@@ -63,7 +63,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [COMMANDION](#commandion) |  | 3 |  |  |  |  |
 | [Cooler Master](#cooler-master) | 5 | 22 |  |  |  | 3 |
 | [CoolKiller](#coolkiller) |  | 2 |  |  |  |  |
-| [Corsair](#corsair) | 46 | 47 | 16 |  |  | 2 |
+| [Corsair](#corsair) | 48 | 47 | 16 |  |  | 4 |
 | [Cougar](#cougar) | 4 | 1 |  |  |  |  |
 | [Creative](#creative) |  |  | 1 |  |  |  |
 | [CrinEar](#crinear) |  |  | 2 |  |  |  |
@@ -116,6 +116,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [G-Tune](#g-tune) |  | 1 |  |  |  |  |
 | [G-Wolves](#g-wolves) | 1 |  |  |  |  |  |
 | [G.Skill](#gskill) | 1 |  |  |  |  |  |
+| [GaiZhongGai](#gaizhonggai) |  | 6 |  |  |  |  |
 | [GamaKay](#gamakay) |  | 14 |  |  |  |  |
 | [Gamebooster](#gamebooster) |  | 1 |  |  |  |  |
 | [GAMEPOWER](#gamepower) |  | 5 |  |  |  |  |
@@ -137,7 +138,8 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [HECATE](#hecate) | 2 |  |  |  |  |  |
 | [Hitscan](#hitscan) | 2 |  |  |  |  |  |
 | [HOWL](#howl) |  | 2 |  |  |  |  |
-| [HyperX](#hyperx) | 4 | 2 | 19 |  |  |  |
+| [HyperX](#hyperx) | 9 | 9 | 19 |  |  | 3 |
+| [HYTE](#hyte) |  | 1 |  |  |  |  |
 | [IDEEZ](#ideez) |  | 1 |  |  |  |  |
 | [IDJ](#idj) |  | 1 |  |  |  |  |
 | [ikbc](#ikbc) |  | 13 |  |  |  |  |
@@ -176,7 +178,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Lexip](#lexip) | 1 |  |  |  |  |  |
 | [LinkerFoo](#linkerfoo) |  | 1 |  |  |  |  |
 | [Lofree](#lofree) | 1 |  |  |  |  |  |
-| [Logitech](#logitech) | 33 | 8 | 13 |  |  |  |
+| [Logitech](#logitech) | 33 | 8 | 13 | 2 |  |  |
 | [Lomz](#lomz) |  | 3 |  |  |  |  |
 | [LTCFn](#ltcfn) |  | 1 |  |  |  |  |
 | [Luminkey](#luminkey) |  | 1 |  |  |  |  |
@@ -191,6 +193,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Mambasnake](#mambasnake) |  | 2 |  |  |  |  |
 | [Maorbeng](#maorbeng) |  | 3 |  |  |  |  |
 | [Mars Gaming](#mars-gaming) | 1 |  |  |  | 2 |  |
+| [Marsback](#marsback) |  | 1 |  |  |  |  |
 | [Marvo](#marvo) | 1 |  |  |  |  |  |
 | [MCHOSE](#mchose) | 24 | 3 | 7 |  |  |  |
 | [MechLands](#mechlands) |  | 1 |  |  |  |  |
@@ -210,6 +213,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [MONSTAR](#monstar) |  | 1 |  |  |  |  |
 | [Monstargear](#monstargear) |  |  |  |  | 1 |  |
 | [Moondrop](#moondrop) |  |  | 3 |  |  |  |
+| [Motospeed](#motospeed) | 1 |  |  |  |  |  |
 | [Mountain](#mountain) |  | 1 |  |  |  |  |
 | [MpandaMouse](#mpandamouse) | 1 |  |  |  |  |  |
 | [MSI](#msi) | 1 | 7 |  |  |  |  |
@@ -226,6 +230,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [NyfterUG](#nyfterug) |  | 6 |  |  |  |  |
 | [NZXT](#nzxt) | 1 |  |  |  |  |  |
 | [ObsiCore](#obsicore) |  | 1 |  |  |  |  |
+| [OKS](#oks) |  | 1 |  |  |  |  |
 | [Oniverse](#oniverse) |  | 1 |  |  |  |  |
 | [OUSAID](#ousaid) |  | 18 |  |  |  |  |
 | [Patriot](#patriot) | 1 |  |  |  |  |  |
@@ -240,7 +245,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [RAKK](#rakk) |  | 1 |  |  |  |  |
 | [Rampage](#rampage) |  | 3 |  |  |  |  |
 | [Rapoo](#rapoo) | 79 |  |  |  |  |  |
-| [Razer](#razer) | 94 | 126 | 30 | 3 |  | 19 |
+| [Razer](#razer) | 95 | 128 | 31 | 3 |  | 19 |
 | [Red Square](#red-square) | 1 | 2 |  |  |  |  |
 | [Redragon](#redragon) | 20 | 4 |  |  | 1 |  |
 | [RedThunder](#redthunder) |  | 3 |  |  |  |  |
@@ -253,6 +258,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [SALPIDO](#salpido) |  | 1 |  |  |  |  |
 | [SARU](#saru) |  | 2 |  |  |  |  |
 | [SAVIO](#savio) |  | 1 |  |  |  |  |
+| [SayoDevice](#sayodevice) |  | 1 |  |  |  |  |
 | [SayRose](#sayrose) |  | 1 |  |  |  |  |
 | [Scyrox](#scyrox) | 1 |  |  |  |  |  |
 | [Shadow](#shadow) |  | 3 |  |  |  |  |
@@ -260,13 +266,13 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Shure](#shure) |  |  | 1 |  |  |  |
 | [SIKAKEYB](#sikakeyb) |  | 1 |  |  |  |  |
 | [Siukie](#siukie) |  | 3 |  |  |  |  |
-| [Skyloong](#skyloong) |  | 6 |  |  |  |  |
+| [Skyloong](#skyloong) |  | 7 |  |  |  |  |
 | [SnowSky](#snowsky) |  |  | 1 |  |  |  |
 | [Sony](#sony) |  |  | 4 | 1 |  |  |
 | [Soomfon](#soomfon) |  |  |  |  | 2 |  |
 | [SPM](#spm) |  | 2 |  |  |  |  |
 | [SPYSELF](#spyself) |  | 1 |  |  |  |  |
-| [SteelSeries](#steelseries) | 64 | 16 | 54 |  |  | 9 |
+| [SteelSeries](#steelseries) | 64 | 17 | 54 |  |  | 9 |
 | [Strayfe](#strayfe) |  | 1 |  |  |  |  |
 | [Streonor](#streonor) |  |  |  |  | 1 |  |
 | [SUNROSE](#sunrose) |  | 2 |  |  |  |  |
@@ -282,10 +288,10 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [TNT](#tnt) |  | 1 |  |  |  |  |
 | [TreasLin](#treaslin) |  |  |  |  | 1 |  |
 | [TRN](#trn) |  |  | 1 |  |  |  |
-| [Trust](#trust) | 1 | 7 |  |  |  |  |
+| [Trust](#trust) | 2 | 7 |  |  |  |  |
 | [Truthear](#truthear) |  |  | 1 |  |  |  |
 | [TTGK](#ttgk) |  |  | 1 |  |  |  |
-| [Turtle Beach](#turtle-beach) | 1 | 3 | 7 |  |  |  |
+| [Turtle Beach](#turtle-beach) | 1 | 5 | 7 |  |  |  |
 | [Typhoon](#typhoon) |  | 1 |  |  |  |  |
 | [URX](#urx) |  | 1 |  |  |  |  |
 | [VAXEE](#vaxee) | 4 |  |  |  |  |  |
@@ -301,7 +307,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Witmod](#witmod) |  | 1 |  |  |  |  |
 | [WLmouse](#wlmouse) | 13 |  |  |  |  |  |
 | [Womier](#womier) |  | 6 |  |  | 1 |  |
-| [Wooting](#wooting) |  | 1 |  |  |  |  |
+| [Wooting](#wooting) |  | 8 |  |  |  |  |
 | [Xcite](#xcite) |  | 1 |  |  |  |  |
 | [XERON](#xeron) |  | 1 |  |  |  |  |
 | [XinMeng](#xinmeng) |  | 19 |  |  |  |  |
@@ -2696,8 +2702,10 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS ROG Omni receiver | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1ace` | No |
 | ASUS ROG Pugio | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor | `0b05:1846` | No |
 | ASUS ROG Pugio II | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1906` `0b05:1908` | No |
+| ASUS ROG Spatha | Mouse | Lighting | `0b05:181c` `0b05:1824` | No |
 | ASUS ROG Spatha X | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1979` `0b05:1977` | No |
 | ASUS ROG Strix Carry | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:18b4` | No |
+| ASUS ROG Strix Claw | Mouse | Lighting | `195d:1016` | No |
 | ASUS ROG Strix Evolve | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor | `0b05:185b` | No |
 | ASUS ROG Strix Impact | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor | `0b05:1847` | No |
 | ASUS ROG Strix Impact II | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor | `0b05:18e1` | No |
@@ -2713,34 +2721,35 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS TUF Gaming Mini Wireless | Mouse | Buttons, DPI, Debounce, Lighting, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1c56` `0b05:1c57` | No |
 | ASUS TX Gaming Mouse | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1a8d` | No |
 | ASUS TX Gaming Mouse Mini | Mouse | Buttons, DPI, Debounce, Low battery threshold, Polling rate, Profiles, Sensor, Sleep, Battery level | `0b05:1af3` `0b05:1af5` | No |
-| ASUS ROG Azoth | Keyboard | Battery saver, Key assignments, Lighting, Low battery threshold, Profiles, Sleep, Battery level | `0b05:1a83` `0b05:1a85` | No |
-| ASUS ROG Falchion | Keyboard | Lighting | `0b05:193c` `0b05:193e` | No |
+| ASUS ROG Azoth | Keyboard | Battery saver, Key assignments, Lighting, Low battery threshold, Per-key lighting, Profiles, Sleep, Battery level | `0b05:1a83` `0b05:1a85` | No |
+| ASUS ROG Claymore | Keyboard | Lighting, Per-key lighting | `0b05:184d` | No |
+| ASUS ROG Falchion | Keyboard | Lighting, Per-key lighting | `0b05:193c` `0b05:193e` | No |
 | ASUS ROG Falchion Ace 75 HE | Keyboard | Actuation, Lighting | `0b05:1c7d` | No |
 | ASUS ROG laptop keyboard | Keyboard | Lighting | `0b05:1866` `0b05:19b6` | No |
-| ASUS ROG Strix Flare | Keyboard | Lighting | `0b05:1875` | No |
-| ASUS ROG Strix Flare COD Black Ops 4 | Keyboard | Lighting | `0b05:18af` | No |
-| ASUS ROG Strix Flare II | Keyboard | Lighting | `0b05:19fe` | No |
-| ASUS ROG Strix Flare II Animate | Keyboard | Lighting | `0b05:19fc` | No |
-| ASUS ROG Strix Flare PNK LTD | Keyboard | Lighting | `0b05:18cf` | No |
-| ASUS ROG Strix Scope | Keyboard | Lighting | `0b05:18f8` | No |
-| ASUS ROG Strix Scope II | Keyboard | Lighting | `0b05:1ab3` | No |
-| ASUS ROG Strix Scope II 96 RX Wireless | Keyboard | Lighting | `0b05:1b78` | No |
-| ASUS ROG Strix Scope II 96 Wireless | Keyboard | Lighting | `0b05:1aae` | No |
-| ASUS ROG Strix Scope II RX | Keyboard | Lighting | `0b05:1ab5` | No |
-| ASUS ROG Strix Scope NX TKL Moonlight White | Keyboard | Lighting | `0b05:19d0` | No |
-| ASUS ROG Strix Scope NX Wireless Deluxe | Keyboard | Lighting | `0b05:19f6` `0b05:19f8` | No |
-| ASUS ROG Strix Scope RX | Keyboard | Lighting | `0b05:1951` | No |
-| ASUS ROG Strix Scope RX EVA-02 | Keyboard | Lighting | `0b05:1b12` | No |
-| ASUS ROG Strix Scope RX TKL Wireless Deluxe | Keyboard | Lighting | `0b05:1a05` | No |
-| ASUS ROG Strix Scope TKL | Keyboard | Lighting | `0b05:190c` | No |
-| ASUS ROG Strix Scope TKL PNK LTD | Keyboard | Lighting | `0b05:1954` | No |
+| ASUS ROG Strix Flare | Keyboard | Lighting, Per-key lighting | `0b05:1875` | No |
+| ASUS ROG Strix Flare COD Black Ops 4 | Keyboard | Lighting, Per-key lighting | `0b05:18af` | No |
+| ASUS ROG Strix Flare II | Keyboard | Lighting, Per-key lighting | `0b05:19fe` | No |
+| ASUS ROG Strix Flare II Animate | Keyboard | Lighting, Per-key lighting | `0b05:19fc` | No |
+| ASUS ROG Strix Flare PNK LTD | Keyboard | Lighting, Per-key lighting | `0b05:18cf` | No |
+| ASUS ROG Strix Scope | Keyboard | Lighting, Per-key lighting | `0b05:18f8` | No |
+| ASUS ROG Strix Scope II | Keyboard | Lighting, Per-key lighting | `0b05:1ab3` | No |
+| ASUS ROG Strix Scope II 96 RX Wireless | Keyboard | Lighting, Per-key lighting | `0b05:1b78` | No |
+| ASUS ROG Strix Scope II 96 Wireless | Keyboard | Lighting, Per-key lighting | `0b05:1aae` | No |
+| ASUS ROG Strix Scope II RX | Keyboard | Lighting, Per-key lighting | `0b05:1ab5` | No |
+| ASUS ROG Strix Scope NX TKL Moonlight White | Keyboard | Lighting, Per-key lighting | `0b05:19d0` | No |
+| ASUS ROG Strix Scope NX Wireless Deluxe | Keyboard | Lighting, Per-key lighting | `0b05:19f6` `0b05:19f8` | No |
+| ASUS ROG Strix Scope RX | Keyboard | Lighting, Per-key lighting | `0b05:1951` | No |
+| ASUS ROG Strix Scope RX EVA-02 | Keyboard | Lighting, Per-key lighting | `0b05:1b12` | No |
+| ASUS ROG Strix Scope RX TKL Wireless Deluxe | Keyboard | Lighting, Per-key lighting | `0b05:1a05` | No |
+| ASUS ROG Strix Scope TKL | Keyboard | Lighting, Per-key lighting | `0b05:190c` | No |
+| ASUS ROG Strix Scope TKL PNK LTD | Keyboard | Lighting, Per-key lighting | `0b05:1954` | No |
 | ASUS Sagaris GK1100 | Keyboard | Lighting | `0b05:1835` | No |
 | ASUS TUF Gaming K1 | Keyboard | Lighting | `0b05:1945` | No |
-| ASUS TUF Gaming K3 | Keyboard | Lighting | `0b05:194b` | No |
-| ASUS TUF Gaming K3 Gen II | Keyboard | Lighting | `0b05:1b30` | No |
-| ASUS TUF Gaming K3 Gen II Miku | Keyboard | Lighting | `0b05:1c5e` | No |
+| ASUS TUF Gaming K3 | Keyboard | Lighting, Per-key lighting | `0b05:194b` | No |
+| ASUS TUF Gaming K3 Gen II | Keyboard | Lighting, Per-key lighting | `0b05:1b30` | No |
+| ASUS TUF Gaming K3 Gen II Miku | Keyboard | Lighting, Per-key lighting | `0b05:1c5e` | No |
 | ASUS TUF Gaming K5 | Keyboard | Lighting | `0b05:1899` | No |
-| ASUS TUF Gaming K7 | Keyboard | Lighting | `0b05:18aa` | No |
+| ASUS TUF Gaming K7 | Keyboard | Lighting, Per-key lighting | `0b05:18aa` | No |
 | ASUS ROG Balteus | Mouse mat | Lighting | `0b05:1891` | No |
 | ASUS ROG Balteus Qi | Mouse mat | Lighting | `0b05:1890` | No |
 | ASUS ROG Cetra RGB | Headset | Lighting | `0b05:1965` | No |
@@ -3258,6 +3267,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Corsair Dark Core RGB Pro | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1b80` `1b1c:1b81` | No |
 | Corsair Dark Core RGB Pro SE | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1b7e` `1b1c:1b7f` | No |
+| Corsair Dark Core RGB SE | Mouse | DPI, Lighting, Polling rate, Sensor, Battery level | `1b1c:1b4b` | No |
+| Corsair Dark Core RGB SE, receiver | Mouse | DPI, Lighting, Sensor, Battery level | `1b1c:1b51` | No |
 | Corsair Darkstar RGB Wireless | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1bb2` | No |
 | Corsair Glaive RGB | Mouse | DPI, Lighting, Polling rate, Sensor | `1b1c:1b34` | No |
 | Corsair Glaive RGB Pro | Mouse | DPI, Lighting, Polling rate, Sensor | `1b1c:1b74` | No |
@@ -3355,7 +3366,9 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair HS80 Max Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:0a97` `1b1c:2a0f` | No |
 | Corsair HS80 Max Wireless (Xbox) | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a0c` | No |
 | Corsair HS80 Max Wireless V2 | Headset | Sidetone, Sleep, Battery level, Microphone state | `1b1c:2a1a` | No |
-| Corsair HS80 RGB Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a6b` `1b1c:0a69` | No |
+| Corsair HS80 RGB Wireless | Headset | Lighting, Sleep, Battery level | `1b1c:0a6b` `1b1c:0a73` `1b1c:0a69` | No |
+| Corsair MM700 RGB | Mouse mat | Lighting | `1b1c:1b9b` | No |
+| Corsair MM700 RGB 3XL | Mouse mat | Lighting | `1b1c:1bc9` | No |
 | Corsair MM800 RGB Polaris | Mouse mat | Lighting | `1b1c:1b3b` | No |
 | Corsair ST100 RGB | Dock or stand | Lighting | `1b1c:0a34` | No |
 | Corsair Virtuoso Max Wireless | Headset | Microphone, Noise canceling, Sidetone, Sleep, Volume, Battery level, Microphone state | `1b1c:2a02` | No |
@@ -3884,8 +3897,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Fnatic miniStreak | Keyboard | Lighting | `2f0e:0102` | No |
-| Fnatic Streak | Keyboard | Lighting | `2f0e:0101` | No |
+| Fnatic miniStreak | Keyboard | Lighting, Per-key lighting | `2f0e:0102` | No |
+| Fnatic Streak | Keyboard | Lighting, Per-key lighting | `2f0e:0101` | No |
 | Fnatic Streak65 | Keyboard | Lighting | `2f0e:0105` | No |
 
 ## Force One
@@ -3939,6 +3952,17 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | G.Skill Ripjaws MX780 | Mouse | DPI, Polling rate, Profiles | `28da:3101` | No |
 
+## GaiZhongGai
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GaiZhongGai 17 PRO | Keyboard | Lighting, Per-key lighting | `3061:4771` | No |
+| GaiZhongGai 17+4+Touch PRO | Keyboard | Lighting, Per-key lighting | `3061:4770` | No |
+| GaiZhongGai 20 PRO | Keyboard | Lighting, Per-key lighting | `3061:4772` | No |
+| GaiZhongGai 42 PRO | Keyboard | Lighting, Per-key lighting | `3061:4701` | No |
+| GaiZhongGai 68+4 PRO | Keyboard | Lighting, Per-key lighting | `3061:4700` | No |
+| GaiZhongGai Dial | Keyboard | Lighting | `3061:4720` | No |
+
 ## GamaKay
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3986,7 +4010,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | GameSir Cyclone 2 | Controller | Buttons, Gyroscope, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `3537:101d` `3537:1053` `3537:0575` `3537:100b` `3537:102a` | No |
 | GameSir G7 Pro 8K PC | Controller | Buttons, Gyroscope, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `3537:10c7` `3537:10c5` `3537:1032` `3537:10b7` `3537:1034` `3537:0913` `3537:10c8` `3537:10c6` `3537:1033` `3537:10b9` `3537:1035` `3537:0914` | No |
-| GameSir Nova 2 Lite | Controller | Buttons, Sticks, Triggers, Vibration, Battery level | `3537:100f` `3537:1098` | No |
+| GameSir Nova 2 Lite | Controller | Buttons, Lighting, Sticks, Triggers, Vibration, Battery level | `3537:100f` `3537:1098` | No |
 | GameSir Super Nova | Controller | Buttons, Lighting, Sticks, Triggers, Vibration, Battery level | `3537:103e` | No |
 | GameSir Tarantula Pro 8K | Controller | Buttons, Gyroscope, Polling rate, Profiles, Sticks, Triggers, Vibration | `3537:103d` `3537:10ff` | No |
 
@@ -4176,12 +4200,24 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| HyperX Pulsefire Core | Mouse | Lighting | `0951:16de` `03f0:0d8f` | No |
 | HyperX Pulsefire Dart | Mouse | Buttons, DPI, Lighting, Polling rate, Battery level | `0951:16e1` `03f0:068e` `0951:16e2` `03f0:088e` | No |
+| HyperX Pulsefire FPS Pro | Mouse | Lighting | `0951:16d7` | No |
+| HyperX Pulsefire Haste | Mouse | Lighting | `0951:1727` `03f0:0f8f` | No |
 | HyperX Pulsefire Haste 2 Wireless | Mouse | Buttons, DPI, Lighting, Polling rate, Sensor, Battery level | `03f0:0f98` | No |
 | HyperX Pulsefire Haste Wireless | Mouse | Buttons, DPI, Lighting, Low battery threshold, Polling rate, Sensor, Battery level | `03f0:028e` `03f0:048e` | No |
+| HyperX Pulsefire Raid | Mouse | Lighting | `0951:16e4` | No |
 | HyperX Pulsefire Saga Pro | Mouse | DPI, Lighting, Polling rate, Battery level | `03f0:04bf` `03f0:06bf` | No |
+| HyperX Pulsefire Surge | Mouse | Lighting | `0951:16d3` `03f0:0490` | No |
+| HyperX Alloy Elite 2 | Keyboard | Lighting, Per-key lighting | `0951:1711` `03f0:058f` | No |
 | HyperX Alloy Elite RGB | Keyboard | Lighting, Per-key lighting | `0951:16be` | No |
-| HyperX Alloy Origins | Keyboard | Game mode, Lighting, Profiles | `03f0:0591` `0951:16e5` | No |
+| HyperX Alloy FPS RGB | Keyboard | Lighting, Per-key lighting | `0951:16dc` | No |
+| HyperX Alloy Origins | Keyboard | Game mode, Lighting, Per-key lighting, Profiles | `03f0:0591` `0951:16e5` | No |
+| HyperX Alloy Origins 60 | Keyboard | Lighting, Per-key lighting | `0951:1734` `03f0:0c8e` | No |
+| HyperX Alloy Origins 65 | Keyboard | Lighting, Per-key lighting | `03f0:038f` | No |
+| HyperX Alloy Origins Core | Keyboard | Lighting, Per-key lighting | `0951:16e6` `03f0:098f` | No |
+| HyperX Eve 1800 | Keyboard | Lighting | `03f0:08c2` | No |
+| HyperX Origins 2 65 | Keyboard | Lighting, Per-key lighting | `03f0:0cc2` | No |
 | HyperX Cloud Alpha 2 Wireless | Headset | Equalizer, Sidetone, Battery level, Chat mix level | `03f0:08be` | No |
 | HyperX Cloud Alpha S | Headset | Sidetone, Chat mix level, Microphone state | `0951:16ed` | No |
 | HyperX Cloud Alpha Wireless | Headset | Sidetone, Sleep, Voice prompts, Battery level, Microphone state | `03f0:098d` | No |
@@ -4197,10 +4233,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | HyperX Cloud III Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:05b7` `03f0:0fcc` `03f0:0c9d` | No |
 | HyperX Cloud Stinger 2 Wireless | Headset | Sidetone, Sleep, Battery level, Microphone state | `03f0:0d93` | No |
 | HyperX DuoCast | Microphone | Lighting | `03f0:098c` | No |
+| HyperX Fury Ultra | Mouse mat | Lighting | `0951:1705` | No |
+| HyperX Pulsefire Mat | Mouse mat | Lighting | `03f0:0f8d` | No |
+| HyperX Pulsefire Mat XL | Mouse mat | Lighting | `0951:1741` | No |
 | HyperX QuadCast 2 | Microphone | Lighting | `03f0:09af` | No |
 | HyperX QuadCast 2 (controls) | Microphone | Microphone | `03f0:07b4` | No |
 | HyperX QuadCast 2 S | Microphone | Lighting | `03f0:02b5` | No |
 | HyperX QuadCast S | Microphone | Lighting | `0951:171f` `03f0:0f8b` `03f0:068c` `03f0:0294` `03f0:028c` `03f0:048c` `03f0:0d8b` | No |
+
+## HYTE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| HYTE Keeb TKL | Keyboard | Lighting, Per-key lighting | `3402:0300` | No |
 
 ## IDEEZ
 
@@ -4633,6 +4678,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Logitech G522 LIGHTSPEED | Headset | Battery saver, Equalizer, Lighting, Microphone, Sidetone, Sleep, Voice prompts, Battery level | `046d:0b18` | No |
 | Logitech G535 | Headset | Sidetone, Sleep, Battery level | `046d:0ac4` | No |
 | Logitech G930 | Headset | Sidetone, Battery level | `046d:0a1f` | No |
+| Logitech X56 joystick | Controller | Lighting | `0738:2221` | No |
+| Logitech X56 throttle | Controller | Lighting | `0738:a221` | No |
 | Logitech Zone 750 | Headset | Microphone, Sidetone, Voice prompts | `046d:0ade` | No |
 | Logitech Zone Wired | Headset | Microphone, Sidetone, Voice prompts | `046d:0aad` | No |
 
@@ -4760,6 +4807,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Mars Gaming MM4 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `04d9:fa58` | No |
 | Mars Gaming MSD-ONE | Stream controller | Keys, Lighting | `0b00:1000` `0b00:1005` | No |
 | Mars Gaming MSD-TWO | Stream controller | Keys, Lighting | `0b00:1001` | No |
+
+## Marsback
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Marsback M1 | Keyboard | Lighting, Per-key lighting | `31d6:006e` | No |
 
 ## Marvo
 
@@ -4961,6 +5014,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Moondrop Echo-A | Headset | Equalizer | `3302:12c5` | No |
 | Moondrop GM01 Pro | Headset | Lighting, Voice prompts, Battery level | `35d8:0133` | No |
 
+## Motospeed
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Motospeed V70 | Mouse | Lighting | `04d9:a1e8` | No |
+
 ## Mountain
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -5086,6 +5145,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | ObsiCore OBSIDIAN II | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## OKS
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| OKS Optical Axis RGB | Keyboard | Lighting, Per-key lighting | `1c4f:ee88` | No |
 
 ## Oniverse
 
@@ -5357,13 +5422,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Mamba | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0044` `1532:0045` | No |
 | Razer Mamba 2012 | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0024` `1532:0025` | No |
 | Razer Mamba Elite | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1532:006c` | No |
+| Razer Mamba Hyperflux | Mouse | Lighting | `1532:0069` | No |
 | Razer Mamba Tournament Edition | Mouse | DPI, Lighting | `1532:0046` | No |
 | Razer Mamba Wireless | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:0072` `1532:0073` | No |
 | Razer Naga | Mouse | DPI, Lighting, Polling rate | `1532:0015` | No |
 | Razer Naga 2012 | Mouse | DPI, Lighting, Polling rate | `1532:002e` | No |
 | Razer Naga 2014 | Mouse | DPI, Lighting, Polling rate | `1532:0040` | No |
 | Razer Naga Chroma | Mouse | DPI, Lighting, Polling rate | `1532:0053` | No |
-| Razer Naga Classic Edition | Mouse | DPI, Polling rate | `1532:0093` | No |
+| Razer Naga Classic Edition | Mouse | DPI, Lighting, Polling rate | `1532:0093` | No |
 | Razer Naga Epic | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:001f` | No |
 | Razer Naga Epic Chroma | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003e` | No |
 | Razer Naga Epic Chroma Dock | Mouse | DPI, Lighting, Low battery threshold, Polling rate, Sleep, Battery level | `1532:003f` | No |
@@ -5424,7 +5490,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer BlackWidow V4 Low-profile Tenkeyless HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Polling rate, Battery level | `1532:02d2` `1532:02d4` | No |
 | Razer BlackWidow V4 Mini HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Battery level | `1532:02b9` `1532:02ba` | No |
 | Razer BlackWidow V4 Pro | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate | `1532:028d` | No |
-| Razer BlackWidow V4 Pro 75% | Keyboard | Game mode, Lighting, Polling rate | `1532:02b3` | No |
+| Razer BlackWidow V4 Pro 75% (Wired) | Keyboard | Game mode, Lighting, Polling rate | `1532:02b3` | No |
+| Razer BlackWidow V4 Pro 75% (Wireless) | Keyboard | Game mode, Lighting | `1532:02b4` | No |
 | Razer BlackWidow V4 Tenkeyless HyperSpeed | Keyboard | Game mode, Lighting, Low battery threshold, Per-key lighting, Polling rate, Battery level | `1532:02d5` `1532:02d7` | No |
 | Razer BlackWidow V4 X | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0293` | No |
 | Razer BlackWidow X Chroma | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0216` | No |
@@ -5499,6 +5566,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Huntsman V2 | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate, Switch response | `1532:026c` | No |
 | Razer Huntsman V2 Analog | Keyboard | Game mode, Lighting, Per-key lighting | `1532:0266` | No |
 | Razer Huntsman V2 Tenkeyless | Keyboard | Game mode, Lighting, Per-key lighting, Polling rate, Switch response | `1532:026b` | No |
+| Razer Huntsman V3 HE Magnetic Mini | Keyboard | Game mode, Lighting | `1532:02e4` | No |
 | Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz | Keyboard | Game mode, Lighting | `1532:02ea` | No |
 | Razer Huntsman V3 Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02a6` | No |
 | Razer Huntsman V3 Pro 8KHz | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Per-key lighting, Profiles, Rapid Trigger | `1532:02cf` | No |
@@ -5574,6 +5642,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Razer Seiren V3 Chroma | Microphone | Lighting | `1532:056f` | No |
 | Razer Strider Chroma | Mouse mat | Lighting | `1532:0c05` | No |
 | Razer Thunderbolt 4 Dock Chroma | Dock or stand | Lighting | `1532:0f21` | No |
+| Razer Tiamat 7.1 V2 | Headset | Lighting | `1532:0f03` | No |
 | Razer Wolverine V3 Pro | Controller | Buttons, Lighting, Polling rate, Profiles, Sleep, Sticks, Triggers, Vibration, Battery level | `1532:0a4c` | No |
 | Razer Wolverine V3 Pro 8K PC | Controller | Buttons, Polling rate, Profiles, Battery level | `1532:0a57` `1532:0a59` | No |
 | Razer Wolverine V4 Pro | Controller | Buttons, Polling rate, Profiles, Vibration, Battery level | `1532:0a79` | No |
@@ -6014,6 +6083,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | SAVIO ASTRAL | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
+## SayoDevice
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SayoDevice E1 | Keyboard | Lighting | `8089:0007` | No |
+
 ## SayRose
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -6064,6 +6139,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Skyloong GK104 Pro | Keyboard | Lighting, Per-key lighting | `1ea7:0907` | No |
 | Skyloong GK61 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | Skyloong GK61 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Skyloong GK68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
@@ -6184,6 +6260,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Apex 7 TKL | Keyboard | Lighting, Per-key lighting | `1038:1618` | No |
 | SteelSeries Apex 9 Mini | Keyboard | Lighting, Per-key lighting | `1038:1620` | No |
 | SteelSeries Apex 9 TKL | Keyboard | Lighting, Per-key lighting | `1038:1634` | No |
+| SteelSeries Apex M750 | Keyboard | Lighting, Per-key lighting | `1038:0616` | No |
 | SteelSeries Apex Pro | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Per-key lighting, Rapid Trigger | `1038:1610` | No |
 | SteelSeries Apex Pro 3 | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Per-key lighting, Rapid Trigger | `1038:1640` | No |
 | SteelSeries Apex Pro TKL | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Per-key lighting, Rapid Trigger | `1038:1614` | No |
@@ -6211,7 +6288,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | SteelSeries Arctis 9 (later revision) | Headset | Sidetone, Sleep, Battery level, Chat mix level | `1038:12c4` | No |
 | SteelSeries Arctis GameBuds | Earbuds | Buttons, Ear detection, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level | `1038:230a` | No |
 | SteelSeries Arctis GameBuds X | Earbuds | Buttons, Ear detection, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Volume limit, Battery level | `1038:2317` | No |
-| SteelSeries Arctis Nova 3 | Headset | Equalizer, Microphone, Sidetone | `1038:12ec` | No |
+| SteelSeries Arctis Nova 3 | Headset | Equalizer, Lighting, Microphone, Sidetone | `1038:12ec` | No |
 | SteelSeries Arctis Nova 3P Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level | `1038:2269` | No |
 | SteelSeries Arctis Nova 3X Wireless | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Wireless range, Battery level | `1038:226d` | No |
 | SteelSeries Arctis Nova 4 | Headset | Equalizer, Microphone, Sidetone, Sleep, Volume limit, Battery level, Chat mix level | `1038:12f2` | No |
@@ -6356,6 +6433,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Trust GXT 114 | Mouse | Lighting | `145f:026d` | No |
 | Trust GXT 180 | Mouse | Lighting | `145f:0248` | No |
 | Trust Acira | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `145f:03b3` | No |
 | Trust Acira | Keyboard | Debounce, Lighting, Profiles, Sleep | `145f:03b3` | No |
@@ -6382,6 +6460,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Turtle Beach Command Series MC7 | Mouse | Battery saver, Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Vibration, Battery level | `10f5:502c` | No |
+| Turtle Beach Command Series KP7 | Keyboard | Lighting, Per-key lighting | `10f5:503a` | No |
+| Turtle Beach Magma | Keyboard | Lighting | `10f5:5024` | No |
 | Turtle Beach Vulcan II | Keyboard | Lighting, Per-key lighting | `10f5:501b` | No |
 | Turtle Beach Vulcan II TKL | Keyboard | Lighting, Per-key lighting | `10f5:5023` | No |
 | Turtle Beach Vulcan II TKL Pro | Keyboard | Lighting, Per-key lighting | `10f5:5001` | No |
@@ -6627,6 +6707,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Wooting 60HE with an old firmware | Keyboard | Lighting, Per-key lighting | `31e3:1300` `31e3:1301` `31e3:1302` | No |
+| Wooting One with an old firmware | Keyboard | Lighting, Per-key lighting | `31e3:1100` `31e3:1101` `31e3:1102` | No |
+| Wooting One with its first firmware | Keyboard | Lighting, Per-key lighting | `03eb:ff01` | No |
+| Wooting Two HE with an old firmware | Keyboard | Lighting, Per-key lighting | `31e3:1220` `31e3:1221` `31e3:1222` | No |
+| Wooting Two Lekker Edition with an old firmware | Keyboard | Lighting, Per-key lighting | `31e3:1210` `31e3:1211` `31e3:1212` | No |
+| Wooting Two with an old firmware | Keyboard | Lighting, Per-key lighting | `31e3:1200` `31e3:1201` `31e3:1202` | No |
+| Wooting Two with its first firmware | Keyboard | Lighting, Per-key lighting | `03eb:ff02` | No |
 | Wooting, any with a current firmware | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Performance mode, Profiles, Rapid Trigger | `31e3` | No |
 
 ## Xcite

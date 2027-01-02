@@ -21,7 +21,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 **Version alpha :** deux appareils testés sur du matériel réel à ce jour, tous deux sous Windows. La majeure partie du code a été écrite par des agents IA, et [voici comment](../how-ai-was-used.md).
 
 - Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, ou de rechercher des firmwares avec fwupd sous Linux, et [vous pouvez le vérifier](../verify.md).
-- Un seul exécutable de 8 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
+- Un seul exécutable de 12 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
 - Il n'écrit jamais de firmware, seulement des réglages, des profils et des macros. Avant la première modification, il enregistre la valeur d'origine, si l'appareil permet de la lire, pour que vous puissiez revenir en arrière.
 - Vos réglages tiennent dans un fichier que vous pouvez exporter, et le code est un logiciel libre.
 
@@ -85,18 +85,18 @@ Ces captures montrent des appareils d'exemple, les mêmes que dans la [démo en 
 
 **[Cherchez votre modèle dans la liste complète](../devices.md)** : elle indique ce qui peut être modifié sur chacun et s'il a été testé.
 
-Plus de 1500 modèles de plus de 150 marques :
+Plus de 2900 modèles de plus de 300 marques :
 
 | | Marques comptant le plus de modèles |
 |---|---|
-| **Souris** (plus de 700) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
-| **Claviers** (plus de 550) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **Souris** (plus de 950) | ATK, Razer, Rapoo, SteelSeries, DAREU, ASUS, Corsair, VXE, VGN, Logitech, ROCCAT, Attack Shark, MCHOSE |
+| **Claviers** (plus de 1700) | Razer, Akko, Royal Kludge, Attack Shark, HATOR, Corsair, Epomaker, YUNZII, FL ESPORTS, CHERRY, MonsGeek, KeyCool, ASUS |
 | **Casques et audio** (plus de 200) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze, et des adaptateurs USB de FiiO, Moondrop, Tanchjim et d'autres |
-| **Manettes** (14) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX et la DualSense Edge de Sony, celles qui conservent elles-mêmes leurs réglages |
+| **Manettes** (16) | GameSir, Razer, Flydigi, 8BitDo, Logitech, BIGBIG WON, EasySMX et la DualSense Edge de Sony, celles qui conservent elles-mêmes leurs réglages |
 | **Contrôleurs de stream** (plus de 40) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **Tapis, stations et supports** (plus de 40) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT : seulement leur éclairage |
 
-L'étendue des réglages varie beaucoup. Pour environ 400 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
+L'étendue des réglages varie beaucoup. Pour environ 500 modèles, elle se limite à l'éclairage ou au niveau de batterie : cherchez le vôtre avant d'installer.
 
 Deux pilotes fonctionnent sans liste, car l'appareil indique lui-même ce qu'il sait faire : Logitech HID++, et les claviers de toute marque dotés d'un firmware VIA ou Vial. Le second n'a pas été testé sur du matériel réel. Plus de 2000 claviers VIA ont déjà leur dessin intégré ; les autres ont besoin d'un fichier de définition. L'éclairage des appareils qui suivent la norme d'éclairage dynamique de Windows 11 (HID LampArray) fonctionne aussi sans liste, et n'a pas non plus été testé sur du matériel réel. Les réglages sont conservés par modèle : deux appareils identiques branchés en même temps apparaissent comme un seul, et un second exemplaire reçoit les réglages et les valeurs d'origine du premier. Les Stream Deck, eux, sont distingués les uns des autres. Si le vôtre n'y est pas, [demandez-le](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 

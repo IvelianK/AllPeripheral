@@ -21,7 +21,7 @@
 **알파 버전입니다.** 지금까지 실제 하드웨어에서 테스트한 장치는 두 대이며, 모두 Windows에서 테스트했습니다. 코드 대부분은 AI 에이전트가 작성했습니다. [작업 방식은 여기에서 볼 수 있습니다](../how-ai-was-used.md).
 
 - 계정도, 클라우드도, 텔레메트리도 없습니다. 새 버전 확인을 켠 경우(기본값은 꺼짐)나 Linux에서 fwupd로 펌웨어를 확인하는 경우에만 인터넷에 연결하며, [이를 직접 확인할 수 있습니다](../verify.md).
-- Rust로 작성한 8 MB짜리 실행 파일 하나이며, 브라우저를 내장하지 않습니다. 유휴 상태에서 전용 메모리를 3 MB 사용했고, 30초 동안 프로세서 시간은 0.03초였습니다(Windows 11).
+- Rust로 작성한 12 MB짜리 실행 파일 하나이며, 브라우저를 내장하지 않습니다. 유휴 상태에서 전용 메모리를 3 MB 사용했고, 30초 동안 프로세서 시간은 0.03초였습니다(Windows 11).
 - 펌웨어는 절대 건드리지 않으며 설정, 프로필, 매크로만 기록합니다. 장치에서 값을 읽을 수 있으면 처음 변경하기 전에 원래 값을 저장해 두므로 되돌릴 수 있습니다.
 - 설정은 내보낼 수 있는 파일이고, 코드는 자유 소프트웨어입니다.
 
@@ -85,18 +85,18 @@
 
 **[전체 목록에서 모델 검색하기](../devices.md)**: 모델별로 변경할 수 있는 항목과 테스트 여부를 볼 수 있습니다.
 
-150개가 넘는 브랜드의 1500개 이상 모델을 지원합니다.
+300개가 넘는 브랜드의 2900개 이상 모델을 지원합니다.
 
 | | 모델이 가장 많은 브랜드 |
 |---|---|
-| **마우스**(700개 이상) | Razer, Rapoo, SteelSeries, ASUS, Corsair, ATK, VGN, Attack Shark, MCHOSE, Redragon, VXE, Pulsar, ROCCAT |
-| **키보드**(550개 이상) | Razer, Royal Kludge, Corsair, CHERRY, ASUS, Madlions, Cooler Master, Lenovo, SteelSeries, DrunkDeer, ROCCAT, HATOR, AULA |
+| **마우스**(950개 이상) | ATK, Razer, Rapoo, SteelSeries, DAREU, ASUS, Corsair, VXE, VGN, Logitech, ROCCAT, Attack Shark, MCHOSE |
+| **키보드**(1700개 이상) | Razer, Akko, Royal Kludge, Attack Shark, HATOR, Corsair, Epomaker, YUNZII, FL ESPORTS, CHERRY, MonsGeek, KeyCool, ASUS |
 | **헤드셋 및 오디오**(200개 이상) | SteelSeries, Razer, Corsair, HyperX, Logitech, ASUS, MCHOSE, Audeze 및 FiiO, Moondrop, Tanchjim 등의 USB 어댑터 |
-| **컨트롤러**(14개) | GameSir, Razer, Flydigi, 8BitDo, BIGBIG WON, EasySMX, 소니 DualSense Edge(설정을 자체적으로 저장하는 제품) |
+| **컨트롤러**(16개) | GameSir, Razer, Flydigi, 8BitDo, Logitech, BIGBIG WON, EasySMX, 소니 DualSense Edge(설정을 자체적으로 저장하는 제품) |
 | **스트림 컨트롤러**(40개 이상) | Elgato, Ajazz, Mirabox, Soomfon, Mad Dog, Mars Gaming |
 | **마우스 패드, 독, 거치대**(40개 이상) | Razer, SteelSeries, ASUS, Cooler Master, Corsair, ROCCAT(조명만) |
 
-변경할 수 있는 범위는 모델마다 크게 다릅니다. 약 400개 모델에서는 조명이나 배터리 잔량만 지원하므로, 설치하기 전에 사용 중인 모델을 찾아보세요.
+변경할 수 있는 범위는 모델마다 크게 다릅니다. 약 500개 모델에서는 조명이나 배터리 잔량만 지원하므로, 설치하기 전에 사용 중인 모델을 찾아보세요.
 
 드라이버 두 개는 장치가 스스로 지원 기능을 알려 주기 때문에 목록 없이도 작동합니다. 하나는 Logitech HID++용이고, 다른 하나는 브랜드와 관계없이 VIA 또는 Vial 펌웨어를 쓰는 키보드용입니다. 두 번째 드라이버는 실제 하드웨어에서 테스트하지 않았습니다. 2000개가 넘는 VIA 키보드는 배열 그림이 내장되어 있고, 나머지는 정의 파일이 필요합니다. Windows 11의 동적 조명 표준(HID LampArray)을 따르는 장치의 조명도 목록 없이 작동하며, 역시 실제 하드웨어에서 테스트하지 않았습니다. 설정은 모델별로 저장됩니다. 똑같은 장치 두 대를 동시에 연결하면 한 대로 표시되고, 두 번째 장치에는 첫 번째 장치의 설정과 원래 값이 적용됩니다. 단, Stream Deck은 각각 구분합니다. 사용 중인 모델이 없으면 [지원을 요청해 주세요](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 

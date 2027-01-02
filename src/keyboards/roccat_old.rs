@@ -140,7 +140,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     for d in all.iter().filter(|d| link(d).is_some_and(|l| l.key == key)) {
         let board = BOARDS.iter().find(|b| b.pid == d.product_id()).ok_or(Error::Offline)?;
         let Ok(io) = crate::device::open(api, d) else { continue };
-        let k = Old { io, board };
+        let k = Old { io, board, offers: vec![] };
         if k.probe().is_ok() {
             return Ok(vec![Box::new(k)]);
         }
@@ -164,12 +164,14 @@ pub fn count() -> usize {
 
 #[cfg(test)]
 pub fn fake(i: usize, io: impl Port + 'static) -> Box<dyn Driver> {
-    Box::new(Old { io, board: &BOARDS[i] })
+    Box::new(Old { io, board: &BOARDS[i], offers: vec![] })
 }
 
 struct Old<P: Port> {
     io: P,
     board: &'static Board,
+    /// What the last read offered, to refuse a wrong value without asking the keyboard.
+    offers: Vec<(&'static str, Kind)>,
 }
 
 fn sum(b: &[u8]) -> [u8; 2] {
@@ -251,6 +253,36 @@ impl<P: Port> Old<P> {
         let b = self.get(0, 9)?;
         // Without this it did not understand the question.
         if b[1] == 0 { Err(Error::Rejected("unknown response".into())) } else { Ok(b[2..8].try_into().unwrap()) }
+    }
+
+    fn settings(&self) -> Result<Vec<Setting>> {
+        let toggle = |id, group, label: &str, on: Option<bool>| Setting { id, group, label: label.into(), kind: Kind::Toggle, value: json!(on), help: "" };
+        let mode = |state: u8| toggle(MODE, "Game mode", "Game mode", [Some(false), Some(true)].get(state as usize).copied().flatten());
+        let mut out = vec![];
+        let (Talk::Blocks(..) | Talk::Arvo) = self.board.link else {
+            let b = self.suora(0x88, &[0; 6])?;
+            let options = Kind::Effect { options: SUORA.to_vec(), keys: vec![] };
+            let value = SUORA.get(b[1] as usize).map(|e| json!({"effect": e.value, "colors": []}));
+            out.push(Setting { id: "light", group: "Lighting", label: "Effect".into(), kind: options, value: json!(value), help: "" });
+            // While it pulses it holds a number of its own.
+            out.push(Setting { id: "brightness", group: "Lighting", label: "Brightness".into(), kind: range(10, ""), value: json!(Some(b[3]).filter(|n| *n <= 10)), help: "" });
+            out.push(mode(self.suora(0x82, &[0; 6])?[0]));
+            return Ok(out);
+        };
+        let options = (1..=5).map(|i| opt(i, i.to_string())).collect();
+        out.push(Setting { id: "profile", group: "Profile", label: "Active profile".into(), kind: Kind::Choice { options }, value: json!(self.profile()?), help: crate::mice::OF_PROFILE });
+        if let Some(l) = self.board.light {
+            out.extend(l.read(&self.block([l.report, l.ask], l.len)?));
+        }
+        let mask = match self.board.link {
+            Talk::Blocks(_, mask) => self.mask(mask)?[3],
+            _ => {
+                out.push(mode(self.get(3, 2)?[1]));
+                self.mask([0; 2])?[1]
+            }
+        };
+        out.extend(OFF_KEYS.iter().filter_map(|k| Some(toggle(k.0, "Game mode", k.1, Some(mask & 1 << self.bit(k)? != 0)))));
+        Ok(out)
     }
 
     /// Keys that are off, one bit each.
@@ -336,38 +368,17 @@ impl<P: Port> Driver for Old<P> {
     }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
-        let toggle = |id, group, label: &str, on: Option<bool>| Setting { id, group, label: label.into(), kind: Kind::Toggle, value: json!(on), help: "" };
-        let mode = |state: u8| toggle(MODE, "Game mode", "Game mode", [Some(false), Some(true)].get(state as usize).copied().flatten());
-        let mut out = vec![];
-        let (Talk::Blocks(..) | Talk::Arvo) = self.board.link else {
-            let b = self.suora(0x88, &[0; 6])?;
-            let options = Kind::Effect { options: SUORA.to_vec(), keys: vec![] };
-            let value = SUORA.get(b[1] as usize).map(|e| json!({"effect": e.value, "colors": []}));
-            out.push(Setting { id: "light", group: "Lighting", label: "Effect".into(), kind: options, value: json!(value), help: "" });
-            // While it pulses it holds a number of its own.
-            out.push(Setting { id: "brightness", group: "Lighting", label: "Brightness".into(), kind: range(10, ""), value: json!(Some(b[3]).filter(|n| *n <= 10)), help: "" });
-            out.push(mode(self.suora(0x82, &[0; 6])?[0]));
-            return Ok(out);
-        };
-        let options = (1..=5).map(|i| opt(i, i.to_string())).collect();
-        out.push(Setting { id: "profile", group: "Profile", label: "Active profile".into(), kind: Kind::Choice { options }, value: json!(self.profile()?), help: crate::mice::OF_PROFILE });
-        if let Some(l) = self.board.light {
-            out.extend(l.read(&self.block([l.report, l.ask], l.len)?));
-        }
-        let mask = match self.board.link {
-            Talk::Blocks(_, mask) => self.mask(mask)?[3],
-            _ => {
-                out.push(mode(self.get(3, 2)?[1]));
-                self.mask([0; 2])?[1]
-            }
-        };
-        out.extend(OFF_KEYS.iter().filter_map(|k| Some(toggle(k.0, "Game mode", k.1, Some(mask & 1 << self.bit(k)? != 0)))));
+        let out = self.settings()?;
+        self.offers = out.iter().map(|s| (s.id, s.kind.clone())).collect();
         Ok(out)
     }
 
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
-        let Some(s) = self.read()?.into_iter().find(|s| s.id == id) else { return invalid("unknown setting") };
-        let i = check(&s.kind, v)?;
+        if self.offers.is_empty() {
+            self.read()?;
+        }
+        let Some((_, kind)) = self.offers.iter().find(|s| s.0 == id) else { return invalid("unknown setting") };
+        let i = check(kind, v)?;
         let n = i.n as u8;
         match (self.board.link, id) {
             (Talk::Suora, MODE) => self.suora(2, &[n, 0, 0, 0, 0, 0]).map(drop),
@@ -488,7 +499,7 @@ mod tests {
             assert_eq!(b[b.len() - 2..], sum(b));
         }
         let f = with(&[&[5, 3, 1], mask, ryos]);
-        let mut d = Old { io: &f, board: of(0x3232) };
+        let mut d = Old { io: &f, board: of(0x3232), offers: vec![] };
         for (id, v) in [("profile", json!(2)), ("brightness", json!(3)), (DIM, json!(1)), (IDLE, json!(15)), ("roccat_no_left_win", json!(true)), ("roccat_no_caps", json!(false))] {
             assert_eq!(value(&mut d, id), v, "{id}");
         }
@@ -500,7 +511,7 @@ mod tests {
         crate::fuzz::contract(&mut d, &[]);
 
         let f = with(&[&[5, 4, 0, 5], &[7, 6, 0, 0, 0x0d, 0], skeltr]);
-        let mut d = Old { io: &f, board: of(0x2fc6) };
+        let mut d = Old { io: &f, board: of(0x2fc6), offers: vec![] };
         assert_eq!(value(&mut d, "light"), json!({"effect": "breathing", "colors": ["#059cfd"], "speed": 2}));
         d.write("light", &json!({"effect": "static", "colors": ["#010203"]})).unwrap();
         let sent = f.sent.borrow().last().unwrap().clone();
@@ -511,12 +522,12 @@ mod tests {
 
         for (pid, profile, light) in [(0x2fda, &[5, 3, 0][..], fx), (0x2f94, &[5, 4, 0, 5], &sova)] {
             let f = with(&[profile, mask, light]);
-            let mut d = Old { io: &f, board: of(pid) };
+            let mut d = Old { io: &f, board: of(pid), offers: vec![] };
             assert_eq!(value(&mut d, "light")["effect"], if pid == 0x2fda { "static" } else { "breathing" });
             crate::fuzz::contract(&mut d, &[]);
         }
         let f = with(&[&[5, 3, 0], &[7, 6, 0, 0, 0x0d, 0], &[0x10, 0x10, 0, 1, 1, 1, 0, 1, 2, 3, 4, 1, 5, 0, 0, 0]]);
-        let mut d = Old { io: &f, board: of(0x3264) };
+        let mut d = Old { io: &f, board: of(0x3264), offers: vec![] };
         assert_eq!((value(&mut d, "light"), value(&mut d, "roccat_no_caps")), (json!({"effect": "breathing", "colors": ["#010203"]}), Value::Null));
         crate::fuzz::contract(&mut d, &[]);
     }
@@ -524,7 +535,7 @@ mod tests {
     #[test]
     fn arvo_and_suora() {
         let f = with(&[&[7, 2], &[3, 0], &[6, 3]]);
-        let mut d = Old { io: &f, board: of(0x30d4) };
+        let mut d = Old { io: &f, board: of(0x30d4), offers: vec![] };
         assert_eq!((value(&mut d, "profile"), value(&mut d, "roccat_no_right_win"), value(&mut d, "roccat_no_tab")), (json!(2), json!(true), json!(false)));
         d.write("roccat_no_tab", &json!(true)).unwrap();
         assert_eq!(f.sent.borrow().last().unwrap(), &[6, 0x13]);
@@ -532,7 +543,7 @@ mod tests {
 
         let f = with(&[]);
         f.held.borrow_mut().extend([(0xc8, vec![0, 8, 0, 2, 0, 0x0b, 0, 0, 0]), (0xc2, vec![0, 2, 0, 0, 0, 0, 0, 0, 0])]);
-        let mut d = Old { io: &f, board: of(0x2fa8) };
+        let mut d = Old { io: &f, board: of(0x2fa8), offers: vec![] };
         assert_eq!((value(&mut d, "light"), value(&mut d, "brightness"), value(&mut d, MODE)), (json!({"effect": "breathing", "colors": []}), Value::Null, json!(false)));
         assert!(matches!(d.write("brightness", &json!(4)), Err(Error::Invalid(_))));
         d.write("light", &json!({"effect": "static"})).unwrap();
