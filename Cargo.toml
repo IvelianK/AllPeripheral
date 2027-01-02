@@ -43,3 +43,7 @@ winresource = "0.1"
 lto = true
 codegen-units = 1
 strip = true
+
+# The tests expand every VIA definition.
+[profile.dev.package.lzma-rs]
+opt-level = 3

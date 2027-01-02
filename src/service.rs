@@ -1944,6 +1944,40 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// The settings file of 0.1.0-alpha.9, which did not know where the keys of this keyboard are.
+    #[test]
+    fn a_keyboard_that_gets_its_definition_keeps_what_was_saved() {
+        use crate::via::tests::{bought, state};
+        let (s, dir) = service("definition");
+        drop(s);
+        let file = dir.join("config.json");
+        let saved = json!({"version": 1, "app": "0.1.0-alpha.9", "devices": {"cb00-1337": {
+            "name": "1337",
+            "settings": {"glow_effect": 7, "glow_brightness": 40, "glow_hue": 120, "glow_saturation": 50, "back_brightness": 20},
+            "original": {"back_brightness": 100.0, "back_effect": 0.0, "glow_brightness": 100.0, "glow_effect": 1.0, "glow_hue": 10.0, "glow_saturation": 100.0, "glow_speed": 0.0},
+            "profiles": {"Night": {"back_brightness": 0.0, "back_effect": 1.0, "glow_brightness": 10.0, "glow_effect": 200.0, "glow_hue": 3.0, "glow_saturation": 100.0, "glow_speed": 2.0}},
+        }}});
+        let run = |known: bool| {
+            std::fs::write(&file, saved.to_string()).unwrap();
+            let s = Service::new(Store::open(file.clone()).unwrap());
+            let mut k = bought(known);
+            let mut states = vec![];
+            s.restore(&mut k, &link());
+            states.push(state(&k));
+            assert_eq!(s.look(|c| c.devices["cb00-1337"].settings["glow_effect"].clone()), 7);
+            s.profile(&mut k, &link(), ProfileOp::Load("Night".into())).unwrap();
+            states.push(state(&k));
+            assert!(s.look(|c| c.devices["cb00-1337"].profiles["Night"].len()) == 7);
+            s.reset(&mut k, &link()).unwrap();
+            states.push(state(&k));
+            states
+        };
+        let (before, after) = (run(false), run(true));
+        assert_eq!(before, after);
+        assert_eq!((after[0].0[&(2, 2)][0], after[1].0[&(2, 2)][0], &after[2]), (7, 200, &state(&bought(true))), "and no key is written");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn reset_returns_to_the_first_profile_as_it_was() {
         let (s, dir) = service("first-profile");

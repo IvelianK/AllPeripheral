@@ -3,7 +3,7 @@
 //! What nobody should send, always the same: broken answers to every model of every table, impossible values to every setting,
 //! and broken orders, files, definitions and macros.
 
-use crate::{catalog::{Hostile, Say, tables}, device::*, macros, razer_lights, razer_mouse, service, soft, store, via, via_layout, via_macros, web::{self, Web}};
+use crate::{catalog::{Hostile, Say, tables}, device::*, macros, razer_lights, razer_mouse, service, soft, store, via, via_known, via_layout, via_macros, web::{self, Web}};
 use serde_json::{Value, json};
 use std::{alloc::{GlobalAlloc, Layout, System}, cell::{Cell, RefCell}, collections::{BTreeMap, BTreeSet, VecDeque}, fs, io::{Read, Write}, net::{Shutdown, TcpStream}, panic::{AssertUnwindSafe, catch_unwind}, rc::Rc, time::{Duration, Instant}};
 
@@ -47,6 +47,21 @@ fn most<T>(f: impl FnOnce() -> T) -> (T, isize) {
     });
     let out = f();
     (out, HELD.with(|h| h.get().1) - from)
+}
+
+/// Knowing that a keyboard has no published definition takes no memory; having it, only its block for a moment.
+#[test]
+fn published_definitions_stay_packed() {
+    assert_eq!(most(|| assert!(via_known::find(1, 2, 12).is_none())).1, 0);
+    let (mut worst, mut kept) = (0, 0);
+    // One for each block.
+    for &((vid, pid), _) in via_known::all().iter().step_by(32) {
+        let before = HELD.with(|h| h.get().0);
+        let (found, peak) = most(|| via_known::find(vid, pid, 12));
+        (worst, kept) = (worst.max(peak), kept.max(HELD.with(|h| h.get().0) - before));
+        drop(found);
+    }
+    assert!(worst < 8 << 20 && kept < 256 << 10, "{worst} bytes to find one and {kept} to keep it");
 }
 
 /// Values the setting offers: its limits and something in between.

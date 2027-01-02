@@ -56,6 +56,7 @@ mod updates;
 mod usages;
 mod via;
 mod via_keymap;
+mod via_known;
 mod via_layout;
 mod via_macros;
 mod via_menus;

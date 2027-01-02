@@ -6,7 +6,7 @@
 //!
 //! The save-lights command is never sent: lights stay in RAM and do not wear the EEPROM. Keys, however, are always saved by the firmware.
 
-use crate::{device::*, keychron, madlions, macros::Macro, store, via_keymap, via_layout::{self, Layout}, via_macros, via_menus, vial::{self, Vial}};
+use crate::{device::*, keychron, madlions, macros::Macro, store, via_keymap, via_known, via_layout::{self, Layout}, via_macros, via_menus, vial::{self, Vial}};
 use hidapi::{BusType, DeviceInfo, HidApi, HidDevice};
 use serde_json::{Map, Value, json};
 use std::{collections::{BTreeMap, HashMap}, path::PathBuf};
@@ -114,6 +114,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     } else if let Some((name, layout)) = madlions::board(k.ids.0, k.ids.1).filter(|_| madlions::supported(k.version)) {
         (k.name, k.layout, k.builtin) = (name.into(), Some(layout), true);
     }
+    k.published();
     Ok(vec![Box::new(k)])
 }
 
@@ -190,6 +191,15 @@ pub struct Via<I> {
 impl<I: Io> Via<I> {
     pub fn new(io: I, ids: (u16, u16), name: String) -> Self {
         Via { io, id: via_layout::name(ids.0, ids.1), name, version: 0, sent: HashMap::new(), ids, folder: PathBuf::new(), layout: None, builtin: false, vial: None, macros: BTreeMap::new(), macro_raw: None, pairs: HashMap::new(), colors: HashMap::new(), mad_color: None }
+    }
+
+    /// Without a definition of its own, the one published for it. One that the user imports goes before.
+    fn published(&mut self) {
+        if self.layout.is_none()
+            && let Some((name, layout)) = via_known::find(self.ids.0, self.ids.1, self.version)
+        {
+            (self.name, self.layout) = (name, Some(layout));
+        }
     }
 
     pub fn ask(&self, req: &[u8]) -> Result<[u8; LEN]> {
@@ -505,15 +515,16 @@ impl<I: Io> Driver for Via<I> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::cell::RefCell;
 
     /// Fake firmware with a single channel and a maximum brightness of 120.
-    struct Fake {
+    pub(crate) struct Fake {
         version: u16,
+        /// Rows and columns of each layer.
+        size: (usize, usize),
         mem: RefCell<HashMap<(u8, u8), [u8; 2]>>,
-        /// Two rows and ten columns per layer.
         keys: RefCell<Vec<u16>>,
         writes: RefCell<Vec<[u8; 6]>>,
         buffer: RefCell<Vec<u8>>,
@@ -530,7 +541,7 @@ mod tests {
             let mut keys = self.keys.borrow_mut();
             let mut buffer = self.buffer.borrow_mut();
             match (r[0], mem.get_mut(&addr)) {
-                (LAYER_COUNT, _) if !keys.is_empty() => r[1] = (keys.len() / 20) as u8,
+                (LAYER_COUNT, _) if !keys.is_empty() => r[1] = (keys.len() / self.size.0 / self.size.1) as u8,
                 (via_macros::COUNT, _) if !buffer.is_empty() => r[1] = 16,
                 (0x0d, _) if !buffer.is_empty() => r[1..3].copy_from_slice(&(buffer.len() as u16).to_be_bytes()),
                 (via_macros::GET | via_macros::SET, _) if !buffer.is_empty() => {
@@ -551,7 +562,7 @@ mod tests {
                 }
                 (SET_KEY, _) if !keys.is_empty() => {
                     self.writes.borrow_mut().push(r[..6].try_into().unwrap());
-                    keys[r[1] as usize * 20 + r[2] as usize * 10 + r[3] as usize] = u16::from_be_bytes([r[4], r[5]]);
+                    keys[(r[1] as usize * self.size.0 + r[2] as usize) * self.size.1 + r[3] as usize] = u16::from_be_bytes([r[4], r[5]]);
                 }
                 (GET, Some(v)) => r[h..h + 2].copy_from_slice(v),
                 (SET, Some(v)) => {
@@ -575,7 +586,7 @@ mod tests {
     }
 
     fn keyboard(version: u16, mem: &[((u8, u8), [u8; 2])]) -> Via<Fake> {
-        let io = Fake { version, mem: RefCell::new(mem.iter().copied().collect()), keys: Default::default(), writes: Default::default(), buffer: Default::default(), macro_writes: Default::default(), inbox: Default::default() };
+        let io = Fake { version, size: (2, 10), mem: RefCell::new(mem.iter().copied().collect()), keys: Default::default(), writes: Default::default(), buffer: Default::default(), macro_writes: Default::default(), inbox: Default::default() };
         let mut k = Via::new(io, (1, 2), "x".into());
         k.version = version;
         k
@@ -714,6 +725,70 @@ mod tests {
             k.write("menu_0_2", &json!(v)).unwrap();
             assert_eq!(k.io.mem.borrow()[&(0, 2)], bytes);
             assert_eq!(value(&mut k, "menu_0_2"), Some(json!(v)));
+        }
+    }
+
+    /// A 0xCB 1337 as it comes, with lights under the keys, one layer and no macros. `known` is whether its definition is used.
+    pub(crate) fn bought(known: bool) -> Via<Fake> {
+        let mut k = keyboard(12, &[((1, 1), [255, 0]), ((1, 2), [0, 0]), ((2, 1), [255, 0]), ((2, 2), [1, 0]), ((2, 3), [0, 0]), ((2, 4), [10, 255])]);
+        (k.ids, k.id) = ((0xcb00, 0x1337), "cb00-1337".into());
+        (k.io.size, k.io.keys) = ((3, 3), RefCell::new((4..13).collect()));
+        if known {
+            k.published();
+        }
+        k
+    }
+
+    /// The lights it has, and how many keys were written.
+    pub(crate) fn state(k: &Via<Fake>) -> (BTreeMap<(u8, u8), [u8; 2]>, usize) {
+        (k.io.mem.borrow().clone().into_iter().collect(), k.io.writes.borrow().len())
+    }
+
+    #[test]
+    fn published_definition() {
+        let mut k = bought(true);
+        assert_eq!((k.name(), value(&mut k, "definition")), ("0xCB 1337".into(), Some(json!("Loaded"))));
+        let all = k.read().unwrap();
+        assert!(matches!(&all.iter().find(|s| s.id == "keymap").unwrap().kind, Kind::KeyMap { keys, .. } if keys.len() == 9 && keys[0].label == "A"));
+        assert!(all.iter().any(|s| s.id == "glow_effect" && matches!(&s.kind, Kind::Choice { options } if options[1].label == "Solid Color")));
+        k.write("keymap", &json!({"9": {"n": "00000005"}})).unwrap();
+        assert_eq!(*k.io.writes.borrow(), [[5, 0, 2, 2, 0, 5]]);
+        // The one the user imported goes before, and an unusable one is told.
+        k.folder = std::env::temp_dir().join(format!("allperipheral-known-{}", std::process::id()));
+        let mut own = json!({"vendorId": "0xCB00", "productId": "0x1337", "matrix": {"rows": 3, "cols": 3}, "layouts": {"keymap": [["0,0"]]}});
+        via_layout::import(&k.folder, "cb00-1337", &own, true).unwrap();
+        assert_eq!(value(&mut k, "keymap").unwrap().as_object().unwrap().len(), 1);
+        std::fs::remove_dir_all(&k.folder).unwrap();
+        own["matrix"]["cols"] = json!(4);
+        assert!(matches!(via_layout::import(&k.folder, "cb00-1337", &own, true), Err(Error::Invalid(_))), "the keys already changed have other numbers");
+        // The one that the keyboard gives goes before too.
+        let mut k = bought(false);
+        (k.layout, k.builtin) = (via_layout::parse(&own).ok(), true);
+        k.published();
+        assert_eq!((k.name(), k.layout.unwrap().keys.len()), ("x".into(), 1));
+    }
+
+    /// What was saved without a definition is still there with it, and takes the same values.
+    #[test]
+    fn every_published_definition_takes_what_was_saved_without_it() {
+        for (ids, definitions) in via_known::all() {
+            for version in [9, 12] {
+                let Some((name, layout)) = via_known::choose(definitions, version) else { continue };
+                let mem: Vec<_> = FIELDS.iter().map(|f| (if version < 12 { (0, f.old) } else { f.new }, [1, 1])).filter(|m| m.0 != (0, 0)).collect();
+                let mut k = keyboard(version, &mem);
+                let before: Vec<_> = k.read().unwrap().iter().filter(|s| !matches!(s.kind, Kind::Info)).map(|s| s.id).collect();
+                (k.ids, k.name, k.layout) = (*ids, name, Some(layout));
+                let after = k.read().unwrap();
+                assert!(before.iter().all(|id| after.iter().any(|s| s.id == *id)), "{}", k.name);
+                let effects: Vec<_> = before.iter().filter(|id| id.ends_with("_effect")).collect();
+                assert!(!effects.is_empty());
+                for v in [0, 5, 44, 255] {
+                    effects.iter().for_each(|id| k.write(id, &json!(v)).unwrap());
+                    for s in k.read().unwrap().iter().filter(|s| effects.contains(&&s.id)) {
+                        assert!(crate::service::matches(&json!(v), &s.value), "{} {}: {v} {}", k.name, s.id, s.value);
+                    }
+                }
+            }
         }
     }
 

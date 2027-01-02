@@ -6,7 +6,7 @@
 //! "option,choice" in the fourth. The tenth marks knobs: "e0" in VIA; "e" in Vial, with "knob,direction" in the first.
 
 use serde_json::{Map, Value};
-use crate::{device::{self, Error, Form, Key, invalid}, store, via_keymap, via_menus::{self, Item}};
+use crate::{device::{self, Error, Form, Key, invalid}, store, via_keymap, via_known, via_menus::{self, Item}};
 use std::{collections::{BTreeMap, BTreeSet}, fs, path::Path};
 
 const MAX_FILE: u64 = 2 << 20;
@@ -62,7 +62,8 @@ pub fn import(folder: &Path, device: &str, v: &Value, changed: bool) -> device::
         return invalid(&format!("the definition is for another keyboard, {}", name(vid, pid)));
     }
     let new = parse(v).map_err(|e| Error::Invalid(format!("definition: {e}")))?;
-    if changed && load(folder, vid, pid).is_some_and(|old| old.is_ok_and(|old| old.cols != new.cols)) {
+    let old = load(folder, vid, pid).map_or_else(|| via_known::columns(vid, pid), |old| old.iter().map(|l| l.cols).collect());
+    if changed && old.iter().any(|cols| *cols != new.cols) {
         return invalid("this definition numbers the keys differently: restore the original settings first");
     }
     let save = || {
