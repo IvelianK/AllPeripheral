@@ -94,6 +94,7 @@
  "Animations": "动画",
  "Another button": "其他按键",
  "Another program is using it. Close the one of its maker and try again.": "其他程序正在使用它。请关闭厂商的程序后重试。",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "可能有其他程序占用了此按键，例如修改任务栏或音量的程序：请在其设置中查找音量键或媒体键选项。",
  "Another program or the system already uses these keys: choose others.": "其他程序或系统已占用这些按键：请另选。",
  "Anti-flicker": "防闪烁",
  "Appearance": "外观",

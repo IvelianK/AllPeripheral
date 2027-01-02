@@ -94,6 +94,7 @@
  "Animations": "Анимация",
  "Another button": "Другая кнопка",
  "Another program is using it. Close the one of its maker and try again.": "Его использует другая программа. Закройте программу производителя и повторите попытку.",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "Возможно, эту клавишу перехватывает другая программа, например та, что меняет панель задач или громкость: найдите в её настройках клавиши громкости или мультимедиа.",
  "Another program or the system already uses these keys: choose others.": "Эти клавиши уже заняты другой программой или системой: выберите другие.",
  "Anti-flicker": "Защита от мерцания",
  "Appearance": "Внешний вид",

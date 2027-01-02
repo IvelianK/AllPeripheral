@@ -94,6 +94,7 @@
  "Animations": "Animationen",
  "Another button": "Eine andere Taste",
  "Another program is using it. Close the one of its maker and try again.": "Ein anderes Programm verwendet es. Schließe das des Herstellers und versuche es erneut.",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "Vielleicht behält ein anderes Programm diese Taste, etwa eines, das die Taskleiste oder die Lautstärke ändert: Suche in dessen Einstellungen nach den Lautstärke- oder Medientasten.",
  "Another program or the system already uses these keys: choose others.": "Ein anderes Programm oder das System nutzt diese Tasten bereits: Wähle andere.",
  "Anti-flicker": "Flimmerschutz",
  "Appearance": "Aussehen",

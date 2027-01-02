@@ -165,7 +165,7 @@ function invite(s, keys, layer) {
   if (!other) setTimeout(() => {
     if (trying !== it || it.done) return;
     // A control with a key of its own does not depend on what the device keeps.
-    const why = [...(s.sends ? [] : [...(d.settings.some((o) => o.id === "profile") ? [t("The device may be using another onboard profile.")] : []), t("The device may keep this function without using it: try another key or button.")]), ADVICE()];
+    const why = [...(s.sends ? [t("Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.")] : [...(d.settings.some((o) => o.id === "profile") ? [t("The device may be using another onboard profile.")] : []), t("The device may keep this function without using it: try another key or button.")]), ADVICE()];
     view.replaceChildren(t("Nothing has arrived yet. If you have already pressed it:"), el("ul", {}, ...why.map((w) => el("li", {}, w))));
   }, 8000);
   hear(false, () => trying === it && !it.done && (view.isConnected || performance.now() - from < 4000), (c) => {

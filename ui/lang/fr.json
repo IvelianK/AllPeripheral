@@ -94,6 +94,7 @@
  "Animations": "Animations",
  "Another button": "Un autre bouton",
  "Another program is using it. Close the one of its maker and try again.": "Un autre programme l'utilise. Fermez celui du fabricant et réessayez.",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "Un autre programme garde peut-être cette touche, par exemple un programme qui modifie la barre des tâches ou le volume : cherchez dans ses réglages les touches de volume ou multimédias.",
  "Another program or the system already uses these keys: choose others.": "Un autre programme ou le système utilise déjà ces touches : choisissez-en d'autres.",
  "Anti-flicker": "Anti-scintillement",
  "Appearance": "Apparence",

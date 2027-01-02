@@ -94,6 +94,7 @@
  "Animations": "アニメーション",
  "Another button": "別のボタン",
  "Another program is using it. Close the one of its maker and try again.": "別のプログラムが使用中です。メーカーのプログラムを終了して、もう一度お試しください。",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "タスクバーや音量を変更するソフトなど、別のプログラムがこのキーを使っている可能性があります。そのプログラムの設定で音量キーやメディアキーの項目を確認してください。",
  "Another program or the system already uses these keys: choose others.": "ほかのプログラムかシステムがこのキーを使用しています。別のキーを選んでください。",
  "Anti-flicker": "ちらつき防止",
  "Appearance": "外観",

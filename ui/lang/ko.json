@@ -94,6 +94,7 @@
  "Animations": "애니메이션",
  "Another button": "다른 버튼",
  "Another program is using it. Close the one of its maker and try again.": "다른 프로그램이 사용 중입니다. 제조사 프로그램을 종료하고 다시 시도하세요.",
+ "Another program may be keeping this key, like one that changes the taskbar or the volume: look in its settings for the volume or media keys.": "작업 표시줄이나 볼륨을 바꾸는 프로그램처럼 다른 프로그램이 이 키를 가로채고 있을 수 있습니다. 그 프로그램의 설정에서 볼륨 키나 미디어 키 항목을 확인하세요.",
  "Another program or the system already uses these keys: choose others.": "다른 프로그램이나 시스템이 이미 이 키를 사용합니다. 다른 키를 선택하세요.",
  "Anti-flicker": "깜박임 방지",
  "Appearance": "모양",
