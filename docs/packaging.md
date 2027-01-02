@@ -115,7 +115,7 @@ Windows 10 version 1607 (build 14393) is the minimum: the program imports `SetTh
 
 ## macOS
 
-`packaging/macos/bundle.sh` builds `AllPeripheral.app` for both processors. Nobody has tried it on a Mac.
+`packaging/macos/bundle.sh` builds `AllPeripheral.app` for both processors, and every release brings it in `macos-universal.zip`. Each one is started and its page read on GitHub's Macs, with Apple silicon and with Intel, but nobody has tried it with a real device on a Mac.
 
 - **First start.** The app is not signed by a developer registered with Apple, so macOS warns and does not open it. Move it to Applications, open it once and, within the next hour, allow it in System Settings, Privacy & Security, [Open Anyway](https://support.apple.com/guide/mac-help/mh40616/mac).
 - **Input Monitoring.** macOS probably asks for this permission before the app can open a keyboard or a mouse, and again after an update. Not checked: nobody has tried the app on a Mac yet.

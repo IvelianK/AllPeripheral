@@ -39,7 +39,9 @@ jobs:
     strategy:
       matrix:
         script: [linux.sh x86_64, linux.sh aarch64, windows-arm64.sh, windows.sh]
-    runs-on: ubuntu-26.04
+        include:
+          - { script: macos/bundle.sh, runner: macos-latest }
+    runs-on: ${{ matrix.runner || 'ubuntu-26.04' }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -57,7 +59,7 @@ jobs:
       - run: packaging/${{ matrix.script }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: packages ${{ matrix.script }}
+          name: packages ${{ strategy.job-index }}
           path: dist
           if-no-files-found: error
   # The files are tried before anyone can download them.
@@ -70,6 +72,8 @@ jobs:
         include:
           - { runner: windows-latest, file: "*-setup.exe" }
           - { runner: windows-11-arm, file: "*-windows-arm64.zip" }
+          - { runner: macos-latest }
+          - { runner: macos-15-intel }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     permissions:
@@ -84,9 +88,13 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Install, start, quit and remove
+        if: runner.os == 'Windows'
         env:
           FILE: ${{ matrix.file }}
         run: packaging/smoke.ps1 (Get-ChildItem dist -Filter $env:FILE).FullName
+      - name: Unzip, start and quit
+        if: runner.os == 'macOS'
+        run: packaging/macos/smoke.sh dist/*-macos-universal.zip
   sbom:
     name: SBOM
     needs: check
