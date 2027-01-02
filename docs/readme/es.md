@@ -21,7 +21,7 @@ Tener un teclado de una marca, un ratón de otra y unos auriculares de una terce
 **Versión alfa:** de momento hay dos dispositivos probados con hardware real, ambos en Windows. La mayor parte del código la han escrito agentes de IA, y [así se ha hecho](../how-ai-was-used.md).
 
 - Sin cuenta, sin nube y sin telemetría. Solo se conecta a internet si le pides que busque versiones nuevas, algo desactivado por defecto, o que busque firmware con fwupd en Linux, y [puedes comprobarlo](../verify.md).
-- Un solo ejecutable de 12 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 3 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
+- Un solo ejecutable de 12 MB escrito en Rust, sin ningún navegador dentro. En reposo ha usado 4 MB de memoria privada, y 0,03 segundos de procesador en 30 segundos (Windows 11).
 - Nunca escribe firmware, solo ajustes, perfiles y macros. Antes del primer cambio guarda el valor original, si el dispositivo permite leerlo, para que puedas volver atrás.
 - Tus ajustes son un archivo que puedes exportar, y el código es software libre.
 

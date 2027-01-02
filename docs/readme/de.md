@@ -21,7 +21,7 @@ Eine Tastatur von der einen Marke, eine Maus von der anderen und ein Headset von
 **Alpha-Version:** Bisher wurden zwei Geräte auf echter Hardware getestet, beide unter Windows. Der Großteil des Codes stammt von KI-Agenten, und [so lief das ab](../how-ai-was-used.md).
 
 - Kein Konto, keine Cloud, keine Telemetrie. AllPeripheral geht nur online, wenn du es nach neuen Versionen suchen lässt (standardmäßig aus) oder unter Linux mit fwupd nach Firmware, und [das kannst du nachprüfen](../verify.md).
-- Eine einzige, 12 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 3 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
+- Eine einzige, 12 MB große Programmdatei, in Rust geschrieben und ohne eingebauten Browser. Im Leerlauf belegte sie 4 MB privaten Speicher, und in 30 Sekunden verbrauchte sie 0,03 Sekunden Prozessorzeit (Windows 11).
 - Es schreibt nie Firmware, nur Einstellungen, Profile und Makros. Vor der ersten Änderung sichert es den ursprünglichen Wert, sofern er sich aus dem Gerät auslesen lässt, damit du zurück kannst.
 - Deine Einstellungen liegen in einer Datei, die du exportieren kannst, und der Code ist freie Software.
 

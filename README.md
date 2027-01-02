@@ -19,7 +19,7 @@ A keyboard from one brand, a mouse from another and a headset from a third usual
 **Alpha version:** two devices tested on real hardware so far, both on Windows. Most of the code was written by AI agents, and [this is how](docs/how-ai-was-used.md).
 
 - No account, no cloud, no telemetry. It only goes online if you ask it to look for new versions, which is off by default, or to look for firmware with fwupd on Linux, and [you can check it](docs/verify.md).
-- A single 12 MB executable written in Rust, with no browser inside. At rest it used 3 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
+- A single 12 MB executable written in Rust, with no browser inside. At rest it used 4 MB of private memory, and 0.03 seconds of processor time in 30 seconds (Windows 11).
 - It never writes firmware, only settings, profiles and macros. Before the first change it saves the original value, when the device lets it be read, so you can go back.
 - Your settings are a file you can export, and the code is free software.
 

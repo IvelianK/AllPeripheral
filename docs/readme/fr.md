@@ -21,7 +21,7 @@ Un clavier d'une marque, une souris d'une autre et un casque d'une troisième, c
 **Version alpha :** deux appareils testés sur du matériel réel à ce jour, tous deux sous Windows. La majeure partie du code a été écrite par des agents IA, et [voici comment](../how-ai-was-used.md).
 
 - Pas de compte, pas de cloud, pas de télémétrie. AllPeripheral ne se connecte à Internet que si vous lui demandez de rechercher les nouvelles versions, ce qui est désactivé par défaut, ou de rechercher des firmwares avec fwupd sous Linux, et [vous pouvez le vérifier](../verify.md).
-- Un seul exécutable de 12 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 3 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
+- Un seul exécutable de 12 Mo écrit en Rust, sans navigateur intégré. Au repos, il occupait 4 Mo de mémoire privée, et a utilisé 0,03 seconde de processeur en 30 secondes (Windows 11).
 - Il n'écrit jamais de firmware, seulement des réglages, des profils et des macros. Avant la première modification, il enregistre la valeur d'origine, si l'appareil permet de la lire, pour que vous puissiez revenir en arrière.
 - Vos réglages tiennent dans un fichier que vous pouvez exporter, et le code est un logiciel libre.
 

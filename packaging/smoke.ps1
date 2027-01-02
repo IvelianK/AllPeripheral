@@ -1,7 +1,7 @@
 # Installs the Windows installer (or unpacks the portable zip), reads the interface, quits the program, updates it over the settings of an
 # earlier version and removes it.
 # It refuses to run where AllPeripheral is already installed or has settings.
-# powershell -File packaging\smoke.ps1 dist\AllPeripheral-0.1.0-alpha.9-setup.exe
+# powershell -File packaging\smoke.ps1 dist\AllPeripheral-0.1.0-alpha.10-setup.exe
 param([Parameter(Mandatory)][string]$File)
 $ErrorActionPreference = 'Stop'
 $settings = "$env:APPDATA\AllPeripheral"

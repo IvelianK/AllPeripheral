@@ -21,7 +21,7 @@ Ter um teclado de uma marca, um mouse de outra e um headset de uma terceira cost
 **Versão alfa:** por enquanto, dois dispositivos foram testados em hardware real, ambos no Windows. A maior parte do código foi escrita por agentes de IA, e [foi assim que fizemos](../how-ai-was-used.md).
 
 - Sem conta, sem nuvem, sem telemetria. Ele só se conecta à internet se você pedir que procure novas versões, o que vem desativado por padrão, ou que procure firmware com o fwupd no Linux, e [você pode conferir](../verify.md).
-- Um único executável de 12 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 3 MB de memória privada, e 0,03 segundo de processador em 30 segundos (Windows 11).
+- Um único executável de 12 MB escrito em Rust, sem navegador embutido. Em repouso, ele usou 4 MB de memória privada, e 0,03 segundo de processador em 30 segundos (Windows 11).
 - Ele nunca grava firmware, apenas configurações, perfis e macros. Antes da primeira alteração, salva o valor original, quando o dispositivo permite a leitura, para que você possa voltar atrás.
 - Suas configurações ficam em um arquivo que você pode exportar, e o código é software livre.
 

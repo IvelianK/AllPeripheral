@@ -21,7 +21,7 @@ Una tastiera di una marca, un mouse di un'altra e un paio di cuffie di una terza
 **Versione alpha:** finora sono stati testati due dispositivi su hardware reale, entrambi su Windows. La maggior parte del codice è stata scritta da agenti IA, ed [ecco come](../how-ai-was-used.md).
 
 - Nessun account, nessun cloud, nessuna telemetria. Si connette a internet solo se gli chiedi di cercare nuove versioni, opzione disattivata per impostazione predefinita, o di cercare firmware con fwupd su Linux, e [puoi verificarlo](../verify.md).
-- Un unico eseguibile da 12 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 3 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
+- Un unico eseguibile da 12 MB scritto in Rust, senza browser al suo interno. A riposo ha usato 4 MB di memoria privata, e 0,03 secondi di processore in 30 secondi (Windows 11).
 - Non scrive mai firmware, solo impostazioni, profili e macro. Prima di modificare qualcosa per la prima volta salva il valore originale, quando il dispositivo permette di leggerlo, così puoi tornare indietro.
 - Le tue impostazioni sono un file che puoi esportare, e il codice è software libero.
 
