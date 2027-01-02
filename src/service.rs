@@ -151,6 +151,19 @@ fn settle(row: u32) -> Duration {
     Duration::from_millis(500) * (row.saturating_sub(3) + 1).min(8)
 }
 
+/// Waits for an order, sending in the meantime the lights that some devices drop by themselves.
+fn hear(rx: &Receiver<Job>, devices: &mut [Box<dyn Driver>], most: Duration) -> std::result::Result<Job, RecvTimeoutError> {
+    let end = Instant::now() + most;
+    loop {
+        let beat = devices.iter_mut().filter_map(|d| d.again()).min();
+        let rest = end.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(beat.map_or(rest, |b| b.min(rest))) {
+            Err(RecvTimeoutError::Timeout) if Instant::now() < end => {}
+            r => return r,
+        }
+    }
+}
+
 /// Whether the clock jumped during a wait of a second at most, which means a suspend.
 fn slept(from: SystemTime, to: SystemTime) -> bool {
     to.duration_since(from).map_or(true, |t| t > Duration::from_secs(10))
@@ -483,8 +496,8 @@ impl Service {
                 open = false;
             }
             let tick = SystemTime::now();
-            // ponytail: wake every second to check notifications already received; sends nothing to the device.
-            let job = pending.take().map_or_else(|| rx.recv_timeout(Duration::from_secs(1)), Ok);
+            // ponytail: wake every second to check notifications already received; sends nothing to the device but the lights it drops.
+            let job = pending.take().map_or_else(|| hear(rx, if away { &mut [] } else { &mut devices }, Duration::from_secs(1)), Ok);
             // The device may have lost what it held in RAM. That goes first.
             if slept(tick, SystemTime::now()) {
                 (open, retries, pending) = (true, 5, job.ok());

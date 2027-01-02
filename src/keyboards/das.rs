@@ -14,6 +14,7 @@ pub struct Das {
 }
 
 pub const EFFECTS: &[Fx] = &[
+    fx("off", "Off", 1, 0, 0),
     fx("static", "Static", 1, 1, 0),
     fx("keys", "Per key", 1, 0, KEYS),
     fx("breathing", "Breathing", 8, 1, 0),

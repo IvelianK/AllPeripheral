@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 
-use super::{Model, Proto::{self, *}, Size::{self, *}, asus::Kind::*, cooler_master, das::Das as DasKind, kludge, laptops, others, plain::{self, Plain as PlainProto}, roccat::Kind::*, royuan::Kind::*, sonix04, steelseries::Apex};
+use super::{Model, Proto::{self, *}, Size::{self, *}, asus::Kind::*, cooler_master, das::Das as DasKind, direct, hyperx, kludge, laptops, marsback, others, plain::{self, Plain as PlainProto}, roccat::Kind::*, royuan::Kind::*, sonix04, steelseries::Apex};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: (i32, u16, u16), size: Size, proto: Proto) -> Model {
     Model { vid, pid, name, at, size, proto }
@@ -27,7 +27,7 @@ const fn vulcan(vid: u16, pid: u16, name: &'static str, size: Size, kind: super:
 }
 const fn asus(pid: u16, name: &'static str, kind: super::asus::Kind) -> Model {
     let interface = if matches!(kind, K1 | K5) { 2 } else { 1 };
-    m(0x0b05, pid, name, (interface, 0xff00, 0), Full, Asus(kind))
+    m(0x0b05, pid, name, (interface, 0xff00, 0), Full, Asus(kind, super::asus::leds(pid)))
 }
 const fn cherry(pid: u16, name: &'static str, size: Size, extra: bool) -> Model {
     m(0x046a, pid, name, (1, 0xff1c, 0), size, Cherry { extra })
@@ -101,6 +101,47 @@ pub const MODELS: &[Model] = &[
     corsair(0x1b49, "Corsair K70 RGB MK.2", Full, CorsairStored),
     corsair(0x1b55, "Corsair K70 RGB MK.2 Low Profile", Full, CorsairStored),
     m(0x0951, 0x16be, "HyperX Alloy Elite RGB", (2, 0xff01, 0), Full, HyperX),
+    plain(0x3061, 0x4700, "GaiZhongGai 68+4 PRO", (3, 0, 0), NoPad, direct::GAI_68),
+    plain(0x3061, 0x4701, "GaiZhongGai 42 PRO", (3, 0, 0), NoPad, direct::GAI_42),
+    plain(0x3061, 0x4720, "GaiZhongGai Dial", (3, 0, 0), Full, direct::GAI_DIAL),
+    plain(0x3061, 0x4770, "GaiZhongGai 17+4+Touch PRO", (3, 0, 0), Full, direct::GAI_20),
+    plain(0x3061, 0x4771, "GaiZhongGai 17 PRO", (3, 0, 0), Full, direct::GAI_17),
+    plain(0x3061, 0x4772, "GaiZhongGai 20 PRO", (3, 0, 0), Full, direct::GAI_20),
+    plain(0x31d6, 0x006e, "Marsback M1", (2, 0, 0), NoPad, marsback::KEYS_LIGHT),
+    plain(0x8089, 0x0007, "SayoDevice E1", (-1, 0xff11, 2), NoPad, direct::SAYO),
+    plain(0x1c4f, 0xee88, "OKS Optical Axis RGB", (1, 0, 0), Full, direct::OKS),
+    // The last digit is the kind of controller they pretend to be.
+    plain(0x03eb, 0xff01, "Wooting One with its first firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING_FIRST),
+    plain(0x03eb, 0xff02, "Wooting Two with its first firmware", (-1, 0x1337, 0), Full, direct::WOOTING_FIRST),
+    plain(0x31e3, 0x1100, "Wooting One with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x31e3, 0x1101, "Wooting One with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x31e3, 0x1102, "Wooting One with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x31e3, 0x1200, "Wooting Two with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1201, "Wooting Two with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1202, "Wooting Two with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1210, "Wooting Two Lekker Edition with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1211, "Wooting Two Lekker Edition with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1212, "Wooting Two Lekker Edition with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1220, "Wooting Two HE with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1221, "Wooting Two HE with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1222, "Wooting Two HE with an old firmware", (-1, 0x1337, 0), Full, direct::WOOTING),
+    plain(0x31e3, 0x1300, "Wooting 60HE with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x31e3, 0x1301, "Wooting 60HE with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x31e3, 0x1302, "Wooting 60HE with an old firmware", (-1, 0x1337, 0), NoPad, direct::WOOTING),
+    plain(0x3402, 0x0300, "HYTE Keeb TKL", (-1, 0xff11, 0xf0), NoPad, direct::HYTE),
+    plain(0x1ea7, 0x0907, "Skyloong GK104 Pro", (1, 0, 0), Full, direct::SKYLOONG),
+    plain(0x1038, 0x0616, "SteelSeries Apex M750", (2, 0, 0), Full, direct::M750),
+    plain(0x10f5, 0x503a, "Turtle Beach Command Series KP7", (4, 0, 0), Full, direct::KP7),
+    plain(0x0951, 0x1711, "HyperX Alloy Elite 2", (3, 0xff90, 0), Full, hyperx::ELITE2),
+    plain(0x03f0, 0x058f, "HyperX Alloy Elite 2", (3, 0xff90, 0), Full, hyperx::ELITE2),
+    plain(0x0951, 0x16dc, "HyperX Alloy FPS RGB", (2, 0xff01, 0), Full, hyperx::FPS),
+    plain(0x0951, 0x16e6, "HyperX Alloy Origins Core", (2, 0, 0), NoPad, hyperx::ORIGINS_CORE),
+    plain(0x03f0, 0x098f, "HyperX Alloy Origins Core", (2, 0, 0), NoPad, hyperx::ORIGINS_CORE),
+    plain(0x0951, 0x1734, "HyperX Alloy Origins 60", (3, 0, 0), Mini, hyperx::ORIGINS_60),
+    plain(0x03f0, 0x0c8e, "HyperX Alloy Origins 60", (3, 0, 0), Mini, hyperx::ORIGINS_60),
+    plain(0x03f0, 0x038f, "HyperX Alloy Origins 65", (3, 0, 0), NoPad, hyperx::ORIGINS_65),
+    plain(0x03f0, 0x0cc2, "HyperX Origins 2 65", (3, 0, 0), NoPad, hyperx::ORIGINS2_65),
+    plain(0x03f0, 0x08c2, "HyperX Eve 1800", (2, 0, 0), Full, hyperx::EVE),
     vulcan(0x1e7d, 0x307a, "ROCCAT Vulcan 100 AIMO", Full, Aimo),
     vulcan(0x1e7d, 0x3098, "ROCCAT Vulcan 120 AIMO", Full, Aimo),
     vulcan(0x1e7d, 0x2fee, "ROCCAT Vulcan TKL", NoPad, Tkl),
@@ -112,6 +153,7 @@ pub const MODELS: &[Model] = &[
     vulcan(0x1e7d, 0x314c, "ROCCAT Pyro", Full, Pyro),
     vulcan(0x1e7d, 0x3124, "ROCCAT Magma", Full, Magma),
     vulcan(0x1e7d, 0x69a0, "ROCCAT Magma Mini", Mini, Magma),
+    vulcan(0x10f5, 0x5024, "Turtle Beach Magma", Full, Magma),
     vulcan(0x10f5, 0x501b, "Turtle Beach Vulcan II", Full, Two),
     vulcan(0x10f5, 0x5023, "Turtle Beach Vulcan II TKL", NoPad, Tkl),
     m(0x10f5, 0x5001, "Turtle Beach Vulcan II TKL Pro", (1, 1, 0), NoPad, Roccat(TklPro2)),
@@ -135,6 +177,7 @@ pub const MODELS: &[Model] = &[
     asus(0x1b78, "ASUS ROG Strix Scope II 96 RX Wireless", ScopeII),
     asus(0x1a83, "ASUS ROG Azoth", ScopeII),
     asus(0x1a85, "ASUS ROG Azoth (2.4 GHz)", ScopeII),
+    asus(0x184d, "ASUS ROG Claymore", Claymore(0)),
     asus(0x193c, "ASUS ROG Falchion", Modern),
     asus(0x193e, "ASUS ROG Falchion (2.4 GHz)", Modern),
     asus(0x1c7d, "ASUS ROG Falchion Ace 75 HE", Ace),
@@ -232,8 +275,8 @@ pub const MODELS: &[Model] = &[
     plain(0x3938, 0x1178, "AOC GK500", (-1, 0xff19, 0xff19), Full, plain::AOC),
     plain(0x3938, 0x1229, "AOC GK500", (-1, 0xff19, 0xff19), Full, plain::AOC),
     plain(0x2f0e, 0x0101, "Fnatic Streak", (1, 0, 0), Full, plain::FNATIC),
-    plain(0x2f0e, 0x0102, "Fnatic miniStreak", (1, 0, 0), NoPad, plain::FNATIC),
-    plain(0x2f0e, 0x0105, "Fnatic Streak65", (1, 0, 0), Mini, plain::FNATIC),
+    plain(0x2f0e, 0x0102, "Fnatic miniStreak", (1, 0, 0), NoPad, plain::FNATIC_MINI),
+    plain(0x2f0e, 0x0105, "Fnatic Streak65", (1, 0, 0), Mini, plain::FNATIC_65),
     plain(0x060b, 0x7010, "Cougar 700K EVO", (3, 0xff00, 1), Full, plain::COUGAR),
     plain(0x2ea8, 0x2125, "ZET Blade Optical", (1, 0xff00, 0), Full, plain::ZET),
     plain(0x125f, 0x9418, "XPG Summoner", (2, 0xff01, 1), Full, plain::XPG),

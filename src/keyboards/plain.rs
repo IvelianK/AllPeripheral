@@ -28,7 +28,9 @@ pub struct Plain {
 }
 
 const STATIC: Fx = fx("static", "Static", 0, 1, 0);
-const ONLY_KEYS: &[&[Fx]] = &[&[STATIC, fx("keys", "Per key", 0, 0, KEYS)]];
+/// In black, for those with no order of their own.
+const OFF: Fx = fx("off", "Off", 0, 0, 0);
+pub const ONLY_KEYS: &[&[Fx]] = &[&[OFF, STATIC, fx("keys", "Per key", 0, 0, KEYS)]];
 
 fn by_key(l: &Look) -> bool {
     l.fx.flags & KEYS != 0
@@ -57,6 +59,7 @@ const XT_FILLER: [u8; 113] = [
 
 pub const K55_XT: &Plain = &Plain {
     effects: &[&[
+        OFF,
         STATIC,
         fx("pulse", "Pulse", 1, 2, SPEED),
         fx("shift", "Color shift", 2, 2, SPEED),
@@ -85,11 +88,13 @@ pub const K55_XT: &Plain = &Plain {
         };
         let colors = match (&l.colors[..], code) {
             (_, 7) => vec![[255; 3]],
+            ([], 0) => vec![[0; 3]],
             ([one], c) if c != 0 => vec![*one, *one],
             (c, _) => c.to_vec(),
         };
         let kind = match (code, l.fx.colors) {
             (7, _) => 3,
+            (0, _) => 1,
             (_, 2) => 2 - !colors.is_empty() as u8,
             (_, n) => n,
         };
@@ -168,8 +173,12 @@ pub const AOC: &Plain = &Plain {
     },
 };
 
+/// The one with a single light for everything.
+pub const FNATIC_65: &Plain = &Plain { leds: &[], ..*FNATIC };
+pub const FNATIC_MINI: &Plain = &Plain { encode: |l| fnatic(l, 106), ..*FNATIC };
 pub const FNATIC: &Plain = &Plain {
     effects: &[
+        &[fx("off", "Off", 0x0c, 0, 0), fx("static", "Static", 0x0c, 1, 0), fx("keys", "Per key (only while AllPeripheral is open)", 0x0f, 0, KEYS)],
         &both!("pulse", "Pulse", 6, SPEED),
         &both!("wave", "Wave", 7, SPEED | DIR),
         &both!("wave-vertical", "Vertical wave", VERTICAL | 7, SPEED | DIR),
@@ -179,28 +188,41 @@ pub const FNATIC: &Plain = &Plain {
         &both!("rain-side", "Side rain", 0x0b, SPEED | DIR),
         &[fx("spectrum", "Spectrum", 0x0d, 0, SPEED), fx("gradient", "Rainbow", 0x0c, 0, 0)],
     ],
-    leds: &[],
+    leds: leds::FNATIC,
     dims: true,
-    encode: |l| {
-        let code = l.code();
-        let speed = l.pick([0, 50, 100]);
-        let [r, g, b] = l.dimmed(l.color());
-        let random = l.colors.is_empty() as u8;
-        const STOPS: [Rgb; 6] = [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255]];
-        let stops: Vec<u8> = STOPS.iter().zip([0, 20, 40, 60, 80, 100]).flat_map(|(c, at)| { let [r, g, b] = l.dimmed(*c); [r, g, b, at] }).collect();
-        let effect = match code {
-            0x0c => packet(42, &[(0, &[code, 6]), (2, &stops)]),
-            0x0d => packet(44, &[(0, &[code, 1, 6]), (3, &stops), (43, &[speed])]),
-            7 => vec![code, random, r, g, b, speed, 1 + l.sense()],
-            0x0b => vec![code, random * 2, r, g, b, speed, 1 + l.sense()],
-            9 | 0x0a => vec![code, random, r, g, b, speed, 1],
-            _ => vec![code, random, r, g, b, speed],
-        };
-        let send = |data: &[u8]| Write(packet(65, &[(1, &[data[0], data.len() as u8]), (8, data)]));
-        // The last two save the effect to profile 1 and activate it.
-        vec![send(&[&[5, 1, 2][..], &effect].concat()), send(&[0x13]), send(&[4, 1])]
-    },
+    encode: |l| fnatic(l, 124),
 };
+
+fn fnatic(l: &Look, lights: usize) -> Vec<Step> {
+    let send = |data: &[u8]| {
+        let [low, high] = (data.len() as u16).to_le_bytes();
+        let part = |(part, at): (&[u8], u16)| Write(packet(65, &[(1, &[data[0], low, high, 0]), (5, &at.to_le_bytes()), (8, part)]));
+        data.chunks(57).zip((0..).step_by(57)).map(part).collect::<Vec<_>>()
+    };
+    if by_key(l) {
+        let colors: Vec<u8> = l.cells(leds::FNATIC, lights).into_iter().flat_map(|c| l.dimmed(c)).collect();
+        return [send(&[&[0x0f, 3][..], &colors].concat()), vec![Every(100)], send(&[7])].concat();
+    }
+    let code = l.code();
+    let speed = l.pick([0, 50, 100]);
+    let [r, g, b] = l.dimmed(l.color());
+    let random = l.colors.is_empty() as u8;
+    const STOPS: [Rgb; 6] = [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255]];
+    let stops: Vec<u8> = STOPS.iter().zip([0, 20, 40, 60, 80, 100]).flat_map(|(c, at)| {
+        let [r, g, b] = l.dimmed(if matches!(l.fx.id, "off" | "static") { l.color() } else { *c });
+        [r, g, b, at]
+    }).collect();
+    let effect = match code {
+        0x0c => packet(42, &[(0, &[code, 6]), (2, &stops)]),
+        0x0d => packet(44, &[(0, &[code, 1, 6]), (3, &stops), (43, &[speed])]),
+        7 => vec![code, random, r, g, b, speed, 1 + l.sense()],
+        0x0b => vec![code, random * 2, r, g, b, speed, 1 + l.sense()],
+        9 | 0x0a => vec![code, random, r, g, b, speed, 1],
+        _ => vec![code, random, r, g, b, speed],
+    };
+    // The last two save the effect to profile 1 and activate it.
+    [send(&[&[5, 1, 2][..], &effect].concat()), send(&[0x13]), send(&[4, 1])].concat()
+}
 
 /// Directions on Cougar and Mountain: right, left, up and down.
 const COUGAR_WAYS: [u8; 4] = [0, 4, 6, 2];
@@ -600,7 +622,7 @@ pub const B820R: &Plain = &Plain {
 };
 
 pub const HORDE: &Plain = &Plain {
-    effects: &[&[STATIC]],
+    effects: &[&[OFF, STATIC]],
     leds: &[],
     dims: false,
     encode: |l| {

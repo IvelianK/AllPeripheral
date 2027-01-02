@@ -1,15 +1,18 @@
+// SPDX-FileCopyrightText: 2020 Adam Honse (CalcProgrammer1)
 // SPDX-FileCopyrightText: 2026 NGENUITY for Linux contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Adapted to Rust in 2026. Origin and version: THIRD_PARTY.md.
+// Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! HyperX Alloy Origins: onboard profile, brightness and game mode. Protocol per NGENUITY for Linux (GPL-3.0-or-later).
 //!
-//! Its lights, functions and macros are left out: they are written whole and cannot be read, so nothing could restore them.
+//! The lights of its profiles, its functions and its macros are left out: they are written whole and cannot be read, so nothing could
+//! restore them. The ones it shows while it receives colors touch no profile, and follow OpenRGB (GPL-2.0-or-later).
 
 use super::*;
 
 const IDS: [(u16, u16); 2] = [(0x03f0, 0x0591), (0x0951, 0x16e5)];
 const NAME: &str = "HyperX Alloy Origins";
+const MODEL: &Model = &Model { vid: 0x0951, pid: 0x16e5, name: NAME, at: (3, 0, 0), size: Size::Full, proto: Proto::Plain(hyperx::ORIGINS) };
 const PROFILES: u8 = 3;
 /// In use. It has the code that would belong to a fourth profile.
 const CURRENT: u8 = 3;
@@ -27,6 +30,7 @@ mod at {
 
 const PROFILE: &str = "origins_profile";
 const BRIGHTNESS: &str = "origins_brightness";
+const EFFECT: &str = "effect";
 const GAME: &str = "origins_game";
 const LOCKS: [(&str, &str, u8); 4] = [("origins_alt_tab", "Lock Alt+Tab", 1), ("origins_alt_f4", "Lock Alt+F4", 2), ("origins_shift_tab", "Lock Shift+Tab", 4), ("origins_ctrl_esc", "Lock Ctrl+Esc", 8)];
 
@@ -37,7 +41,7 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let d = all.iter().find(|d| d.path().to_string_lossy() == key).ok_or(Error::Offline)?;
-    Ok(vec![Box::new(AlloyOrigins(crate::device::open(api, d).map_err(io)?))])
+    Ok(vec![Box::new(AlloyOrigins::new(crate::device::open(api, d).map_err(io)?))])
 }
 
 #[cfg(test)]
@@ -47,26 +51,30 @@ pub fn ids() -> impl Iterator<Item = (u16, u16)> {
 
 #[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, String, Vec<&'static str>)> {
-    IDS.into_iter().map(|(v, p)| (v, p, NAME.into(), vec!["profile", "brightness", "game"]))
+    IDS.into_iter().map(|(v, p)| (v, p, NAME.into(), vec!["profile", "brightness", "game", "light", "keys"]))
 }
 
 #[cfg(test)]
 pub fn fake(port: impl Port + 'static) -> Box<dyn Driver> {
-    Box::new(AlloyOrigins(port))
+    Box::new(AlloyOrigins::new(port))
 }
 
-struct AlloyOrigins<P: Port>(P);
+struct AlloyOrigins<P: Port>(Lights<P>);
 
 impl<P: Port> AlloyOrigins<P> {
+    fn new(io: P) -> Self {
+        AlloyOrigins(Lights::new(MODEL, io, 0))
+    }
+
     fn send(&self, data: &[u8]) -> Result<()> {
-        self.0.feature(&packet(65, &[(1, data)]))?;
-        self.0.pause(10);
+        self.0.io.feature(&packet(65, &[(1, data)]))?;
+        self.0.io.pause(10);
         Ok(())
     }
 
     fn receive(&self) -> Result<Vec<u8>> {
         let mut b = vec![0; 65];
-        let n = self.0.get_feature(&mut b)?;
+        let n = self.0.io.get_feature(&mut b)?;
         if n < 65 { Err(Error::Offline) } else { Ok(b[1..].to_vec()) }
     }
 
@@ -77,7 +85,7 @@ impl<P: Port> AlloyOrigins<P> {
             if r[..2] == [4, command] && r[3] == 1 {
                 return Ok(());
             }
-            self.0.pause(10);
+            self.0.io.pause(10);
         }
         Err(Error::Offline)
     }
@@ -133,6 +141,9 @@ impl<P: Port> Driver for AlloyOrigins<P> {
     fn category(&self) -> &'static str {
         "keyboard"
     }
+    fn again(&mut self) -> Option<Duration> {
+        self.0.again()
+    }
     fn reloads(&self, id: &str) -> bool {
         id == PROFILE
     }
@@ -150,6 +161,8 @@ impl<P: Port> Driver for AlloyOrigins<P> {
         for (id, label, bit) in LOCKS {
             s(id, "Game mode", label, Kind::Toggle, json!(b[at::LOCKS] & bit != 0), "");
         }
+        // Its own brightness is the one above.
+        out.extend(self.0.read()?.into_iter().take(1));
         Ok(out)
     }
 
@@ -169,6 +182,7 @@ impl<P: Port> Driver for AlloyOrigins<P> {
                     }
                 })
             }
+            EFFECT => self.0.write(id, v),
             GAME => {
                 let on = on()?;
                 self.change(|b| b[at::GAME] = on.into())
@@ -196,6 +210,8 @@ mod tests {
         pending: Option<(usize, Vec<u8>)>,
         log: Vec<u8>,
         busy: usize,
+        /// Colors received since the last announcement.
+        lit: Vec<Rgb>,
     }
     struct Fake(RefCell<State>);
 
@@ -212,6 +228,14 @@ mod tests {
             if let Some(slot) = s.target.take() {
                 assert_eq!(d[63..], [0xaa, 0x55]);
                 s.pending = Some((slot, d[1..].to_vec()));
+                return Ok(());
+            }
+            if d[1..3] == [4, 0xf2] {
+                (s.lit, s.blocks[3][0]) = (vec![], CURRENT);
+                return Ok(());
+            }
+            if d[1] == 0x81 {
+                s.lit.extend(d[1..].chunks(4).map(|c| [c[1], c[2], c[3]]));
                 return Ok(());
             }
             assert_eq!(d[1], 4);
@@ -251,13 +275,13 @@ mod tests {
     }
 
     fn values(k: &mut AlloyOrigins<&Fake>) -> Vec<Value> {
-        k.read().unwrap().into_iter().map(|s| s.value).collect()
+        k.read().unwrap().into_iter().take(7).map(|s| s.value).collect()
     }
 
     #[test]
     fn profile_and_settings() {
         let f = fake();
-        let mut k = AlloyOrigins(&f);
+        let mut k = AlloyOrigins::new(&f);
         assert_eq!(values(&mut k), [json!(0), json!(100), json!(false), json!(true), json!(false), json!(false), json!(false)]);
         k.write(PROFILE, &json!(1)).unwrap();
         assert_eq!(values(&mut k)[..2], [json!(1), json!(50)]);
@@ -273,7 +297,7 @@ mod tests {
     #[test]
     fn only_what_changes_is_written() {
         let f = fake();
-        let mut k = AlloyOrigins(&f);
+        let mut k = AlloyOrigins::new(&f);
         for (id, v) in [(PROFILE, json!(0)), (BRIGHTNESS, json!(100)), (GAME, json!(false)), ("origins_alt_tab", json!(true))] {
             k.write(id, &v).unwrap();
         }
@@ -291,12 +315,28 @@ mod tests {
     }
 
     #[test]
+    fn lights_while_they_are_sent() {
+        let f = fake();
+        let mut k = AlloyOrigins::new(&f);
+        assert_eq!(k.again(), None);
+        k.write(EFFECT, &json!({ "effect": "keys", "keys": { "110": "#010203" } })).unwrap();
+        // Escape is the first light and right control is the 84th, counting the gaps.
+        assert_eq!((f.0.borrow().lit.len(), f.0.borrow().lit[0], f.0.borrow().lit[83]), (144, [1, 2, 3], [0; 3]));
+        assert_eq!(values(&mut k)[0], Value::Null);
+        f.0.borrow_mut().lit.clear();
+        assert_eq!(k.again(), Some(Duration::from_millis(50)));
+        assert_eq!(f.0.borrow().lit[0], [1, 2, 3]);
+        k.write(EFFECT, &json!({ "effect": "own" })).unwrap();
+        assert_eq!(k.again(), None);
+    }
+
+    #[test]
     fn every_percentage_comes_back() {
         assert!((0..=100u16).all(|p| percent((p * 255 / 100) as u8) == p as u8));
     }
 
     #[test]
     fn what_is_offered_and_only_that() {
-        crate::fuzz::contract(&mut AlloyOrigins(&fake()), &[]);
+        crate::fuzz::contract(&mut AlloyOrigins::new(&fake()), &[]);
     }
 }

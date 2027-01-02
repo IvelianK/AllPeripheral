@@ -26,6 +26,7 @@ mod corsair;
 pub mod dareu;
 mod redragon;
 mod das;
+mod direct;
 mod drunkdeer;
 mod eightbitdo;
 mod evision;
@@ -35,6 +36,7 @@ mod kludge;
 mod laptops;
 mod leds;
 mod macropad;
+mod marsback;
 mod models;
 mod nuphy;
 mod nuphy_io;
@@ -62,6 +64,8 @@ use std::{thread::sleep, time::Duration};
 type Rgb = [u8; 3];
 
 const MACRO_HELP: &str = "Saved in the keyboard, unencrypted: do not record passwords. Many online games ban macros.";
+
+pub(crate) const LIVE_HELP: &str = "The device goes back to its own lights when AllPeripheral closes: it only keeps these while it receives them.";
 
 /// For effects that take the rainbow colors one by one.
 const RAINBOW: [Rgb; 7] = [[255, 0, 0], [255, 127, 0], [255, 255, 0], [0, 255, 0], [0, 0, 255], [75, 0, 130], [148, 0, 211]];
@@ -99,7 +103,7 @@ enum Proto {
     CorsairZones,
     HyperX,
     Roccat(roccat::Kind),
-    Asus(asus::Kind),
+    Asus(asus::Kind, &'static [(u8, u8)]),
     /// `extra`: supports the effects the maker does not advertise.
     Cherry { extra: bool },
     EVision,
@@ -134,6 +138,12 @@ struct Fx {
 
 const fn fx(id: &'static str, label: &'static str, code: u8, colors: u8, flags: u8) -> Fx {
     Fx { id, label, code, colors, flags }
+}
+
+impl Fx {
+    fn option(&self) -> EffectOpt {
+        EffectOpt { value: self.id, label: self.label, colors: self.colors, speed: self.flags & SPEED != 0, direction: self.flags & DIR != 0, keys: self.flags & KEYS != 0, exact: false }
+    }
 }
 
 /// What the user asks for, already validated.
@@ -210,6 +220,10 @@ enum Step {
     Store(&'static cooler_master::Board, Vec<(u16, Vec<u8>)>),
     /// Hands the lights over to the computer: see `corsair::take`.
     Take(bool),
+    /// The keyboard drops what follows by itself: it is sent again each time these milliseconds go by.
+    Every(u64),
+    /// Changes its settings or saves them: see `marsback::run`.
+    Marsback(marsback::Order),
 }
 
 /// Zeroed `len`-byte report with these parts in place.
@@ -240,7 +254,7 @@ impl Proto {
             Proto::CorsairStored => corsair::STORED.to_vec(),
             Proto::HyperX => hyperx::EFFECTS.to_vec(),
             Proto::Roccat(k) => roccat::effects(*k),
-            Proto::Asus(k) => asus::effects(*k),
+            Proto::Asus(k, leds) => asus::effects(*k, leds),
             Proto::Cherry { extra } => sonix::cherry_effects(*extra),
             Proto::EVision => sonix::evision_effects(),
             Proto::LegionK510 => sonix::k510_effects(),
@@ -250,7 +264,7 @@ impl Proto {
             Proto::Ducky => others::DUCKY.to_vec(),
             Proto::Evga => others::EVGA.to_vec(),
             Proto::Alienware => others::ALIENWARE.to_vec(),
-            Proto::Plain(p) => p.effects.concat(),
+            Proto::Plain(p) => p.effects.concat().into_iter().filter(|f| f.flags & KEYS == 0 || !p.leds.is_empty()).collect(),
             Proto::Royuan(k) => royuan::effects(*k),
             Proto::Das(_) => das::EFFECTS.to_vec(),
             Proto::Acer(t) => laptops::acer_effects(*t),
@@ -277,10 +291,18 @@ impl Proto {
             Proto::Cherry { .. } => leds::CHERRY,
             Proto::EVision => leds::EVISION,
             Proto::Plain(p) => p.leds,
+            Proto::Asus(_, leds) => leds,
             Proto::Kludge(k) => k.leds,
             Proto::Das(d) => if d.ansi { leds::DAS_US } else { leds::DAS_EU },
             _ => &[],
         }
+    }
+
+    /// Whether the keyboard only keeps what it is lit with while it receives it.
+    fn fleeting(&self) -> bool {
+        let Proto::Plain(p) = self else { return false };
+        let look = |fx: &Fx| Look { fx: *fx, colors: vec![[0; 3]], speed: 1, back: false, keys: vec![], level: 100.0, idle: kludge::NEVER };
+        p.effects.concat().iter().filter(|f| f.id == "static").any(|f| (p.encode)(&look(f)).iter().any(|s| matches!(s, Step::Every(_))))
     }
 
     fn encode(&self, l: &Look) -> Vec<Step> {
@@ -295,7 +317,7 @@ impl Proto {
             Proto::CorsairZones => corsair::zones(l),
             Proto::HyperX => hyperx::encode(l),
             Proto::Roccat(k) => roccat::encode(*k, l),
-            Proto::Asus(k) => asus::encode(*k, l),
+            Proto::Asus(k, leds) => asus::encode(*k, leds, l),
             Proto::Cherry { .. } => sonix::cherry(l),
             Proto::EVision => sonix::evision(l),
             Proto::LegionK510 => sonix::k510(l),
@@ -501,6 +523,9 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
     if asus_ace::known(model) {
         return Box::new(asus_ace::Ace(lights));
     }
+    if marsback::known(model) {
+        return Box::new(marsback::Marsback(lights));
+    }
     Box::new(lights)
 }
 
@@ -545,11 +570,14 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     if asus_ace::known(model) {
         return Ok(vec![Box::new(asus_ace::Ace(lights))]);
     }
+    if marsback::known(model) {
+        return Ok(vec![Box::new(marsback::Marsback(lights))]);
+    }
     Ok(vec![Box::new(lights)])
 }
 
 /// On Windows each collection of an interface is a device with some of its reports.
-fn with_report(api: &HidApi, all: &[DeviceInfo], d: &DeviceInfo, report: u8) -> Option<HidDevice> {
+pub(crate) fn with_report(api: &HidApi, all: &[DeviceInfo], d: &DeviceInfo, report: u8) -> Option<HidDevice> {
     let id = |d: &DeviceInfo| (d.vendor_id(), d.product_id(), d.interface_number());
     all.iter().filter(|o| id(o) == id(d) && !matches!((o.usage_page(), o.usage()), (1, 2 | 6))).find_map(|o| {
         let dev = crate::device::open(api, o).ok()?;
@@ -633,6 +661,8 @@ fn run(io: &impl Port, steps: &[Step]) -> Result<()> {
             Step::Order(op, count, sum) => sonix04::order(io, *op, *count, *sum)?,
             Step::Store(board, values) => cooler_master::store(io, board, values)?,
             Step::Take(mk2) => corsair::take(io, *mk2)?,
+            Step::Marsback(order) => marsback::run(io, order)?,
+            Step::Every(_) => {}
         }
     }
     Ok(())
@@ -652,6 +682,7 @@ fn ready(io: &impl Port, len: usize) -> Result<()> {
 struct Lights<P: Port> {
     io: P,
     model: &'static Model,
+    release: u16,
     proto: Proto,
     /// Last accepted effect, to resend it at another brightness.
     last: Option<Value>,
@@ -659,6 +690,26 @@ struct Lights<P: Port> {
     idle: u8,
     /// Accepts the Apex Pro settings.
     apex_pro: Option<apex_pro::Family>,
+    live: Live,
+}
+
+/// What has to be sent again and again, and how often. Empty if the keyboard keeps its lights.
+#[derive(Default)]
+struct Live(Vec<Step>, u64);
+
+impl Live {
+    fn of(steps: &[Step]) -> Self {
+        let at = steps.iter().position(|s| matches!(s, Step::Every(_)));
+        at.map_or_else(Live::default, |i| Live(steps[i + 1..].to_vec(), if let Step::Every(ms) = steps[i] { ms } else { 0 }))
+    }
+
+    fn again(&self, io: &impl Port) -> Option<Duration> {
+        if self.0.is_empty() {
+            return None;
+        }
+        // Something that does not answer is tried less often.
+        Some(Duration::from_millis(if run(io, &self.0).is_ok() { self.1 } else { 1000 }))
+    }
 }
 
 impl<P: Port> Lights<P> {
@@ -671,7 +722,7 @@ impl<P: Port> Lights<P> {
         {
             steelseries::update_generation(a, &io);
         }
-        Lights { io, model, proto, last: None, level: 100.0, idle: kludge::NEVER, apex_pro }
+        Lights { io, model, release, proto, last: None, level: 100.0, idle: kludge::NEVER, apex_pro, live: Live::default() }
     }
 
     /// Adjusts the protocol to what the keyboard answers.
@@ -683,15 +734,19 @@ impl<P: Port> Lights<P> {
         self.proto = match self.proto {
             Proto::Royuan(k) => Proto::Royuan(royuan::identify(k, self.model.pid, product, &self.io)?),
             Proto::Das(_) => Proto::Das(das::identify(&self.io)?),
+            Proto::Asus(k, leds) => asus::identify(k, leds, self.release, &self.io),
             Proto::Acer(_) => Proto::Acer(laptops::acer_target(&self.io)),
             p => p,
         };
         Ok(())
     }
 
-    fn send(&self, effect: &Value, level: f64, idle: u8) -> Result<()> {
+    fn send(&mut self, effect: &Value, level: f64, idle: u8) -> Result<()> {
         let look = Look { idle, ..self.model.look(effect, level)? };
-        run(&self.io, &self.proto.encode(&look))
+        let steps = self.proto.encode(&look);
+        run(&self.io, &steps)?;
+        self.live = Live::of(&steps);
+        Ok(())
     }
 }
 
@@ -705,13 +760,16 @@ impl<P: Port> Driver for Lights<P> {
     fn category(&self) -> &'static str {
         "keyboard"
     }
+    fn again(&mut self) -> Option<Duration> {
+        self.live.again(&self.io)
+    }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
         let fx = self.proto.effects();
         let keys = if fx.iter().any(|f| f.flags & KEYS != 0) { self.model.keys() } else { vec![] };
-        let options = fx.iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: f.flags & KEYS != 0, exact: false }).collect();
+        let options = fx.iter().map(Fx::option).collect();
         let s = |id, label: &str, kind, value, help| Setting { id, group: "Lighting", label: label.into(), kind, value, help };
-        let mut out = vec![s("effect", "Effect", Kind::Effect { options, keys }, Value::Null, "The keyboard does not let you read the current effect.")];
+        let mut out = vec![s("effect", "Effect", Kind::Effect { options, keys }, Value::Null, if self.proto.fleeting() { LIVE_HELP } else { "The keyboard does not let you read the current effect." })];
         let (max, level, help) = match (self.proto, self.proto.brightness()) {
             (_, Brightness::None) => return Ok(out),
             (_, Brightness::InEffect) => (100, Some(Value::Null), "Sent along with the effect: choose one first."),
@@ -746,14 +804,14 @@ impl<P: Port> Driver for Lights<P> {
             ("brightness", Brightness::Own(max, encode)) => run(&self.io, &encode(whole(v, 0, max)?))?,
             ("brightness", Brightness::InEffect) => {
                 let level = number(v, 0.0, 100.0)?;
-                let Some(last) = &self.last else { return invalid("choose an effect first: brightness is sent with it") };
-                self.send(last, level, self.idle)?;
+                let Some(last) = self.last.clone() else { return invalid("choose an effect first: brightness is sent with it") };
+                self.send(&last, level, self.idle)?;
                 self.level = level;
             }
             ("idle", _) if matches!(self.proto, Proto::Kludge(_)) => {
                 let Some((idle, _)) = kludge::IDLE.iter().find(|o| *v == o.0) else { return invalid("unknown time") };
-                let Some(last) = &self.last else { return invalid("choose a light effect first") };
-                self.send(last, self.level, *idle)?;
+                let Some(last) = self.last.clone() else { return invalid("choose a light effect first") };
+                self.send(&last, self.level, *idle)?;
                 self.idle = *idle;
             }
             _ => return invalid("unknown setting"),
@@ -818,8 +876,8 @@ mod tests {
 
     /// A valid value for each effect.
     fn sample(f: &Fx, keys: &[Key]) -> Value {
-        let colors: Vec<_> = (0..f.colors).map(|_| "#010203").collect();
-        let keys: serde_json::Map<_, _> = keys.iter().map(|k| (k.id.to_string(), json!("#0a0b0c"))).collect();
+        let colors: Vec<_> = (0..f.colors).map(|_| "#203040").collect();
+        let keys: serde_json::Map<_, _> = keys.iter().map(|k| (k.id.to_string(), json!("#405060"))).collect();
         json!({ "effect": f.id, "colors": colors, "speed": 3, "direction": 2, "keys": keys })
     }
 
@@ -833,7 +891,7 @@ mod tests {
             assert_ne!(p[0], p[1], "{:04x?} duplicated", p[0]);
         }
         for m in MODELS {
-            assert!(!matches!(m.vid, 0x046d | 0x31e3) && m.at.1 != 0xff60, "{}: handled by another driver", m.name);
+            assert!(m.vid != 0x046d && (m.vid, m.at.1) != (0x31e3, 0xff55) && m.at.1 != 0xff60, "{}: handled by another driver", m.name);
         }
     }
 
@@ -857,11 +915,11 @@ mod tests {
         all.sort_unstable();
         all.dedup();
         assert_eq!((all.len(), n), (n, 105));
-        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::VULCAN2TKLPRO, leds::B820R, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI] {
+        for t in [leds::CORSAIR, leds::HYPERX, leds::AIMO, leds::PYRO, leds::VULCAN2, leds::VULCAN2MAX, leds::VULCANTKL, leds::VULCAN2TKLPRO, leds::B820R, leds::CHERRY, leds::EVISION, leds::COUGAR, leds::ZET, leds::XPG, leds::POSEIDON, leds::KEYROX, leds::DARK_PROJECT, leds::DAS_US, leds::DAS_EU, leds::ANNE_PRO, leds::MOUNTAIN, leds::WINBOND, leds::AOC, leds::CLEVO_8291, leds::CLEVO_829X, leds::MSI_LAPTOP, leds::SONIX04, leds::SONIX04_F108, leds::SONIX_AA, leds::MASTERKEYS_S, leds::MASTERKEYS_L, leds::CK351, leds::CK721, leds::SHINE, leds::VULCAN2MINI, leds::ELITE2, leds::ORIGINS, leds::ORIGINS_60, leds::ORIGINS_65, leds::ORIGINS_CORE, leds::ORIGINS2_65, leds::FNATIC, leds::GAI_68, leds::GAI_PAD, leds::GAI_42, leds::SKYLOONG, leds::HYTE, leds::KP7, leds::M750, leds::MARSBACK, leds::OKS, leds::WOOTING, leds::ASUS, leds::ASUS_SCOPE, leds::ASUS_SCOPE2, leds::ASUS_96, leds::ASUS_TKL, leds::ASUS_K3, leds::ASUS_FALCHION, leds::ASUS_AZOTH, leds::ASUS_AZOTH_ISO, leds::ASUS_CLAYMORE, leds::ASUS_CLAYMORE_ISO] {
             let mut l: Vec<u8> = t.iter().map(|p| p.1).collect();
             l.sort_unstable();
-            // The layout has Fn where the right Windows key would be.
-            assert!(l.windows(2).all(|p| p[0] != p[1]) && t.iter().all(|(u, _)| *u == 0xe7 || all.contains(u)));
+            // The layout has Fn where the right Windows key would be, and no F13 to F15.
+            assert!(l.windows(2).all(|p| p[0] != p[1]) && t.iter().all(|(u, _)| matches!(u, 0xe7 | 0x68..=0x6a) || all.contains(u)), "{t:?}");
         }
         assert_eq!(model(0x1038, 0x1620).keys().iter().filter(|k| k.label == "F1" || k.label == "Esc").count(), 1);
     }
@@ -876,7 +934,9 @@ mod tests {
                 assert!(fx[..i].iter().all(|o| o.id != f.id && o.label != f.label), "{}: {} duplicated", m.name, f.id);
                 let v = sample(f, &keys);
                 for level in [0.0, 50.0, 100.0] {
-                    assert!(m.proto.encode(&m.look(&v, level).unwrap()).iter().any(|s| matches!(s, Write(_) | Feature(_) | Store(..))));
+                    let sends = m.proto.encode(&m.look(&v, level).unwrap()).iter().any(|s| matches!(s, Write(_) | Feature(_) | Store(..) | Step::Marsback(_)));
+                    // Its own lights may be those it has when nothing is sent.
+                    assert!(sends || f.id == hyperx::OWN.id, "{}: {}", m.name, f.id);
                 }
                 let mut bad = vec![json!({ "effect": f.id, "colors": ["#010203", "#010203", "#010203"] }), json!({ "effect": f.id, "colors": "x" }), json!({ "effect": f.id, "colors": ["red"] })];
                 if f.flags & SPEED != 0 {
@@ -898,6 +958,149 @@ mod tests {
             }
             assert!(m.look(&json!(null), 100.0).is_err() && m.look(&json!({ "effect": "x" }), 100.0).is_err());
         }
+    }
+
+    /// A keyboard that says yes to everything and remembers the only thing that some of these can be asked: the brightness.
+    #[derive(Clone, Default)]
+    struct Willing {
+        io: Fake,
+        /// Where the brightness goes in its answer.
+        at: usize,
+    }
+
+    impl Port for Willing {
+        fn write(&self, data: &[u8]) -> Result<()> {
+            self.io.write(data)
+        }
+        fn feature(&self, data: &[u8]) -> Result<()> {
+            self.write(data)
+        }
+        fn read(&self, buf: &mut [u8], ms: i32) -> Result<usize> {
+            if ms == 0 {
+                return Ok(0);
+            }
+            let sent = &self.io.0.borrow().sent;
+            let last = sent.last().cloned().unwrap_or_default();
+            let r = match &last[..] {
+                [_, 0xa3, ..] => {
+                    let level = sent.iter().rev().find(|m| m[1] == 0x23).map_or(0, |m| m[2]);
+                    packet(64, &[(0, &[0xa3]), (self.at, &[level])])
+                }
+                [_, 0x0e, 1, ..] => packet(64, &[(0, &[0x0e, 1]), (0x14, &[0xc0, 0, 0, 1])]),
+                [_, 2, 0x81, lo, hi, ..] => packet(64, &[(0, &[2, 0x81, *lo, *hi])]),
+                _ => last,
+            };
+            let n = r.len().min(buf.len());
+            buf[..n].copy_from_slice(&r[..n]);
+            Ok(n)
+        }
+        fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
+            // Report 4 says whether the keyboard is done.
+            if buf[0] == 4 {
+                buf[1] = 1;
+                return Ok(buf.len());
+            }
+            self.read(buf, 1)
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    /// Every keyboard with lights takes all that it offers, goes dark and comes back to what it had.
+    #[test]
+    fn what_is_offered_and_only_that() {
+        let (mut wrong, mut seen) = (vec![], std::collections::BTreeSet::new());
+        // Marsback's are only sent after reading what it has, and have a test of their own.
+        for m in MODELS.iter().filter(|m| !marsback::known(m)) {
+            let io = Willing { at: if matches!(m.proto, Proto::Apex3Tkl) { 1 } else { 2 }, ..Default::default() };
+            let mut k = Lights::new(m, io.clone(), 0);
+            k.identify("").unwrap_or_else(|e| panic!("{}: {e:?}", m.name));
+            // Its key functions have tests of their own.
+            k.apex_pro = None;
+            let fx = k.proto.effects();
+            // Many are the same with another name.
+            let all: Vec<_> = fx.iter().map(|f| k.proto.encode(&m.look(&sample(f, &m.keys()), 50.0).unwrap())).collect();
+            if !seen.insert(format!("{all:?}")) {
+                continue;
+            }
+            crate::fuzz::contract(&mut k, &[]);
+            let sent = |k: &mut Lights<Willing>, id, v: &Value| {
+                io.io.0.borrow_mut().sent.clear();
+                k.write(id, v).unwrap_or_else(|e| panic!("{}: {v} {e:?}", m.name));
+                io.io.0.borrow().sent.clone()
+            };
+            let dark = if fx.iter().any(|f| f.id == "off") { ("effect", json!({ "effect": "off" })) } else { ("brightness", json!(0)) };
+            if dark.0 == "brightness" && matches!(k.proto.brightness(), Brightness::None) {
+                wrong.push(format!("{} does not go dark", m.name));
+                continue;
+            }
+            let level = (dark.0 == "brightness").then(|| json!(if let Brightness::Own(max, _) = k.proto.brightness() { max } else { 100 }));
+            for f in fx.iter().filter(|f| !matches!(f.id, "off" | "own")) {
+                let v = sample(f, &m.keys());
+                if let Some(level) = &level {
+                    sent(&mut k, "brightness", level);
+                }
+                let lit = sent(&mut k, "effect", &v);
+                let off = sent(&mut k, dark.0, &dark.1);
+                if let Some(level) = &level {
+                    sent(&mut k, "brightness", level);
+                }
+                if lit == off || lit != sent(&mut k, "effect", &v) {
+                    wrong.push(format!("{}: {}", m.name, f.id));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn hyperx_live_bytes() {
+        let marked = |vid, pid, tail: &[u8], ms, count: usize| {
+            let s = steps(vid, pid, json!({ "effect": "keys", "keys": { "17": "#ff6432" } }), 50.0);
+            assert_eq!((&s[0], s.len()), (&Every(ms), count + 2));
+            let b = sent(&s[1..]);
+            assert_eq!(b[0], ([&[0, 4, 0xf2][..], tail].concat(), 65));
+            b
+        };
+        // Q: the eighth light, or the seventeenth on the small ones, which have one report less.
+        let b = marked(0x0951, 0x1711, &[], 1000, 9);
+        assert_eq!(b[1].0[33..37], [0x81, 127, 50, 25]);
+        let b = marked(0x0951, 0x1734, &[0, 0, 0, 0, 0, 0, 5], 50, 5);
+        assert_eq!((b[2].0[5..9].to_vec(), b[5].0.len()), (vec![0x81, 127, 50, 25], 26));
+        // The lights that are not keys count too.
+        let b = sent(&steps(0x0951, 0x1711, json!({ "effect": "static", "colors": ["#010203"] }), 100.0)[1..]);
+        assert_eq!((b.len(), &b[9]), (10, &([&[0][..], &[0x81, 1, 2, 3].repeat(16)].concat(), 65)));
+        let s = steps(0x0951, 0x16dc, json!({ "effect": "keys", "keys": { "110": "#ff6432" } }), 100.0);
+        assert_eq!(s[0], Every(50));
+        assert_eq!(sent(&s), [(vec![7, 0x16, 1, 0xa0, 0, 0, 0, 0, 255], 264), (vec![7, 0x16, 2, 0xa0, 0, 0, 0, 0, 100], 264), (vec![7, 0x16, 3, 0xa0, 0, 0, 0, 0, 50], 264)]);
+        let s = steps(0x0951, 0x16e6, json!({ "effect": "static", "colors": ["#010203"] }), 100.0);
+        assert_eq!((&s[0], &s[1]), (&Write(packet(65, &[(1, &[0xa7, 0, 0, 1, 255])])), &Every(50)));
+        let b = sent(&s[2..]);
+        assert_eq!((b.len(), b[6].1), (7, 25));
+        assert_eq!(b[0].0[..37], [&[0, 0xa2, 0, 0, 60][..], &[2, 2, 2, 2, 2, 2, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0]].concat());
+        let s = steps(0x03f0, 0x0cc2, json!({ "effect": "static", "colors": ["#010203"] }), 100.0);
+        let b = sent(&s[1..]);
+        assert_eq!((b.len(), &b[0], &b[4]), (5, &(vec![0x44, 1, 4], 65), &([&[0x44, 2, 3, 0][..], &[1, 2, 3].repeat(14)].concat(), 65)));
+        let s = steps(0x03f0, 0x08c2, json!({ "effect": "static", "colors": ["#010203"] }), 50.0);
+        assert_eq!(s[1], Every(50));
+        assert_eq!(sent(&s), [(vec![0x40, 1, 0, 0, 128], 65), (vec![0x44, 1, 4], 65), ([&[0x44, 2, 0, 0][..], &[1, 2, 3].repeat(10)].concat(), 65)]);
+    }
+
+    /// What the keyboard drops is sent until its own lights are asked for.
+    #[test]
+    fn sent_nonstop() {
+        let io = Fake::default();
+        let mut k = Lights::new(model(0x03f0, 0x08c2), io.clone(), 0);
+        assert_eq!(k.again(), None);
+        k.write("effect", &json!({ "effect": "off" })).unwrap();
+        io.0.borrow_mut().sent.clear();
+        assert_eq!(k.again(), Some(Duration::from_millis(50)));
+        // Without the brightness, which the keyboard may be saving.
+        assert_eq!(io.0.borrow().sent.iter().map(|m| m[..2].to_vec()).collect::<Vec<_>>(), [[0x44, 1], [0x44, 2]]);
+        k.write("effect", &json!({ "effect": "own" })).unwrap();
+        assert_eq!(k.again(), None);
+        let mut gone = Lights::new(model(0x03f0, 0x08c2), (), 0);
+        gone.live = Live(vec![Write(vec![0])], 50);
+        assert_eq!(gone.again(), Some(Duration::from_secs(1)));
     }
 
     #[test]
@@ -1144,6 +1347,39 @@ mod tests {
     }
 
     #[test]
+    fn oks_bytes() {
+        let s = sent(&steps(0x1c4f, 0xee88, json!({ "effect": "keys", "keys": { "110": "#010203", "2": "#040506" } }), 100.0));
+        assert_eq!((s.len(), &s[0]), (10, &(vec![4, 0x5c, 9, 0x15, 0xae, 5, 0, 0, 0, 0, 2, 1, 0xff, 0xff], 65)));
+        // Each light goes with its place: escape is the first one and 1 is the second of the next row.
+        assert_eq!(s[1].0[..13], [4, 0x5c, 58, 0x17, 0xe1, 0, 1, 2, 3, 1, 0, 0, 0]);
+        assert_eq!((&s[2].0[37..41], &s[9].0[61..]), (&[22, 4, 5, 6][..], &[0xff, 0xff][..]));
+    }
+
+    #[test]
+    fn wooting_bytes() {
+        let v = json!({ "effect": "keys", "keys": { "110": "#ff0810", "90": "#010203" } });
+        let s = sent(&steps(0x31e3, 0x1200, v.clone(), 100.0));
+        assert_eq!((s.len(), &s[0], s[1].1), (2, &(vec![0, 0xd0, 0xda, 33], 8), 257));
+        assert_eq!(s[1].0[..6], [0, 0xd0, 0xda, 11, 0x42, 0xf8]);
+        let s = sent(&steps(0x03eb, 0xff02, v, 100.0));
+        assert_eq!((s.len(), s[1].1), (6, 129));
+        assert_eq!((&s[1].0[..7], s[1].0[6 + 16], s[1].0[6 + 32]), (&[0, 0xd0, 0xda, 11, 0, 0, 255][..], 8, 16));
+        assert_eq!(s.iter().skip(1).map(|p| [p.0[4], p.0[5]]).collect::<Vec<_>>(), [[0, 0], [0, 96], [1, 0], [1, 96], [2, 0]]);
+        // Num Lock is the light 96, the first one of the last part.
+        assert_eq!(s[5].0[6], 1);
+        assert!(s[1..].iter().all(|p| crate::logitech_memory::crc(0, &p.0[..127]).to_le_bytes() == [p.0.get(127).copied().unwrap_or(0), p.0.get(128).copied().unwrap_or(0)]));
+    }
+
+    #[test]
+    fn sayo_bytes() {
+        let s = sent(&steps(0x8089, 7, json!({ "effect": "breathing", "colors": ["#010203"] }), 100.0));
+        let mut want = vec![0x21, 0x12, 0, 0, 0x1c, 0, 0x11, 0, 1, 0, 0, 0, 0x15, 0, 0x28, 0, 0x26, 0, 0x4c, 0, 0x26, 0, 0, 0, 0x82, 0, 0x80, 0x80, 1, 2, 3];
+        let sum: u32 = want.chunks(2).map(|w| w[0] as u32 + 256 * *w.get(1).unwrap_or(&0) as u32).sum();
+        want[2..4].copy_from_slice(&(sum as u16).to_le_bytes());
+        assert_eq!(s, [(want, 64), (vec![0x21, 0x12, 0xca, 0x84, 6, 0, 0x0d, 0, 0x96, 0x72], 64)]);
+    }
+
+    #[test]
     fn asus_bytes() {
         let s = |pid, v, level| sent(&steps(0x0b05, pid, v, level));
         assert_eq!(s(0x1875, json!({ "effect": "static", "colors": ["#010203"] }), 100.0), [(vec![0, 0x51, 0x2c, 0, 0, 0, 100, 0, 0, 2, 1, 2, 3], 65)]);
@@ -1155,7 +1391,25 @@ mod tests {
         assert_eq!(w[1].0, [0, 0x51, 0x2c, 4, 1, 42, 255, 255, 0, 57, 0, 255, 0, 71, 0, 0, 255, 85, 75, 0, 130]);
         assert_eq!(w[2].0, [0, 0x51, 0x2c, 4, 0, 100, 148, 0, 211]);
         assert_eq!(s(0x1899, json!({ "effect": "wave" }), 100.0)[0].0[..18], [0, 0x51, 0x2c, 4, 0, 30, 100, 0, 4, 5, 1, 255, 0, 0, 2, 255, 127, 0]);
+        let k = s(0x1875, json!({ "effect": "keys", "keys": { "110": "#64c8ff" } }), 50.0);
+        assert_eq!((k.len(), k.iter().map(|p| p.0[3] as usize).sum::<usize>()), (8, leds::ASUS.len()));
+        assert_eq!((&k[0].0[..13], k[0].1), (&[0, 0xc0, 0x81, 15, 0, 0, 50, 100, 127, 1, 0, 0, 0][..], 65));
+        assert_eq!(s(0x1875, json!({ "effect": "off" }), 100.0)[0].0, [0, 0x51, 0x2c, 0, 0, 0, 100, 0, 0, 2]);
+        let c = s(0x184d, json!({ "effect": "reactive", "colors": ["#010203"] }), 100.0);
+        assert_eq!([&c[0].0[..], &c[2].0, &c[3].0, &c[4].0], [&[0, 0x41, 1][..], &[0, 0x51, 0x28, 0, 0, 3], &[0, 0x50, 0x55], &[0, 0x41]]);
+        assert_eq!(c[1].0[..18], [0, 0x51, 0x2c, 0, 0, 3, 56, 0, 0xff, 0xff, 0xff, 1, 2, 3, 0, 0, 0, 0xff]);
+        // With its keypad on the left, escape goes further to the right.
+        let m = model(0x0b05, 0x184d);
+        let v = json!({ "effect": "keys", "keys": { "110": "#010203", "90": "#040506" } });
+        for (pad, n, esc) in [(0, 87, 0), (2, 104, 0), (3, 104, 0x20)] {
+            let k = sent(&asus::encode(asus::Kind::Claymore(pad), m.proto.leds(), &m.look(&v, 100.0).unwrap()));
+            assert_eq!((&k[0].0[..], &k[1].0[..], k[2].0[5..9].to_vec()), (&[0, 0x41, 1][..], &[0, 0x41, 3][..], vec![esc, 1, 2, 3]));
+            assert_eq!(k[2..].iter().map(|p| p.0[3]).sum::<u8>(), n);
+        }
         assert_eq!(s(0x1945, json!({ "effect": "breathing", "colors": ["#010203"] }), 100.0)[0].0, [0, 0x51, 0x2c, 1, 0, 1, 100, 0, 0, 1, 2, 3]);
+        let w = s(0x1945, json!({ "effect": "wave" }), 100.0);
+        assert_eq!((w.len(), &w[0].0[..]), (2, &[0, 0x51, 0x2c, 3, 0, 1, 100, 0, 4, 0, 5, 0, 0, 255][..]));
+        assert_eq!(w[1].0, [0, 0x51, 0x2c, 3, 0, 1, 100, 0, 4, 0, 1, 255, 0, 0, 2, 255, 127, 0, 3, 255, 255, 0, 4, 0, 255]);
     }
 
     #[test]
@@ -1378,6 +1632,48 @@ mod tests {
     }
 
     #[test]
+    fn direct_bytes() {
+        let red = || json!({ "effect": "static", "colors": ["#0a1420"] });
+        let key = |id: u8| json!({ "effect": "keys", "keys": { id.to_string(): "#0a1420" } });
+        // Green first. The last report has five lights.
+        let v = sent(&steps(0x3061, 0x4700, red(), 100.0));
+        assert_eq!((v.len(), &v[0].0[..8], v[3].0.len()), (4, &[0, 0x10, 20, 10, 32, 20, 10, 32][..], 2 + 15));
+        // On the keypads the first light is that of Enter.
+        assert_eq!(sent(&steps(0x3061, 0x4771, key(108), 100.0)), [(vec![0, 0x10, 20, 10, 32], 65)]);
+        assert_eq!(sent(&steps(0x3061, 0x4720, red(), 100.0)), [([&[0, 0x10][..], &[20, 10, 32].repeat(4)].concat(), 65)]);
+
+        let v = sent(&steps(0x3402, 0x0300, red(), 100.0));
+        assert_eq!((v.len(), &v[0], &v[7]), (11, &(vec![0, 4, 0xf0], 9), &(vec![0, 4, 0xf1], 9)));
+        // What is left of a color goes at the beginning of the next report.
+        assert_eq!((v[1].0[60..].to_vec(), &v[2].0[..4]), (vec![32, 10, 20, 32, 10], &[0, 20, 32, 10][..]));
+        let v = sent(&steps(0x3402, 0x0300, key(110), 100.0));
+        assert_eq!((v.len(), &v[1].0), (7, &vec![0, 10, 20, 32]));
+
+        let v = sent(&steps(0x1ea7, 0x0907, key(110), 50.0));
+        assert_eq!((v.len(), &v[0].0[..3], &v[1].0[..3], &v[2].0[..7], &v[2].0[9..13]), (13, &[0, 0x0c, 0][..], &[0, 0x0b, 5][..], &[0, 0x1a, 1, 0, 0, 0, 56][..], &[10, 20, 32, 64][..]));
+        // 528 bytes in all: 24 in the last report.
+        assert_eq!((&v[11].0[..7], &v[12].0[..3]), (&[0, 0x1a, 1, 0xf8, 1, 0, 24][..], &[0, 0x1a, 2][..]));
+        for (mut b, len) in v {
+            b.resize(len, 0);
+            let sum = [b[7], b[8]];
+            b[7..9].fill(0);
+            assert_eq!(crate::logitech_memory::crc(0xffff, &b).to_le_bytes(), sum);
+        }
+        assert_eq!(sent(&steps(0x1ea7, 0x0907, json!({ "effect": "own" }), 50.0))[1].0[..3], [0, 0x0b, 4]);
+
+        let v = sent(&steps(0x1038, 0x0616, key(58), 100.0));
+        assert_eq!(v[..3], [(vec![0, 0, 0, 0, 1, 0, 0x85], 513), (vec![0, 0, 0, 0, 3, 1, 0, 0xff], 513), (vec![0, 0, 0, 0, 1, 0, 0x85], 513)]);
+        // Left Ctrl is the first one, and the fourth has no light.
+        assert_eq!(v[3].0[..21], [0, 0, 0, 1, 0x8e, 1, 3, 6, 0x16, 10, 20, 32, 0, 0, 0, 0, 0, 0, 0xff, 0x32, 0]);
+
+        let v = steps(0x10f5, 0x503a, red(), 50.0);
+        assert_eq!((v.len(), &v[0], &v[1]), (4, &Feature(vec![14, 0, 1, 0, 0]), &Every(50)));
+        let v = sent(&v);
+        assert_eq!((&v[1].0[..5], v[1].1, &v[2].0[..5], v[2].0.len()), (&[0xef, 0, 5, 10, 16][..], 64, &[0xef, 1, 16, 5, 10][..], 2 + 37));
+        assert_eq!(steps(0x10f5, 0x503a, json!({ "effect": "own" }), 50.0), []);
+    }
+
+    #[test]
     fn fnatic_bytes() {
         let s = |v, level| sent(&steps(0x2f0e, 0x0101, v, level));
         let v = s(json!({ "effect": "wave-color", "colors": ["#0a1420"], "speed": 3, "direction": 2 }), 50.0);
@@ -1387,6 +1683,14 @@ mod tests {
         let v = s(json!({ "effect": "spectrum", "speed": 3 }), 100.0);
         assert_eq!((v[0].0[1..3].to_vec(), &v[0].0[8..22], v[0].0[8 + 3 + 43]), (vec![5, 47], &[5, 1, 2, 0x0d, 1, 6, 255, 0, 0, 0, 255, 255, 0, 20][..], 100));
         assert_eq!(s(json!({ "effect": "gradient" }), 100.0)[0].0[..17], [0, 5, 45, 0, 0, 0, 0, 0, 5, 1, 2, 0x0c, 6, 255, 0, 0, 0]);
+        // The same color from one end to the other.
+        assert_eq!(s(json!({ "effect": "static", "colors": ["#0a1420"] }), 50.0)[0].0[11..], [&[0x0c, 6][..], &[5, 10, 16, 0], &[5, 10, 16, 20], &[5, 10, 16, 40], &[5, 10, 16, 60], &[5, 10, 16, 80], &[5, 10, 16, 100]].concat());
+        // A is the tenth light, and what follows the colors only says that the program is still there.
+        let v = steps(0x2f0e, 0x0101, json!({ "effect": "keys", "keys": { "31": "#0a1420" } }), 50.0);
+        assert_eq!(v[7..], [Every(100), Write(packet(65, &[(1, &[7, 1]), (8, &[7])]))]);
+        let v = sent(&v);
+        assert_eq!((v.len(), &v[0].0[..10], &v[0].0[40..], &v[1].0[..]), (8, &[0, 0x0f, 0x76, 1, 0, 0, 0, 0, 0x0f, 3][..], &[5, 10, 16][..], &[0, 0x0f, 0x76, 1, 0, 57][..]));
+        assert_eq!(sent(&steps(0x2f0e, 0x0102, json!({ "effect": "keys", "keys": {} }), 50.0))[0].0[..4], [0, 0x0f, 0x40, 1]);
     }
 
     #[test]

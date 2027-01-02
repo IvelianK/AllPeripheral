@@ -208,6 +208,10 @@ pub trait Driver {
     fn reconnected(&mut self) -> bool {
         false
     }
+    /// Sends once more the lights that the device drops by itself, and says how long until the next time. `None` if nothing has to be repeated.
+    fn again(&mut self) -> Option<std::time::Duration> {
+        None
+    }
     /// Validates before sending. The caller reads back to verify.
     fn write(&mut self, id: &str, value: &Value) -> Result<()>;
     /// Setting that lives in device memory: it is not part of the application's profiles.
