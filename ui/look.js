@@ -132,6 +132,7 @@ const SECTIONS = {
   shortcuts: ["Shortcuts and scenes", "shortcuts", "Keys that work in any program, and changes made at once."],
   soft: ["Software macros", "macros", "Macros run by the program, for any button."],
   sound: ["Sound", "sound", "Volume, equalizer and microphone of any device."],
+  mics: ["Microphones", "mic", "Settings, voice and volume of each microphone."],
   lights: ["Lights", "lights", "All the lights at once."],
   controllers: ["Controllers", "controllers", "Tests and settings for gamepads."],
   cameras: ["Cameras", "cameras", "Picture and controls of webcams."],

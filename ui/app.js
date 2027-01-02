@@ -415,12 +415,12 @@ function fit(curve, { labels, min, max }) {
 
 /// The ready-made curves and those saved for this device.
 function curves(s) {
-  const mine = Object.entries(state.devices[current]?.curves ?? {}).filter(([, g]) => g.length === s.labels.length);
+  const mine = Object.entries(state.devices[s.device]?.curves ?? {}).filter(([, g]) => g.length === s.labels.length);
   const all = [...Object.entries(CURVES).map(([n, c]) => ({ label: t(n), gains: fit(c, s) })), ...mine.map(([label, gains]) => ({ label, gains, mine: true }))].map((c, value) => ({ ...c, value }));
   const same = (c) => c.gains.every((g, i) => g === s.value?.[i]);
   // Two curves can be the same: the saved one has the name its owner knows.
   const now = all.find((c) => c.mine && same(c)) ?? all.find(same);
-  const del = now?.mine && button(t("Delete"), async () => { if (await ask(t("Delete the curve?"), t('"{}" will be deleted from this computer.', now.label), t("Delete"))) send("curve", { device: current, name: now.label, gains: null }, t("Curve deleted")); }, { ariaLabel: t("Delete {}", now.label) });
+  const del = now?.mine && button(t("Delete"), async () => { if (await ask(t("Delete the curve?"), t('"{}" will be deleted from this computer.', now.label), t("Delete"))) send("curve", { device: s.device, name: now.label, gains: null }, t("Curve deleted")); }, { ariaLabel: t("Delete {}", now.label) });
   return el("div", { className: "fields" }, choice(t("Curve"), all, now?.value, (i) => set(s, s.value = all[i].gains), s.value?.length ? t("Custom") : t("Unknown")), ...(del ? [del] : []));
 }
 
@@ -430,9 +430,9 @@ function keepCurve(s) {
     const n = name.value.trim();
     if (!n) return say(t("Type a name."), true);
     if (!s.value?.length) return say(t("Move a band or choose a curve first."), true);
-    if (Object.hasOwn(state.devices[current]?.curves ?? {}, n) && !(await ask(t("Replace the curve?"), t('There is already a curve called "{}".', n), t("Replace")))) return;
+    if (Object.hasOwn(state.devices[s.device]?.curves ?? {}, n) && !(await ask(t("Replace the curve?"), t('There is already a curve called "{}".', n), t("Replace")))) return;
     name.value = "";
-    send("curve", { device: current, name: n, gains: s.value }, t("Curve saved"));
+    send("curve", { device: s.device, name: n, gains: s.value }, t("Curve saved"));
   });
   name.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) add.click(); };
   return el("div", { className: "fields" }, name, add);

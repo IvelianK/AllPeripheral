@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::sync::Arc;
 
 /// Everything that can be turned off in the preferences.
-pub const ALL: &[&str] = &["shortcuts", "soft", "sound", "lights", "controllers", "cameras", "firmware"];
+pub const ALL: &[&str] = &["shortcuts", "soft", "sound", "mics", "lights", "controllers", "cameras", "firmware"];
 
 #[derive(Default)]
 pub struct Parts {
@@ -29,18 +29,23 @@ macro_rules! each {
     };
 }
 
+/// The page of the microphones is another view of the sound, and has nothing running of its own.
+fn served(name: &str) -> &str {
+    if name == "mics" { "sound" } else { name }
+}
+
 pub fn view(s: &Arc<Service>, name: &str) -> Result<Value> {
     if !s.ui().has(name) {
         return invalid("that section is turned off");
     }
-    each!(name, view(s), invalid("that section does not exist"))
+    each!(served(name), view(s), invalid("that section does not exist"))
 }
 
 pub fn act(s: &Arc<Service>, name: &str, v: &Value) -> Result<()> {
     if !s.ui().has(name) {
         return invalid("that section is turned off");
     }
-    each!(name, act(s, v), invalid("that section does not exist"))
+    each!(served(name), act(s, v), invalid("that section does not exist"))
 }
 
 pub fn begin(s: &Arc<Service>, name: &str) {

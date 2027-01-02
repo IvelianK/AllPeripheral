@@ -90,6 +90,9 @@
       if (b.do === "equalizer") p.equalizer.on = p.equalizer.applied = b.on;
       if (b.do === "volume" || b.do === "balance") d[b.do] = b.value;
       if (b.do === "mute") d.muted = b.on;
+      if (b.do === "boost") d.boost.now = b.value;
+      if (b.do === "agc") d.agc = b.on;
+      if (b.do === "gain") [d.level.now, d.volume] = [b.value, Math.round((100 * (b.value - d.level.min)) / (d.level.max - d.level.min))];
       if (b.do === "tune") d.tune = b.tune;
       if (b.do === "forget") d.tune = { ...d.tune, on: false, bands: [], graphic: [], preamp: 0, low_cut: 0, denoise: false, voice: "none" };
       if (b.do === "import") return fail(422, t("Not available in the demo"));
@@ -136,7 +139,8 @@
     if (!hold) all.forEach((s) => perform(s.action));
   }, true);
 
-  const part = (id, body) => orders[id](state.parts[id], body) ?? { status: 200, body: state.parts[id] };
+  /// The page of the microphones is another view of the sound.
+  const part = (page, body, id = page === "mics" ? "sound" : page) => orders[id](state.parts[id], body) ?? { status: 200, body: state.parts[id] };
 
   const actions = {
     state: () => {},

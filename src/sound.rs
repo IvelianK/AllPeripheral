@@ -5,7 +5,7 @@
 #[cfg(any(windows, test))]
 mod apo;
 
-use crate::{actions::check_name, audio, device::{Error, Result, invalid, number}, service::Service, store::Config};
+use crate::{actions::check_name, audio, device::{self, Error, Result, invalid, number}, service::Service, store::Config};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
@@ -235,9 +235,31 @@ pub fn view(s: &Arc<Service>) -> Result<Value> {
             add(d, input, &id, &t);
         }
     }
+    // The headsets and microphones with settings of their own, and which microphone of the system is each one.
+    let memory: BTreeMap<String, Vec<&str>> = s.views().into_iter().filter_map(|(id, d)| Some((id, own(&d.settings)?))).collect();
+    for (d, at) in v["devices"]["inputs"].as_array_mut().into_iter().flatten().zip(&now.inputs) {
+        d["device"] = json!(part_of(at, &now.inputs, memory.keys()));
+    }
+    v["memory"] = json!(memory);
     let here = |id: &str| now.outputs.iter().chain(&now.inputs).any(|d| d.at.id == id);
     v["away"] = saved.tunes.iter().filter(|(id, _)| !here(id)).map(|(id, t)| json!({ "id": id, "name": t.name, "input": t.input })).collect();
     Ok(v)
+}
+
+/// The settings of a device that are about its microphone, if any can be changed.
+fn own(settings: &[device::Setting]) -> Option<Vec<&'static str>> {
+    let mic = |s: &&device::Setting| s.group == "Microphone" || ["mic_", "sidetone", "mute_light"].iter().any(|p| s.id.starts_with(p));
+    settings.iter().filter(mic).any(|s| !matches!(s.kind, device::Kind::Info)).then(|| settings.iter().filter(mic).map(|s| s.id).collect())
+}
+
+/// The device a microphone of the system belongs to, by its USB numbers. With two alike there is no way to tell which is which.
+fn part_of<'a>(mic: &audio::Detail, all: &[audio::Detail], devices: impl Iterator<Item = &'a String>) -> Option<&'a str> {
+    let usb = mic.more.usb.as_deref()?;
+    if all.iter().any(|o| o.at.id != mic.at.id && o.more.usb.as_deref() == Some(usb) && (o.more.body.is_none() || o.more.body != mic.more.body)) {
+        return None;
+    }
+    let mut same = devices.filter(|d| d.strip_prefix(usb).is_some_and(|rest| rest.is_empty() || rest.starts_with('-')));
+    same.next().filter(|_| same.next().is_none()).map(String::as_str)
 }
 
 #[cfg(windows)]
@@ -335,6 +357,10 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
     let order = v["do"].as_str().unwrap_or_default();
     if order == "equalizer" {
         let Some(on) = v["on"].as_bool() else { return invalid("expected true or false") };
+        // The page of the microphones also gets here.
+        if on && !s.ui().has("sound") {
+            return invalid("that section is turned off");
+        }
         let done = s.alter(|c| {
             c.sound.apo = on;
             if on { write(c) } else { clean() }
@@ -374,6 +400,10 @@ pub fn act(s: &Arc<Service>, v: &Value) -> Result<()> {
     match order {
         "volume" => audio::set_level(input, id, number(&v["value"], 0.0, 100.0)?.round() as u8),
         "balance" => audio::set_balance(input, id, number(&v["value"], -100.0, 100.0)?.round() as i8),
+        "gain" | "boost" | "agc" if !input => invalid("unknown order"),
+        "gain" => audio::set_gain(id, number(&v["value"], -200.0, 200.0)? as f32),
+        "boost" => audio::set_boost(id, number(&v["value"], -200.0, 200.0)? as f32),
+        "agc" => audio::set_agc(id, on()?),
         "mute" => audio::turn_off(input, id, on()?),
         "choose" => audio::choose(input, id, serde_json::from_value(v["role"].clone()).or_else(|_| invalid("unknown audio device"))?),
         "tune" => {
@@ -448,12 +478,54 @@ mod tests {
     #[test]
     fn a_device_with_a_new_identifier() {
         let kept = |name: &str, volume| Kept { name: name.into(), volume: Some(volume), tune: Some(Tune::default()), ..Default::default() };
-        let at = |id: &str, name: &str| audio::Detail { at: audio::Endpoint { id: id.into(), name: name.into(), sound: false, calls: false }, volume: None, muted: None, balance: None, format: None, enhanced: None };
+        let at = |id: &str, name: &str| audio::Detail { at: audio::Endpoint { id: id.into(), name: name.into(), sound: false, calls: false }, volume: None, muted: None, balance: None, format: None, enhanced: None, more: Default::default() };
         let p: BTreeMap<_, _> = [("old".to_string(), kept("Headset", 1)), ("a".into(), kept("Twin", 2)), ("b".into(), kept("Twin", 3)), ("tv".into(), kept("TV", 4))].into();
         let now = audio::Details { outputs: vec![at("new", "Headset"), at("a", "Twin")], inputs: vec![at("mic", "TV")], calls: true };
         // The equalizer goes with it. The twin that is away does not give its own to the other.
         let want: BTreeMap<_, _> = [("new".to_string(), kept("Headset", 1)), ("a".into(), kept("Twin", 2)), ("b".into(), kept("Twin", 3)), ("tv".into(), kept("TV", 4))].into();
         assert_eq!(found(&p, &now), want);
+    }
+
+    #[test]
+    fn the_device_of_a_microphone() {
+        let mic = |id: &str, usb: Option<&str>, body: Option<&str>| audio::Detail { at: audio::Endpoint { id: id.into(), name: "Microphone".into(), sound: false, calls: false }, volume: None, muted: None, balance: None, format: None, enhanced: None, more: audio::More { usb: usb.map(Into::into), body: body.map(Into::into), ..Default::default() } };
+        let devices = ["046d-0aba", "1038-2202-x", "1038-2202-y", "14ed-1019-a"].map(String::from);
+        let of = |all: &[audio::Detail]| all.iter().map(|m| part_of(m, all, devices.iter()).unwrap_or("-")).collect::<Vec<_>>();
+        assert_eq!(of(&[mic("1", Some("046d-0aba"), Some("a")), mic("2", Some("14ed-1019"), None), mic("3", None, None), mic("4", Some("046d-0ab"), None)]), ["046d-0aba", "14ed-1019-a", "-", "-"]);
+        // Two inputs of one headset; two headsets alike; two that may be; and two devices for one microphone.
+        assert_eq!(of(&[mic("1", Some("046d-0aba"), Some("a")), mic("2", Some("046d-0aba"), Some("a"))]), ["046d-0aba"; 2]);
+        assert_eq!(of(&[mic("1", Some("046d-0aba"), Some("a")), mic("2", Some("046d-0aba"), Some("b"))]), ["-"; 2]);
+        assert_eq!(of(&[mic("1", Some("046d-0aba"), None), mic("2", Some("046d-0aba"), None)]), ["-"; 2]);
+        assert_eq!(of(&[mic("1", Some("1038-2202"), Some("a"))]), ["-"]);
+    }
+
+    #[test]
+    fn settings_about_the_microphone() {
+        let s = |id, group, kind| device::Setting { id, group, label: String::new(), kind, value: Value::Null, help: "" };
+        use device::Kind::{Info, Toggle};
+        assert_eq!(own(&[s("eq", "Sound", Toggle), s("sidetone", "Sound", Toggle), s("mic_state", "Information", Info), s("noise", "Microphone", Toggle)]), Some(vec!["sidetone", "mic_state", "noise"]));
+        assert_eq!(own(&[s("mic_state", "Information", Info), s("eq", "Sound", Toggle)]), None);
+    }
+
+    /// What the page writes with one click is what Equalizer APO gets.
+    #[test]
+    fn voices_of_the_page() {
+        let js = include_str!("../ui/mics.js");
+        let tones = js.split_once("const TONES = ").unwrap().1.split_once(";").unwrap().0;
+        let tones: BTreeMap<String, Value> = serde_json::from_str(tones).unwrap();
+        assert_eq!(tones.len(), 5);
+        for (name, mut t) in tones {
+            (t["on"], t["input"]) = (json!(true), json!(true));
+            let bands = t["bands"].as_array_mut().unwrap();
+            bands.extend([50, 100, 150, 200, 250].map(|f| json!({ "kind": "notch", "freq": f, "gain": 0, "q": 30 })));
+            let t: Tune = serde_json::from_value(t).unwrap();
+            t.check().unwrap();
+            let out = text(&Saved { apo: true, tunes: [(ID.into(), t.clone())].into(), ..Default::default() }, None);
+            assert!(out.contains("Filter: ON NO Fc 50.0 Hz Q 30.00\r\n"), "{out}");
+            assert_eq!(out.contains("Filter: ON HPQ"), t.low_cut > 0 || t.voice == Voice::Radio, "{name}: {out}");
+            // None may raise the voice so much that it clips.
+            assert!(apo::peak(&Tune { bands: t.bands.iter().filter(|b| b.kind != Kind::Notch).cloned().collect(), ..t }) <= 3.5, "{name}");
+        }
     }
 
     #[test]

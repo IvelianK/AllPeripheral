@@ -59,20 +59,31 @@ function stopMic() {
   clearTimeout(mic.timer);
   mic.stream?.getTracks().forEach((track) => track.stop());
   mic.audio?.close();
-  Object.assign(mic, { stream: null, audio: null, clip: null, card: null, recording: null });
+  Object.assign(mic, { stream: null, audio: null, ear: null, clip: null, card: null, recording: null, heard: null });
 }
 
-async function startMic(id = "") {
+/// `wanted`: one of the system, to be found among those of the browser.
+async function startMic(id = "", wanted = null) {
   stopMic();
   const turn = mic.turn;
+  const list = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
   try {
+    // Without permission yet, they come without a name.
+    if (wanted) id = browserMic(wanted, await list())?.deviceId ?? "";
+    if (turn !== mic.turn) return;
     // As it comes: the browser would hide the noise.
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(id && { deviceId: { exact: id } }) } });
-    if (turn !== mic.turn || current !== "sound") return stream.getTracks().forEach((track) => track.stop());
+    if (turn !== mic.turn || !["sound", "mics"].includes(current)) return stream.getTracks().forEach((track) => track.stop());
     mic.stream = stream;
     mic.id = stream.getAudioTracks()[0].getSettings().deviceId ?? id;
-    mic.all = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId !== "communications");
+    const all = await list();
     if (turn !== mic.turn) return;
+    mic.all = all.filter((d) => d.deviceId !== "communications");
+    if (wanted && !id) {
+      const found = browserMic(wanted, all);
+      if (found && found.deviceId !== mic.id) return startMic(found.deviceId);
+      if (!found) say(t("The browser does not say which of its microphones is this one. Choose it in the test."), true);
+    }
     mic.audio = new AudioContext();
     mic.ear = mic.audio.createAnalyser();
     mic.ear.fftSize = 4096;
@@ -149,6 +160,7 @@ function listenMic(canvas, level, texts) {
     if (now - told < 250) return;
     told = now;
     past.push(loud);
+    mic.heard?.push({ loud, peak: top });
     if (past.length > 40) past.shift();
     // The quietest moments of the last ten seconds are the noise of the room.
     const floor = past.toSorted((a, b) => a - b)[Math.floor(past.length / 10)];
@@ -175,6 +187,7 @@ function micCard() {
     ...(mic.all.length > 1 ? [line(t("Microphone"), choice(t("Microphone"), mic.all.map((d, i) => ({ value: d.deviceId, label: d.label || `${t("Microphone")} ${i + 1}` })), mic.id, startMic))] : []),
     canvas, level, line(t("Peak"), texts.peak), line(t("Background noise"), texts.noise), texts.clip,
     el("div", { className: "actions" }, rec, listen, button(t("Stop"), () => { stopMic(); render(true); })),
+    ...(current === "mics" ? [adjuster()] : []),
     hint(t("Use headphones to listen, or the microphone will hear the speakers. It is not saved and does not leave this page.")),
   ];
   listenMic(canvas, level, texts);
@@ -183,13 +196,17 @@ function micCard() {
 
 // Devices
 
-const soundSend = (d, input, body, done) => sendPart("sound", { id: d.id, input, ...body }, done);
+/// The page of the microphones shows the same thing from its own address.
+const soundSend = (d, input, body, done) => sendPart(current === "mics" ? "mics" : "sound", { id: d.id, input, ...body }, done);
+
+/// It is changed here too: the next change may come before the answer to this one.
+const saveTune = (d, input, change) => soundSend(d, input, { do: "tune", tune: Object.assign(d.tune, change) }, t("Applied and saved"));
 
 function format({ rate, channels, bits }) {
   return [`${num(rate / 1000)} kHz`, ...(bits ? [t("{} bits", bits)] : []), ...(channels === 1 ? [t("mono")] : channels === 2 ? [t("stereo")] : channels ? [t("{} channels", channels)] : [])].join(", ");
 }
 
-function deviceCard(d, input, data) {
+function deviceCard(d, input, data, ...more) {
   const calls = data.devices.calls;
   const use = (role, label) => (d[role] ? el("span", { className: "tag" }, label) : button(label, () => soundSend(d, input, { do: "choose", role: calls ? role : "both" }, t("Done")), { ariaLabel: t("Use {} for: {}", d.name, label) }));
   return card(`${input ? "in" : "out"} ${d.id}`, d.name, 1,
@@ -198,9 +215,12 @@ function deviceCard(d, input, data) {
       ...(d.muted === null ? [] : [el("button", { type: "button", ariaLabel: t("Mute {}", d.name), ariaPressed: String(d.muted), title: d.muted ? t("Muted") : t("On"), onclick: () => soundSend(d, input, { do: "mute", on: !d.muted }) }, icon(input ? "mic" : "speaker"))]),
       ...(d.volume === null ? [] : [slider(t("{}: volume", d.name), { min: 0, max: 100, step: 1, unit: "%" }, d.volume, (value) => soundSend(d, input, { do: "volume", value }))]))]),
     ...(d.balance === null || !d.volume ? [] : [row({ label: t("Balance"), help: t("Below 0, louder on the left; above, on the right.") }, slider(t("{}: balance", d.name), { min: -100, max: 100, step: 5 }, d.balance, (value) => soundSend(d, input, { do: "balance", value })))]),
+    ...(d.boost ? [row({ label: t("Microphone boost"), help: t("It raises the noise as well. Use it only if the volume is not enough.") }, slider(t("{}: microphone boost", d.name), { ...d.boost, step: d.boost.step || 1, unit: "dB" }, d.boost.now, (value) => soundSend(d, input, { do: "boost", value })))] : []),
+    ...(typeof d.agc === "boolean" ? [row({ label: t("Automatic gain"), help: t("The driver raises and lowers the volume by itself.") }, toggle(t("{}: automatic gain", d.name), d.agc, (on) => soundSend(d, input, { do: "agc", on })))] : []),
     ...(d.format ? [line(t("Format"), el("span", { className: "soft" }, format(d.format)))] : []),
     ...(d.enhanced === null ? [] : [line(t("System enhancements"), el("span", { className: "soft" }, d.enhanced ? t("On") : t("Off")))]),
-    ...(data.equalizer?.on && data.equalizer.found && d.apo ? [tuner(d, input, data)] : []));
+    ...more,
+    ...(has("sound") && data.equalizer?.on && data.equalizer.found && d.apo ? [tuner(d, input, data)] : []));
 }
 
 const filterKinds = () => [["peak", t("Peak")], ["low_shelf", t("Low shelf")], ["high_shelf", t("High shelf")], ["low_pass", t("Low pass")], ["high_pass", t("High pass")], ["notch", t("Notch")]].map(([value, label]) => ({ value, label }));
@@ -208,8 +228,7 @@ const voices = () => [["none", t("Off")], ["radio", t("Radio")], ["phone", t("Ph
 
 function tuner(d, input, data) {
   const { tune } = d;
-  // It is changed here too: the next change may come before the answer to this one.
-  const save = (change) => soundSend(d, input, { do: "tune", tune: Object.assign(tune, change) }, t("Applied and saved"));
+  const save = (change) => saveTune(d, input, change);
   const gains = () => (tune.graphic.length ? tune.graphic : OCTAVES.map(() => 0));
   const graphic = gains();
   const all = Object.entries(CURVES).map(([n, gains], value) => ({ value, label: t(n), gains }));
@@ -267,7 +286,7 @@ function equalizerCard(data) {
   if (!e) return [card("equalizer", name, 1, hint(data.system === "linux" ? t("Not available on Linux yet. EasyEffects does it for every program with PipeWire.") : t("macOS has no equalizer for every program, and AllPeripheral does not install one.")))];
   const flip = async (on) => {
     if (on && !(await ask(t("Use Equalizer APO?"), t("AllPeripheral adds one line to its config.txt and keeps its own file next to it. Turning it off removes both. It is another program: some games with anti-cheat may not accept it."), t("Turn on")))) return render(true);
-    sendPart("sound", { do: "equalizer", on }, t("Applied and saved"));
+    sendPart(current, { do: "equalizer", on }, t("Applied and saved"));
   };
   if (!e.found) return [card("equalizer", name, 2,
     hint(t("Windows has no equalizer for every program. Equalizer APO is a free one that AllPeripheral can manage. It is optional, and AllPeripheral neither downloads nor installs it.")),
@@ -277,21 +296,23 @@ function equalizerCard(data) {
   return [card("equalizer", name, 2,
     row({ label: t("Use Equalizer APO"), help: t("The equalizer of each device is in its card. Turning it off here leaves Equalizer APO as it was.") }, toggle(t("Use Equalizer APO"), e.on, flip)),
     ...(e.writable ? [] : [el("p", { className: "bad-text" }, t("This user cannot write in {}. Give it permission in the properties of that folder, or install Equalizer APO again.", e.folder))]),
-    ...(e.on && !e.applied && e.writable ? [el("p", { className: "bad-text" }, t("Equalizer APO is not reading the settings of AllPeripheral.")), el("div", { className: "actions" }, button(t("Apply again"), () => sendPart("sound", { do: "equalizer", on: true }, t("Applied and saved"))))] : []),
+    ...(e.on && !e.applied && e.writable ? [el("p", { className: "bad-text" }, t("Equalizer APO is not reading the settings of AllPeripheral.")), el("div", { className: "actions" }, button(t("Apply again"), () => sendPart(current, { do: "equalizer", on: true }, t("Applied and saved"))))] : []),
     ...(missing.length ? [hint(t("Without equalizer: {}. To add them, tick them in Equalizer APO Device Selector, in the start menu.", missing.join(", ")))] : []),
     hint(t("What is already in its config.txt keeps working and adds up with this.")),
     ...(e.denoiser ? [] : [el("details", {}, el("summary", {}, t("Noise reduction for the microphone")), steps(
       [t("Download win-rnnoise.zip from its official page:"), " ", outside("github.com/werman/noise-suppression-for-voice", RNNOISE)],
       t("Copy rnnoise_mono.dll, from the vst folder, to {}", e.plugins), t("Set the microphone to 48000 Hz in the sound settings of Windows.")))]),
-    ...data.away.map((d) => line(`${d.name} (${t("not connected")})`, button(t("Remove"), () => sendPart("sound", { do: "forget", id: d.id, input: d.input }, t("Removed")), { ariaLabel: t("Delete {}", d.name) }))))];
+    ...data.away.map((d) => line(`${d.name} (${t("not connected")})`, button(t("Remove"), () => sendPart(current, { do: "forget", id: d.id, input: d.input }, t("Removed")), { ariaLabel: t("Delete {}", d.name) }))))];
 }
 
 PARTS.sound = {
   label: "Sound", icon: "sound", every: 3000,
   view(data) {
-    const { outputs, inputs } = data.devices;
-    return [title(t("Sound"), el("div", { className: "fields" }, ...arrange("sound"))),
-      ...(outputs.length || inputs.length ? [] : [el("p", { className: "empty" }, t("There are no audio devices."))]),
+    const { outputs, inputs: all } = data.devices;
+    // With a page of their own they are not here twice.
+    const inputs = has("mics") ? [] : all;
+    return [title(t("Sound"), el("div", { className: "fields" }, ...(all.length && !inputs.length ? [button(t("Microphones"), () => go("mics"))] : []), ...arrange("sound"))),
+      ...(outputs.length || all.length ? [] : [el("p", { className: "empty" }, t("There are no audio devices."))]),
       ...grid("sound", [...outputs.map((d) => deviceCard(d, false, data)), ...(outputs.length ? [toneCard()] : []), ...inputs.map((d) => deviceCard(d, true, data)), ...(inputs.length ? [micCard()] : []), card("profiles", t("Sound profiles"), 1, ...keptProfiles(data.profiles, (body, done) => sendPart("sound", body, done), t("They keep the volume, the balance and the equalizer of every device, but not whether it is muted. A scene can change them."))), ...equalizerCard(data)])];
   },
   // Without its card, there would be no way to turn it off.
