@@ -204,7 +204,7 @@ pub trait Driver {
     fn read_battery(&mut self, _last: &[Setting]) -> Result<Option<Vec<Setting>>> {
         Ok(None)
     }
-    /// Checks, without sending anything, whether the device reports that it has reconnected.
+    /// Whether the device has reconnected, going by what it has already said. Asked every second: it also keeps alive what needs it.
     fn reconnected(&mut self) -> bool {
         false
     }

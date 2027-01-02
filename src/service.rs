@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One thread per physical connection. Applies the saved settings on connect and serves the interface's requests.
 
-use crate::{actions, cameras, controllers, device::*, hotplug, parts::{self, Parts}, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
+use crate::{actions, cameras, controllers, device::*, hotplug, parts::{self, Parts}, simple, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
 use serde::Serialize;
@@ -14,7 +14,7 @@ mod extras;
 mod turn;
 mod unusable;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, Default)]
 pub struct View {
     pub name: String,
     pub category: &'static str,
@@ -32,6 +32,9 @@ pub struct View {
     pub unread: Vec<&'static str>,
     /// The last failure, if anything failed.
     pub error: Option<String>,
+    /// Its keys, if all they can do is launch what this program does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub launch: Option<Setting>,
     #[serde(skip)]
     link: String,
     /// It did not answer last time: the saved settings are not applied.
@@ -88,7 +91,7 @@ pub struct Service {
     /// The running software macros, if enabled, or why they are not.
     runner: Mutex<Option<Result<Runner>>>,
     /// What is plugged in, and the connections of the drivers with the ones that did not open.
-    plugged: Mutex<(Vec<unusable::Seen>, BTreeMap<String, Plug>)>,
+    plugged: Mutex<(Vec<simple::Seen>, BTreeMap<String, Plug>)>,
     /// Asks for another look at what is plugged in.
     again: Mutex<Option<Sender<()>>>,
     /// Whether this user is the one in front of the computer.
@@ -409,7 +412,7 @@ impl Service {
         {
             let mut plugged = lock(&self.plugged);
             let before = std::mem::take(&mut plugged.1);
-            plugged.0 = all.iter().map(unusable::Seen::new).collect();
+            plugged.0 = all.iter().map(simple::Seen::new).collect();
             plugged.1 = found.iter().filter_map(|l| {
                 let d = all.iter().find(|d| d.path().to_string_lossy() == l.key)?;
                 let why = if denied(&l.key) { Some(unusable::Why::Permission) } else { before.get(&l.key).and_then(|p| p.1).filter(|w| *w != unusable::Why::Permission) };
@@ -575,7 +578,7 @@ impl Service {
 
     fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
         let mut views = lock(&self.views);
-        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, link: l.key.clone(), offline: false, broken: false, partial: false });
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, launch: None, link: l.key.clone(), offline: false, broken: false, partial: false });
         v.partial = false;
         v.offline = matches!(r, Err(Error::Offline));
         v.broken = matches!(r, Err(Error::Io(_)));
@@ -1029,9 +1032,8 @@ impl Service {
 
     /// What is plugged in and cannot be set up.
     pub fn unusable(&self) -> Vec<unusable::Unusable> {
-        let shown: Vec<String> = lock(&self.views).values().map(|v| v.name.clone()).collect();
         let plugged = lock(&self.plugged);
-        unusable::list(&plugged.0, &plugged.1.values().copied().collect::<Vec<_>>(), &shown)
+        unusable::list(&plugged.0, &plugged.1.values().copied().collect::<Vec<_>>())
     }
 
     /// Opens again a device or, without saying which, everything that went wrong. It does not wait.
@@ -1072,6 +1074,21 @@ impl Service {
             let all = store.config.devices.get(id).map(|s| &s.profiles);
             v.profiles = all.into_iter().flatten().map(|(name, p)| (name.clone(), p.iter().all(|(id, want)| value(&v.settings, id).is_some_and(|got| matches(want, &got))))).collect();
         }
+        views
+    }
+
+    /// What the page shows: also the devices this program knows nothing about, or could not open.
+    pub fn on_page(&self) -> BTreeMap<String, View> {
+        let mut views = self.views();
+        let known: BTreeSet<String> = views.values().map(|v| v.name.to_lowercase()).collect();
+        let (seen, taken) = {
+            let plugged = lock(&self.plugged);
+            (plugged.0.clone(), plugged.1.values().filter(|p| p.1.is_none()).map(|p| p.0).collect::<Vec<_>>())
+        };
+        // With the same name, it is the cable of one that is also here through its receiver.
+        let others = simple::found(&seen, &taken).into_iter().filter(|(_, name, _)| !known.contains(&name.to_lowercase()));
+        views.extend(others.map(|(id, name, category)| (id, View { name, category, ..View::default() })));
+        views.values_mut().for_each(|v| v.launch = simple::launchers(v.category, &v.settings));
         views
     }
 

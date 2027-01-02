@@ -394,7 +394,7 @@ function home() {
   const all = Object.entries(state.devices);
   const cards = all.map(([id, d]) => card(id, d.name, 1,
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
-      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error)), ...(d.error === OFFLINE ? [] : [hint(ADVICE())]), button(t("Try again"), () => retry(id), { ariaLabel: t("Try again with {}", d.name) })] : []), ...profilePick(id, d), button(t("All its settings"), () => go(id), { ariaLabel: `${t("All its settings")}: ${d.name}` }))),
+      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error)), ...(d.error === OFFLINE ? [] : [hint(ADVICE())]), button(t("Try again"), () => retry(id), { ariaLabel: t("Try again with {}", d.name) })] : []), ...profilePick(id, d), button(isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings"), () => go(id), { ariaLabel: `${isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings")}: ${d.name}` }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
   cards.push(...unusableCard());
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
@@ -446,9 +446,10 @@ function workbench(d, list) {
   const maps = list.filter((s) => s.type === "key_map");
   const modes = [
     ...maps.map((s) => ({ id: s.id, label: maps.length > 1 ? t(s.label) : t("Functions"), view: () => keymap(local(s)) })),
+    ...(d.launch ? [{ id: "launch", label: t(d.launch.label), view: () => launcher(local(d.launch)) }] : []),
     ...list.filter((s) => s.type === "key_travel").map((s) => ({ id: s.id, label: t("Actuation"), view: () => travel(local(s)) })),
     ...list.filter((s) => s.type === "effect" && s.options.some((o) => o.keys)).map((s) => ({ id: s.id, label: t("Colors"), view: () => painter(local(s)) })),
-    ...(["headset", "controller", "deck", "accessory"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
+    ...(["headset", "controller", "deck", "accessory"].includes(d.category) ? [] : [{ id: "test", label: t("Test"), view: () => tester(d, (isMouse ? undefined : d.launch?.keys) ?? list.find((s) => s.type === "key_map")?.keys ?? list.find((s) => s.keys?.length > 20 && s.type !== "macros")?.keys ?? []) }]),
   ];
   if (!modes.length) return null;
   const now = modes.find((m) => m.id === sessionStorage[`mode ${current}`]) ?? modes[0];
@@ -463,7 +464,7 @@ function workbench(d, list) {
   let view;
   try { view = now.view(); } catch { view = hint(t("Unknown")); }
   const managed = d.settings.find((s) => s.id === "managed");
-  return card("drawing", isMouse ? t("Mouse") : d.category === "controller" ? t("Buttons") : t("Keyboard"), 4,
+  return card("drawing", isMouse ? t("Mouse") : ["controller", "headset"].includes(d.category) ? t("Buttons") : t("Keyboard"), 4,
     ...(managed?.value && slots.length ? [el("div", { className: "notice row" }, el("p", {}, t("This mouse is not using its own memory. Keep everything in the mouse and its buttons and stages will work on any computer.")), button(t("Keep everything in the mouse"), () => set(local(managed), false)))] : []),
     el("div", { className: "bar" }, ...bar), view);
 }
@@ -531,6 +532,7 @@ function sections(d) {
 }
 
 function device(d) {
+  if (isSimple(current)) return simplePage(d);
   const reset = button(t("Restore original"), async () => {
     if (await ask(t("Restore the original settings?"), t("{} will go back to the values it had before using AllPeripheral. Your profiles are kept. What the device does not let us read stays as it is.", d.name), t("Restore"))) send("reset", { device: current }, t("Restored"));
   });
@@ -575,6 +577,7 @@ function index() {
     const at = (s) => (["key_map", "key_travel"].includes(s.type) ? "drawing" : s.type === "info" && s.id !== "definition" ? "Information" : STAGE.test(s.label) || s.id.endsWith("_level") ? "DPI stages" : slotOf(s) ? (s.type === "effect" ? "Lighting" : "Performance") : s.group);
     const buttons = list.filter((s) => s.type === "key_map").flatMap((s) => (d.category === "mouse" ? s.keys : s.keys.filter((k) => APART.test(k.label))).map((k) => ({ label: cap(k.label), extra: `${k.label} button`, where: d.name, open: async () => { sessionStorage[`mode ${id}`] = s.id; await go(id, "drawing"); picks[s.id] = new Set([k.id]); render(true); } })));
     return [{ label: d.name, extra: d.category, where: "", open: () => go(id) },
+      ...(d.launch ? [{ label: t(d.launch.label), extra: d.launch.label, where: d.name, open: () => { sessionStorage[`mode ${id}`] = "launch"; return go(id, "drawing"); } }] : []),
       ...list.filter((s) => s.id !== "profile" || !d.settings.some(slotOf)).map((s) => ({ label: t(s.label), extra: `${s.label} ${s.group}`, where: d.name, open: () => { if (at(s) === "drawing") sessionStorage[`mode ${id}`] = s.id; return go(id, at(s)); } })),
       ...buttons, { label: t("Test"), extra: "test buttons double click polling", where: d.name, open: () => { sessionStorage[`mode ${id}`] = "test"; return go(id, "drawing"); } }].filter((e) => !["headset", "controller", "deck", "accessory"].includes(d.category) || !/^test /.test(e.extra));
   });

@@ -9,7 +9,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1603 models of 159 brands. A row can cover several versions of the same device.
+1606 models of 159 brands. A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |
 |---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 | [Chilkey](#chilkey) |  | 1 |  |  |  |  |
 | [Clevo](#clevo) |  | 2 |  |  |  |  |
 | [Cooler Master](#cooler-master) | 5 | 22 |  |  |  | 3 |
-| [Corsair](#corsair) | 46 | 44 | 16 |  |  | 2 |
+| [Corsair](#corsair) | 46 | 47 | 16 |  |  | 2 |
 | [Cougar](#cougar) | 4 | 1 |  |  |  |  |
 | [Creative](#creative) |  |  | 1 |  |  |  |
 | [CrinEar](#crinear) |  |  | 2 |  |  |  |
@@ -680,47 +680,50 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Corsair Scimitar RGB Elite Wireless | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1bdb` | No |
 | Corsair Slipstream V2, receiver | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:2b42` | No |
 | Corsair Slipstream, receiver | Mouse | DPI, Debounce, Polling rate, Sensor, Battery level | `1b1c:1b65` `1b1c:1b66` `1b1c:1ba6` | No |
-| Corsair K100 AIR Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bab` | No |
-| Corsair K100 RGB | Keyboard | Game mode, Polling rate | `1b1c:1b7c` `1b1c:1b7d` `1b1c:1bc5` | No |
-| Corsair K55 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfe` `1b1c:2b05` | No |
-| Corsair K55 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b20` | No |
+| Corsair K100 AIR Wireless | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:1bab` | No |
+| Corsair K100 RGB | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1b7c` `1b1c:1b7d` `1b1c:1bc5` | No |
+| Corsair K55 CORE RGB | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bfe` `1b1c:2b05` | No |
+| Corsair K55 CORE RGB TKL | Keyboard | Game mode, Lighting, Polling rate | `1b1c:2b20` | No |
 | Corsair K55 RGB | Keyboard | Lighting | `1b1c:1b3d` | No |
-| Corsair K55 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba4` | No |
+| Corsair K55 RGB PRO | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1ba4` | No |
 | Corsair K55 RGB PRO XT | Keyboard | Lighting | `1b1c:1ba1` | No |
-| Corsair K57 RGB Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1b6e` | No |
-| Corsair K60 RGB PRO | Keyboard | Game mode, Polling rate | `1b1c:1ba0` | No |
-| Corsair K60 RGB PRO Low Profile | Keyboard | Game mode, Polling rate | `1b1c:1bad` | No |
+| Corsair K57 RGB Wireless | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:1b6e` | No |
+| Corsair K60 PRO | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1b83` | No |
+| Corsair K60 RGB PRO | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1ba0` | No |
+| Corsair K60 RGB PRO Low Profile | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bad` | No |
+| Corsair K60 RGB PRO SE | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1b8d` | No |
+| Corsair K60 RGB PRO TKL | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bc7` `1b1c:1bed` | No |
 | Corsair K65 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b37` | No |
-| Corsair K65 PLUS Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b10` `1b1c:2b11` | No |
-| Corsair K65 PRO MINI | Keyboard | Game mode, Polling rate | `1b1c:1bd7` | No |
+| Corsair K65 PLUS Wireless | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:2b10` `1b1c:2b11` | No |
+| Corsair K65 PRO MINI | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bd7` | No |
 | Corsair K65 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b17` | No |
-| Corsair K65 RGB MINI | Keyboard | Game mode, Polling rate | `1b1c:1baf` `1b1c:1bc3` `1b1c:1bcf` | No |
+| Corsair K65 RGB MINI | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1baf` `1b1c:1bc3` `1b1c:1bcf` | No |
 | Corsair K65 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b39` | No |
 | Corsair K68 RED | Keyboard | Lighting, Per-key lighting | `1b1c:1b3f` | No |
 | Corsair K68 RED SHADOW | Keyboard | Lighting, Per-key lighting | `1b1c:1ba5` | No |
 | Corsair K68 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b4f` | No |
-| Corsair K70 CORE RGB | Keyboard | Game mode, Polling rate | `1b1c:1bfd` `1b1c:1bff` `1b1c:2b0a` | No |
-| Corsair K70 CORE RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:2b01` | No |
-| Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b02` | No |
+| Corsair K70 CORE RGB | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bfd` `1b1c:1bff` `1b1c:2b0a` | No |
+| Corsair K70 CORE RGB TKL | Keyboard | Game mode, Lighting, Polling rate | `1b1c:2b01` | No |
+| Corsair K70 CORE RGB TKL Wireless | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:2b02` | No |
 | Corsair K70 LUX | Keyboard | Lighting, Per-key lighting | `1b1c:1b36` | No |
 | Corsair K70 LUX RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b33` | No |
-| Corsair K70 MAX | Keyboard | Game mode, Polling rate | `1b1c:1bc0` | No |
-| Corsair K70 PRO | Keyboard | Game mode, Polling rate | `1b1c:1bb3` `1b1c:1bc4` `1b1c:1bd4` | No |
-| Corsair K70 PRO MINI Wireless | Keyboard | Game mode, Polling rate, Battery level | `1b1c:1bb6` `1b1c:1bd3` | No |
-| Corsair K70 PRO TKL | Keyboard | Game mode, Polling rate | `1b1c:2b14` | No |
+| Corsair K70 MAX | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bc0` | No |
+| Corsair K70 PRO | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bb3` `1b1c:1bc4` `1b1c:1bd4` | No |
+| Corsair K70 PRO MINI Wireless | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:1bb6` `1b1c:1bd3` | No |
+| Corsair K70 PRO TKL | Keyboard | Game mode, Lighting, Polling rate | `1b1c:2b14` | No |
 | Corsair K70 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b13` | No |
 | Corsair K70 RGB MK.2 | Keyboard | Lighting | `1b1c:1b49` | No |
 | Corsair K70 RGB MK.2 Low Profile | Keyboard | Lighting | `1b1c:1b55` | No |
 | Corsair K70 RGB MK.2 SE | Keyboard | Lighting, Per-key lighting | `1b1c:1b6b` | No |
 | Corsair K70 RGB PRO | Keyboard | Lighting, Per-key lighting | `1b1c:1bc6` | No |
 | Corsair K70 RGB RAPIDFIRE | Keyboard | Lighting, Per-key lighting | `1b1c:1b38` | No |
-| Corsair K70 RGB TKL | Keyboard | Game mode, Polling rate | `1b1c:1b73` | No |
-| Corsair K70 RGB TKL Champion Series | Keyboard | Game mode, Polling rate | `1b1c:1bb9` | No |
+| Corsair K70 RGB TKL | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1b73` | No |
+| Corsair K70 RGB TKL Champion Series | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1bb9` | No |
 | Corsair K95 RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b11` | No |
 | Corsair K95 RGB PLATINUM | Keyboard | Lighting, Per-key lighting | `1b1c:1b2d` | No |
 | Corsair K95 RGB PLATINUM SE | Keyboard | Lighting, Per-key lighting | `1b1c:1b82` | No |
-| Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Polling rate | `1b1c:1b89` | No |
-| Corsair MAKR 75 | Keyboard | Game mode, Polling rate, Battery level | `1b1c:2b04` | No |
+| Corsair K95 RGB PLATINUM XT | Keyboard | Game mode, Lighting, Polling rate | `1b1c:1b89` | No |
+| Corsair MAKR 75 | Keyboard | Game mode, Lighting, Polling rate, Battery level | `1b1c:2b04` | No |
 | Corsair Strafe Red | Keyboard | Lighting, Per-key lighting | `1b1c:1b44` | No |
 | Corsair Strafe RGB | Keyboard | Lighting, Per-key lighting | `1b1c:1b20` | No |
 | Corsair Strafe RGB MK.2 | Keyboard | Lighting, Per-key lighting | `1b1c:1b48` | No |

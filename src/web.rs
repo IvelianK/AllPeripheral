@@ -13,7 +13,7 @@ macro_rules! langs {
 macro_rules! scripts {
     ($($l:literal)*) => { &[$(($l, include_str!(concat!("../ui/", $l)))),*] };
 }
-const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "look.js" "lights.js" "controllers.js" "sound.js" "cameras.js" "firmware.js" "deck.js" "app.js");
+const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "keys.js" "look.js" "lights.js" "controllers.js" "sound.js" "cameras.js" "firmware.js" "deck.js" "app.js");
 /// English is the language of the code and needs no file.
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.
@@ -217,7 +217,7 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         Done::Text(t) => return Ok(("application/json", t)),
         Done::State(left) => left,
     };
-    let mut state = json!({ "devices": s.views(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
+    let mut state = json!({ "devices": s.on_page(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
     if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
         all.extend(more);
     }

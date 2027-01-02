@@ -55,7 +55,7 @@ mod windows {
     use super::*;
     use crate::{actions::*, usages};
     use std::{mem, ptr, sync::mpsc::channel, thread::{self, JoinHandle}};
-    use windows_sys::Win32::{System::Threading::GetCurrentThreadId, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
+    use windows_sys::Win32::{Foundation::{HWND, LPARAM}, System::Threading::GetCurrentThreadId, UI::{Input::{*, KeyboardAndMouse::*}, WindowsAndMessaging::*}};
 
     /// While it lives, the shortcuts stay registered.
     pub struct Runner {
@@ -95,7 +95,14 @@ mod windows {
             let (tx, rx) = channel();
             let join = thread::spawn(move || {
                 let mut busy = BTreeSet::new();
+                let buttons = keys.iter().any(|(c, _)| usages::MOUSE.contains(&c.key)).then(Buttons::new);
                 for (i, (c, _)) in keys.iter().enumerate() {
+                    if usages::MOUSE.contains(&c.key) {
+                        if let Some(None) = buttons {
+                            busy.insert(*c);
+                        }
+                        continue;
+                    }
                     let mods = [(CTRL, MOD_CONTROL), (SHIFT, MOD_SHIFT), (ALT, MOD_ALT), (META, MOD_WIN)].iter().filter(|(m, _)| c.mods & m != 0).fold(MOD_NOREPEAT, |a, (_, m)| a | m);
                     let key = vk(*c);
                     // SAFETY: no pointers; the hotkeys are bound to this thread and go away with it.
@@ -116,6 +123,20 @@ mod windows {
                         {
                             press(*c);
                         }
+                        if m.message == WM_INPUT {
+                            for c in pressed(m.lParam) {
+                                // With Shift held to run, its button goes on working.
+                                let asked = |c: Combo| keys.iter().find(|(k, _)| *k == c);
+                                if let Some((c, _)) = asked(c).or_else(|| asked(Combo { mods: 0, ..c })) {
+                                    press(*c);
+                                }
+                            }
+                            DefWindowProcW(m.hwnd, m.message, m.wParam, m.lParam);
+                            // A fast mouse would wake it thousands of times a second.
+                            if PeekMessageW(&mut m, ptr::null_mut(), 0, 0, PM_NOREMOVE) == 0 {
+                                thread::sleep(Duration::from_millis(4));
+                            }
+                        }
                     }
                     for i in 0..keys.len() {
                         UnregisterHotKey(ptr::null_mut(), i as i32);
@@ -124,6 +145,59 @@ mod windows {
             });
             Runner { thread: rx.recv().unwrap_or(0), join: Some(join) }
         }
+    }
+
+    /// While it lives, this thread is told what the mice do, as any game is, and nothing of the keyboards. What is in front gets it too.
+    struct Buttons(HWND);
+
+    impl Buttons {
+        fn new() -> Option<Self> {
+            let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+            // SAFETY: the name ends in zero; a window that nobody sees, only to receive messages.
+            let window = unsafe { CreateWindowExW(0, class.as_ptr(), ptr::null(), 0, 0, 0, 0, 0, HWND_MESSAGE, ptr::null_mut(), ptr::null_mut(), ptr::null()) };
+            if window.is_null() {
+                return None;
+            }
+            let it = Buttons(window);
+            it.ask(RIDEV_INPUTSINK, window).then_some(it)
+        }
+
+        fn ask(&self, flags: u32, window: HWND) -> bool {
+            let mice = RAWINPUTDEVICE { usUsagePage: 1, usUsage: 2, dwFlags: flags, hwndTarget: window };
+            // SAFETY: a single element with its real size.
+            unsafe { RegisterRawInputDevices(&mice, 1, mem::size_of::<RAWINPUTDEVICE>() as u32) != 0 }
+        }
+    }
+
+    impl Drop for Buttons {
+        fn drop(&mut self) {
+            self.ask(RIDEV_REMOVE, ptr::null_mut());
+            // SAFETY: it is of this thread and nobody else uses it.
+            unsafe { DestroyWindow(self.0) };
+        }
+    }
+
+    /// The buttons that have just gone down, with the modifiers held. Not those pressed by a program, like a macro.
+    fn pressed(input: LPARAM) -> Vec<Combo> {
+        // SAFETY: plain data, filled by Windows up to the size given; the part of the mouse is only read if it is one.
+        let flags = unsafe {
+            let mut r: RAWINPUT = mem::zeroed();
+            let mut size = mem::size_of::<RAWINPUT>() as u32;
+            let got = GetRawInputData(input as HRAWINPUT, RID_INPUT, (&raw mut r).cast(), &mut size, mem::size_of::<RAWINPUTHEADER>() as u32);
+            if got == 0 || got == u32::MAX || r.header.dwType != RIM_TYPEMOUSE || r.header.hDevice.is_null() {
+                return vec![];
+            }
+            r.data.mouse.Anonymous.Anonymous.usButtonFlags as u32
+        };
+        // SAFETY: no pointers.
+        let held = |vk: u16| unsafe { GetAsyncKeyState(vk as i32) < 0 };
+        let down = [RI_MOUSE_MIDDLE_BUTTON_DOWN, RI_MOUSE_BUTTON_4_DOWN, RI_MOUSE_BUTTON_5_DOWN];
+        let keys: Vec<u8> = usages::MOUSE.zip(down).filter(|(_, f)| flags & f != 0).map(|(k, _)| k).collect();
+        if keys.is_empty() {
+            return vec![];
+        }
+        let mods = [(VK_CONTROL, CTRL), (VK_SHIFT, SHIFT), (VK_MENU, ALT), (VK_LWIN, META), (VK_RWIN, META)].into_iter().filter(|(vk, _)| held(*vk)).fold(0, |a, (_, m)| a | m);
+        keys.into_iter().map(|key| Combo { mods, key }).collect()
     }
 
     impl Drop for Runner {
@@ -158,7 +232,7 @@ mod windows {
         #[test]
         fn every_key_has_a_code() {
             let vk = |key| super::vk(Combo { mods: 0, key });
-            for u in usages::all().iter().chain(&usages::media()).filter(|u| u.group != "Modifiers") {
+            for u in usages::all().iter().chain(&usages::media()).filter(|u| !matches!(u.group, "Modifiers" | "Mouse")) {
                 assert_ne!(vk(u.key), 0, "{u:?}");
             }
             assert_eq!([vk(0x5f), vk(0x4a), vk(0x58)], [VK_NUMPAD7 as u32, VK_HOME as u32, VK_RETURN as u32]);

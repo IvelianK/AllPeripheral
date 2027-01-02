@@ -10,6 +10,8 @@ pub struct Usage {
     pub code: String,
     pub label: String,
     pub group: &'static str,
+    /// It can launch something without Ctrl, Alt or Win: it neither types nor moves the cursor, or not everyone uses it.
+    pub alone: bool,
 }
 
 /// HID usage of the first modifier; the eight are consecutive.
@@ -44,7 +46,10 @@ const MODS: &[(&str, &str)] = &[
 
 pub fn all() -> Vec<Usage> {
     let mut out = vec![];
-    let mut add = |group, key: u8, code: String, label: &str| out.push(Usage { key, code, label: label.into(), group });
+    let mut add = |group, key: u8, code: String, label: &str| {
+        let alone = matches!(group, "F keys" | "Numeric keypad") && code != "NumLock" || matches!(code.as_str(), "Pause" | "ScrollLock" | "PrintScreen" | "Insert" | "ContextMenu");
+        out.push(Usage { key, code, label: label.into(), group, alone })
+    };
     for (u, c) in (4..).zip('A'..='Z') {
         add("Letters and numbers", u, format!("Key{c}"), &c.to_string());
     }
@@ -65,7 +70,7 @@ pub fn all() -> Vec<Usage> {
     out
 }
 
-/// The media keys, that a shortcut can also take. In that page they have no number: these are the ones that Linux gives them.
+/// The media keys and the buttons of a mouse, that a shortcut can also take. In that page they have no number: these are the ones that Linux gives them.
 /// macOS does not offer them to programs.
 pub fn media() -> Vec<Usage> {
     const MEDIA: [(u8, &str, &str); 6] = [
@@ -73,7 +78,16 @@ pub fn media() -> Vec<Usage> {
         (LOUDER, "AudioVolumeUp", "Volume up"), (QUIETER, "AudioVolumeDown", "Volume down"), (MUTE, "AudioVolumeMute", "Mute"),
     ];
     let here = if cfg!(target_os = "macos") { &MEDIA[..0] } else { &MEDIA[..] };
-    here.iter().map(|&(key, code, label)| Usage { key, code: code.into(), label: label.into(), group: "Media" }).collect()
+    here.iter().map(|&(key, code, label)| Usage { key, code: code.into(), label: label.into(), group: "Media", alone: true }).chain(mouse()).collect()
+}
+
+/// The buttons of any mouse that can launch something, with numbers that no key has. Only Windows tells them to a program that is not
+/// in front.
+pub const MOUSE: std::ops::RangeInclusive<u8> = 0xf0..=0xf2;
+
+pub fn mouse() -> Vec<Usage> {
+    let here = if cfg!(windows) { &[("MouseMiddle", "Middle click"), ("MouseBack", "Back"), ("MouseForward", "Forward")][..] } else { &[] };
+    MOUSE.zip(here).map(|(key, (code, label))| Usage { key, code: (*code).into(), label: (*label).into(), group: "Mouse", alone: true }).collect()
 }
 
 /// Set 1 scan code, with 0xe000 on extended keys. Zero if there is no simple one.

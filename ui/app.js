@@ -1136,7 +1136,7 @@ function editShortcut(at, fixed, then, end, own) {
   const warn = hint(t("Ctrl + Alt is the same as AltGr: check that this key does not type a character you use."));
   const check = () => {
     const now = keys();
-    const typed = !["F keys", "Editing and navigation", "Media"].includes(usable.find((k) => k.key === now.key)?.group);
+    const typed = !["F keys", "Editing and navigation", "Numeric keypad", "Media", "Mouse"].includes(usable.find((k) => k.key === now.key)?.group);
     warn.hidden = !(state.system === "windows" && now.key && typed && (now.mods & 13) === 5);
   };
   const listen = listener((k, down) => {
@@ -1149,7 +1149,7 @@ function editShortcut(at, fixed, then, end, own) {
   combo.addEventListener("change", check);
   put(chosen);
   check();
-  editing(own ? own.heading : at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; making = null; draw(); })), part, ...(own ? own.fields : fixed ? [] : [combo])], async () => {
+  editing(own ? own.heading : at === undefined ? t("New shortcut") : t("Edit shortcut"), [line(t("Action"), choice(t("Action"), what, kind, (v) => { kind = v; making = null; draw(); })), part, ...(own ? own.fields : fixed && !fixed.free ? [] : [combo])], async () => {
     const action = drafts[kind];
     if (action.do === "profile" && !action.device) return say(t("No devices connected."), true);
     // What was being created is not lost.
@@ -1326,16 +1326,24 @@ async function copyOrder(a) {
 }
 
 /// Keys that work in any program, and sets of changes made at once.
-function control() {
+const rowTools = () => {
   const actions = (name, tryIt, edit, del, ...more) => el("div", { className: "fields" }, ...more, button(t("Try"), tryIt, { ariaLabel: t("Try {}", name) }), button(t("Edit"), edit, { ariaLabel: t("Edit {}", name) }), button(t("Delete"), del, { ariaLabel: t("Delete {}", name) }));
   const drop = async (list, i, name, heading, save) => { if (await ask(heading, t('"{}" will be deleted.', name), t("Delete"))) save(list.toSpliced(i, 1)); };
   const copy = (name, a) => button(t("Copy command"), () => copyOrder(a), { ariaLabel: `${t("Copy command")}: ${name}`, title: t("To launch it from a shortcut of the desktop, a Stream Deck or a scheduled task.") });
-  const shortcuts = state.shortcuts.map((s, i) => {
-    const name = comboName(s.keys);
-    return el("div", { className: "row" },
-      el("div", { className: "name" }, el("span", {}, el("kbd", {}, name), ` ${describe(s.action)}`), ...(s.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : [])),
-      actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted"))), ...(s.action.do === "set" ? [copy(name, s.action)] : [])));
-  });
+  return { actions, drop, copy };
+};
+
+function shortcutRow(s, i) {
+  const { actions, drop, copy } = rowTools();
+  const name = comboName(s.keys);
+  return el("div", { className: "row" },
+    el("div", { className: "name" }, el("span", {}, el("kbd", {}, name), ` ${describe(s.action)}`), ...(s.busy ? [el("p", { className: "bad-text" }, t("Another program or the system already uses these keys: choose others."))] : [])),
+    actions(name, () => send("act", s.action, t("Done")), () => editShortcut(i), () => drop(state.shortcuts, i, name, t("Delete the shortcut?"), (l) => saveShortcuts(l, t("Shortcut deleted"))), ...(s.action.do === "set" ? [copy(name, s.action)] : [])));
+}
+
+function control() {
+  const { actions, drop, copy } = rowTools();
+  const shortcuts = state.shortcuts.map(shortcutRow);
   const scenes = state.scenes.map((s, i) => line(s.name, actions(s.name, () => send("act", { do: "scene", name: s.name }, t("Done")), () => editScene(i), () => drop(state.scenes, i, s.name, t("Delete the scene?"), (list) => send("scenes", { list }, t("Scene deleted"))),
     copy(s.name, { do: "scene", name: s.name }))));
   return [

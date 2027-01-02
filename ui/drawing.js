@@ -164,7 +164,7 @@ const MEDIA = {
   MediaPlayPause: ["Play/pause", /^Media button, once/], MediaTrackNext: ["Next track", /^Media button, twice/], MediaTrackPrevious: ["Previous track", /^Media button, three/], MediaStop: ["Stop", /^$/],
 };
 const settingsTested = () => visible(testing.device, state.devices[testing.device] ?? { settings: [] });
-const mapTested = () => settingsTested().find((s) => s.type === "key_map" && s.value);
+const mapTested = () => state.devices[testing.device]?.launch ?? settingsTested().find((s) => s.type === "key_map" && s.value);
 /// Which keys send something, by its name: those that have it assigned now or, of those whose function is not known, the ones that `factory` says.
 /// Two with the same function cannot be told apart, so it is both.
 function senders(keys, names, factory) {

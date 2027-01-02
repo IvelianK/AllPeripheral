@@ -47,6 +47,7 @@ mod razer_mice;
 mod razer_mouse;
 mod report;
 pub mod service;
+mod simple;
 mod soft;
 pub mod sound;
 pub mod store;

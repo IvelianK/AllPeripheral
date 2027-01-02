@@ -92,7 +92,7 @@ const onPad = (a) => a?.group === "Buttons";
 const named = (s, a) => (onPad(a) ? padCap(a.label) : a.group === "Macros" ? t(a.label) : cap(a.label));
 
 /// The media key a control always sends, if this program can take it.
-const ownKey = (k) => state.media.find((m) => m.key === k.sends);
+const ownKey = (k) => [...state.media, ...state.keys].find((u) => u.key === k.sends);
 
 /// The keys a function sends, as those of a shortcut.
 function sentBy(s, code) {
@@ -316,7 +316,7 @@ function fixedControl(s, k) {
     name, el("p", { className: "now" }, mine ? describe(mine.action) : cap(own.label)),
     ...notes(c, sentBy(c)),
     primary(t("Change function"), open),
-    hint(t('The keyboard always sends "{}" with this control. AllPeripheral takes it and does what you choose while it is running, also when it comes from another keyboard.', cap(own.label))),
+    hint(own.group === "Mouse" ? t("AllPeripheral does what you choose while it is running, whatever mouse it comes from. The button goes on doing what it always does.") : state.devices[s.device]?.launch ? t('While it is running, AllPeripheral takes "{}" and does what you choose, whatever device it comes from.', cap(own.label)) : t('The keyboard always sends "{}" with this control. AllPeripheral takes it and does what you choose while it is running, also when it comes from another keyboard.', cap(own.label))),
   ], open];
 }
 

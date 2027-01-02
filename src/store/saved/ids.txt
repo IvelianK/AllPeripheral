@@ -950,62 +950,66 @@
 1b1c-1b65 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b66 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b6b effect:effect keys:offered light:offered @0
-1b1c-1b6e bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @5,29
+1b1c-1b6e bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,11
 1b1c-1b70 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @0,43,98
-1b1c-1b73 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,5
+1b1c-1b73 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
 1b1c-1b74 angle_snap:offered dpi_1:offered light:offered rate:offered
 1b1c-1b75 angle_snap:offered dpi_1:offered light:offered rate:offered
 1b1c-1b79 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @12,16
 1b1c-1b7a angle_snap:toggle button_response:toggle dpi:range rate:choice-number @66,129,157
-1b1c-1b7c bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
-1b1c-1b7d bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,11
+1b1c-1b7c bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,71
+1b1c-1b7d bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,35,735
 1b1c-1b7e angle_snap:toggle button_response:toggle dpi:range rate:choice-number @6,14,103
 1b1c-1b7f angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b80 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @39,48,207,248
 1b1c-1b81 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1b82 effect:effect keys:offered light:offered @0
-1b1c-1b89 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,5
+1b1c-1b83 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,11
+1b1c-1b89 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,23,820
 1b1c-1b8b angle_snap:offered dpi_1:offered light:offered lod:offered rate:offered
+1b1c-1b8d bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5
 1b1c-1b93 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @3,70,73
 1b1c-1b94 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @1
 1b1c-1b98 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @28,29,39,66
 1b1c-1b9e angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @1
-1b1c-1ba0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @5,20
+1b1c-1ba0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,71
 1b1c-1ba1 effect:effect light:offered @0
-1b1c-1ba4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @5,11
+1b1c-1ba4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,41
 1b1c-1ba5 effect:effect keys:offered light:offered @0
 1b1c-1ba6 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
-1b1c-1bab bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,74
+1b1c-1bab bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,86
 1b1c-1bac angle_snap:toggle button_response:toggle dpi:range rate:choice-number @19,141,165,196
-1b1c-1bad bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,8
-1b1c-1baf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @5,14
+1b1c-1bad bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,14
+1b1c-1baf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,14
 1b1c-1bb2 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @12,64,65,100
-1b1c-1bb3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @5,14
+1b1c-1bb3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @5,8
 1b1c-1bb5 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @28
-1b1c-1bb6 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,8
+1b1c-1bb6 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
 1b1c-1bb8 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @1
-1b1c-1bb9 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,56
+1b1c-1bb9 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,68,409
 1b1c-1bba angle_snap:toggle button_response:toggle dpi:range rate:choice-number @10,145
-1b1c-1bc0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
-1b1c-1bc3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,80
-1b1c-1bc4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
-1b1c-1bc5 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,32
+1b1c-1bc0 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,23
+1b1c-1bc3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,5
+1b1c-1bc4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,11
+1b1c-1bc5 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,17
 1b1c-1bc6 effect:effect keys:offered light:offered @0
-1b1c-1bcf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,20
-1b1c-1bd3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,20
-1b1c-1bd4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,29
+1b1c-1bc7 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
+1b1c-1bcf bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
+1b1c-1bd3 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,38
+1b1c-1bd4 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,29
 1b1c-1bd6 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @45,52
-1b1c-1bd7 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,11
+1b1c-1bd7 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
 1b1c-1bdb angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @120,133,134
 1b1c-1bdc angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
 1b1c-1be3 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @9,17,31
+1b1c-1bed bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
 1b1c-1bf0 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @30,54,137,180,181
 1b1c-1bf1 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @46,47,55
 1b1c-1bf2 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @24,26,82
 1b1c-1bfb angle_snap:toggle button_response:toggle dpi:range rate:choice-number @19,29,87,154
-1b1c-1bfd bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @8,14
-1b1c-1bfe bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
-1b1c-1bff bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,8
+1b1c-1bfd bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @8,47
+1b1c-1bfe bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,29
+1b1c-1bff bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,5
 1b1c-2a02 anc:choice-number idle:range mic_light:choice-bool sidetone:range wheel_left:choice-number wheel_right:choice-number @0
 1b1c-2a03 anc:choice-number idle:range mic_light:choice-bool sidetone:range wheel_left:choice-number wheel_right:choice-number @0
 1b1c-2a05 idle:range sidetone:range @0
@@ -1015,18 +1019,18 @@
 1b1c-2a12 idle:range sidetone:range @0
 1b1c-2a1a idle:range sidetone:range @0
 1b1c-2b00 angle_snap:offered button_response:offered dpi:offered lod:offered rate:offered
-1b1c-2b01 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @8
-1b1c-2b02 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,23
+1b1c-2b01 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @8
+1b1c-2b02 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2
 1b1c-2b03 angle_snap:toggle button_response:toggle dpi:range rate:choice-number @24,36,81,110
-1b1c-2b04 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,23
-1b1c-2b05 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,8
+1b1c-2b04 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,11,427
+1b1c-2b05 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,23
 1b1c-2b08 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @109,184
-1b1c-2b0a bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,11
-1b1c-2b10 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,14
-1b1c-2b11 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,35
-1b1c-2b14 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2,23
+1b1c-2b0a bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_steps:range bragi_win_lock:toggle effect:effect @2,11,859
+1b1c-2b10 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,14
+1b1c-2b11 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,8
+1b1c-2b14 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,32
 1b1c-2b1c angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @2,12,14,35
-1b1c-2b20 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle @2
+1b1c-2b20 bragi_alt_f4:toggle bragi_alt_tab:toggle bragi_brightness:range bragi_game:toggle bragi_rate:choice-number bragi_shift_tab:toggle bragi_win_lock:toggle effect:effect @2,8
 1b1c-2b22 angle_snap:toggle button_response:toggle dpi:range lod:choice-number rate:choice-number @50,57,96,124
 1b1c-2b25 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @2,5,8,26,35
 1b1c-2b28 angle_snap:toggle buttons:key_map dpi_1:range dpi_2:range dpi_3:range dpi_4:range dpi_5:range dpi_stage:choice-number lod:choice-number motion_sync:toggle profile:choice-number rate:choice-number ripple:toggle sleep:choice-number stages:range @5,17,20,35
