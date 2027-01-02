@@ -339,6 +339,17 @@ mod tests {
     ];
 
     #[test]
+    fn all_that_is_offered() {
+        // The lights of the others go in another way, which this one does not keep.
+        for m in MODELS {
+            let Proto::Asus(v) = m.proto else { continue };
+            // The Speed Nova says how each of its two sides is charged.
+            let pages = if v == SpeedNova { [&[([0x12, 7], &[0, 80, 70, 60][..])], &PAGES[1..]].concat() } else { PAGES.to_vec() };
+            crate::fuzz::contract(&mut super::super::Headset::new(m, Headset::new(&pages).io()), if matches!(v, DeltaII | Pelta) { &[] } else { &["effect", "mic_noise"] });
+        }
+    }
+
+    #[test]
     fn delta_ii() {
         let h = Headset::new(&PAGES);
         let io = h.io();

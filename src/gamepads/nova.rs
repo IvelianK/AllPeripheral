@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: 2026 broroeror
 // SPDX-FileCopyrightText: 2026 supernova-ctl contributors
+// SPDX-FileCopyrightText: 2026 OpenRGB contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins, versions and the originals' MIT licenses: THIRD_PARTY.md.
 //! GameSir Nova 2 Lite, per Deadband, and Super Nova over its receiver, per supernova-ctl and Deadband (all MIT).
+//! The light of the Lite, per OpenRGB (GPL-2.0-or-later).
 
 use super::*;
 use crate::mice;
@@ -38,7 +40,7 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 
 #[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, &'static str, Vec<&'static str>)> {
-    MODELS.iter().map(|m| (VID, m.0, m.2, vec!["battery buttons vibration_left stick_left_start trigger_left_start", if m.0 == MODELS[SUPER].0 { "effect" } else { "buttons" }]))
+    MODELS.iter().map(|m| (VID, m.0, m.2, vec!["battery buttons vibration_left stick_left_start trigger_left_start", "effect"]))
 }
 
 #[cfg(test)]
@@ -110,6 +112,8 @@ const LITE_ROUND: [(&str, &str, &str, u8); 3] = [
     ("stick_right_round", "Sticks", "Right stick: circular range", 0x11),
     ("stick_swap", "Sticks", "Swap the left stick and the directional pad", 4),
 ];
+/// The light cannot be read back.
+const LITE_LIGHT: [EffectOpt; 2] = [effect("off", "Off", false), EffectOpt { colors: 1, ..effect("static", "Static", false) }];
 const LITE_HAIR: [(&str, &str); 2] = [("trigger_left_quick", "Left trigger: hair trigger"), ("trigger_right_quick", "Right trigger: hair trigger")];
 
 impl<P: Port> Lite<P> {
@@ -183,8 +187,8 @@ impl<P: Port> Driver for Lite<P> {
     fn category(&self) -> &'static str {
         CATEGORY
     }
-    fn stored(&self, _: &str) -> bool {
-        true
+    fn stored(&self, id: &str) -> bool {
+        id != "effect"
     }
     fn fit(&self, id: &str, v: &Value) -> Value {
         if id == BUTTONS { itself(v) } else { v.clone() }
@@ -215,6 +219,7 @@ impl<P: Port> Driver for Lite<P> {
         out.extend((0..2).map(|i| setting(LITE_HAIR[i].0, "Triggers", LITE_HAIR[i].1, Kind::Toggle, json!(hair[i] == 1))));
         let v = self.vibration()?;
         out.extend((0..2).map(|i| setting(MOTORS[i].0, "Vibration", MOTORS[i].1, Kind::Range { min: 0.0, max: 100.0, step: STEP, unit: "%" }, json!(v[i].min(100)))));
+        out.push(setting("effect", "Lighting", "Effect", Kind::Effect { options: LITE_LIGHT.to_vec(), keys: vec![] }, Value::Null));
         Ok(out)
     }
 
@@ -280,6 +285,10 @@ impl<P: Port> Driver for Lite<P> {
             both[i] = new as u8;
             self.put(&[0x25, 1, 13, 1, both[0], 3, 0, 0, both[1], 3, 0, 0])?;
             return if self.vibration()? == both { Ok(()) } else { Err(unsaved()) };
+        }
+        if id == "effect" {
+            let [r, g, b] = look(&LITE_LIGHT, v)?.1.first().copied().unwrap_or_default();
+            return self.put(&[5, 8, 10, 1, 3, r, g, b, 0]);
         }
         invalid("unknown setting")
     }
@@ -624,6 +633,7 @@ mod tests {
             0x25 => (13, d[3] == 1, vec![0x25]),
             0x23 | 7 => (6, d[3] == 1, vec![d[0], d[1]]),
             0x21 => (5, d[1] == 1, vec![0x21]),
+            5 => (10, true, vec![5]),
             0xf0 => (17, d[1] == 1, vec![0xf0, d[3]]),
             0xf1 => (9, d[1] != 0, vec![0xf1, d[3]]),
             _ => unreachable!(),
@@ -717,6 +727,8 @@ mod tests {
         assert_eq!(sent(&f, d, "stick_right_round", json!(false)), [[0x23, 0x11, 6, 1, 1]]);
         assert_eq!(sent(&f, d, "trigger_right_start", json!(9)), [[7, 6, 6, 1, 9]]);
         assert_eq!(sent(&f, d, "trigger_right_quick", json!(true)), [[0x21, 1, 1, 1]]);
+        assert_eq!(sent(&f, d, "effect", json!({ "effect": "static", "colors": ["#010203"] })), [[5, 8, 10, 1, 3, 1, 2, 3, 0]]);
+        assert_eq!(sent(&f, d, "effect", json!({ "effect": "off" })), [[5, 8, 10, 1, 3, 0, 0, 0, 0]]);
         assert_eq!(sent(&f, d, BUTTONS, json!({ "203": { "n": "000100d2" } })), [[0xf1, 1, 9, 0xcb, 1, 0xd2, 0, 0]]);
         assert_eq!(sent(&f, d, BUTTONS, json!({ "203": { "n": "00000000" } })), [[0xf1, 2, 9, 0xcb, 0, 0, 0, 0]]);
         for (id, v) in [

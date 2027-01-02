@@ -712,6 +712,23 @@ mod tests {
         assert!(fits(At::Exact(0x0c, 1, 3), 0x0c, 1, 3) && !fits(At::Exact(0x0c, 1, 3), 0x0c, 1, 4) && !fits(At::Exact(0x0c, 1, 3), 0x0c, 2, 3));
     }
 
+    /// Those that need no answer to be used, which are most of the ones that only have lights.
+    #[test]
+    fn what_is_offered_and_only_that() {
+        let silent = |m| Headset::new(m, Fake::new([]).io());
+        let mut lights = 0;
+        for m in MODELS {
+            let Ok(seen) = silent(m).read() else { continue };
+            let asks = |s: &Setting| !matches!(s.kind, Kind::Info) && silent(m).write(s.id, &crate::fuzz::good(s)[0]) == Err(Error::Offline);
+            if seen.iter().any(asks) {
+                continue;
+            }
+            lights += seen.iter().any(|s| s.group == LIGHT) as usize;
+            crate::fuzz::contract(&mut silent(m), &[]);
+        }
+        assert!(lights > 10, "{lights}");
+    }
+
     #[test]
     fn check_before_sending() {
         let r = |min, max, step| Kind::Range { min, max, step, unit: "" };

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2016-2025 Denis Arnst and HeadsetControl contributors
 // SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2022 Giacomo Furlan and Linux-Arctis-Manager contributors
+// SPDX-FileCopyrightText: 2026 Tomasz Gorczyca (eldiablo123)
 // SPDX-FileCopyrightText: 2026 loteran
 // SPDX-FileCopyrightText: 2026 Overbuilt Works
 // SPDX-FileCopyrightText: 2026 IvelianK
@@ -69,6 +70,43 @@ fn dac(io: &Io) -> Result<Vec<u8>> {
 
 fn mic_volume(max: u16) -> Setting {
     range("mic_volume", MIC, "Microphone volume", max)
+}
+
+/// Its speeds are 3, 6 and 9 out of the 10 of the source.
+fn nova_3_light(id: &'static str, label: &str) -> Setting {
+    let o = |value, label, colors, speed| EffectOpt { value, label, colors, speed, ..Default::default() };
+    let options = vec![o("off", "Off", 0, false), o("static", "Static", 1, false), o("breathing", "Breathing", 1, true), o("spectrum", "Spectrum", 0, true)];
+    unread(id, LIGHT, label, Kind::Effect { options, keys: vec![] }, "")
+}
+
+/// The lights of one side: the effect, which side it is for and its order to apply it.
+fn nova_3_lights(left: bool, i: &Input) -> Option<Vec<Vec<u8>>> {
+    let [r, g, b] = i.color;
+    let [slow, fast] = *[[0x2c, 0x5b], [0x1c, 0x34], [0x0c, 0x0d]].get((i.speed as usize).clamp(1, 3) - 1)?;
+    let mut m = vec![0; 521];
+    (m[0], m[1], m[2], m[0x0d], m[0x0e], m[0x15], m[0x17]) = (6, 0xaa, !left as u8, slow, fast, 0x55, 0x96);
+    match i.effect {
+        "off" => m.clear(),
+        "static" => {
+            (m[0x0d], m[0x0e], m[0x1d], m[0x25]) = (0x98, 0x3a, 1, 2);
+            m[0x2d..0x31].copy_from_slice(&[r, g, b, 0xff]);
+        }
+        "breathing" => {
+            m[0x25] = 3;
+            m[0x29..0x2c].copy_from_slice(&[r, g, b]);
+            m[0x30..0x35].copy_from_slice(&[0x7f, r, g, b, 0x7f]);
+        }
+        "spectrum" => {
+            m[0x25] = 7;
+            m[0x26..0x45].copy_from_slice(&[
+                0xff, 0, 0, 0xff, 0, 0, 0, 0xff, 0xff, 0, 0x2b, 0, 0xff, 0, 0x2b, 0, 0xff, 0xff, 0x2b, 0, 0, 0xff, 0x2b, 0xff, 0, 0xff, 0x2b, 0xff, 0, 0, 0x26,
+            ]);
+        }
+        _ => return None,
+    }
+    let on = if m.is_empty() { 0 } else { 0x0a };
+    let side = [vec![6, 0xa5, if left { 1 } else { 2 }, on], vec![6, if left { 0xa3 } else { 9 }]].map(|r| padded(&r, 64));
+    Some((!m.is_empty()).then_some(m).into_iter().chain(side).collect())
 }
 
 fn mic_light() -> Setting {
@@ -301,7 +339,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             }
             s
         }
-        Nova3 => vec![sidetone(3), eq(bands(6), 6), mic_volume(10), mic_light()],
+        Nova3 => vec![sidetone(3), eq(bands(6), 6), mic_volume(10), mic_light(), nova_3_light("light_left", "Left side effect"), nova_3_light("light_right", "Right side effect")],
         Nova3P => {
             let r = nova_status(io, 5)?;
             let mut s = vec![status(&r, (1, 2), (4, 1), r[3] as u32)?];
@@ -515,6 +553,10 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         out[2 + at..4 + at].fill(n);
         io.send(&out, 64)?;
         return io.send(&[0, 9], 64);
+    }
+    if let (Nova3, "light_left" | "light_right") = (v, id) {
+        let Some(all) = nova_3_lights(id == "light_left", i) else { return invalid("unknown effect") };
+        return all.iter().try_for_each(|r| io.send(r, r.len()));
     }
     let Some(mut reports) = reports(v, id, i) else { return invalid("unknown setting") };
     if id == "eq" && matches!(v, Nova3P | Nova5 | Nova7Gen2 { .. }) {
@@ -835,6 +877,21 @@ mod tests {
         sends(Nova3, "mic_volume", n(10), &[&[6, 0x37, 10], &[6, 9]], 64);
         sends(Nova3, "mic_light", n(2), &[&[6, 0xae, 2], &[6, 9]], 64);
         sends(Nova3, "eq", gains(vec![-6.0, 0.0, 0.0, 0.0, 0.0, 6.0]), &[&[6, 0x33, 8, 0x14, 0x14, 0x14, 0x14, 0x20]], 64);
+        let f = Fake::default();
+        let lit = |id, effect, speed| {
+            write(&f.io(), Nova3, id, &Input { effect, speed, color: [1, 2, 3], ..Default::default() }).unwrap();
+            f.sent()
+        };
+        assert_eq!(lit("light_left", "off", 2), [(vec![6, 0xa5, 1], 64), (vec![6, 0xa3], 64)]);
+        let mut want = vec![0; 0x31];
+        for (at, b) in [(0, 6), (1, 0xaa), (2, 1), (0x0d, 0x98), (0x0e, 0x3a), (0x15, 0x55), (0x17, 0x96), (0x1d, 1), (0x25, 2), (0x2d, 1), (0x2e, 2), (0x2f, 3), (0x30, 0xff)] {
+            want[at] = b;
+        }
+        assert_eq!(lit("light_right", "static", 2), [(want, 521), (vec![6, 0xa5, 2, 0x0a], 64), (vec![6, 9], 64)]);
+        let m = lit("light_left", "breathing", 3).remove(0).0;
+        assert_eq!((m[2], &m[0x0d..0x0f], &m[0x25..]), (0, &[0x0c, 0x0d][..], &[3, 0, 0, 0, 1, 2, 3, 0, 0, 0, 0, 0x7f, 1, 2, 3, 0x7f][..]));
+        let m = lit("light_left", "spectrum", 1).remove(0).0;
+        assert_eq!((&m[0x0d..0x0f], &m[0x25..0x2a], m[0x44], m.len()), (&[0x2c, 0x5b][..], &[7, 0xff, 0, 0, 0xff][..], 0x26, 0x45));
         sends(Nova3P, "idle", n(75), &[&[0, 0xa3, 75], &[0, 9]], 64);
         sends(Nova3P, "mic_volume", n(15), &[&[0, 0x37, 15], &[0, 9]], 64);
         let r = reports(Nova3P, "eq", &gains([-12.0].into_iter().chain([0.0; 8]).chain([12.0]).collect())).unwrap();

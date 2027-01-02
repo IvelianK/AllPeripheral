@@ -19,7 +19,8 @@ pub enum Variant {
     /// Seiren V3 Chroma microphone.
     Seiren,
     /// Uses the 90-byte report of keyboards and mice.
-    Kitty,
+    /// Its light and the transaction.
+    Kitty { led: u8, tid: u8 },
     /// BlackShark V2 Pro of 2020.
     V2Pro,
 }
@@ -86,7 +87,7 @@ pub fn read(io: &Io, v: Variant) -> Result<Vec<Setting>> {
             vec![with(brightness, *level), effect(&[OFF, STATIC, BREATHING, two, SPECTRUM, EffectOpt { direction: true, ..WAVE }]), muted]
         }
         V3 { .. } | V4 { .. } => vec![brightness, effect(&[STATIC, WAVE])],
-        Kitty => vec![brightness, effect(&[OFF, STATIC, BREATHING, SPECTRUM, EffectOpt { direction: true, ..WAVE }, EffectOpt { value: "starlight", label: "Starlight", colors: 1, speed: true, ..NONE }])],
+        Kitty { .. } => vec![brightness, effect(&[OFF, STATIC, BREATHING, SPECTRUM, EffectOpt { direction: true, ..WAVE }, EffectOpt { value: "starlight", label: "Starlight", colors: 1, speed: true, ..NONE }])],
     })
 }
 
@@ -125,18 +126,18 @@ pub fn write(io: &Io, v: Variant, id: &str, i: &Input) -> Result<()> {
         (V4 { wireless, .. }, "brightness", _) => v4(io, wireless, 0, 0, &[0xc1, 0, 1, n, 0]),
         (V4 { wireless, .. }, "effect", "wave") => v4(io, wireless, 0, 0, &[0xc0, 0, 1, 4, 0]),
         (V4 { leds, wireless }, "effect", "static") => v4(io, wireless, 0x0f, 3, &[&[0, 0, 0, 0, leds - 1], &i.color.repeat(leds as usize)[..]].concat()),
-        (Kitty, "brightness", _) => kitty(io, 4, &[1, 0, n]),
-        (Kitty, "effect", e) => {
+        (Kitty { led, tid }, "brightness", _) => kitty(io, tid, 4, &[1, led, n]),
+        (Kitty { led, tid }, "effect", e) => {
             let args: &[u8] = match e {
-                "static" => &[1, 0, 1, 0, 0, 1, r, g, b],
-                "breathing" => &[1, 0, 2, 1, 0, 1, r, g, b],
-                "spectrum" => &[1, 0, 3, 0, 0, 0],
-                "wave" => &[1, 0, 4, i.direction, 0x28, 0],
+                "static" => &[1, led, 1, 0, 0, 1, r, g, b],
+                "breathing" => &[1, led, 2, 1, 0, 1, r, g, b],
+                "spectrum" => &[1, led, 3, 0, 0, 0],
+                "wave" => &[1, led, 4, i.direction, 0x28, 0],
                 // Here 1 is the fastest.
-                "starlight" => &[1, 0, 7, 0, 4 - i.speed.clamp(1, 3), 1, r, g, b],
-                _ => &[1, 0, 0, 0, 0, 0],
+                "starlight" => &[1, led, 7, 0, 4 - i.speed.clamp(1, 3), 1, r, g, b],
+                _ => &[1, led, 0, 0, 0, 0],
             };
-            kitty(io, 2, args)
+            kitty(io, tid, 2, args)
         }
         // Always to its memory, zone 0 or the one shown while muted.
         (Seiren, "brightness", _) => seiren(io, 4, &[1, 0, n]).map(drop),
@@ -214,13 +215,13 @@ fn v4(io: &Io, wireless: bool, class: u8, id: u8, args: &[u8]) -> Result<()> {
     io.send(&[&[2, 0, 0x60, 0, 0, 0, args.len() as u8, class, id, if wireless { 0x80 } else { 0 }], args].concat(), 64)
 }
 
-fn kitty(io: &Io, id: u8, args: &[u8]) -> Result<()> {
+fn kitty(io: &Io, tid: u8, id: u8, args: &[u8]) -> Result<()> {
     let hid = |e: Error| report::Error::Hid(format!("{e:?}"));
     let wait = |b: &mut [u8]| {
         io.main.pause(1);
         io.main.get_feature(b).map_err(hid)
     };
-    report::exchange(|b| io.main.feature(b).map_err(hid), wait, 0x1f, 0x0f, id, args.len() as u8, args)?;
+    report::exchange(|b| io.main.feature(b).map_err(hid), wait, tid, 0x0f, id, args.len() as u8, args)?;
     Ok(())
 }
 
@@ -269,6 +270,52 @@ mod tests {
         assert_eq!(text(&read(&Fake::new([&[5, 1]]).io(), v).unwrap(), "light"), json!(true));
         write(&f.io(), v, "light", &n(1)).unwrap();
         assert_eq!(f.sent(), [(vec![4, 0x40, 1, 0x10, 8, 1], 37)]);
+    }
+
+    /// Keeps what it is told, and answers what it is asked.
+    struct Keeps(std::cell::RefCell<(std::collections::BTreeMap<u16, u8>, Vec<u8>)>);
+
+    impl Port for Keeps {
+        fn write(&self, b: &[u8]) -> Result<()> {
+            let s = &mut *self.0.borrow_mut();
+            let (len, at) = (b[2] as usize, u16::from_be_bytes([b[3], b[4]]));
+            assert!(b.len() == 37 && b[0] == 4 && len <= 32);
+            if b[1] == 0x40 {
+                s.0.extend((at..).zip(b[5..5 + len].iter().copied()));
+                assert!(b[5 + len..].iter().all(|b| *b == 0));
+            } else {
+                s.1 = [5].into_iter().chain((at..).take(len).map(|at| s.0.get(&at).copied().unwrap_or(0))).collect();
+            }
+            Ok(())
+        }
+        fn read(&self, b: &mut [u8], _: i32) -> Result<usize> {
+            let r = std::mem::take(&mut self.0.borrow_mut().1);
+            b[..r.len()].copy_from_slice(&r);
+            Ok(r.len())
+        }
+        fn feature(&self, b: &[u8]) -> Result<()> {
+            assert_eq!((b.len(), b[89]), (91, b[3..89].iter().fold(0, |a, x| a ^ x)));
+            self.0.borrow_mut().1 = b.to_vec();
+            self.0.borrow_mut().1[1] = 2;
+            Ok(())
+        }
+        fn get_feature(&self, b: &mut [u8]) -> Result<usize> {
+            b.copy_from_slice(&self.0.borrow().1);
+            Ok(b.len())
+        }
+        fn input(&self, _: &mut [u8]) -> Result<usize> {
+            unreachable!()
+        }
+        fn pause(&self, _: u64) {}
+    }
+
+    #[test]
+    fn everything_comes_back() {
+        let all: Vec<_> = models::MODELS.iter().filter(|m| matches!(m.proto, Proto::Razer(Memory { .. } | Kitty { .. }))).collect();
+        assert!(all.iter().any(|m| m.pid == 0x0f03) && all.len() > 3);
+        for m in all {
+            crate::fuzz::contract(&mut Headset::new(m, Io::new(Box::new(Keeps(Default::default())), None)), &[]);
+        }
     }
 
     #[test]
@@ -321,6 +368,7 @@ mod tests {
 
     #[test]
     fn kitty_edition() {
+        const KITTY: Variant = Kitty { led: 0, tid: 0x1f };
         let want = [0u8, 0, 0x1f, 0, 0, 0, 9, 0x0f, 2, 1, 0, 1, 0, 0, 1, 1, 2, 3];
         let mut b = [0; 91];
         b[..want.len()].copy_from_slice(&want);
@@ -328,9 +376,18 @@ mod tests {
         let mut ok = b;
         ok[1] = 2;
         let f = Fake::new([&ok]);
-        write(&f.io(), Kitty, "effect", &paint("static")).unwrap();
+        write(&f.io(), KITTY, "effect", &paint("static")).unwrap();
+        assert_eq!(f.0.borrow().sent, [b.to_vec()]);
+        // The Tiamat only changes those two.
+        const TIAMAT: Variant = Kitty { led: 5, tid: 0x3f };
+        (b[2], b[10]) = (0x3f, 5);
+        b[89] = b[3..89].iter().fold(0, |a, x| a ^ x);
+        ok = b;
+        ok[1] = 2;
+        let f = Fake::new([&ok]);
+        write(&f.io(), TIAMAT, "effect", &paint("static")).unwrap();
         assert_eq!(f.0.borrow().sent, [b.to_vec()]);
         ok[1] = 5;
-        assert!(matches!(write(&Fake::new([&ok]).io(), Kitty, "effect", &paint("static")), Err(Error::Rejected(_))));
+        assert!(matches!(write(&Fake::new([&ok]).io(), TIAMAT, "effect", &paint("static")), Err(Error::Rejected(_))));
     }
 }

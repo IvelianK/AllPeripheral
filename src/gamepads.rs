@@ -10,6 +10,7 @@ mod flydigi;
 mod gamesir;
 mod nova;
 mod wolverine;
+mod x56;
 
 use crate::{device::*, keyboards::Port};
 use hidapi::{DeviceInfo, HidApi, HidDevice};
@@ -30,12 +31,12 @@ const ZONES: [Zone; 4] = [
 ];
 
 pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
-    eightbitdo::links(all).chain(wolverine::links(all)).chain(gamesir::links(all)).chain(nova::links(all)).chain(flydigi::links(all)).chain(bigbigwon::links(all)).chain(easysmx::links(all)).chain(edge::links(all))
+    eightbitdo::links(all).chain(wolverine::links(all)).chain(gamesir::links(all)).chain(nova::links(all)).chain(flydigi::links(all)).chain(bigbigwon::links(all)).chain(easysmx::links(all)).chain(edge::links(all)).chain(x56::links(all))
 }
 
 #[cfg(test)]
 pub fn count() -> usize {
-    eightbitdo::IDS.len() + wolverine::MODELS.len() + gamesir::COUNT + nova::COUNT + flydigi::COUNT + bigbigwon::COUNT + easysmx::COUNT + edge::COUNT
+    eightbitdo::IDS.len() + wolverine::MODELS.len() + gamesir::COUNT + nova::COUNT + flydigi::COUNT + bigbigwon::COUNT + easysmx::COUNT + edge::COUNT + x56::COUNT
 }
 
 #[cfg(test)]
@@ -49,14 +50,14 @@ pub fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
             i -= $n;)*
         };
     }
-    of!(wolverine wolverine::MODELS.len(), gamesir gamesir::COUNT, nova nova::COUNT, flydigi flydigi::COUNT, bigbigwon bigbigwon::COUNT, easysmx easysmx::COUNT, edge edge::COUNT);
+    of!(wolverine wolverine::MODELS.len(), gamesir gamesir::COUNT, nova nova::COUNT, flydigi flydigi::COUNT, bigbigwon bigbigwon::COUNT, easysmx easysmx::COUNT, edge edge::COUNT, x56 x56::COUNT);
     unreachable!("{i}")
 }
 
 /// Ids, name and what can be changed, in the order of `fake`.
 #[cfg(test)]
 pub fn listed() -> Vec<(u16, u16, &'static str, Vec<&'static str>)> {
-    eightbitdo::listed().chain(wolverine::listed()).chain(gamesir::listed()).chain(nova::listed()).chain(flydigi::listed()).chain(bigbigwon::listed()).chain(easysmx::listed()).chain(edge::listed()).collect()
+    eightbitdo::listed().chain(wolverine::listed()).chain(gamesir::listed()).chain(nova::listed()).chain(flydigi::listed()).chain(bigbigwon::listed()).chain(easysmx::listed()).chain(edge::listed()).chain(x56::listed()).collect()
 }
 
 fn open_path(api: &HidApi, d: &DeviceInfo) -> Result<HidDevice> {
