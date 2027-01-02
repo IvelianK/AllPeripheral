@@ -189,15 +189,16 @@ fn the_disk_fails() {
     let (s, dir) = service("save-disk");
     let mut d = shaky();
     s.set(&mut d, &l(), "rate", &json!(4)).unwrap();
+    s.set(&mut d, &l(), "dpi", &json!(1200)).unwrap();
     // The file is written apart first, and something takes its place.
     let tmp = dir.join("config.tmp");
     std::fs::create_dir(&tmp).unwrap();
     assert!(s.set(&mut d, &l(), "dpi", &json!(1600)).is_err());
     let why = s.disk().unwrap();
     assert!(matches!(why, Disk | Locked), "{why:?}");
-    assert_eq!((&d.have["dpi"], missed(&s), on_disk(&dir).get("dpi")), (&json!(1600), of(&[("dpi", why)]), None));
+    assert_eq!((&d.have["dpi"], missed(&s), &on_disk(&dir)["dpi"]), (&json!(1600), of(&[("dpi", why)]), &json!(1200)));
     s.save_all(&mut d, &l());
-    assert_eq!((missed(&s), s.disk()), (of(&[("dpi", why)]), Some(why)));
+    assert_eq!((&d.have["dpi"], missed(&s), s.disk()), (&json!(1600), of(&[("dpi", why)]), Some(why)));
     // A new device is not touched if what it has cannot be kept.
     let (fresh, other) = service("save-disk-new");
     std::fs::create_dir(other.join("config.tmp")).unwrap();
@@ -334,6 +335,6 @@ fn the_page_gets_it_from_the_thread_of_the_device() {
     let m = json!(s.views()["shaky"].missed);
     assert_eq!(m, json!([{"id": "dpi", "label": "DPI", "why": "refused", "text": "The device rejected the command (code 3).", "want": 1600, "keys": [], "kept": false}]));
     assert!(ask(json!({"device": "shaky", "give_up": true})).is_none());
-    assert!(s.views()["shaky"].missed.is_empty() && s.request_save("none").is_err());
+    assert!(s.views()["shaky"].missed.is_empty() && s.views()["shaky"].error.is_none() && s.request_save("none").is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -171,16 +171,20 @@ async function ask(title, text, yes, detail = "") {
   return new Promise((ok) => $("ask").addEventListener("close", () => ok($("ask").returnValue === "yes"), { once: true }));
 }
 
+/// What the last order that failed said.
+let wrong = "";
+
 async function send(path, body, done) {
   busy++;
   sent++;
+  if (body?.device && path !== "save") delete reports[body.device];
   try {
     state = await api(path, body);
     await setLang(state.ui.lang);
     if (done) say(done);
     return true;
   } catch (e) {
-    say(e.message, true);
+    say((wrong = e.message), true);
     state = await api("state").catch(() => state);
     return false;
   } finally {
@@ -599,7 +603,7 @@ const names = (s, ids) => (ids.length > 8 ? t("{} keys", ids.length) : s.keys.fi
 const hint = (text) => el("p", { className: "help" }, text);
 const editor = (s, value) => {
   const e = el("div", { className: "edit" });
-  e.oninput = e.onchange = () => { applied.delete(s.id); drafts[s.id] = value(); };
+  e.oninput = e.onchange = () => { applied.delete(s.id); drafts[s.id] = value(); drawSave(); };
   return e;
 };
 
@@ -629,7 +633,7 @@ function travel(s) {
       mm(t("Actuation"), "act"), mm(t("Release"), "rel"),
       line("Rapid Trigger", toggle("Rapid Trigger", v.rt, (on) => (v.rt = on))),
       mm(t("Rapid Trigger, press"), "down"), mm(t("Rapid Trigger, release"), "up"),
-      el("div", { className: "actions" }, primary(t("Apply travel"), () => apply(s, Object.fromEntries(ids.map((id) => [id, v]))))));
+      el("div", { className: "actions" }, primary(t("Apply travel"), commits[s.id] = () => apply(s, Object.fromEntries(ids.map((id) => [id, v]))))));
   });
   return el("div", { className: "block work" }, groups, board, panel);
 }
@@ -651,10 +655,10 @@ function painter(s) {
   }, (ids) => {
     if (!ids.length) return panel.replaceChildren(hint(t("Click or drag over keys to change their color.")), ...(all ? [] : [hint(t("Now another effect is on: painting a key changes to the drawing."))]));
     c = el("input", { type: "color", value: drafts[s.id] ?? colors[ids[0]] ?? "#000000", ariaLabel: t("Color of the selected keys") });
-    panel.replaceChildren(line(names(s, ids), el("div", { className: "fields" }, c, primary(t("Paint"), () => {
+    panel.replaceChildren(line(names(s, ids), el("div", { className: "fields" }, c, primary(t("Paint"), commits[s.id] = () => {
       // Kept now: the effect can change before the device answers.
       drawings[current] = { ...colors, ...Object.fromEntries(ids.map((id) => [id, c.value])) };
-      apply(s, s.value = { effect: custom, keys: drawings[current] });
+      return apply(s, s.value = { effect: custom, keys: drawings[current] });
     }))));
   });
   return el("div", { className: "block work" }, groups, board, panel);
@@ -1398,14 +1402,7 @@ function profiles(d) {
     const del = button(t("Delete"), async () => { if (await ask(t("Delete the profile?"), t('"{}" will be deleted from this computer.', n), t("Delete"))) go({ action: "delete", name: n }, t("Profile deleted")); }, { ariaLabel: t("Delete {}", n) });
     rows.push(line(n, el("div", { className: "fields" }, load, button(t("Export"), () => exportProfile(n), { ariaLabel: t("Export {}", n) }), del)));
   }
-  if (d.slots) {
-    const slots = Array.from({ length: d.slots }, (_, i) => ({ value: i + 1, label: t("Onboard profile {}", i + 1) }));
-    let slot = 1;
-    const store = primary(t("Save to device"), async () => {
-      if (await ask(t("Save to the memory of the device?"), t("The current settings will replace onboard profile {}. The first time, what can be read and restored of that profile is saved on this computer.", slot), t("Save"))) go({ action: "store", slot }, t("Saved to the device"));
-    });
-    rows.push(row({ label: t("Device memory") }, el("div", { className: "fields" }, choice(t("Target onboard profile"), slots, slot, (n) => (slot = n)), store)));
-  }
+  if (d.slots) rows.push(deviceMemory(d));
   return rows;
 }
 

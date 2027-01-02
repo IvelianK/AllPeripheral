@@ -394,7 +394,7 @@ function home() {
   const all = Object.entries(state.devices);
   const cards = all.map(([id, d]) => card(id, d.name, 1,
     el("div", { className: "summary" }, el("button", { type: "button", className: `picture ${d.category}`, ariaLabel: t("Open {}", d.name), onclick: () => go(id) }, picture(d)),
-      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error)), ...(d.error === OFFLINE ? [] : [hint(ADVICE())]), button(t("Try again"), () => retry(id), { ariaLabel: t("Try again with {}", d.name) })] : []), ...profilePick(id, d), button(isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings"), () => go(id), { ariaLabel: `${isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings")}: ${d.name}` }))),
+      el("div", { className: "block" }, ...battery(d), ...(d.error ? [el("p", { className: "bad-text" }, t(d.error)), ...(d.error === OFFLINE ? [] : [hint(ADVICE())]), button(t("Try again"), () => retry(id), { ariaLabel: t("Try again with {}", d.name) })] : []), ...(d.missed?.length ? [el("p", { className: "bad-text" }, t("Not saved: {}", num(d.missed.length)))] : []), ...profilePick(id, d), button(isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings"), () => go(id), { ariaLabel: `${isSimple(id) ? t("Macros, shortcuts and scenes") : t("All its settings")}: ${d.name}` }))),
     ...quick(id, d).map((s) => controls[s.type](local({ ...s, help: "" }, id)))));
   cards.push(...unusableCard());
   if (state.audio && has("sound")) cards.push(soundCard(state.audio));
@@ -539,10 +539,10 @@ function device(d) {
   const undo = button(t("Undo"), () => send("undo", { device: current }, t("Undone")), { disabled: !d.steps.length, title: d.steps.length ? t(d.steps[0].what) : "" });
   const usable = d.settings.length > 0;
   const parts = [title(d.name, ...battery(d), el("div", { className: "fields" }, ...(usable ? [undo, ...arrange(current)] : []), reset))];
-  if (d.error) parts.push(trouble(d.error, current));
+  if (d.error && !d.missed?.some((m) => m.text === d.error)) parts.push(trouble(d.error, current));
   if (!d.verified && usable) parts.push(el("div", { className: "notice row" }, el("p", {}, t("Model not tested on real hardware yet.")), outside(t("Did it work for you?"), deviceForm("Device report", ...modelOf(current, d)), t("Did it work for you? It opens a form on GitHub, and you decide whether to send it."))));
   if (d.unread.length > 1 && d.settings.every((s) => s.type === "info" || d.unread.includes(s.id))) parts.push(el("p", { className: "notice" }, t("This device does not let its settings be read: you see the last ones sent.")));
-  if (usable) parts.push(...grid(current, sections(d)));
+  if (usable) parts.push(...grid(current, sections(d)), saveBar(d));
   return parts;
 }
 

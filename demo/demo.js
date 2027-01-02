@@ -163,6 +163,12 @@
         else state.left.push(d.name);
       }
     },
+    save(b) {
+      if (b.give_up) return;
+      const d = state.devices[b.device];
+      const mine = d.settings.filter((s) => past[b.device]?.some((p) => p.id === s.id));
+      state.saved = { device: b.device, saved: mine.length, memory: mine.filter((s) => s.id.startsWith("memory_")).length, unseen: [], waiting: [] };
+    },
     undo(b) {
       const d = state.devices[b.device];
       const last = past[b.device]?.pop();

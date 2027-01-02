@@ -274,6 +274,10 @@ impl Service {
             Ok(())
         })?;
         lock(&self.misses).remove(device);
+        // The device answers: its error was only that refusal.
+        if let Some(v) = lock(&self.views).get_mut(device).filter(|v| !v.offline && !v.broken) {
+            v.error.take_if(|e| list.iter().any(|m| m.text == *e));
+        }
         Ok(())
     }
 
@@ -349,7 +353,13 @@ impl Service {
             self.publish(d, l, Ok(now));
             return report;
         }
-        let want = self.saved(d).settings;
+        let mut want = self.saved(d).settings;
+        // What the device took and the disk did not: the older value of the file must not replace it.
+        for m in self.missed(&d.id()).iter().filter(|m| !m.kept) {
+            if find(&now, &m.id).is_some_and(|s| !s.value.is_null() && near(&s.kind, &m.value, &s.value)) {
+                want.remove(&m.id);
+            }
+        }
         let mut missed = vec![];
         let mut r = attempt(d, &mut now, &want, &mut missed);
         let moved = |d: &dyn Driver, now: &[Setting], missed: &[Missed]| -> Map<String, Value> {

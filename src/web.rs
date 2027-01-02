@@ -13,7 +13,7 @@ macro_rules! langs {
 macro_rules! scripts {
     ($($l:literal)*) => { &[$(($l, include_str!(concat!("../ui/", $l)))),*] };
 }
-const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "keys.js" "look.js" "lights.js" "controllers.js" "sound.js" "mics.js" "cameras.js" "firmware.js" "deck.js" "app.js");
+const SCRIPTS: &[(&str, &str)] = scripts!("drawing.js" "cards.js" "parts.js" "picker.js" "keys.js" "look.js" "lights.js" "controllers.js" "sound.js" "mics.js" "cameras.js" "firmware.js" "deck.js" "save.js" "app.js");
 /// English is the language of the code and needs no file.
 const LANGS: &[(&str, &str)] = langs!("de" "es" "fr" "it" "ja" "ko" "pt" "ru" "zh");
 /// A text of the interface in that language, or in English.

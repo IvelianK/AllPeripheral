@@ -369,6 +369,27 @@ dialog pre { margin: 0; max-height: 14rem; overflow: auto; background: var(--bg)
 kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--raised); white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
 
+/* The Save button, always in view. */
+.save { position: sticky; z-index: 2; bottom: 1rem; justify-self: end; display: grid; grid-template-columns: minmax(0, 1fr); max-width: min(38rem, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--lift-more); }
+.save .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: .5rem .75rem; padding: .6rem .6rem .6rem 1rem; }
+.save .state { flex: 1; min-width: 0; display: flex; align-items: center; gap: .6rem; margin-right: .5rem; overflow-wrap: anywhere; }
+.save .state::before { content: ""; flex: none; width: .6rem; height: .6rem; border: 2px solid var(--soft); border-radius: 50%; }
+.save.good .state::before { width: .55rem; height: .3rem; margin-top: -.2rem; border-width: 0 0 2px 2px; border-radius: 0; rotate: -45deg; }
+.save.draft .state::before { border-color: var(--accent); background: var(--accent); }
+.save.bad { border-color: var(--bad); }
+.save.bad .state { color: var(--bad); }
+.save.bad .state::before { width: 2px; height: .9rem; border: 0; border-radius: 0; background: currentColor; }
+.save [aria-disabled=true] { opacity: .55; cursor: default; }
+.save .details { display: grid; gap: 1rem; max-height: min(55dvh, 30rem); overflow: auto; padding: 1rem; border-bottom: 1px solid var(--line); border-radius: var(--r) var(--r) 0 0; }
+.save .details section { display: grid; gap: .35rem; overflow-wrap: anywhere; }
+.save .details ul { margin: 0; padding-left: 1.25rem; }
+.save .failed { border-left: 3px solid var(--bad); padding-left: .75rem; }
+main:has(> .save) { padding-bottom: 1rem; }
+/* What is reached with the keyboard is not left behind it. */
+:root:has(.save) { scroll-padding-bottom: 5.5rem; }
+body:has(.save) > #status { bottom: 5.5rem; }
+body:has(.save .details) > #status { inset: 1.25rem 1.25rem auto auto; }
+
 @media (max-width: 56rem) {
   body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   header { position: static; height: auto; padding: .75rem 1rem; gap: .75rem; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -402,6 +423,7 @@ kbd { font: inherit; padding: .1rem .5rem; border: 1px solid var(--edge); border
   .around { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .around svg { grid-row: 1; grid-column: 1 / -1; max-height: 15rem; }
 }
+@media (max-width: 44rem) { .save { justify-self: stretch; max-width: none; bottom: .5rem; } }
 @media (pointer: coarse) {
   .keys { --u: clamp(2.75rem, (100cqi - 2.4rem) / var(--cols), 4rem); }
 }
