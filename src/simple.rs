@@ -98,7 +98,7 @@ fn sending(mut keys: Vec<Key>) -> Vec<Key> {
 }
 
 fn controls(all: Vec<usages::Usage>, form: Form) -> Vec<Key> {
-    all.into_iter().zip(0u8..).map(|(u, i)| Key { form, sends: Some(u.key), ..Key::new(u.key, crate::device::intern(&u.label), 0u8, i as f32 * 2.0, 2.0) }).collect()
+    all.into_iter().zip(0u8..).map(|(u, i)| Key { form, sends: Some(u.key), ..Key::new(u.key, crate::device::intern(&u.label), 0u8, i as f32 * 2.5, 2.5) }).collect()
 }
 
 /// The keys of a device that can launch something, if it does not keep functions of its own. They hold nothing: they are shortcuts.

@@ -475,6 +475,8 @@ function listener(got) {
 function keyboard(s, face, edit, still = false) {
   // On a mouse the buttons go around its picture and one is picked at a time.
   const mouse = state.devices[current]?.category === "mouse" && s.keys.length < 40;
+  // The keys that only launch things, too.
+  const alone = mouse || s.id === "launch";
   const version = mouse ? [] : versionPick(s.keys);
   s = { ...s, keys: mouse ? laid(s.keys, state.devices[current].name) : versioned(s.keys) };
   const selected = picked(s.id);
@@ -553,10 +555,10 @@ function keyboard(s, face, edit, still = false) {
   const apart = new Set(mouse ? [] : s.keys.filter(isControl).map((k) => k.id));
   const begin = (id) => {
     // Keys can be changed together; the buttons of a mouse and the controls that are not keys, one by one.
-    if (applied.delete(s.id) || (!selected.has(id) && (mouse || apart.has(id) || [...selected].some((i) => apart.has(i))))) { selected.clear(); delete drafts[s.id]; }
+    if (applied.delete(s.id) || (!selected.has(id) && (alone || apart.has(id) || [...selected].some((i) => apart.has(i))))) { selected.clear(); delete drafts[s.id]; }
   };
   // What opens its window with a click is not let go by another one.
-  const stays = (id, e) => mouse || (apart.has(id) && !e.target.closest(".control:has(.zone)"));
+  const stays = (id, e) => alone || (apart.has(id) && !e.target.closest(".control:has(.zone)"));
   const flip = (id, on) => {
     // Of a control, one action at a time.
     if (on) pieces.find((p) => p.ids.includes(id))?.ids.forEach((i) => selected.delete(i));
@@ -574,7 +576,7 @@ function keyboard(s, face, edit, still = false) {
     flip(id, drag);
   };
   board.onpointermove = (e) => {
-    const id = drag !== null && !mouse && under(e);
+    const id = drag !== null && !alone && under(e);
     if (id && buttons.has(id) && !apart.has(id) && ![...selected].some((i) => apart.has(i)) && selected.has(id) !== drag) flip(id, drag);
   };
   board.onpointerup = board.onpointerleave = board.onpointercancel = () => (drag = null);
@@ -594,7 +596,7 @@ function keyboard(s, face, edit, still = false) {
   const wasd = ["W", "A", "S", "D"].flatMap((l) => s.keys.find((k) => k.label === l)?.id ?? []);
   paint();
   return [
-    el("div", { className: "fields groups" }, ...(mouse ? [] : [...version, group(t("All"), s.keys.filter((k) => !apart.has(k.id)).map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
+    el("div", { className: "fields groups" }, ...(alone ? version : [...version, group(t("All"), s.keys.filter((k) => !apart.has(k.id)).map((k) => k.id)), ...(wasd.length === 4 ? [group(["W", "A", "S", "D"].map(cap).join(""), wasd)] : []), group(t("None"), [])])),
     el("div", { className: "board" }, board, ...(!layout && wasd.length ? [hint(t("Keys are named as on a US keyboard."))] : [])),
   ];
 }

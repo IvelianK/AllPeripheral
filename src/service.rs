@@ -1109,8 +1109,10 @@ impl Service {
         };
         // With the same name, it is the cable of one that is also here through its receiver.
         let others = simple::found(&seen, &taken).into_iter().filter(|(_, name, _)| !known.contains(&name.to_lowercase()));
-        views.extend(others.map(|(id, name, category)| (id, View { name, category, ..View::default() })));
-        views.values_mut().for_each(|v| v.launch = simple::launchers(v.category, &v.settings));
+        let others: Vec<_> = others.map(|(id, name, category)| (id, View { name, category, launch: simple::launchers(category, &[]), ..View::default() })).collect();
+        // Of one that sleeps, nobody knows yet what it keeps.
+        views.values_mut().filter(|v| !v.settings.is_empty()).for_each(|v| v.launch = simple::launchers(v.category, &v.settings));
+        views.extend(others);
         views
     }
 
