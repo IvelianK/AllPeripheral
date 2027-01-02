@@ -56,6 +56,10 @@ Adapted to Rust and modified in 2026.
 | [mchose-hub-rs](https://github.com/sinkclose/mchose-hub-rs/tree/8c7746a245df8c19e55887f2d36d8631a553577b) | 2026 sinkclose | MIT | MCHOSE G75 Pro |
 | [mchose-linux](https://github.com/aipno/mchose-linux/tree/6711102e7ef0ffa5784e4d563a247228f98af591) | 2026 aipno | MIT | MCHOSE K99 V2 |
 | [sharkfin](https://github.com/dniminenn/sharkfin/tree/c87c4a07356591c0cfeb6cba992e0aa9d3aeeace) | 2026 JR Lanteigne | GPL-3.0-or-later | ROYUAN keyboards: protocol, identifiers, features and key order |
+| [ATK-Pulse](https://github.com/liaman-li/ATK-Pulse/tree/e1e28675356ad1f86c6e2f2b7a508b9b7070ccff) | 2026 liaman-li | GPL-3.0-or-later | ATK and VXE mice: identifiers and names |
+| [PulsarBattery](https://github.com/darthsoup/PulsarBattery/tree/febbbe91aa30eac09b3186895ac993348f8aa5df) | 2025 darthsoup | MIT | Pulsar mice with a Compx receiver: models and sensors |
+| [dareu-hub](https://github.com/shum-elli/dareu-hub/tree/97323ba155cd5b37fab1f0deaae61930e73d9bce) | 2026 shum-elli | MIT | DAREU mice: models, receivers and settings |
+| [dareu-control](https://github.com/JGSphaela/dareu-control/tree/3bbccf8b33c230ab8812eadb474b7aa89d3242c5) | 2026 Sphaela | MIT | DAREU mice: memory of the models with a PAW3395 sensor |
 | [Hubless](https://github.com/Ynnad242/hubless/tree/b716f073312592d45dd7512eaeb1b9fa78bfac45) | 2026 The Hubless contributors | MIT | Wooting keyboard protocol and WLmouse Ying |
 | [ArduinoHidForWindows](https://github.com/microsoft/ArduinoHidForWindows/tree/deb7e5e20d96bab5571ee2629d634375002f5513) | Microsoft Corporation | MIT | Lights of the devices that follow the HID LampArray standard |
 | [pulsar-mouse-linux](https://github.com/packerlschupfer/pulsar-mouse-linux/tree/7c7198d4b419eddbb7fef17ce00a9910d9a4998a) | 2026 Packerlschupfer | MIT | Pulsar mice |

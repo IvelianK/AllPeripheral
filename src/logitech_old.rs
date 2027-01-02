@@ -167,19 +167,36 @@ impl Old {
         Ok(old_battery(&[percent, 0, charging as u8]))
     }
 
+    /// What a setting admits, without asking for it.
+    fn kind(&self, id: &str) -> Option<Kind> {
+        let range = |min: u16, max: u16, step: u16| Kind::Range { min: min as f64, max: max as f64, step: step as f64, unit: "" };
+        if id == "dpi" {
+            return match self.model.dpi {
+                Fixed => None,
+                List(all) => Some(Kind::Choice { options: all.iter().map(|n| opt(*n, format!("{n}"))).collect() }),
+                Steps(step, max) => Some(range(step, max, step)),
+                Fine(_, _, max) => Some(range(200, max, 50)),
+            };
+        }
+        self.model.more.iter().find(|m| **m == id).map(|_| match id {
+            "rate" => Kind::Choice { options: HZ.iter().map(|(ms, hz)| opt(*ms, format!("{hz} Hz"))).collect() },
+            "light" => Kind::Effect { options: vec![EffectOpt { value: "off", label: "Off", ..Default::default() }, EffectOpt { value: "static", label: "Static", colors: 1, exact: true, ..Default::default() }], keys: vec![] },
+            _ => Kind::Toggle,
+        })
+    }
+
     fn one(&self, id: &'static str) -> Result<Setting> {
+        let Some(kind) = self.kind(id) else { return Err(Error::Invalid("unknown setting".into())) };
         let toggle = |group, label: &str, on: Option<bool>, help| Setting { id, group, label: label.into(), kind: Kind::Toggle, value: json!(on), help };
         Ok(match id {
             "rate" => {
                 let now = self.ask(GET, register::RATE, &[])?[0];
-                let options: Vec<_> = HZ.iter().map(|(ms, hz)| opt(*ms, format!("{hz} Hz"))).collect();
-                Setting { id, group: "Performance", label: "Polling rate".into(), value: json!(HZ.iter().find(|h| h.0 == now).map(|h| h.0)), kind: Kind::Choice { options }, help: "" }
+                Setting { id, group: "Performance", label: "Polling rate".into(), value: json!(HZ.iter().find(|h| h.0 == now).map(|h| h.0)), kind, help: "" }
             }
             "light" => {
                 let r = self.ask(GET, register::COLOR, &[])?;
                 let value = if r[..3] == [0; 3] { json!({"effect": "off", "colors": []}) } else { json!({"effect": "static", "colors": [format!("#{:02x}{:02x}{:02x}", r[0], r[1], r[2])]}) };
-                let options = vec![EffectOpt { value: "off", label: "Off", ..Default::default() }, EffectOpt { value: "static", label: "Static", colors: 1, exact: true, ..Default::default() }];
-                Setting { id, group: "Lighting", label: "Effect".into(), kind: Kind::Effect { options, keys: vec![] }, value, help: "" }
+                Setting { id, group: "Lighting", label: "Effect".into(), kind, value, help: "" }
             }
             "fn_swap" => toggle("Keyboard", "Special functions without Fn", Some(self.ask(GET, register::FN_SWAP, &[])?[1] & 1 != 0), "When on, F1 to F12 do their special function and act as F1 to F12 with Fn."),
             "hand_detection" => {
@@ -195,13 +212,8 @@ impl Old {
     }
 
     fn dpi(&self) -> Result<Option<Setting>> {
-        let range = |min: u16, max: u16, step: u16| Kind::Range { min: min as f64, max: max as f64, step: step as f64, unit: "" };
-        let (kind, sub) = match self.model.dpi {
-            Fixed => return Ok(None),
-            List(all) => (Kind::Choice { options: all.iter().map(|n| opt(*n, format!("{n}"))).collect() }, GET),
-            Steps(step, max) => (range(step, max, step), GET),
-            Fine(_, _, max) => (range(200, max, 50), GET_LONG),
-        };
+        let Some(kind) = self.kind("dpi") else { return Ok(None) };
+        let sub = if let Fine(..) = self.model.dpi { GET_LONG } else { GET };
         let value = json!(to_dpi(self.model.dpi, &self.ask(sub, register::DPI, &[])?));
         Ok(Some(Setting { id: "dpi", group: "Performance", label: "DPI".into(), kind, value, help: "" }))
     }
@@ -254,20 +266,14 @@ impl Driver for Old {
     }
 
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
-        let s = match self.model.more.iter().find(|m| **m == id) {
-            Some(id) => self.one(id)?,
-            None => match self.dpi()?.filter(|_| id == "dpi") {
-                Some(s) => s,
-                None => return Err(Error::Invalid("unknown setting".into())),
-            },
-        };
-        let i = check(&s.kind, v)?;
+        let Some(kind) = self.kind(id) else { return Err(Error::Invalid("unknown setting".into())) };
+        let i = check(&kind, v)?;
         let on = i.n != 0;
         match (id, self.model.dpi) {
             ("rate", _) => self.ask(SET, register::RATE, &[i.n as u8]).map(drop),
             ("light", _) => self.ask(SET, register::COLOR, &i.color).map(drop),
             ("fn_swap", _) => self.flip(register::FN_SWAP, |r| r[1] = r[1] & !1 | on as u8),
-            ("hand_detection", _) if s.value.is_null() => Err(Error::Rejected("unknown state".into())),
+            ("hand_detection", _) if self.one("hand_detection")?.value.is_null() => Err(Error::Rejected("unknown state".into())),
             ("hand_detection", _) => self.flip(register::FLAGS, |r| r[2] = if on { 0 } else { LIGHT_OFF }),
             ("hires_scroll", _) => self.flip(register::FLAGS, |r| r[0] = r[0] & !SMOOTH | if on { SMOOTH } else { 0 }),
             (_, List(all)) => self.ask(SET, register::DPI, &[0x80 | all.iter().position(|n| *n == i.n).unwrap_or(0) as u8]).map(drop),

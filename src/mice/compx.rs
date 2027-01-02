@@ -18,6 +18,10 @@
 // SPDX-FileCopyrightText: 2026 Felipe Rojas Saavedra
 // SPDX-FileCopyrightText: 2026 Acid-hastam
 // SPDX-FileCopyrightText: 2026 Mateus Andrade
+// SPDX-FileCopyrightText: 2025 darthsoup
+// SPDX-FileCopyrightText: 2026 shum-elli
+// SPDX-FileCopyrightText: 2026 Sphaela
+// SPDX-FileCopyrightText: 2026 liaman-li
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-only AND MIT AND Apache-2.0
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
@@ -47,6 +51,8 @@ pub enum Id {
     Atk,
     /// Any mouse of the family. Some only answer the battery.
     Common,
+    /// The model that answers is in the table, which tells its DPI. Any other, as in `Common`.
+    Listed,
     /// Settings depend on the model that answers.
     AttackShark,
     /// The mouse says how fast its connection is.
@@ -177,6 +183,28 @@ const LED_SPEED: Field = field("led_speed", LIGHT, "Breathing speed", &[0x50], W
 const TURBO: Field = field("turbo", PERFORMANCE, "Turbo mode", &[0xb5], What::Flag);
 const SENSOR: Field = field("sensor", PERFORMANCE, "Sensor mode", &[0xb9], What::Pick(&[(0, "Low power"), (1, "High performance")]));
 
+/// Models that say who they are: brand, model, name and DPI. The DPI is the sensor or `maximum:stages`.
+const MODELS: &str = include_str!("compx.tsv");
+fn model(r: &[u8]) -> Option<(&'static str, &'static str)> {
+    MODELS.lines().find_map(|l| {
+        let [cid, mid, name, dpi] = l.split('\t').collect::<Vec<_>>()[..] else { return None };
+        (cid.parse() == Ok(r[0]) && mid.parse() == Ok(r[1])).then_some((name, dpi))
+    })
+}
+const XS1: Dpi = Dpi::Mixed { fine: 10000, mid: 30000, min: 10, max: 32000, step: 10 };
+/// What is known of each sensor.
+fn listed(dpi: &str) -> Option<Conf> {
+    Some(match dpi {
+        "xs1" => Conf { dpi: XS1, hz: 1000, stages: 6, fields: CRAZY_FIELDS, buttons: Buttons::Keys },
+        "3950" => Conf { dpi: Dpi::Steps(32000), hz: 1000, stages: 6, fields: CRAZY_FIELDS, buttons: Buttons::Keys },
+        "3955" => Conf { dpi: Dpi::Wide { max: 42000, step: 10 }, hz: 1000, stages: 6, fields: PAW3955_FIELDS, buttons: Buttons::Keys },
+        _ => {
+            let (max, stages) = dpi.split_once(':')?;
+            Conf { dpi: Dpi::Steps(max.parse().ok()?), hz: 1000, stages: stages.parse().ok()?, fields: DAREU_FIELDS, buttons: Buttons::Keys }
+        }
+    })
+}
+
 const PULSAR_FIELDS: &[Field] = &[LOD, debounce(30), MOTION, ANGLE, RIPPLE, sleep(&[0xb7], 600), LED_GATED, BRIGHT, LED_SPEED];
 const CRAZY_FIELDS: &[Field] = &[LOD_LOW, debounce(20), MOTION, ANGLE, RIPPLE, TURBO, sleep(&[0xad, 0xb7], 1800), LED_GATED, BRIGHT, LED_SPEED];
 const NOCTUA_FIELDS: &[Field] = &[
@@ -184,6 +212,8 @@ const NOCTUA_FIELDS: &[Field] = &[
     field("fan", PERFORMANCE, "Cooling fan", &[0xe7], What::Pick(&[(0, "Off"), (1, "1"), (2, "2"), (3, "3"), (4, "4")])),
     field("low_power", POWER, "Low power below", &[0xd7], What::Num(0, 100, 1, "%")),
 ];
+const PAW3955_FIELDS: &[Field] = &[LOD_FINE, debounce(20), MOTION, ANGLE, RIPPLE, TURBO, sleep(&[0xad, 0xb7], 1800)];
+const DAREU_FIELDS: &[Field] = &[LOD, debounce(30), MOTION, ANGLE, RIPPLE, HYPERLIGHT_FIELDS[6], sleep(&[0xb7], 2550)];
 const LAMZU_FIELDS: &[Field] = &[
     LOD, debounce(15), MOTION, ANGLE, RIPPLE, field("turbo", PERFORMANCE, "Maximum performance", &[0xb5], What::Flag), SENSOR, LED_GATED, BRIGHT, LED_SPEED,
 ];
@@ -238,6 +268,14 @@ pub const fn crazylight(hz: u16) -> Variant {
     whole(Conf { dpi: Dpi::Mixed { fine: 10240, mid: 25600, min: 10, max: 32000, step: 10 }, hz, stages: 6, fields: CRAZY_FIELDS, buttons: Buttons::Keys })
 }
 pub const NOCTUA: Variant = whole(Conf { dpi: Dpi::Wide { max: 42000, step: 10 }, hz: 8000, stages: 6, fields: NOCTUA_FIELDS, buttons: Buttons::Keys });
+/// Receivers and cables that several models share.
+pub const PULSAR: Variant = Variant { id: Id::Listed, ..COMMON };
+/// It was offered before the models were known: those missing from the table keep what it had.
+pub const PULSAR_8K: Variant = Variant { id: Id::Listed, ..crazylight(8000) };
+pub const DAREU: Variant = Variant { id: Id::Listed, ..whole(Conf { dpi: Dpi::Unknown, hz: 1000, stages: 7, fields: DAREU_FIELDS, buttons: Buttons::Keys }) };
+pub const fn dareu(dpi: Dpi, hz: u16, stages: u8) -> Variant {
+    whole(Conf { dpi, hz, stages, fields: DAREU_FIELDS, buttons: Buttons::Keys })
+}
 pub const fn lamzu(hz: u16) -> Variant {
     whole(Conf { dpi: Dpi::Steps(26000), hz, stages: 8, fields: LAMZU_FIELDS, buttons: Buttons::Macros })
 }
@@ -379,9 +417,14 @@ struct Memory<'a> {
     d: &'a Dev,
     v: Variant,
     seen: RefCell<BTreeMap<u16, u8>>,
+    name: Cell<&'static str>,
 }
 
 impl Memory<'_> {
+    fn new(d: &Dev, v: Variant) -> Memory<'_> {
+        Memory { d, v, seen: RefCell::default(), name: Cell::default() }
+    }
+
     fn ask(&self, cmd: u8, at: u16, len: usize, data: &[u8]) -> Result<Vec<u8>> {
         let [high, low] = at.to_be_bytes();
         let mut b = padded(&[&[8, cmd, 0, high, low, len as u8], data].concat(), 16);
@@ -490,9 +533,22 @@ fn conf(m: &Memory, v: Variant) -> Result<Option<Conf>> {
             if common && m.get(0, 2).is_err() {
                 return Ok(None);
             }
-            let known = m.ask(0x10, 0, 0, &[]).ok().and_then(|r| SENSORS.iter().find(|a| r[6..8] == [a.0, a.1]));
+            let ident = m.ask(0x10, 0, 0, &[]).ok();
+            if let Some((name, _)) = ident.as_ref().and_then(|r| model(&r[6..8])) {
+                m.name.set(name);
+            }
+            let known = ident.and_then(|r| SENSORS.iter().find(|a| r[6..8] == [a.0, a.1]));
             let hz = common.then(|| m.ask(1, 0, 8, &[0x5f, 0x5f, 0x32, 0x5d]).ok().and_then(|r| speed(&r))).flatten();
             v.conf.map(|c| Conf { dpi: known.map_or(c.dpi, |a| a.2), hz: hz.unwrap_or(c.hz), ..c })
+        }
+        Id::Listed => {
+            if m.get(0, 2).is_err() {
+                return Ok(None);
+            }
+            let Ok(r) = m.ask(1, 0, 8, &[0x5f, 0x5f, 0x32, 0x5d]) else { return Ok(v.conf) };
+            let known = model(&r[10..12]);
+            m.name.set(known.map_or("", |k| k.0));
+            known.and_then(|k| listed(k.1)).or(v.conf).map(|c| Conf { hz: speed(&r).unwrap_or(c.hz), ..c })
         }
         Id::AttackShark => {
             let r = m.ask(1, 0, 8, &[0x5f, 0x5f, 0x32, 0x5d])?;
@@ -806,14 +862,22 @@ fn describe(f: &Field, m: &Memory) -> Result<Vec<Setting>> {
 /// `max` is the highest value offered, which tells the sensors apart when the USB id does not.
 pub(super) fn fit(v: Variant, max: f64, dpi: u16) -> u16 {
     let sensor = |f: Dpi| matches!(f, Dpi::Steps(m) | Dpi::Mixed { max: m, .. } if m as f64 == max);
-    let format = if matches!(v.id, Id::Atk | Id::Common) { SENSORS.iter().map(|a| a.2).find(|f| sensor(*f)) } else { v.conf.map(|c| c.dpi) };
+    let format = match v.id {
+        Id::Atk | Id::Common => SENSORS.iter().map(|a| a.2).find(|f| sensor(*f)),
+        // The other format with that maximum rounds the same above 10000 and has wider steps below.
+        Id::Listed => Some(XS1).filter(|f| sensor(*f)),
+        _ => v.conf.map(|c| c.dpi),
+    };
     format.map_or(dpi, |f| f.fit(dpi))
 }
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
-    let m = Memory { d, v, seen: RefCell::default() };
+    let m = Memory::new(d, v);
     let Some(c) = conf(&m, v)? else { return Ok(vec![m.battery()?]) };
     let mut s = vec![];
+    if !m.name.get().is_empty() {
+        s.push(info("model", "Model", m.name.get()));
+    }
     if let Some(code) = m.value(0)? {
         let hz: Vec<u16> = RATES.iter().map(|r| r.0).filter(|r| *r <= c.hz && (*r >= 1000 || !matches!(c.dpi, Dpi::Fifties(_)))).collect();
         // The stored rate may belong to a faster receiver.
@@ -878,10 +942,10 @@ pub(super) fn charge(d: &Dev, v: Variant, last: &[Setting]) -> Result<Vec<Settin
     if matches!(v.id, Id::Locked(_)) || !last.iter().any(|s| s.id == "rate") {
         return Ok(vec![]);
     }
-    let m = Memory { d, v, seen: RefCell::default() };
+    let m = Memory::new(d, v);
     match m.get(0, 1) {
         // Without its memory, `read` still shows the battery of those.
-        Err(_) if matches!(v.id, Id::Common) => return Ok(vec![]),
+        Err(_) if matches!(v.id, Id::Common | Id::Listed) => return Ok(vec![]),
         r => drop(r?),
     }
     let mut s = vec![];
@@ -895,7 +959,7 @@ pub(super) fn charge(d: &Dev, v: Variant, last: &[Setting]) -> Result<Vec<Settin
 }
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
-    let m = Memory { d, v, seen: RefCell::default() };
+    let m = Memory::new(d, v);
     let Some(c) = conf(&m, v)? else { return invalid("unknown setting") };
     match id {
         "profile" => return m.ask(0x0f, 0, 1, &[i.n as u8 - 1]).map(drop),
@@ -1277,6 +1341,47 @@ mod tests {
         let only = |m: &mut Mem, b: &[u8]| if b[1] == 4 { answer(m, b) } else { vec![frame(&[8, b[1], 1])] };
         let mut m = Sim::new(crazy(), only).mouse(Proto::Compx(COMMON));
         assert_eq!(m.all().iter().map(|s| s.id).collect::<Vec<_>>(), ["battery"]);
+    }
+
+    #[test]
+    fn models() {
+        for l in MODELS.lines() {
+            let b: Vec<&str> = l.split('\t').collect();
+            let ident = [b[0].parse().unwrap(), b[1].parse().unwrap()];
+            assert!(model(&ident) == Some((b[2], b[3])) && (b[3].is_empty() || listed(b[3]).is_some()), "{l}");
+        }
+        let named = |v, c, n| mouse(v, Mem { ident: (c, n, 3), ..crazy() });
+        // Each sensor of the Pulsar mice, as PulsarBattery stores it.
+        let mut m = named(PULSAR, 0x57, 1);
+        assert_eq!((m.val("model"), m.val("dpi_1")), (json!("Pulsar X2 CrazyLight"), json!(400)));
+        stores(&mut m, "dpi_1", json!(30100), &[&[0, 0x0c, 4, 0x64, 0x64, 0x33, 0x5a]]);
+        m.round(&[]);
+        let mut m = named(PULSAR, 0x57, 68);
+        assert_eq!((m.val("dpi_1"), m.fit("dpi_1", 30050)), (json!(2000), 30100));
+        stores(&mut m, "dpi_1", json!(30100), &[&[0, 0x0c, 4, 0x2c, 0x2c, 0x55, 0xa8]]);
+        m.round(&[]);
+        let mut mem = Mem { ident: (0x57, 111, 3), ..crazy() };
+        (0..4).for_each(|i| mem.put(0x1b00 + 6 * i, &[0x3f, 6, 0x3f, 6, 0]));
+        let mut m = mouse(PULSAR, mem);
+        assert_eq!((m.val("model"), m.val("dpi_1")), (json!("Pulsar X5"), json!(1600)));
+        m.round(&[]);
+        // DAREU, as in its dareu-hub.
+        let mut m = named(DAREU, 10, 11);
+        assert_eq!((m.val("model"), m.val("rate")), (json!("DAREU A950 AIR"), json!(2000)));
+        stores(&mut m, "dpi_1", json!(30000), &[&[0, 0x0c, 4, 0x57, 0x57, 0x88, 0x1f]]);
+        m.round(&[]);
+        // A model whose sensor is not known, and one that is not in the table.
+        let mut m = named(DAREU, 10, 50);
+        assert!(m.val("model") == json!("DAREU AE7") && !m.has("dpi_1"));
+        m.round(&[]);
+        let mut m = named(PULSAR_8K, 200, 1);
+        assert!(!m.has("model") && m.val("dpi_1") == json!(400) && m.has("turbo"));
+        m.round(&[]);
+        for v in [PULSAR, DAREU] {
+            let mut m = named(v, 200, 1);
+            assert!(!m.has("model") && !m.has("dpi_1") && m.has("motion_sync"));
+            m.round(&[]);
+        }
     }
 
     #[test]
