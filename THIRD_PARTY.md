@@ -347,14 +347,15 @@ NOTICE of Contour: Contour. Copyright 2026 Chronosaur. This product includes the
 | [winnow](https://github.com/winnow-rs/winnow) | 1.0.5 | MIT |
 | [x11rb](https://github.com/psychon/x11rb) | 0.14.0 | MIT OR Apache-2.0 |
 | [x11rb-protocol](https://github.com/psychon/x11rb) | 0.14.0 | MIT OR Apache-2.0 |
-| [zbus](https://github.com/z-galaxy/zbus/) | 6.9.0 | MIT |
-| [zbus_macros](https://github.com/z-galaxy/zbus/) | 6.9.0 | MIT |
-| [zbus_utils](https://github.com/z-galaxy/zbus/) | 6.2.0 | MIT |
+| [zbus](https://github.com/z-galaxy/zbus/) | 6.12.0 | MIT |
+| [zbus_macros](https://github.com/z-galaxy/zbus/) | 6.12.0 | MIT |
+| [zbus_utils](https://github.com/z-galaxy/zbus/) | 6.3.0 | MIT |
 | [zcheapstr](https://github.com/z-galaxy/zcheapstr/) | 1.4.0 | MIT |
 | [zmij](https://github.com/dtolnay/zmij) | 1.0.23 | MIT |
-| [zocket](https://github.com/z-galaxy/zocket) | 0.2.1 | MIT |
-| [zoter](https://github.com/z-galaxy/zoter) | 0.3.0 | MIT |
+| [zocket](https://github.com/z-galaxy/zocket) | 0.3.0 | MIT |
+| [zoter](https://github.com/z-galaxy/zoter) | 0.3.1 | MIT |
 | [zruntime](https://github.com/z-galaxy/zruntime) | 0.2.5 | MIT |
+| [zruntime](https://github.com/z-galaxy/zruntime) | 0.3.1 | MIT |
 
 The [Rust](https://github.com/rust-lang/rust) standard library is distributed under MIT OR Apache-2.0.
 
@@ -3500,7 +3501,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## zbus 6.9.0, zbus_macros 6.9.0, zbus_utils 6.2.0
+## zbus 6.12.0, zbus_macros 6.12.0, zbus_utils 6.3.0
 
 ~~~text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -3560,7 +3561,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## zocket 0.2.1
+## zocket 0.3.0
 
 ~~~text
 Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
@@ -3590,7 +3591,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~
 
-## zoter 0.3.0
+## zoter 0.3.1
 
 ~~~text
 Copyright (c) 2026 Zeeshan Ali Khan & zoter contributors
@@ -3652,6 +3653,43 @@ DEALINGS IN THE SOFTWARE.
 The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
 benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
 (https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+
+Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
+~~~
+
+## zruntime 0.3.1
+
+~~~text
+Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The broadcast channel (`src/broadcast/` and `src/sync/broadcast.rs`), its tests
+(`src/tests/broadcast.rs`) and its benchmark (`benches/broadcast.rs`) come from the
+async-broadcast crate (https://github.com/smol-rs/async-broadcast), under the license above and
+this notice:
 
 Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 ~~~
