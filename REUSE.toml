@@ -13,6 +13,12 @@ SPDX-FileCopyrightText = "2026 IvelianK"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
+path = "src/keyboards/royuan.tsv"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 JR Lanteigne", "2026 IvelianK"]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
 path = "src/keyboards/witmod_he.tsv"
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 vibudh007", "2026 IvelianK"]

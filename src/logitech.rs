@@ -10,6 +10,7 @@ use crate::device::*;
 use crate::buttons::Buttons;
 use crate::hidpp;
 use crate::logitech_memory::Memory;
+use crate::logitech_old;
 use hidapi::{DeviceInfo, HidApi, HidDevice};
 use serde_json::{Value, json};
 use std::{collections::HashMap, rc::Rc};
@@ -46,6 +47,10 @@ pub fn link(d: &DeviceInfo) -> Option<Link> {
 
 pub(crate) trait Wire {
     fn request(&self, addr: u8, index: u8, func: u8, args: &[u8], idempotent: bool) -> std::result::Result<Vec<u8>, hidpp::Error>;
+    /// Register of HID++ 1.0.
+    fn register(&self, _addr: u8, _sub: u8, _register: u8, _args: &[u8]) -> std::result::Result<Vec<u8>, hidpp::Error> {
+        Err(hidpp::Error::NoReply)
+    }
     fn reconnected(&self) -> bool;
 }
 
@@ -61,6 +66,12 @@ impl Wire for Port {
         let replies: Vec<&HidDevice> = std::iter::once(&self.out).chain(&self.short).chain(&self.wide).collect();
         let out = self.wide.as_ref().filter(|_| args.len() > hidpp::LEN - 4).unwrap_or(&self.out);
         hidpp::request(out, &replies, addr, index, func, args, idempotent)
+    }
+
+    fn register(&self, addr: u8, sub: u8, register: u8, args: &[u8]) -> std::result::Result<Vec<u8>, hidpp::Error> {
+        let replies: Vec<&HidDevice> = std::iter::once(&self.out).chain(&self.short).collect();
+        let out = self.short.as_ref().filter(|_| sub != hidpp::SET_LONG).unwrap_or(&self.out);
+        hidpp::register(out, &replies, addr, sub, register, args)
     }
 
     fn reconnected(&self) -> bool {
@@ -88,6 +99,10 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
     let same = |s: &&DeviceInfo| (s.vendor_id(), s.product_id(), s.interface_number(), s.serial_number()) == (d.vendor_id(), d.product_id(), d.interface_number(), d.serial_number());
     let side = |page, usage: u16| all.iter().filter(same).find(|s| s.path() != d.path() && s.usage_page() == page && s.usage() & 0xff == usage).and_then(|s| crate::device::open(api, s).ok());
     let port = Rc::new(Port { out: crate::device::open(api, d).map_err(io)?, short: side(0xff00, 1), wide: side(0xff43, 4) });
+    let wire: Rc<dyn Wire> = port.clone();
+    if let Some(old) = logitech_old::wired(&wire, d.product_id()) {
+        return Ok(vec![Box::new(old)]);
+    }
     let mut out: Devices = Vec::new();
     for &addr in long(d).unwrap_or(&[]) {
         match Logitech::new(port.clone(), addr, d.product_id()) {
@@ -97,7 +112,9 @@ fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
             }
             Err(Error::Io(e)) => return Err(Error::Io(e)),
             Err(_) => {
-                if let Some(p) = Paired::find(&port, addr, d.product_id()) {
+                if let Some(old) = logitech_old::paired(&wire, addr, d.product_id()) {
+                    out.push(Box::new(old));
+                } else if let Some(p) = Paired::find(&port, addr, d.product_id()) {
                     out.push(Box::new(p));
                 }
             }
@@ -239,7 +256,7 @@ fn volts_to_percent(mv: u16) -> u8 {
 }
 
 /// Level, next level and state. It only knows a few levels, and none while charging.
-fn old_battery(r: &[u8]) -> Option<String> {
+pub(crate) fn old_battery(r: &[u8]) -> Option<String> {
     match (r[0], matches!(r[2], 1..=4)) {
         (0, true) => Some("Charging".into()),
         (0, false) => None,

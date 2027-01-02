@@ -7,7 +7,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Mouse table: USB id, how to talk to it and which protocol it uses.
 
-use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, kludge, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, pending::Variant as P, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::Variant as R, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx, mats::{Chroma, Variant as Mat, Wave}, cherry, royuan::{Brand::*, Variant as Royuan}};
+use super::{At::*, Model, Proto, aerox, asus::{self, ACE, AIM, Battery::*, C_OFF, CONF, Conf, FAST, Leds, Lift::{Old as OldLift, Plain}, Lights, Link, Pick}, aurora::{self, Variant::{Lamzu, WlReceiver, Wlmouse}}, compx, corsair_legacy, corsair::{self, LIFT, LIFT_LOW, LIFT_PLAIN, Lift}, endgame::{Gen::*, Variant::{self as Egg, Receiver, Wired, Wireless}}, esports::Variant as E, evga, fusion::{self, Variant as F}, gseries::Variant as G, hyperx::Variant as H, keychron::Variant as K, kludge, lights::Variant as L, mchose::{self, Variant as Mchose}, others::Variant as O, pending::Variant as P, rapoo::Variant as Rapoo, redragon::Variant as Red, roccat::{Variant as R, older}, shark::Variant as Shark, steel_buttons as table, steelseries::{Dpi, Old, Variant as S}, yjx::Variant as Yjx, mats::{Chroma, Variant as Mat, Wave}, cherry, royuan::{Brand::*, Variant as Royuan}};
 
 const fn m(vid: u16, pid: u16, name: &'static str, at: super::At, proto: Proto) -> Model {
     Model { vid, pid, name, at, proto }
@@ -335,12 +335,22 @@ pub const MODELS: &[Model] = &[
     m(0x36b7, 0xfd16, "Redragon Impact SE", Page(2, 0xffa0), Proto::Redragon(Red::ImpactSe)),
     m(0x04d9, 0xfa58, "Mars Gaming MM4", Report(4), Proto::Other(O::MarsGaming)),
     roccat(0x2e22, "ROCCAT Kone XTD", Report(7), R::KoneXtd),
+    roccat(0x2e23, "ROCCAT Kone XTD Optical", Report(7), R::KoneXtdOptical),
+    roccat(0x2d51, "ROCCAT Kone+", Report(7), R::KonePlus),
+    roccat(0x2d5a, "ROCCAT Savu", Report(7), R::Older(&older::SAVU)),
+    roccat(0x2d50, "ROCCAT Kova+", Report(7), R::Older(&older::KOVA_PLUS)),
+    roccat(0x2c24, "ROCCAT Pyra", Report(7), R::Older(&older::PYRA)),
+    roccat(0x2cf6, "ROCCAT Pyra Wireless", Report(7), R::Older(&older::PYRA)),
+    roccat(0x2e7c, "ROCCAT Nyth Black", Report(7), R::Older(&older::NYTH)),
+    roccat(0x2e7d, "ROCCAT Nyth White", Report(7), R::Older(&older::NYTH)),
+    roccat(0x2c38, "ROCCAT Kiro", Report(6), R::Older(&older::KIRO)),
     roccat(0x2dbe, "ROCCAT Kone Pure", Report(7), R::KonePure),
     roccat(0x2dc2, "ROCCAT Kone Pure Optical", Report(7), R::KonePure),
     roccat(0x2dcb, "ROCCAT Kone Pure Military", Report(7), R::KonePure),
     roccat(0x2e24, "ROCCAT Kone EMP", Report(7), R::KoneEmp),
-    roccat(0x2cee, "ROCCAT Kova", Exact(0, 0x0b, 0), R::Kova),
-    roccat(0x2cef, "ROCCAT Kova White", Exact(0, 0x0b, 0), R::Kova),
+    roccat(0x2cee, "ROCCAT Kova", Exact(0, 0x0b, 0), R::Older(&older::KOVA_2016)),
+    roccat(0x2cef, "ROCCAT Kova White", Exact(0, 0x0b, 0), R::Older(&older::KOVA_2016)),
+    roccat(0x2cf0, "ROCCAT Kova Black", Exact(0, 0x0b, 0), R::Older(&older::KOVA_2016)),
     roccat(0x2c8b, "ROCCAT Kone XP", Exact(3, 0xff01, 1), R::KoneXp),
     roccat(0x2e27, "ROCCAT Kone AIMO", Report(7), R::Aimo),
     roccat(0x2e2c, "ROCCAT Kone AIMO Remastered", Page(0, 0x0b), R::AimoRemastered),

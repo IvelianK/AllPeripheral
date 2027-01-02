@@ -54,9 +54,27 @@ pub fn request(out: &HidDevice, replies: &[&HidDevice], dev: u8, index: u8, func
     exchange(out, replies, &req, if idempotent { 3 } else { 1 })
 }
 
+/// What to do with a register of HID++ 1.0. All but the last go in a short report.
+pub const SET: u8 = 0x80;
+pub const GET: u8 = 0x81;
+pub const SET_LONG: u8 = 0x82;
+pub const GET_LONG: u8 = 0x83;
+
+/// Values are absolute, so it can be repeated. `out` is the collection of the long reports for `SET_LONG` and that of the short ones otherwise.
+pub fn register(out: &HidDevice, replies: &[&HidDevice], dev: u8, sub: u8, register: u8, args: &[u8]) -> Result<Vec<u8>, Error> {
+    let (id, len) = if sub == SET_LONG { (0x11, LEN) } else { (0x10, 7) };
+    if args.len() > len - 4 {
+        return Err(Error::TooLong);
+    }
+    let mut req = vec![0; len];
+    req[..4].copy_from_slice(&[id, dev, sub, register]);
+    req[4..4 + args.len()].copy_from_slice(args);
+    exchange(out, replies, &req, 3)
+}
+
 /// Reads a long register from the receiver (HID++ 1.0), which only accepts short reports.
 pub fn receiver_info(short: &HidDevice, replies: &[&HidDevice], sub: u8) -> Result<Vec<u8>, Error> {
-    exchange(short, replies, &[0x10, 0xff, 0x83, 0xb5, sub, 0, 0], 3)
+    register(short, replies, 0xff, GET_LONG, 0xb5, &[sub])
 }
 
 fn exchange(out: &HidDevice, replies: &[&HidDevice], req: &[u8], tries: u8) -> Result<Vec<u8>, Error> {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every model of every table, against devices that answer anything, and the files made from those tables: `docs/devices.md` and the udev rules.
 
-use crate::{decks, device::*, gamepads, headsets, keyboards, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via, via_known};
+use crate::{decks, device::*, gamepads, headsets, keyboards, logitech_old, madlions, mice, razer_boards, razer_keyboard, razer_lights, razer_mice, razer_mouse, service, via, via_known};
 use serde_json::{Map, Value, json};
 use std::{
     cell::{Cell, RefCell},
@@ -536,6 +536,13 @@ impl crate::logitech::Wire for Hostile {
         let top = [3, 8, 256][self.dice(3)];
         Ok((0..60).map(|_| self.dice(top) as u8).collect())
     }
+    fn register(&self, addr: u8, sub: u8, register: u8, args: &[u8]) -> std::result::Result<Vec<u8>, crate::hidpp::Error> {
+        self.sent(&[&[addr, sub, register], args].concat());
+        if self.wire.mute.get() {
+            return Err(crate::hidpp::Error::NoReply);
+        }
+        self.request(addr, 0, 0, args, true)
+    }
     fn reconnected(&self) -> bool {
         false
     }
@@ -544,7 +551,7 @@ impl crate::logitech::Wire for Hostile {
 pub(crate) type Open = fn(usize, Hostile) -> Box<dyn Driver>;
 
 /// Each table: how many models it has and how to open one.
-pub(crate) fn tables() -> [(usize, Open); 9] {
+pub(crate) fn tables() -> [(usize, Open); 10] {
     [
         (mice::models::MODELS.len(), |i, p| mice::fake(i, Box::new(p))),
         (headsets::models::MODELS.len(), |i, p| headsets::fake(i, Box::new(p))),
@@ -555,6 +562,7 @@ pub(crate) fn tables() -> [(usize, Open); 9] {
         (razer_mice::MODELS.len(), |i, p| razer_mouse::fake(i, p)),
         (gamepads::count(), |i, p| gamepads::fake(i, p)),
         (decks::count(), |i, p| decks::fake(i, p)),
+        (logitech_old::MODELS.len(), |i, p| logitech_old::fake(i, p)),
     ]
 }
 
@@ -579,6 +587,7 @@ fn listed(boards: &[(u16, u16, String, Vec<&'static str>)], table: usize, i: usi
         6 => razer_mouse::offers(&razer_mice::MODELS[i]),
         7 => gamepads::listed()[i].3.clone(),
         8 => decks::listed()[i].3.clone(),
+        9 => logitech_old::MODELS[i].says().2,
         _ => boards.get(i).map(|b| b.3.clone()).unwrap_or_default(),
     })
 }
@@ -732,7 +741,7 @@ fn word(id: &str) -> &'static str {
         "profile" | "edited_profile" => "Profiles",
         "lod" | "motion_sync" | "angle_snap" | "ripple" | "sensor" | "max_fps" | "lift" | "landing" | "rotation" | "mode" | "glass" | "scan" | "acceleration" | "deceleration" => "Sensor",
         "debounce" | "debounce_up" | "wheel_debounce" | "button_response" | "slamclick" => "Debounce",
-        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "wheel_tilt" | "invert_scroll" => "Scroll wheel",
+        "scroll_speed" | "wheel" | "wheel_mode" | "wheel_accel" | "wheel_accel_level" | "wheel_smart" | "wheel_smart_level" | "wheel_feel" | "wheel_invert" | "wheel_tilt" | "invert_scroll" | "hires_scroll" => "Scroll wheel",
         "turbo" | "turbo_time" | "high_speed" | "low_latency" | "tachyon" => "Performance mode",
         "fan" => "Fan",
         "saver" => "Battery saver",
@@ -751,7 +760,8 @@ fn word(id: &str) -> &'static str {
         "hearing" | "hearing_mode" | "hearing_level" => "Sound detail",
         "voice" | "voice_language" | "prompts" | "prompts_volume" | "prompts_buttons" => "Voice prompts",
         "noise" | "rotate_mute" => "Microphone",
-        "effect" | "brightness" | "dark" => "Lighting",
+        "effect" | "brightness" | "dark" | "hand_detection" => "Lighting",
+        "fn_swap" => "Fn keys",
         _ if id.starts_with("stick_") => "Sticks",
         _ if id.starts_with("trigger_") => "Triggers",
         _ if id.starts_with("vibration") => "Vibration",
@@ -804,9 +814,10 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
         SteelSeries(S::V4) => vec!["rate dpi_1 light battery buttons"],
         Shark(v) => [vec!["profile rate dpi_1 debounce angle_snap ripple sleep battery"], shark::offers(v)].concat(),
         SinoWealth => vec!["profile rate debounce dpi_1 buttons light"],
-        Roccat(R::KoneXtd) => vec!["profile rate dpi_1 light buttons macros"],
+        Roccat(R::KoneXtd | R::KoneXtdOptical | R::KonePlus) => vec!["profile rate dpi_1 light buttons macros"],
         Roccat(R::KonePure) => vec!["profile rate dpi_1 buttons macros"],
         Roccat(R::KoneEmp) => vec!["profile rate dpi_1 light buttons"],
+        Roccat(R::Older(t)) => t.offers(),
         Roccat(R::Tyon) => vec!["profile rate dpi_1 light buttons"],
         Roccat(R::KoneXp) => vec!["profile light buttons"],
         Roccat(R::Aimo) => vec!["dpi_1 light buttons"],
@@ -1066,6 +1077,10 @@ fn entries() -> Vec<Entry> {
     for (vid, pid, name, what) in decks::listed() {
         add(DECK, vid, Some(pid), name.into(), what);
     }
+    for (pid, m) in logitech_old::listed() {
+        let (kind, name, what) = m.says();
+        add(kind, 0x046d, pid, name.into(), what);
+    }
     // It names itself.
     add("Mouse", 0x046d, None, "Logitech PRO X SUPERLIGHT 2c".into(), vec!["dpi rate lod buttons macros profile battery"]);
     out
@@ -1102,8 +1117,8 @@ fn rows() -> Vec<Entry> {
 const DECK: &str = "Stream controller";
 
 fn brand(name: &str) -> &str {
-    const LONG: [&str; 17] = [
-        "Anne Pro", "Ant Esports", "Ardor Gaming", "Attack Shark", "BIGBIG WON", "Cooler Master", "Dark Project", "Das Keyboard", "Endgame Gear", "FL ESPORTS", "Force One", "Fractal Design", "Mad Catz", "Mad Dog", "Mars Gaming", "Red Square", "Turtle Beach",
+    const LONG: [&str; 23] = [
+        "Anne Pro", "Ant Esports", "Ardor Gaming", "Attack Shark", "BIGBIG WON", "Cooler Master", "Dark Project", "Das Keyboard", "Deadly Inputor", "Endgame Gear", "Evie Studio", "FL ESPORTS", "Fire Phoenix", "Force One", "Fractal Design", "Hawk Gaming", "KiiBoom", "Luminkey", "Mad Catz", "Mad Dog", "Mars Gaming", "Red Square", "Turtle Beach",
     ];
     if let Some(b) = LONG.iter().find(|b| name.starts_with(**b)) {
         return b;
@@ -1112,7 +1127,7 @@ fn brand(name: &str) -> &str {
         "ASTRO" => "Logitech",
         "Plantronics" => "Poly",
         "Cherry" => "CHERRY",
-        "Holtek" | "N5312A" | "Keyboard" | "AGK75" | "Mi60" | "H60" | "SK61HE" => "Other",
+        "Holtek" | "N5312A" | "Keyboard" | "AGK75" | "AGK87" | "E7" | "Mi60" | "H60" | "SK61HE" | "SUPER68" | "SUPER75" => "Other",
         b => b,
     }
 }
@@ -1201,10 +1216,11 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 ";
 
 /// Vendor ids of chip makers, used by many brands, and of companies that make much more than peripherals.
-const SHARED: [u16; 66] = [
+const SHARED: [u16; 74] = [
     0x0100, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0a00, 0x0b00, 0x0c00, 0x0fd9, 0x1200, 0x1500, 0x5548, 0x6602, 0x6603, // Elgato and the makers of decks
     0x03f0, 0x0416, 0x045e, 0x048d, 0x04d8, 0x04d9, 0x04f2, 0x054c, 0x05ac, 0x060b, 0x093a, 0x0a12, 0x0c45, 0x0db0, 0x1189, 0x11c0, 0x125f, 0x12cf, 0x1462, 0x17ef, 0x1915, 0x195d, 0x19f5, 0x1a2c, 0x1ca3, 0x1ea7, 0x1fc9, 0x22d4, 0x248a, 0x249a,
-    0x258a, 0x25a7, 0x2dc8, 0x2ea8, 0x30fa, 0x3151, 0x320f, 0x32c2, 0x3511, 0x3554, 0x36b7, 0x36bc, 0x372e, 0x3938, 0x413c, 0x413d, 0x4a4c, 0x4e53, 0x514c, 0xa8a4, 0xa8a5,
+    0x258a, 0x25a7, 0x2dc8, 0x2ea8, 0x30fa, 0x3151, 0x320f, 0x32c2, 0x3511, 0x3554, 0x36b7, 0x36bc, 0x372e, 0x3938, 0x413c, 0x413d, 0x4a4c, 0x4e53, 0x514c, 0xa8a4, 0xa8a5, // Those of ROYUAN
+    0x0461, 0x14a5, 0x3121, 0x331a, 0x38a9, 0x39a8, 0x39ab, 0x54ab,
 ];
 
 fn rules() -> String {

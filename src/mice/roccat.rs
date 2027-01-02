@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2010-2019 Stefan Achatz
 // SPDX-FileCopyrightText: 2015 Red Hat, Inc.
 // SPDX-FileCopyrightText: 2021 Alexandre Laurent
 // SPDX-FileCopyrightText: 2022 Gustash
@@ -12,19 +13,22 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later AND MIT
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! ROCCAT Kone, Kova and Burst. Settings from libratbag; lights from OpenRGB.
+//! ROCCAT Kone, Kova and Burst. Settings from libratbag and roccat-tools; lights from OpenRGB.
 //! The mouse stores each profile in blocks, which are read whole and written back with a single field changed.
 
 use super::*;
 use crate::macros::{Event, Macro};
 
+pub mod older;
+
 #[derive(Clone, Copy, PartialEq)]
 pub enum Variant {
     KoneXtd,
+    KoneXtdOptical,
+    KonePlus,
     KonePure,
     KoneEmp,
-    /// Lights only, stored in a block.
-    Kova,
+    Older(&'static older::Table),
     KoneXp,
     Aimo,
     AimoRemastered,
@@ -64,6 +68,14 @@ struct Lights {
     count: usize,
     flows: &'static [&'static str],
     modes: &'static [Mode],
+    help: &'static str,
+}
+
+impl Lights {
+    /// Its status byte holds more than whether they are lit.
+    fn shared(&self) -> bool {
+        !matches!(self.on, 0x0f | 0xff)
+    }
 }
 
 type Mode = (EffectOpt, u8);
@@ -79,25 +91,22 @@ fn layout(v: Variant) -> Layout {
     let kone = Layout { len: 43, sum: true, x: 7, y: 13, current: 12, rate: 19, dpi: (200, 8200), lights: None, map_len: 77, buttons: 24 };
     let lights = Lights {
         status: 0x14, on: 0x0f, off: 0, flow: 0x16, mode: 0x17, speed: 0x18, colors: (0x1a, 4), count: 4, flows: &["No movement", "All together", "Up", "Down", "Leftward", "Rightward"],
-        modes: &[NONE, FIXED, BLINK, BREATH, HEART],
+        modes: &[NONE, FIXED, BLINK, BREATH, HEART], help: "",
     };
     match v {
         KoneXtd => Layout { lights: Some(lights), ..kone },
+        KoneXtdOptical => Layout { dpi: (100, 6400), lights: Some(lights), ..kone },
+        KonePlus => Layout { dpi: (100, 6000), lights: Some(lights), ..kone },
         KonePure => Layout { len: 31, sum: false, dpi: (200, 5000), map_len: 59, buttons: 18, ..kone },
-        KoneEmp => Layout {
+        _ => Layout {
             len: 41, y: 12, current: 17, rate: 18, dpi: (100, 12000), map_len: 71, buttons: 22,
             lights: Some(Lights { status: 19, on: 0xff, off: 0xf0, flow: 20, mode: 21, speed: 22, colors: (24, 4), flows: &["No movement", "Color cycle"], ..lights }),
-            ..kone
-        },
-        _ => Layout {
-            len: 28, buttons: 0,
-            lights: Some(Lights { status: 14, on: 0x33, off: 0x30, flow: 15, mode: 16, speed: 17, colors: (23, -4), count: 2, flows: &["No movement", "Color cycle"], modes: &KOVA }),
             ..kone
         },
     }
 }
 
-/// One color for the wheel and another for the strip.
+/// One color for each light.
 const KOVA: [Mode; 4] = [NONE, (fx("static", "Static", 2, false, false), 1), (fx("blink", "Blink", 2, true, false), 2), (fx("breathing", "Breathing", 2, true, false), 3)];
 const KOVA_BITS: u8 = 0x03;
 
@@ -183,9 +192,13 @@ fn store(d: &Dev, mut b: Vec<u8>, checked: bool, p: u8) -> Result<()> {
     ready(d, 3, 10, 10)
 }
 
-/// DPI units: steps of 50, or steps of 100 starting at 100.
+/// DPI units: steps of 50, steps of 100, or steps of 100 starting at 100.
 fn dpi(v: Variant, raw: u8) -> u16 {
-    if v == KoneEmp { raw as u16 * 100 + 100 } else { raw as u16 * 50 }
+    match v {
+        KoneEmp => raw as u16 * 100 + 100,
+        KonePlus => raw as u16 * 100,
+        _ => raw as u16 * 50,
+    }
 }
 
 fn colors(b: &[u8], (at, gap): (usize, isize), count: usize) -> Vec<[u8; 3]> {
@@ -196,7 +209,7 @@ fn light_read(l: &Lights, b: &[u8], out: &mut Vec<Setting>) {
     let e: Vec<EffectOpt> = l.modes.iter().map(|m| m.0.clone()).collect();
     let c = colors(b, l.colors, l.count);
     let two = l.count == 2;
-    let value = if b[l.status] & 0x0f == 0 || l.on == 0x33 && b[l.status] & KOVA_BITS == 0 {
+    let value = if b[l.status] & 0x0f == 0 || l.shared() && b[l.status] & KOVA_BITS == 0 {
         json!({"effect": "off", "colors": []})
     } else {
         match l.modes.iter().find(|m| m.1 != 0 && m.1 == b[l.mode]) {
@@ -212,8 +225,7 @@ fn light_read(l: &Lights, b: &[u8], out: &mut Vec<Setting>) {
             None => Value::Null,
         }
     };
-    let help = if two { "The first color is for the wheel and the second for the strip." } else { "" };
-    out.push(known(Setting { help, ..effect("light", "Effect", &e) }, value));
+    out.push(known(Setting { help: l.help, ..effect("light", "Effect", &e) }, value));
     out.push(known(choice("light_flow", LIGHT, "Color movement", l.flows), b[l.flow]));
 }
 
@@ -223,8 +235,8 @@ fn light_write(l: &Lights, b: &mut [u8], id: &str, i: &Input) -> Result<()> {
         return Ok(());
     }
     let Some(m) = l.modes.iter().find(|m| m.0.value == i.effect) else { return invalid("unknown effect") };
-    // On the Kova the same byte holds other settings.
-    b[l.status] = match (l.on == 0x33, m.1 == 0) {
+    // On some the same byte holds other settings.
+    b[l.status] = match (l.shared(), m.1 == 0) {
         (true, off) => b[l.status] & !KOVA_BITS | if off { l.off } else { l.on },
         (false, true) => l.off,
         (false, false) => l.on,
@@ -242,16 +254,10 @@ fn light_write(l: &Lights, b: &mut [u8], id: &str, i: &Input) -> Result<()> {
     }
     for n in 0..l.count {
         let at = l.colors.0.wrapping_add_signed(n as isize * l.colors.1);
-        b[at - 1] = if l.status == 19 { 0x1e } else { 0 };
+        b[at - 1] = if l.on == 0xff { 0x1e } else { 0 };
         b[at..at + 3].copy_from_slice(if l.count == 2 && n == 1 { &i.color2 } else { &i.color });
     }
     Ok(())
-}
-
-fn kova(d: &Dev, l: &Layout) -> Result<Vec<u8>> {
-    d.set(&[4, 0, 0x80], 3)?;
-    let b = d.get(6, l.len, l.len)?;
-    if b[l.len - 2..] == sum(&b) { Ok(b) } else { rejected("the configuration did not arrive complete") }
 }
 
 pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
@@ -263,11 +269,7 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
         Aimo => return aimo::read(d, &aimo::FIRST),
         AimoRemastered => return aimo::read(d, &aimo::REMASTERED),
         Tyon => return tyon::read(d),
-        Kova => {
-            let mut s = Vec::new();
-            light_read(l.lights.as_ref().unwrap(), &kova(d, &l)?, &mut s);
-            return Ok(s);
-        }
+        Older(t) => return older::read(d, t),
         _ => {}
     }
     let p = active(d, 3)?;
@@ -277,15 +279,16 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     if (b[l.current] as usize) < SLOTS {
         s.push(info("dpi_stage", "Active DPI stage", (b[l.current] + 1).to_string()));
     }
-    let step = if v == KoneEmp { 100 } else { 50 };
+    let step = if matches!(v, KoneXtd | KonePure) { 50 } else { 100 };
     s.extend((0..SLOTS).filter(|i| b[6] & (1 << i) != 0).map(|i| known(stage(i, l.dpi.0, l.dpi.1, step), dpi(v, b[l.x + i]))));
     if let Some(l) = &l.lights {
         light_read(l, &b, &mut s);
     }
     let now = codes(v, &m, l.buttons);
-    let layers = if v == KoneEmp { LAYERS } else { ALONE };
+    let layers = if now.len() > 1 { LAYERS } else { ALONE };
     let mut names = NAMES;
     let known: &[&str] = match v {
+        KonePlus | KoneXtdOptical => &["Left", "Right", "Wheel", "Forward", "Back", "Scroll left", "Scroll right", "Scroll up", "Scroll down", "DPI up", "DPI down", "Top button"],
         KoneXtd => &["Left", "Right", "Wheel", "Forward", "Back", "Scroll left", "Scroll right", "DPI up", "DPI down"],
         KonePure => &["Left", "Right", "Wheel", "Forward", "Back"],
         _ => &["Left", "Right", "Wheel"],
@@ -295,15 +298,19 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     if has_macros(v) {
         let help = "Macro 1 replaces the function of Forward, macro 2 that of Back and so on, in the order of the buttons. Saved in the mouse, unencrypted: do not record passwords. Many online games ban macros.";
         let kind = Kind::Macros { keys: usages::all(), max: (l.buttons - FIXED_BUTTONS) as u8, repeat: false, taken: vec![] };
-        s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(d, p, &now[0])?)));
+        s.push(with(unread("macros", "Macros", "Profile macros", kind, help), json!(macros_of(d, p, &now.concat())?)));
     }
     Ok(s)
 }
 
-/// After the buttons, the EMP stores what they do with Easy-Shift.
+/// After the buttons, some store what they do with Easy-Shift.
 fn codes(v: Variant, m: &[u8], n: usize) -> Vec<Vec<u32>> {
     let all: Vec<u32> = (0..n).map(|i| m[3 + 3 * i] as u32).collect();
-    all.chunks(if v == KoneEmp { 11 } else { n }).map(<[u32]>::to_vec).collect()
+    all.chunks(match v {
+        KoneEmp => 11,
+        KonePlus | KoneXtdOptical => 12,
+        _ => n,
+    }).map(<[u32]>::to_vec).collect()
 }
 
 const MACRO: u32 = 48;
@@ -313,7 +320,7 @@ const MACRO_KEYS: usize = 500;
 const FIXED_BUTTONS: usize = 3;
 
 fn has_macros(v: Variant) -> bool {
-    matches!(v, KoneXtd | KonePure)
+    matches!(v, KoneXtd | KoneXtdOptical | KonePlus | KonePure)
 }
 
 fn macro_encode(p: u8, button: u8, m: &Macro) -> Result<Vec<u8>> {
@@ -407,13 +414,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
         Aimo => return aimo::write(d, &aimo::FIRST, id, i),
         AimoRemastered => return aimo::write(d, &aimo::REMASTERED, id, i),
         Tyon => return tyon::write(d, id, i),
-        Kova => {
-            let mut b = kova(d, &l)?;
-            light_write(l.lights.as_ref().unwrap(), &mut b, id, i)?;
-            let s = sum(&b);
-            b[l.len - 2..].copy_from_slice(&s);
-            return d.set(&b, l.len);
-        }
+        Older(t) => return older::write(d, t, id, i),
         _ => {}
     }
     if id == "profile" {
@@ -435,7 +436,11 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     }
     let mut b = settings(d, &l, p)?;
     if let Some(at) = place(&DPI[..SLOTS], id) {
-        let raw = if v == KoneEmp { i.n / 100 - 1 } else { i.n / 50 } as u8;
+        let raw = match v {
+            KoneEmp => i.n / 100 - 1,
+            KonePlus => i.n / 100,
+            _ => i.n / 50,
+        } as u8;
         (b[l.x + at], b[l.y + at]) = (raw, raw);
     } else if id == "rate" {
         b[l.rate] = RATES.iter().position(|r| *r == i.n).unwrap_or(3) as u8;
@@ -1137,19 +1142,6 @@ mod tests {
 
     #[test]
     fn lights_only() {
-        let mut b = vec![0; 28];
-        (b[0], b[1], b[3], b[14], b[16]) = (6, 28, 9, 0x43, 1);
-        let b = sealed(b);
-        let t = Test::new(Proto::Roccat(Kova), [&b]);
-        assert_eq!(val(&t, "light"), json!({"effect": "static", "colors": ["#000000", "#000000"]}));
-        let mut want = b.clone();
-        (want[14], want[16], want[17]) = (0x73, 3, 1);
-        want[23..26].copy_from_slice(&[1, 2, 3]);
-        want[19..22].copy_from_slice(&[4, 5, 6]);
-        let want = sealed(want);
-        t.replies([&b]);
-        ok(&t, "light", json!({"effect": "breathing", "colors": ["#010203", "#040506"], "speed": 1}), &[(&[4, 0, 0x80], 3), (&want, 28)]);
-
         let mut b = vec![0; 0xae];
         (b[0], b[1], b[2], b[0x1e], b[0x20], b[0xa3]) = (6, 0xae, 1, 0x0a, 200, 0x81);
         let b = sealed(b);

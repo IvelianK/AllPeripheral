@@ -42,8 +42,8 @@ mod ok_he;
 mod others;
 mod plain;
 mod roccat;
+mod roccat_old;
 mod royuan;
-mod royuan_boards;
 mod royuan_he;
 mod sonix;
 mod sonix04;
@@ -422,12 +422,12 @@ fn fits(at: (i32, u16, u16), d: (i32, u16, u16)) -> bool {
 /// Without that of the Redragon keyboards, which is already in `MODELS`.
 #[cfg(test)]
 pub(crate) fn ids() -> impl Iterator<Item = (u16, u16)> {
-    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).map(|l| (l.0, l.1)))
+    MODELS.iter().map(|m| (m.vid, m.pid)).chain(drunkdeer::ids()).chain(royuan_he::ids()).chain(aula::ids()).chain(nuphy::ids()).chain(evision::ids()).chain(alloy_origins::ids()).chain(legion::ids()).chain(macropad::ids()).chain(chilkey::listed().chain(dareu::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).chain(roccat_old::listed()).map(|l| (l.0, l.1)))
 }
 
 #[cfg(test)]
 pub(crate) fn count() -> usize {
-    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + witmod_he::count() + redragon::count() + bragi::count() + cherry::count() + 8
+    MODELS.len() + drunkdeer::count() + royuan_he::count() + aula::count() + nuphy::count() + evision::count() + legion::count() + witmod_he::count() + redragon::count() + bragi::count() + cherry::count() + roccat_old::count() + 8
 }
 
 /// How many are in `MODELS`.
@@ -463,7 +463,7 @@ pub(crate) fn listed() -> Vec<(u16, u16, String, Vec<&'static str>)> {
         });
         (m.vid, m.pid, m.name.to_string(), what)
     });
-    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).collect()
+    table.chain(drunkdeer::listed()).chain(royuan_he::listed()).chain(aula::listed()).chain(nuphy::listed()).chain(evision::listed()).chain(alloy_origins::listed()).chain(legion::listed()).chain(macropad::listed()).chain(chilkey::listed()).chain(dareu::listed()).chain(redragon::listed()).chain(bragi::listed()).chain(nuphy_io::listed()).chain(eightbitdo::listed()).chain(cherry::listed()).chain(ok_he::listed()).chain(witmod_he::listed()).chain(roccat_old::listed()).collect()
 }
 
 #[cfg(test)]
@@ -476,6 +476,7 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
         let Some(i) = i.checked_sub(nuphy::count()) else { return nuphy::fake(i, port) };
         let Some(i) = i.checked_sub(evision::count()) else { return evision::fake(i, port) };
         let Some(i) = i.checked_sub(cherry::count()) else { return cherry::fake(i, port) };
+        let Some(i) = i.checked_sub(roccat_old::count()) else { return roccat_old::fake(i, port) };
         let Some(i) = i.checked_sub(1) else { return alloy_origins::fake(port) };
         let Some(i) = i.checked_sub(1) else { return macropad::fake(port) };
         let Some(i) = i.checked_sub(1) else { return ok_he::fake(port) };
@@ -504,7 +505,7 @@ pub(crate) fn fake(i: usize, port: impl Port + 'static) -> Box<dyn Driver> {
 }
 
 pub fn links(all: &[DeviceInfo]) -> impl Iterator<Item = Link> {
-    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| nuphy_io::link(d)).or_else(|| evision::link(d)).or_else(|| cherry::link(d)).or_else(|| ok_he::link(d)).or_else(|| witmod_he::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)).or_else(|| bragi::link(d)).or_else(|| eightbitdo::link(d)))).chain(redragon::link(all))
+    MODELS.iter().filter_map(|m| locate(all, m)).map(|d| Link { key: d.path().to_string_lossy().into_owned(), open }).chain(all.iter().filter_map(|d| wooting::link(d).or_else(|| drunkdeer::link(d)).or_else(|| royuan_he::link(d)).or_else(|| aula::link(d)).or_else(|| nuphy::link(d)).or_else(|| nuphy_io::link(d)).or_else(|| evision::link(d)).or_else(|| cherry::link(d)).or_else(|| ok_he::link(d)).or_else(|| witmod_he::link(d)).or_else(|| alloy_origins::link(d)).or_else(|| legion::link(d)).or_else(|| macropad::link(d)).or_else(|| chilkey::link(d)).or_else(|| dareu::link(d)).or_else(|| bragi::link(d)).or_else(|| eightbitdo::link(d)).or_else(|| roccat_old::link(d)))).chain(redragon::link(all))
 }
 
 fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {

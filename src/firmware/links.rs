@@ -178,16 +178,15 @@ mod tests {
     use super::*;
 
     /// Brands whose official page we could not find, or no longer exists.
-    const NONE: &[&str] = &["Advanced", "AIM1Keys", "Anko", "Audiocular", "BYGG", "Exibel", "Force One", "IO", "Keydous", "Macro", "Monka", "Monstargear", "MpandaMouse", "NyfterUG", "Risemode", "Ronin", "ROYALAXE", "Strayfe", "Streonor", "TITANHUB", "TMICE", "TreasLin", "TTGK", "VKMS", "Witmod", "Womier", "Zaopin", "Other"];
+    const NONE: &[&str] = &["1STPLAYER", "AAAMAZE", "ABKO", "Acrox", "Adamantiun", "Advanced", "ADX", "AIM1Keys", "akete", "ANGRYSHARK", "Anko", "ASTROMEDA", "Atas", "ATWO", "Audiocular", "Aurora", "BFRIEND", "biaXbew", "Blackstorm", "Bladesage", "BlueFinger", "BOYI", "BRONZTURQ", "BS-Kitty-KB", "BYGG", "CAROTMAS", "COLORFUL", "ColorReco", "COMMANDION", "CoolKiller", "DAGK", "DARKALIEN", "DARKFORCE", "Deadly Inputor", "Dekay", "DEVO", "DNS", "DSPIXEL", "EDRA", "eleBite", "Evie Studio", "EvoFox", "EWEADNV", "Exibel", "FEKER", "Fire Phoenix", "Force One", "FREEWOLF", "Fuego", "Funbey", "GamaKay", "Gamebooster", "GAMEPOWER", "Gamepro", "GamingGen", "GANSS", "Gconic", "GeekStar", "GVSTONE", "Hammerwolf", "HANSON", "Hawk Gaming", "HOWL", "IDEEZ", "IDJ", "ikbc", "ilovbee", "IO", "JEDEL", "JINGSU", "JOOF", "Kanabo", "KBDIY", "KeyCool", "Keydous", "KEYZ", "KiiBoom", "KiiP", "Koda", "KOODO", "KOOMZE", "KUS", "Kwumsy", "leku", "LethalHub", "LinkerFoo", "Lomz", "LTCFn", "Luminkey", "LuoyiKa", "M4G", "Macro", "MageGee", "Mambasnake", "Maorbeng", "MechLands", "MEETION", "Menel", "MICROPACK", "Miller", "MiningBase", "MKB", "MMD", "MOKURU", "Monka", "MONSTAR", "Monstargear", "MpandaMouse", "NDIY", "NeoES", "Ninjadog", "NOPPOO", "NOSHUB", "Nyfter", "NyfterUG", "ObsiCore", "Oniverse", "OUSAID", "PIIFOX", "PLUXKB", "PSYCommu", "QuikFingers", "QwertyKeys", "RAKK", "Rampage", "RedThunder", "Risemode", "Ronin", "ROYALAXE", "ROYUAN", "SALPIDO", "SARU", "SAVIO", "SayRose", "Shadow", "SIKAKEYB", "Siukie", "SPM", "SPYSELF", "Strayfe", "Streonor", "SUNROSE", "sunsonny", "TITANHUB", "TMICE", "TNT", "TreasLin", "TTGK", "Typhoon", "URX", "Veekos", "Vensily", "VKMS", "Volkano", "Vortech", "WBLVD", "WINSTAR", "Witmod", "Womier", "Xcite", "XERON", "XinMeng", "Xpanse", "YINREN", "YUNZII", "ZADEZ", "Zaopin", "ZENITH", "击发", "叠韵创新", "咪星人", "烟雨江湖", "虎八兔", "蝴蝶", "Other"];
 
     #[test]
     fn every_brand_has_a_page_or_is_known_to_have_none() {
         let list = include_str!("../../docs/devices.md");
         let brands: Vec<_> = list.lines().filter_map(|l| l.strip_prefix("| [")?.split_once("](#").map(|b| b.0)).collect();
         assert!(brands.len() > 100);
-        for b in brands {
-            assert_ne!(find(b, None).is_some(), NONE.contains(&b), "{b}");
-        }
+        let wrong: Vec<_> = brands.into_iter().filter(|b| find(b, None).is_some() == NONE.contains(b)).collect();
+        assert!(wrong.is_empty(), "{wrong:?}");
     }
 
     #[test]

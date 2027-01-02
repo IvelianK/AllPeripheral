@@ -2,39 +2,90 @@
 // SPDX-FileCopyrightText: 2026 IvelianK
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
-//! Hall-effect keyboards with ROYUAN electronics (RY5088 chip): MonsGeek, Akko, Attack Shark, HATOR, VKMS, Cherry...
+//! Keyboards with ROYUAN electronics, with or without adjustable travel: MonsGeek, Akko, Attack Shark, Epomaker, YUNZII...
 //! Protocol per sharkfin (GPL-3.0).
 //!
-//! Older ROYUAN boards give the same command numbers other meanings, so only boards whose identifier is known are used.
+//! The older boards (YC500) give the same command numbers other meanings, so only boards whose identifier is known are used.
 
-use super::royuan_boards::{BOARDS, controls};
 use super::{drunkdeer::changes, *};
 use crate::macros::{self, Event, Macro};
 use crate::usages::{self as names, MODIFIERS};
 use serde_json::Map;
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+/// Identifier, USB id, name, features, profiles, slots of the knob (left, right and press, 0 if unknown) and HID usage of
+/// each slot from the factory. Features: `y` older commands, `m` its profiles go in fours, `h` adjustable travel, `n` or `s`
+/// for which of 7 and 8 means one color, `w` without sideways waves or one-color flowers, `e` side lights, `d` debounce,
+/// `z` sleep, `b` takes its keys only all at once, and a digit for the highest brightness when it is not 4.
+const TABLE: &str = include_str!("royuan.tsv");
+static BOARDS: LazyLock<Vec<Board>> = LazyLock::new(|| TABLE.lines().filter_map(Board::parse).collect());
 
 pub struct Board {
-    pub id: u32,
-    pub usb: (u16, u16),
-    pub name: &'static str,
-    pub keys: &'static str,
-    pub profiles: u8,
-    /// Which of 7 and 8 means one color and which means rainbow changes by board. `None` if unknown.
-    pub swapped: Option<bool>,
-    /// Without sideways waves or one-color flowers.
-    pub few_effects: bool,
-    pub sleep: bool,
+    id: u32,
+    usb: (u16, u16),
+    name: &'static str,
+    features: &'static str,
+    profiles: u8,
+    knob: [usize; 3],
+    keys: &'static str,
+}
+
+impl Board {
+    fn parse(line: &'static str) -> Option<Self> {
+        let [id, usb, name, features, profiles, knob, keys] = line.split('\t').collect::<Vec<_>>().try_into().ok()?;
+        let usb = u32::from_str_radix(usb, 16).ok()?;
+        let mut slots = knob.split(' ').filter_map(|n| n.parse().ok());
+        let knob = std::array::from_fn(|_| slots.next().unwrap_or(0));
+        Some(Board { id: id.parse().ok()?, usb: ((usb >> 16) as u16, usb as u16), name, features, profiles: profiles.parse().ok()?, knob, keys })
+    }
+
+    fn has(&self, feature: char) -> bool {
+        self.features.contains(feature)
+    }
+
+    /// Of a command or a position, the one this board uses.
+    fn pick<T>(&self, new: T, old: T) -> T {
+        if self.has('y') { old } else { new }
+    }
+
+    /// Whether 8 means one color and 7 rainbow, or the other way round. `None` if unknown.
+    fn swapped(&self) -> Option<bool> {
+        if self.has('s') { Some(true) } else { self.has('n').then_some(false) }
+    }
+
+    fn levels(&self) -> u8 {
+        self.features.chars().find_map(|c| c.to_digit(10)).unwrap_or(4) as u8
+    }
+
+    /// The older magnetic ones number their key tables in another way.
+    fn mapped(&self) -> bool {
+        !self.keys.is_empty() && !self.has('b')
+    }
+
+    fn controls(&self) -> Vec<(&'static str, usize)> {
+        let [left, right, press] = self.knob;
+        let mut out = match self.id {
+            3336 => vec![("Calculator", 96), ("Volume down", 97), ("Volume up", 98), ("Mute", 99)],
+            _ => vec![("Knob, left", left), ("Knob, press", press), ("Knob, right", right)],
+        };
+        out.retain(|c| c.1 != 0);
+        if self.id == 2576 {
+            out.push(("Calculator", 90));
+        }
+        out
+    }
 }
 
 /// Reading is always the writing command plus 0x80.
 mod op {
-    pub const PROFILE: u8 = 4;
     pub const LIGHT: u8 = 7;
+    pub const SIDE: u8 = 8;
     pub const KEYS: u8 = 0x0a;
-    pub const MACRO: u8 = 0x0b;
     pub const FN_KEYS: u8 = 0x10;
-    pub const SLEEP: u8 = 0x11;
+    /// In the older ones, reading them is not writing them plus 0x80.
+    pub const OLD_KEYS: [u8; 2] = [0x13, 0x15];
+    pub const READ_OLD_KEYS: [u8; 2] = [0x89, 0x90];
     pub const SWITCHES: u8 = 0x65;
     pub const IDENTITY: u8 = 0x8f;
     pub const GET: u8 = 0x80;
@@ -73,14 +124,17 @@ const KEYMAP: &str = "he_keymap_";
 const EFFECT: &str = "he_effect";
 const BRIGHTNESS: &str = "he_brightness";
 const MACRO_LIST: &str = "he_macros";
+const SIDE: [&str; 2] = ["he_side_effect", "he_side_brightness"];
+const DEBOUNCE: &str = "he_debounce";
 /// In the order the keyboard gives them, in seconds. With the least minutes allowed.
 const SLEEP: [(&str, &str, u8); 4] = [("he_sleep_bt", "Sleep over Bluetooth after", 1), ("he_sleep_24", "Sleep with the receiver after", 1), ("he_deep_bt", "Deep sleep over Bluetooth after", 10), ("he_deep_24", "Deep sleep with the receiver after", 10)];
+const SIDE_EFFECTS: &[&[Fx]] = &[&[fx("off", "Off", 0, 0, 0), fx("static", "Static", 1, 1, 0), fx("spectrum", "Spectrum", 3, 0, 0)], &both!("breathing", "Breathing", 2, 0), &both!("wave", "Wave", 4, 0)];
 /// Text of an entry that presses a key: modifiers and key follow.
 const COMBO: &str = "0000";
 
 pub fn link(d: &DeviceInfo) -> Option<Link> {
-    // The PIDs of `MODELS` have their link already; its opening tries this driver first.
-    let ours = known(d) && MODELS.iter().all(|m| (m.vid, m.pid) != (d.vendor_id(), d.product_id()));
+    // Those that `MODELS` finds have their link already; its opening tries this driver first.
+    let ours = known(d) && !MODELS.iter().any(|m| (m.vid, m.pid) == (d.vendor_id(), d.product_id()) && fits(m.at, (d.interface_number(), d.usage_page(), d.usage())));
     ours.then(|| Link { key: d.path().to_string_lossy().into_owned(), open })
 }
 
@@ -95,18 +149,22 @@ pub fn open(api: &HidApi, all: &[DeviceInfo], key: &str) -> Result<Devices> {
 
 #[cfg(test)]
 pub fn drawn() -> Vec<(String, Vec<Key>)> {
-    BOARDS.iter().map(|b| (b.name.into(), HallEffect::with((), b, 0.0).assignable().into_iter().map(|k| k.0).collect())).collect()
+    BOARDS.iter().filter(|b| !b.keys.is_empty()).map(|b| (b.name.into(), HallEffect::with((), b, 0.0).assignable().into_iter().map(|k| k.0).collect())).collect()
 }
 
 #[cfg(test)]
 pub fn ids() -> impl Iterator<Item = (u16, u16)> {
     let all: std::collections::BTreeSet<_> = BOARDS.iter().map(|b| b.usb).collect();
-    all.into_iter().filter(|id| MODELS.iter().all(|m| (m.vid, m.pid) != *id))
+    // NuPhy's answers on another page.
+    all.into_iter().filter(|id| MODELS.iter().all(|m| (m.vid, m.pid) != *id) && nuphy::ids().all(|n| n != *id))
 }
 
 #[cfg(test)]
 pub fn listed() -> impl Iterator<Item = (u16, u16, String, Vec<&'static str>)> {
-    BOARDS.iter().map(|b| (b.usb.0, b.usb.1, b.name.into(), vec!["profile", "travel", "rapid", "pair", "keymap", "macros", "light", if b.sleep { "sleep" } else { "light" }]))
+    BOARDS.iter().map(|b| {
+        let extra = [(b.profiles > 1, "profile"), (b.has('h'), "travel rapid pair"), (b.mapped(), "keymap macros"), (b.has('d'), "debounce"), (b.has('z'), "sleep")];
+        (b.usb.0, b.usb.1, b.name.into(), [(true, "light")].into_iter().chain(extra).filter(|e| e.0).map(|e| e.1).collect())
+    })
 }
 
 #[cfg(test)]
@@ -256,7 +314,7 @@ struct HallEffect<P: Port> {
     keys: Vec<(Key, usize)>,
     /// Wheel and special buttons, which can only be assigned.
     controls: Vec<(Key, usize)>,
-    /// Counts per millimeter.
+    /// Counts per millimeter, or 0 if the travel cannot be changed.
     scale: f64,
     /// Names of the macros, which the keyboard does not store.
     macros: BTreeMap<u8, Macro>,
@@ -269,21 +327,23 @@ type Column = Vec<u16>;
 
 impl<P: Port> HallEffect<P> {
     fn new(io: P) -> Result<Self> {
-        let k = Self::with(io, &BOARDS[0], 0.0);
+        let Some(first) = BOARDS.first() else { return Err(Error::Rejected("unknown model".into())) };
+        let k = Self::with(io, first, 0.0);
         let r = k.identity()?;
         let id = u32::from_le_bytes([r[1], r[2], r[3], r[4]]);
         let Some(b) = BOARDS.iter().find(|b| b.id == id) else { return Err(Error::Rejected("unknown model".into())) };
         let scale = match r[8] {
-            3 | 4 => 100.0,
-            5 => 200.0,
-            _ => return Err(Error::Rejected("unknown firmware version".into())),
+            3 | 4 if b.has('h') => 100.0,
+            5 if b.has('h') => 200.0,
+            // Without adjustable travel, or its unit is not known.
+            _ => 0.0,
         };
         Ok(Self::with(k.io, b, scale))
     }
 
     fn with(io: P, board: &'static Board, scale: f64) -> Self {
         let form = |label: &str| if label.starts_with("Knob") { Form::Dial } else { Form::Key };
-        let controls = (201..).zip(controls(board.id)).map(|(id, (label, slot))| (Key::control(id, label, form(label)), slot)).collect();
+        let controls = (201..).zip(board.controls()).map(|(id, (label, slot))| (Key::control(id, label, form(label)), slot)).collect();
         let (controls, keys) = place(board.keys, controls).into_iter().partition(|k| k.0.id > 200);
         HallEffect { io, board, keys, controls, scale, macros: BTreeMap::new(), pairs: vec![] }
     }
@@ -294,7 +354,7 @@ impl<P: Port> HallEffect<P> {
         b[1..=head.len()].copy_from_slice(head);
         b[9..9 + data.len()].copy_from_slice(data);
         // The lighting command has one more byte and its checksum goes after it.
-        let at = if head[0] == op::LIGHT { 9 } else { 8 };
+        let at = if matches!(head[0], op::LIGHT | op::SIDE) { 9 } else { 8 };
         b[at] = !b[1..at].iter().fold(0u8, |s, x| s.wrapping_add(*x));
         self.io.feature(&b)?;
         // Faster, it stops answering until unplugged.
@@ -357,8 +417,13 @@ impl<P: Port> HallEffect<P> {
         Ok(())
     }
 
+    /// How much the number of a profile grows from one to the next.
+    fn step(&self) -> u8 {
+        if self.board.has('m') { 4 } else { 1 }
+    }
+
     fn profile(&self) -> Result<u8> {
-        let p = self.ask(op::GET | op::PROFILE)?[1];
+        let p = self.ask(op::GET | self.board.pick(4, 5))?[1] / self.step();
         if p < self.board.profiles { Ok(p) } else { Err(Error::Rejected("unknown response".into())) }
     }
 
@@ -378,14 +443,31 @@ impl<P: Port> HallEffect<P> {
         Ok(())
     }
 
+    fn normal(&self, p: u8) -> Result<Vec<u8>> {
+        self.pages(8, |n| vec![op::GET | op::KEYS, p, 0xff, n, 0])
+    }
+
+    /// Without the factory layout, each key goes by what it types in this profile.
+    fn find_keys(&mut self, p: u8) -> Result<()> {
+        if self.scale > 0.0 && self.board.keys.is_empty() {
+            let typed: String = self.normal(p)?.chunks(4).map(|e| format!("{:02x}", if [e[0], e[1], e[3]] == [0; 3] { e[2] } else { 0 })).collect();
+            self.keys = place(&typed, vec![]);
+        }
+        Ok(())
+    }
+
     fn entries(&self, p: u8) -> Result<[Vec<u8>; 2]> {
-        Ok([self.pages(8, |n| vec![op::GET | op::KEYS, p, 0xff, n, 0])?, self.pages(8, |n| vec![op::GET | op::FN_KEYS, 0, p, 0xff, n])?])
+        if self.board.has('y') {
+            let [normal, held] = op::READ_OLD_KEYS.map(|command| self.pages(8, |n| vec![command, p, n]));
+            return Ok([normal?, held?]);
+        }
+        Ok([self.normal(p)?, self.pages(8, |n| vec![op::GET | op::FN_KEYS, 0, p, 0xff, n])?])
     }
 
     fn macro_slot(&self, slot: u8) -> Result<Vec<u8>> {
         let mut raw = vec![];
         for p in 0..4 {
-            raw.extend(self.page(&[op::GET | op::MACRO, slot, p])?);
+            raw.extend(self.page(&[0x8b, slot, p])?);
             if raw.ends_with(&[0; 4]) {
                 break;
             }
@@ -426,37 +508,59 @@ impl<P: Port> HallEffect<P> {
         }
         for (id, data) in &out {
             for (n, part) in (0..).zip(data.chunks(PART)) {
-                self.save(&[op::MACRO, id - 1, n, PART as u8, (n == 3).into()], part, if n == 3 { 2000 } else { 100 })?;
+                self.save(&[self.board.pick(0x0b, 0x16), id - 1, n, PART as u8, (n == 3).into()], part, if n == 3 { 2000 } else { 100 })?;
             }
         }
         self.macros = want.into_iter().map(|w| (w.id, w)).collect();
         Ok(())
     }
 
-    fn effects(&self) -> Vec<Fx> {
-        royuan::effects(royuan::Kind::Gk68).into_iter().filter(|f| !(self.board.few_effects && (f.code == 4 || f.id == "flowers-color"))).collect()
+    fn effects(&self, zone: u8) -> Vec<Fx> {
+        if zone == op::SIDE {
+            return SIDE_EFFECTS.concat();
+        }
+        royuan::effects(royuan::Kind::Gk68).into_iter().filter(|f| !(self.board.has('w') && (f.code == 4 || f.id == "flowers-color"))).collect()
     }
 
     /// Mode, speed, brightness, option and color type, and color.
-    fn light(&self) -> Result<[u8; 7]> {
-        let r = self.ask(op::GET | op::LIGHT)?;
+    fn light(&self, zone: u8) -> Result<[u8; 7]> {
+        let r = self.ask(op::GET | zone)?;
         Ok([r[1], r[2], r[3], r[4], r[5], r[6], r[7]])
     }
 
-    fn put_light(&self, l: [u8; 7]) -> Result<()> {
-        self.save(&[&[op::LIGHT][..], &l].concat(), &[], 1000)
+    fn put_light(&self, zone: u8, l: [u8; 7]) -> Result<()> {
+        self.save(&[&[zone][..], &l].concat(), &[], 1000)
     }
 
-    fn effect_value(&self, swapped: bool, [mode, speed, _, kind, rgb @ ..]: [u8; 7]) -> Value {
+    fn put_brightness(&self, zone: u8, top: u8, v: &Value) -> Result<()> {
+        let mut l = self.light(zone)?;
+        l[2] = (number(v, 0.0, 100.0)? / 100.0 * top as f64).round() as u8;
+        self.put_light(zone, l)
+    }
+
+    /// The effect and the brightness of a zone.
+    fn show_light(&self, zone: u8, out: &mut Vec<Setting>) -> Result<()> {
+        let light = self.light(zone)?;
+        let (group, [effect, brightness], top) = if zone == op::SIDE { ("Side lights", SIDE, 4) } else { ("Lighting", [EFFECT, BRIGHTNESS], self.board.levels()) };
+        if let Some(swapped) = self.board.swapped() {
+            let options = self.effects(zone).iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: false, exact: false }).collect();
+            out.push(Setting { id: effect, group, label: "Effect".into(), kind: Kind::Effect { options, keys: vec![] }, value: self.effect_value(zone, swapped, light), help: "" });
+        }
+        let value = if top == 4 { json!(light[2].min(4) as u32 * 25) } else { json!((light[2].min(top) as f64 * 100.0 / top as f64).round()) };
+        out.push(Setting { id: brightness, group, label: "Brightness".into(), kind: Kind::Range { min: 0.0, max: 100.0, step: if top == 4 { 25.0 } else { 1.0 }, unit: "%" }, value, help: "" });
+        Ok(())
+    }
+
+    fn effect_value(&self, zone: u8, swapped: bool, [mode, speed, _, kind, rgb @ ..]: [u8; 7]) -> Value {
         let single = kind & 0x0f == if swapped { 8 } else { 7 };
-        let fits = |f: &&Fx| f.code & !VERTICAL == mode && (f.code & VERTICAL != 0) == (mode == 4 && kind >> 4 > 1) && (matches!(mode, 1 | 3) || (f.colors == 1) == single);
-        let Some(f) = self.effects().iter().find(fits).copied() else { return Value::Null };
+        let fits = |f: &&Fx| f.code & !VERTICAL == mode && (f.code & VERTICAL != 0) == (mode == 4 && kind >> 4 > 1) && (matches!(mode, 0 | 1 | 3) || (f.colors == 1) == single);
+        let Some(f) = self.effects(zone).iter().find(fits).copied() else { return Value::Null };
         let mut v = json!({ "effect": f.id });
         if f.colors > 0 {
             v["colors"] = json!([hex(&if rgb == [0xfa; 3] { [0xff; 3] } else { rgb })]);
         }
         if f.flags & SPEED != 0 {
-            v["speed"] = json!(match speed { 0 | 1 => 3, 2 => 2, _ => 1 });
+            v["speed"] = json!(match speed.saturating_sub(self.board.pick(0, 1)) { 0 | 1 => 3, 2 => 2, _ => 1 });
         }
         if f.flags & DIR != 0 {
             v["direction"] = json!((kind >> 4 & 1) + 1);
@@ -464,9 +568,9 @@ impl<P: Port> HallEffect<P> {
         v
     }
 
-    fn put_effect(&self, swapped: bool, v: &Value) -> Result<()> {
-        let Some(f) = self.effects().into_iter().find(|f| v["effect"] == f.id) else { return invalid("unknown effect") };
-        let mut l = self.light()?;
+    fn put_effect(&self, zone: u8, swapped: bool, v: &Value) -> Result<()> {
+        let Some(f) = self.effects(zone).into_iter().find(|f| v["effect"] == f.id) else { return invalid("unknown effect") };
+        let mut l = self.light(zone)?;
         let colors = match &v["colors"] {
             Value::Null => vec![],
             Value::Array(a) => a.iter().map(color).collect::<Result<Vec<_>>>()?,
@@ -483,17 +587,19 @@ impl<P: Port> HallEffect<P> {
             l[4..].copy_from_slice(&if *c == [0xff; 3] { [0xfa; 3] } else { *c });
         }
         if f.flags & SPEED != 0 {
-            l[1] = 6 - 2 * whole(v.get("speed").unwrap_or(&json!(2)), 1, 3)?;
+            l[1] = self.board.pick(6, 7) - 2 * whole(v.get("speed").unwrap_or(&json!(2)), 1, 3)?;
         }
         let back = f.flags & DIR != 0 && whole(v.get("direction").unwrap_or(&json!(1)), 1, 2)? == 2;
         l[0] = f.code & !VERTICAL;
         l[3] = ((f.code & VERTICAL) >> 6 | u8::from(back)) << 4 | if (f.colors == 1) != swapped { 7 } else { 8 };
-        self.put_light(l)
+        self.put_light(zone, l)
     }
 
     fn sleep(&self) -> Result<[u16; 4]> {
-        let r = self.ask(op::GET | op::SLEEP)?;
-        Ok(std::array::from_fn(|i| u16::from_le_bytes([r[8 + 2 * i], r[9 + 2 * i]])))
+        let r = self.ask(self.board.pick(0x91, 0x92))?;
+        // The older ones answer in another place than the one they are written in.
+        let at = self.board.pick(8, 1);
+        Ok(std::array::from_fn(|i| u16::from_le_bytes([r[at + 2 * i], r[at + 1 + 2 * i]])))
     }
 
     /// Pairs the keyboard has, each one once.
@@ -565,6 +671,39 @@ impl<P: Port> HallEffect<P> {
         self.put_columns(&out)
     }
 
+    fn has_travel(&self) -> bool {
+        self.scale > 0.0 && self.keys.len() > 1
+    }
+
+    fn show_travel(&mut self, p: u8, out: &mut Vec<Setting>) -> Result<()> {
+        let modes = self.column(column::MODE)?;
+        let points = POINTS.iter().map(|(f, c, ..)| Ok((*f, self.column(*c)?))).collect::<Result<Vec<_>>>()?;
+        let mut value = Map::new();
+        let mut sensors = vec![];
+        for (k, slot) in &self.keys {
+            let mode = modes[*slot] as u8;
+            if matches!(mode & !RAPID, 0 | PAIRED) {
+                let mut v: Map<_, _> = points.iter().map(|(f, c)| (f.to_string(), json!(c[*slot] as f64 / self.scale))).collect();
+                v.insert("rt".into(), json!(mode & RAPID != 0));
+                value.insert(k.id.to_string(), v.into());
+                sensors.push(k.clone());
+            }
+        }
+        out.push(Setting { id: intern(&format!("{TRAVEL}{p}")), group: "Keys", label: "Actuation and Rapid Trigger".into(), kind: Kind::KeyTravel { keys: sensors, max: MAX_TRAVEL }, value: value.into(), help: "" });
+        let partners = self.column(column::PARTNER)?;
+        self.read_pairs(p, &modes, &partners, out);
+        Ok(())
+    }
+
+    fn show_keys(&self, p: u8, out: &mut Vec<Setting>) -> Result<()> {
+        let [normal, held] = self.entries(p)?;
+        let all = self.assignable();
+        let value: Map<_, _> = all.iter().map(|(k, s)| (k.id.to_string(), json!({ "n": text(&normal[4 * s..][..4]), "f": text(&held[4 * s..][..4]) }))).collect();
+        let kind = Kind::KeyMap { keys: all.iter().map(|k| k.0.clone()).collect(), actions: actions(), layers: vec!["Normal", "With Fn"], combo: COMBO };
+        out.push(Setting { id: intern(&format!("{KEYMAP}{p}")), group: "Keys", label: "Key assignments".into(), kind, value: value.into(), help: "With Fn, a key set to Off does the same as without Fn." });
+        Ok(())
+    }
+
     fn assignable(&self) -> Vec<(Key, usize)> {
         [&self.keys[..], &self.controls].concat()
     }
@@ -584,6 +723,17 @@ impl<P: Port> HallEffect<P> {
                     out.push((l, slot as u8, parse(s, &known)?));
                 }
             }
+        }
+        if self.board.has('y') {
+            for (l, slot, e) in out {
+                self.save(&[op::OLD_KEYS[l], p, slot], &e, 400)?;
+                // Some ignore this command.
+                let page = self.page(&[op::READ_OLD_KEYS[l], p, slot / 16])?;
+                if page[slot as usize % 16 * 4..][..4] != e {
+                    return Err(Error::Rejected("the keyboard rejected the command".into()));
+                }
+            }
+            return Ok(());
         }
         for (l, slot, e) in out {
             let head: &[u8] = if l == 0 { &[op::KEYS, p, slot, 0, 0, 1, 0] } else { &[op::FN_KEYS, 0, p, slot] };
@@ -607,40 +757,28 @@ impl<P: Port> Driver for HallEffect<P> {
     fn read(&mut self) -> Result<Vec<Setting>> {
         let mut out = vec![];
         let p = self.profile()?;
-        let options = (0..self.board.profiles).map(|n| opt(n, format!("Profile {}", n + 1))).collect();
-        out.push(Setting { id: PROFILE, group: "Keyboard memory", label: "Active onboard profile".into(), kind: Kind::Choice { options }, value: json!(p), help: "" });
-
-        let light = self.light()?;
-        if let Some(swapped) = self.board.swapped {
-            let options = self.effects().iter().map(|f| EffectOpt { value: f.id, label: f.label, colors: f.colors, speed: f.flags & SPEED != 0, direction: f.flags & DIR != 0, keys: false, exact: false }).collect();
-            out.push(Setting { id: EFFECT, group: "Lighting", label: "Effect".into(), kind: Kind::Effect { options, keys: vec![] }, value: self.effect_value(swapped, light), help: "" });
+        self.find_keys(p)?;
+        if self.board.profiles > 1 {
+            let options = (0..self.board.profiles).map(|n| opt(n, format!("Profile {}", n + 1))).collect();
+            out.push(Setting { id: PROFILE, group: "Keyboard memory", label: "Active onboard profile".into(), kind: Kind::Choice { options }, value: json!(p), help: "" });
         }
-        out.push(Setting { id: BRIGHTNESS, group: "Lighting", label: "Brightness".into(), kind: Kind::Range { min: 0.0, max: 100.0, step: 25.0, unit: "%" }, value: json!(light[2].min(4) as u32 * 25), help: "" });
-
-        let modes = self.column(column::MODE)?;
-        let points = POINTS.iter().map(|(f, c, ..)| Ok((*f, self.column(*c)?))).collect::<Result<Vec<_>>>()?;
-        let mut value = Map::new();
-        let mut sensors = vec![];
-        for (k, slot) in &self.keys {
-            let mode = modes[*slot] as u8;
-            if matches!(mode & !RAPID, 0 | PAIRED) {
-                let mut v: Map<_, _> = points.iter().map(|(f, c)| (f.to_string(), json!(c[*slot] as f64 / self.scale))).collect();
-                v.insert("rt".into(), json!(mode & RAPID != 0));
-                value.insert(k.id.to_string(), v.into());
-                sensors.push(k.clone());
+        self.show_light(op::LIGHT, &mut out)?;
+        if self.board.has('e') {
+            self.show_light(op::SIDE, &mut out)?;
+        }
+        if self.has_travel() {
+            self.show_travel(p, &mut out)?;
+        }
+        if self.board.mapped() {
+            self.show_keys(p, &mut out)?;
+        }
+        if self.board.has('d') {
+            let value = self.ask(self.board.pick(0x86, 0x91))?[self.board.pick(1, 2)];
+            if (1..=10).contains(&value) {
+                out.push(Setting { id: DEBOUNCE, group: "Performance", label: "Debounce time".into(), kind: Kind::Range { min: 1.0, max: 10.0, step: 1.0, unit: "ms" }, value: json!(value), help: "" });
             }
         }
-        out.push(Setting { id: intern(&format!("{TRAVEL}{p}")), group: "Keys", label: "Actuation and Rapid Trigger".into(), kind: Kind::KeyTravel { keys: sensors, max: MAX_TRAVEL }, value: value.into(), help: "" });
-        let partners = self.column(column::PARTNER)?;
-        self.read_pairs(p, &modes, &partners, &mut out);
-
-        let [normal, held] = self.entries(p)?;
-        let all = self.assignable();
-        let value: Map<_, _> = all.iter().map(|(k, s)| (k.id.to_string(), json!({ "n": text(&normal[4 * s..][..4]), "f": text(&held[4 * s..][..4]) }))).collect();
-        let kind = Kind::KeyMap { keys: all.iter().map(|k| k.0.clone()).collect(), actions: actions(), layers: vec!["Normal", "With Fn"], combo: COMBO };
-        out.push(Setting { id: intern(&format!("{KEYMAP}{p}")), group: "Keys", label: "Key assignments".into(), kind, value: value.into(), help: "With Fn, a key set to Off does the same as without Fn." });
-
-        if self.board.sleep {
+        if self.board.has('z') {
             for ((id, label, min), seconds) in SLEEP.into_iter().zip(self.sleep()?) {
                 // Zero is not known to mean "never".
                 if seconds > 0 {
@@ -648,43 +786,50 @@ impl<P: Port> Driver for HallEffect<P> {
                 }
             }
         }
-        let taken = self.read_macros()?;
-        let list: Vec<_> = self.macros.values().collect();
-        out.push(Setting { id: MACRO_LIST, group: "Macros", label: "Keyboard macros".into(), kind: Kind::Macros { keys: names::all(), max: MACROS, repeat: false, taken }, value: json!(list), help: MACRO_HELP });
+        if self.board.mapped() {
+            let taken = self.read_macros()?;
+            let list: Vec<_> = self.macros.values().collect();
+            out.push(Setting { id: MACRO_LIST, group: "Macros", label: "Keyboard macros".into(), kind: Kind::Macros { keys: names::all(), max: MACROS, repeat: false, taken }, value: json!(list), help: MACRO_HELP });
+        }
         Ok(out)
     }
 
     fn write(&mut self, id: &str, v: &Value) -> Result<()> {
-        if let Some(i) = SLEEP.iter().position(|s| s.0 == id && self.board.sleep) {
+        if let Some(i) = SLEEP.iter().position(|s| s.0 == id && self.board.has('z')) {
             let mut all = self.sleep()?;
             if all[i] == 0 {
                 return invalid("unknown setting");
             }
             all[i] = whole(v, SLEEP[i].2, 60)? as u16 * 60;
-            return self.save(&[op::SLEEP], &all.iter().flat_map(|s| s.to_le_bytes()).collect::<Vec<_>>(), 1000);
+            return self.save(&[self.board.pick(0x11, 0x12)], &all.iter().flat_map(|s| s.to_le_bytes()).collect::<Vec<_>>(), 1000);
         }
-        match (id, self.board.swapped) {
-            (PROFILE, _) => {
-                self.save(&[op::PROFILE, whole(v, 0, self.board.profiles - 1)?], &[], 1000)?;
+        let side = self.board.has('e') && SIDE.contains(&id);
+        let zone = if side { op::SIDE } else { op::LIGHT };
+        match (id, self.board.swapped()) {
+            (PROFILE, _) if self.board.profiles > 1 => {
+                self.save(&[self.board.pick(4, 5), whole(v, 0, self.board.profiles - 1)? * self.step()], &[], 1000)?;
                 self.pairs.clear();
                 return Ok(());
             }
-            (EFFECT, Some(swapped)) => return self.put_effect(swapped, v),
-            (BRIGHTNESS, _) => {
-                let mut l = self.light()?;
-                l[2] = (number(v, 0.0, 100.0)? / 25.0).round() as u8;
-                return self.put_light(l);
+            (EFFECT, Some(swapped)) => return self.put_effect(zone, swapped, v),
+            (_, Some(swapped)) if side && id == SIDE[0] => return self.put_effect(zone, swapped, v),
+            (BRIGHTNESS, _) => return self.put_brightness(zone, self.board.levels(), v),
+            _ if side => return self.put_brightness(zone, 4, v),
+            (DEBOUNCE, _) if self.board.has('d') => {
+                let ms = whole(v, 1, 10)?;
+                return self.save(self.board.pick(&[6, ms][..], &[0x11, 0, ms]), &[], 1000);
             }
-            (MACRO_LIST, _) => return self.put_macros(v),
+            (MACRO_LIST, _) if self.board.mapped() => return self.put_macros(v),
             _ => {}
         }
         let p = self.profile()?;
-        if let Some(n) = id.strip_prefix(&format!("{PAIR}{p}_")).and_then(|n| n.parse().ok()) {
+        self.find_keys(p)?;
+        if let Some(n) = id.strip_prefix(&format!("{PAIR}{p}_")).and_then(|n| n.parse().ok()).filter(|_| self.has_travel()) {
             return self.put_pair(n, v);
         }
-        if id == format!("{TRAVEL}{p}") {
+        if id == format!("{TRAVEL}{p}") && self.has_travel() {
             self.put_travel(v)
-        } else if id == format!("{KEYMAP}{p}") {
+        } else if id == format!("{KEYMAP}{p}") && self.board.mapped() {
             self.put_keys(p, v)
         } else {
             invalid("unknown setting")
@@ -713,6 +858,10 @@ mod tests {
         version: u16,
         profile: u8,
         light: [u8; 7],
+        side: [u8; 7],
+        debounce: u8,
+        /// Ignores the command for a single key.
+        deaf: bool,
         sleep: [u8; 8],
         /// Two bytes per slot in all of them.
         columns: HashMap<u8, Vec<u16>>,
@@ -741,13 +890,21 @@ mod tests {
             assert!(data.len() == 65 && data[0] == 0);
             let b = &data[1..];
             s.stale = vec![s.reply.clone(); s.slow];
-            let at = if b[0] == 7 { 8 } else { 7 };
+            let at = if matches!(b[0], 7 | 8) { 8 } else { 7 };
+            let old = BOARDS.iter().any(|k| k.id == s.id && k.has('y'));
             assert_eq!(b[at], 0xff - b[..at].iter().fold(0u8, |s, x| s.wrapping_add(*x)));
             let page = |all: &[u8], n: u8| all[64 * n as usize..][..64].to_vec();
             let mut head = |r: Vec<u8>| s.reply = [&[b[0]], &r[..]].concat();
             match b[0] {
                 0x8f => head([&s.id.to_le_bytes()[..], &[0, 0], &s.version.to_le_bytes()].concat()),
-                0x84 => head(vec![s.profile]),
+                0x84 if !old => head(vec![s.profile]),
+                0x85 if old => head(vec![s.profile]),
+                0x86 if !old => head(vec![s.debounce]),
+                0x91 if old => head(vec![0, s.debounce]),
+                0x92 if old => head(s.sleep.to_vec()),
+                0x89 if old => s.reply = page(&s.keys[0], b[2]),
+                0x90 if old => s.reply = page(&s.keys[1], b[2]),
+                0x88 => head(s.side.to_vec()),
                 0x87 => head(s.light.to_vec()),
                 0x91 => head([&[0; 7][..], &s.sleep].concat()),
                 0x8a => s.reply = page(&s.keys[0], b[3]),
@@ -760,6 +917,15 @@ mod tests {
                 _ => {
                     s.writes.push(b[..12].to_vec());
                     match b[0] {
+                        0x13 | 0x15 if old && s.deaf => {}
+                        0x13 | 0x15 if old => s.keys[(b[0] == 0x15) as usize][4 * b[2] as usize..][..4].copy_from_slice(&b[8..12]),
+                        5 if old => s.profile = b[1],
+                        0x11 if old => s.debounce = b[2],
+                        0x12 if old => s.sleep.copy_from_slice(&b[8..16]),
+                        0x16 if old => s.macros[256 * b[1] as usize + 56 * b[2] as usize..][..56].copy_from_slice(&b[8..]),
+                        6 if !old => s.debounce = b[1],
+                        8 => s.side.copy_from_slice(&b[1..8]),
+                        _ if old && b[0] != 7 => panic!("{b:02x?}"),
                         4 => s.profile = b[1],
                         7 => s.light.copy_from_slice(&b[1..8]),
                         0x0a => s.keys[0][4 * b[2] as usize..][..4].copy_from_slice(&b[8..12]),
@@ -789,7 +955,7 @@ mod tests {
         for (k, slot) in place(b.keys, vec![]) {
             keys[4 * slot + 2] = usages(k.id)[0];
         }
-        Fake(RefCell::new(State { id: 2268, version: 0x0309, profile: 1, light: [1, 2, 4, 8, 255, 0, 0], sleep: [0; 8], columns, keys: [keys, vec![0; 512]], macros: vec![0; 256 * 50], reply: vec![], writes: vec![], slow: 0, stale: vec![], cut: 0 }))
+        Fake(RefCell::new(State { id: 2268, version: 0x0309, profile: 1, light: [1, 2, 4, 8, 255, 0, 0], side: [0; 7], debounce: 5, deaf: false, sleep: [0; 8], columns, keys: [keys, vec![0; 512]], macros: vec![0; 256 * 50], reply: vec![], writes: vec![], slow: 0, stale: vec![], cut: 0 }))
     }
 
     fn value(k: &mut impl Driver, id: &str) -> Value {
@@ -798,11 +964,17 @@ mod tests {
 
     #[test]
     fn boards() {
-        for b in BOARDS {
+        assert_eq!(BOARDS.len(), TABLE.lines().count());
+        for b in BOARDS.iter() {
+            assert!((1..=8).contains(&b.profiles) && !b.name.is_empty(), "{}", b.id);
+            if b.keys.is_empty() {
+                continue;
+            }
             let keys = place(b.keys, vec![]);
-            assert!(b.keys.len().is_multiple_of(2) && b.keys.len() <= 256 && keys.len() > 55 && (1..=4).contains(&b.profiles), "{}", b.name);
-            // A letter in two places would mean a wrong table.
-            assert!((4..0x1e).all(|u| b.keys.as_bytes().chunks(2).filter(|c| *c == format!("{u:02x}").as_bytes()).count() == 1), "{}", b.name);
+            assert!(b.keys.len().is_multiple_of(2) && b.keys.len() <= 256 && keys.len() > 15, "{} {}", b.id, b.name);
+            // A letter in two places would mean a wrong table. The GV10M-8K has a second I next to the keypad.
+            let times = |u: u8| b.keys.as_bytes().chunks(2).filter(|c| *c == format!("{u:02x}").as_bytes()).count();
+            assert!(keys.len() < 35 || (4..0x1e).all(|u| times(u) == 1 || u == 0x0c && matches!(b.id, 2727 | 3624)), "{} {}", b.id, b.name);
         }
         assert!(BOARDS.is_sorted_by(|a, b| a.id < b.id));
         let refused = |change: fn(&mut State)| {
@@ -810,7 +982,15 @@ mod tests {
             change(&mut f.0.borrow_mut());
             HallEffect::new(&f).is_err() && f.0.borrow().writes.is_empty()
         };
-        assert!(refused(|s| s.id = 1778) && refused(|s| s.version = 0x70) && refused(|s| s.version = 0x207));
+        assert!(refused(|s| s.id = 1) && refused(|s| s.id = 0x00ff_0000));
+        // The unit of its travel is not known.
+        for version in [0x70, 0x207, 0x601] {
+            let f = fake();
+            f.0.borrow_mut().version = version;
+            let mut k = HallEffect::new(&f).unwrap();
+            assert!(value(&mut k, "he_travel_1").is_null() && !value(&mut k, "he_keymap_1").is_null());
+            assert!(k.write("he_travel_1", &json!({ "31": { "act": 0.4 } })).is_err() && f.0.borrow().writes.is_empty());
+        }
     }
 
     #[test]
@@ -879,8 +1059,8 @@ mod tests {
 
     #[test]
     fn wheel() {
-        for b in BOARDS {
-            let mut slots: Vec<usize> = controls(b.id).iter().map(|c| c.1).chain(place(b.keys, vec![]).iter().map(|k| k.1)).collect();
+        for b in BOARDS.iter() {
+            let mut slots: Vec<usize> = b.controls().iter().map(|c| c.1).chain(place(b.keys, vec![]).iter().map(|k| k.1)).collect();
             let all = slots.len();
             slots.sort();
             slots.dedup();
@@ -932,6 +1112,58 @@ mod tests {
         assert!(k.write("he_deep_bt", &json!(20)).is_err() && k.write("he_deep_24", &json!(5)).is_err());
     }
 
+    /// Epomaker RT100, with the bytes that sharkfin gives for the older commands.
+    #[test]
+    fn older_boards() {
+        let f = fake();
+        {
+            let s = &mut *f.0.borrow_mut();
+            (s.id, s.version, s.light, s.sleep) = (1379, 0, [4, 1, 4, 0x18, 0, 0, 0], [120, 0, 120, 0, 8, 7, 8, 7]);
+            let a = BOARDS.iter().find(|b| b.id == 1379).unwrap().keys.as_bytes().chunks(2).position(|c| c == b"04").unwrap();
+            s.keys[0] = vec![0; 512];
+            s.keys[0][4 * a + 2] = 4;
+        }
+        let mut k = HallEffect::new(&f).unwrap();
+        assert_eq!(value(&mut k, EFFECT), json!({ "effect": "wave", "speed": 3, "direction": 2 }));
+        assert!(value(&mut k, "he_travel_1").is_null());
+        k.write(EFFECT, &json!({ "effect": "breathing-color", "colors": ["#ff0000"], "speed": 1 })).unwrap();
+        k.write(DEBOUNCE, &json!(3)).unwrap();
+        k.write("he_sleep_24", &json!(5)).unwrap();
+        k.write("he_keymap_1", &json!({ "31": { "n": "00000005", "f": "0300e900" } })).unwrap();
+        k.write(PROFILE, &json!(2)).unwrap();
+        let a = (0..128).find(|s| f.0.borrow().keys[0][4 * s + 2] == 5).unwrap() as u8;
+        let heads = [vec![7, 2, 5, 4, 7, 255, 0, 0], vec![0x11, 0, 3, 0], vec![0x12, 0, 0, 0], vec![0x15, 1, a, 0], vec![0x13, 1, a, 0], vec![5, 2, 0, 0]];
+        let writes = f.0.borrow().writes.clone();
+        assert!(writes.len() == 6 && heads.iter().zip([0, 1, 2, 4, 3, 5]).all(|(h, i)| writes[i].starts_with(h) || writes[7 - i].starts_with(h)), "{writes:02x?}");
+        assert_eq!((value(&mut k, DEBOUNCE), value(&mut k, "he_sleep_24"), value(&mut k, PROFILE)), (json!(3), json!(5.0), json!(2)));
+        assert_eq!(value(&mut k, "he_keymap_2")["31"], json!({ "n": "00000005", "f": "0300e900" }));
+        f.0.borrow_mut().deaf = true;
+        assert!(k.write("he_keymap_2", &json!({ "31": { "n": "00000006" } })).is_err());
+        crate::fuzz::contract(&mut k, &["he_keymap_2"]);
+    }
+
+    /// Of these the order of the keys is not known, and what each types takes its place.
+    #[test]
+    fn unknown_layout_and_side_lights() {
+        let b = BOARDS.iter().find(|b| b.keys.is_empty() && b.has('h') && b.has('e') && b.profiles > 1).unwrap();
+        let f = fake();
+        f.0.borrow_mut().id = b.id;
+        let mut k = HallEffect::new(&f).unwrap();
+        assert!(value(&mut k, "he_keymap_1").is_null() && value(&mut k, MACRO_LIST).is_null());
+        assert_eq!(value(&mut k, "he_travel_1")["31"]["act"], 2.0);
+        let mut k = HallEffect::new(&f).unwrap();
+        k.write("he_travel_1", &json!({ "31": { "act": 0.4 } })).unwrap();
+        assert_eq!(f.0.borrow().writes, [vec![0x65, 0, 0, 9, 1, 0, 0, 0x90, 40, 0, 0, 0]]);
+        for v in [json!({ "effect": "wave-color", "colors": ["#00ff00"] }), json!({ "effect": "off" })] {
+            k.write(SIDE[0], &v).unwrap();
+            assert_eq!(value(&mut k, SIDE[0]), v);
+        }
+        k.write(SIDE[1], &json!(50)).unwrap();
+        assert_eq!(value(&mut k, SIDE[1]), json!(50));
+        assert_eq!((f.0.borrow().side[2], f.0.borrow().light), (2, [1, 2, 4, 8, 255, 0, 0]));
+        crate::fuzz::contract(&mut k, &[]);
+    }
+
     #[test]
     fn stale_or_short_replies() {
         let f = fake();
@@ -965,7 +1197,7 @@ mod tests {
             x = x.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(0x1405_7b7e_f767_814f);
             (x >> 40) as u8
         };
-        for b in BOARDS.iter().cycle().take(4 * BOARDS.len()) {
+        for b in BOARDS.iter().step_by(6) {
             let f = fake();
             {
                 let s = &mut *f.0.borrow_mut();

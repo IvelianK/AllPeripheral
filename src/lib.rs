@@ -32,6 +32,7 @@ mod buttons;
 mod logitech_extra;
 mod logitech_macros;
 mod logitech_memory;
+mod logitech_old;
 mod macros;
 mod madlions;
 mod mice;

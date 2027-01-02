@@ -55,7 +55,7 @@ Adapted to Rust and modified in 2026.
 | [GX87 Studio](https://github.com/zerom-code/gx87-studio/tree/8af87bf0b24d3505a2c0745b772ca858f23a0a59) | 2026 Roman (GX87 Studio) | MIT | MCHOSE GX87 |
 | [mchose-hub-rs](https://github.com/sinkclose/mchose-hub-rs/tree/8c7746a245df8c19e55887f2d36d8631a553577b) | 2026 sinkclose | MIT | MCHOSE G75 Pro |
 | [mchose-linux](https://github.com/aipno/mchose-linux/tree/6711102e7ef0ffa5784e4d563a247228f98af591) | 2026 aipno | MIT | MCHOSE K99 V2 |
-| [sharkfin](https://github.com/dniminenn/sharkfin/tree/5402ec28bce88e0654df9b8ce8e58d5f98764149) | 2026 JR Lanteigne | GPL-3.0-or-later | Hall-effect ROYUAN keyboards: protocol, identifiers and key order |
+| [sharkfin](https://github.com/dniminenn/sharkfin/tree/c87c4a07356591c0cfeb6cba992e0aa9d3aeeace) | 2026 JR Lanteigne | GPL-3.0-or-later | ROYUAN keyboards: protocol, identifiers, features and key order |
 | [Hubless](https://github.com/Ynnad242/hubless/tree/b716f073312592d45dd7512eaeb1b9fa78bfac45) | 2026 The Hubless contributors | MIT | Wooting keyboard protocol and WLmouse Ying |
 | [ArduinoHidForWindows](https://github.com/microsoft/ArduinoHidForWindows/tree/deb7e5e20d96bab5571ee2629d634375002f5513) | Microsoft Corporation | MIT | Lights of the devices that follow the HID LampArray standard |
 | [pulsar-mouse-linux](https://github.com/packerlschupfer/pulsar-mouse-linux/tree/7c7198d4b419eddbb7fef17ce00a9910d9a4998a) | 2026 Packerlschupfer | MIT | Pulsar mice |
@@ -174,7 +174,8 @@ Adapted to Rust and modified in 2026.
 | [OpenRazer pull request 2949](https://github.com/TheGreatOilPainter/openrazer/tree/617e8efdbd6826e1ef2dc1dccf8efd7062b66e5b) | 2026 TheGreatOilPainter | GPL-2.0-or-later | Razer Pro Type Ergo |
 | [OpenRazer pull request 2980](https://github.com/Entharia/openrazer/tree/b2c16037f00afdf42ccf08d7803522d60e934e5b) | 2026 Entharia | GPL-2.0-or-later | Razer Tartarus V2 Pro |
 | [OpenRazer pull request 2511](https://github.com/openrazer/openrazer/tree/e092c639d396827404a1237ef84a61111563c851) | 2025 Luca Weiss | GPL-2.0-or-later | Razer Ouroboros without the cable |
-| [G-Lite](https://github.com/csmarvz/g-lite/tree/584433cc5a4b3bc72065888f8abc67351ee5badd) | 2026 Henry Seng | MIT | Key assignments kept in Logitech keyboards and times of their lights |
+| [roccat-tools](https://github.com/neo091977/roccat-tools/tree/2b1a7d2649506668cbd1e09411142b3a11035778) | 2010-2019 Stefan Achatz | GPL-2.0-or-later | ROCCAT mice and keyboards from 2010 to 2017 |
+| [G-Lite](https://github.com/csmarvz/g-lite/tree/a31c1b6452201f90e3f821d240a83fd43f72eb77) | 2026 Henry Seng | MIT | Key assignments kept in Logitech keyboards and times of their lights, and registers of the older mice |
 | [OpenSnek](https://github.com/gh123man/OpenSnek/tree/9fc182bc7f5953020f9377523cdb5b2385e5149e) | 2026 Brian Floersch and contributors | Apache-2.0 | Buttons and factory functions of the Razer Naga mice, Naga V3 Pro and Basilisk V4 HyperSpeed |
 | [razerqdhid](https://github.com/geezmolycos/razerqdhid/tree/4363a8836ab970c712fa8f2a9dd530a7e7bc5011) | 2024 geezmolycos | MIT | Macros in the memory of Razer mice and lift-off distance of the Basilisk V3 |
 | [razerqdhid for the Basilisk V3 35K](https://github.com/addy419/razerqdhid/tree/3247bc16c71a9ae947550191a4018191680b843c) | 2024 geezmolycos | MIT | Speed that switches the wheel mode of the Razer Basilisk V3 35K |
