@@ -17,3 +17,9 @@ path = "src/keyboards/witmod_he.tsv"
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 vibudh007", "2026 IvelianK"]
 SPDX-License-Identifier = "GPL-3.0-only"
+
+[[annotations]]
+path = "src/via_known.bin"
+precedence = "override"
+SPDX-FileCopyrightText = ["2019-2026 the-via contributors", "2026 IvelianK"]
+SPDX-License-Identifier = "GPL-3.0-only"

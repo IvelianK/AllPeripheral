@@ -18,6 +18,7 @@ Adapted to Rust and modified in 2026.
 | [QMK](https://github.com/qmk/qmk_firmware/tree/6edd6171afbf32db7149817868f47aadf6259ebe) | 2019 Jason Williams and contributors | GPL-2.0-or-later | VIA protocol, keycodes and macro format (quantum/via.h, quantum/keycodes.h and quantum/dynamic_keymap.c) |
 | [VIA](https://github.com/the-via/app/tree/f97a673828a4b0fbd24b716b9b8724bbd4cb38bc) | 2026 the-via contributors | GPL-3.0-only | Macro and knob commands and settings menus of VIA definitions |
 | [VIA reader](https://github.com/the-via/reader/tree/7797d5cf52cd08c897645847c8492fba262b1cc7) | 2026 the-via contributors | GPL-3.0-only | Format of VIA definitions and names of the lighting effects |
+| [VIA keyboards](https://github.com/the-via/keyboards/tree/16053a65e1bf9ab209bf7cc936f805b61eeaeca2) | 2019-2026 the-via contributors | GPL-3.0-only | Definitions of keyboards with VIA, packed in src/via_known.bin |
 | [Vial QMK](https://github.com/vial-kb/vial-qmk/tree/dd43959ae5c08d8a28d38a1acf7b04e86b14a344) | 2020 Ilya Zhuravlev and contributors | GPL-2.0-or-later | Vial protocol (quantum/vial.c and quantum/vialrgb.c) |
 | [Vial GUI](https://github.com/vial-kb/vial-gui/tree/aef8222a2d0429a183b2ed692d5f9efcfd383f08) | 2020 Ilya Zhuravlev and contributors | GPL-2.0-or-later | Vial macros, firmware settings and light effects |
 | [Keychron QMK](https://github.com/Keychron/qmk_firmware/tree/57e682caa0a821e6de1b589e6f983f266151ab02) | 2024-2025 Keychron | GPL-2.0-or-later | Keychron commands: debounce, polling rate, sleep, key pairs, key colors and analog profiles |

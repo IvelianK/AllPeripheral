@@ -35,6 +35,7 @@ ADAPTED = [
     ("QMK", "qmk/qmk_firmware", "6edd6171afbf32db7149817868f47aadf6259ebe", "GPL-2.0-or-later", "2019 Jason Williams and contributors", "VIA protocol, keycodes and macro format (quantum/via.h, quantum/keycodes.h and quantum/dynamic_keymap.c)"),
     ("VIA", "the-via/app", "f97a673828a4b0fbd24b716b9b8724bbd4cb38bc", "GPL-3.0-only", "2026 the-via contributors", "Macro and knob commands and settings menus of VIA definitions"),
     ("VIA reader", "the-via/reader", "7797d5cf52cd08c897645847c8492fba262b1cc7", "GPL-3.0-only", "2026 the-via contributors", "Format of VIA definitions and names of the lighting effects"),
+    ("VIA keyboards", "the-via/keyboards", "16053a65e1bf9ab209bf7cc936f805b61eeaeca2", "GPL-3.0-only", "2019-2026 the-via contributors", "Definitions of keyboards with VIA, packed in src/via_known.bin"),
     ("Vial QMK", "vial-kb/vial-qmk", "dd43959ae5c08d8a28d38a1acf7b04e86b14a344", "GPL-2.0-or-later", "2020 Ilya Zhuravlev and contributors", "Vial protocol (quantum/vial.c and quantum/vialrgb.c)"),
     ("Vial GUI", "vial-kb/vial-gui", "aef8222a2d0429a183b2ed692d5f9efcfd383f08", "GPL-2.0-or-later", "2020 Ilya Zhuravlev and contributors", "Vial macros, firmware settings and light effects"),
     ("Keychron QMK", "Keychron/qmk_firmware", "57e682caa0a821e6de1b589e6f983f266151ab02", "GPL-2.0-or-later", "2024-2025 Keychron", "Keychron commands: debounce, polling rate, sleep, key pairs, key colors and analog profiles"),
