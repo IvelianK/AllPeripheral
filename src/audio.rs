@@ -67,6 +67,62 @@ pub struct Detail {
     pub format: Option<Format>,
     /// Whether the processing of the driver and of the system is on. Only Windows says.
     pub enhanced: Option<bool>,
+    #[serde(flatten)]
+    pub more: More,
+}
+
+/// What only microphones have here.
+#[derive(Serialize, Clone, Default, Debug, PartialEq)]
+pub struct More {
+    /// The USB numbers of what it is part of, like "046d-0aba".
+    #[serde(skip)]
+    pub usb: Option<String>,
+    /// The same for everything that is in one physical device, and only for that.
+    #[serde(skip)]
+    pub body: Option<String>,
+    /// The volume in decibels.
+    pub level: Option<Gain>,
+    /// An amplifier of its own besides the volume, if its driver has it.
+    pub boost: Option<Gain>,
+    /// The automatic gain of its driver.
+    pub agc: Option<bool>,
+}
+
+/// In decibels.
+#[derive(Serialize, Clone, Copy, Debug, PartialEq)]
+pub struct Gain {
+    pub now: f32,
+    pub min: f32,
+    pub max: f32,
+    pub step: f32,
+}
+
+impl Gain {
+    /// The nearest value it can have.
+    #[cfg(any(windows, test))]
+    fn fit(&self, v: f32) -> f32 {
+        let v = if self.step > 0.0 { self.min + ((v - self.min) / self.step).round() * self.step } else { v };
+        v.clamp(self.min, self.max)
+    }
+}
+
+/// Which level on the way of a microphone is a boost: it only raises, and it is not the volume itself.
+#[cfg(any(windows, test))]
+fn boost(levels: &[Gain], volume: &Gain) -> Option<usize> {
+    let near = |a: f32, b: f32| (a - b).abs() < 0.1;
+    levels.iter().position(|l| l.min > -0.1 && l.max - l.min > 0.1 && !(near(l.min, volume.min) && near(l.max, volume.max)))
+}
+
+/// The USB numbers in the path Windows gives to a device: `\\?\usb#vid_046d&pid_0aba&mi_00#…`.
+#[cfg(any(windows, test))]
+fn usb(path: &str) -> Option<String> {
+    let path = path.to_ascii_lowercase();
+    let after = |key: &str| path.split_once(key)?.1.get(..4).filter(|n| n.bytes().all(|b| b.is_ascii_hexdigit()));
+    Some(format!("{}-{}", after("usb#vid_")?, after("&pid_")?))
+}
+
+fn lacking() -> Error {
+    Error::Busy("this microphone does not have that control".into())
 }
 
 #[derive(Serialize, Clone, Default, Debug, PartialEq)]
@@ -116,11 +172,11 @@ fn io(e: impl std::fmt::Display) -> Error {
 }
 
 #[cfg(target_os = "linux")]
-pub use linux::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
+pub use linux::{choose, details, mute, muted, read, set_agc, set_balance, set_boost, set_gain, set_level, set_volume, silence, turn_off};
 #[cfg(target_os = "macos")]
-pub use macos::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
+pub use macos::{choose, details, mute, muted, read, set_agc, set_balance, set_boost, set_gain, set_level, set_volume, silence, turn_off};
 #[cfg(windows)]
-pub use windows::{choose, details, mute, muted, read, set_balance, set_level, set_volume, silence, turn_off};
+pub use windows::{choose, details, mute, muted, read, set_agc, set_balance, set_boost, set_gain, set_level, set_volume, silence, turn_off};
 
 #[cfg(windows)]
 mod windows {
@@ -136,6 +192,12 @@ mod windows {
     const POLICY: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
     const IPOLICY: GUID = GUID::from_u128(0xf8679f50_850a_41cf_9c72_430f290290c8);
     const NAME: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0xa45c254e_df1c_4efd_8020_67d146a850e0), pid: 14 };
+    const CONTAINER: PROPERTYKEY = PROPERTYKEY { fmtid: GUID::from_u128(0x8c7ed206_3f8a_4827_b3ab_ae9e1faefc6c), pid: 2 };
+    const ITOPOLOGY: GUID = GUID::from_u128(0x2a07407e_6497_4a18_9787_32f79bd0d98f);
+    const ICONNECTOR: GUID = GUID::from_u128(0x9c2c4058_23f5_41de_877a_df3af236a09e);
+    const IPART: GUID = GUID::from_u128(0xae2de0e4_5bca_4f2d_aa46_5d13f8fdb3a9);
+    const ILEVEL: GUID = GUID::from_u128(0x7fb7b48f_531d_44a2_bcb3_5ad5a134b3dc);
+    const IAGC: GUID = GUID::from_u128(0x85401fd4_6de4_4b9d_9869_2d6753a82f3c);
     const NOT_FOUND: HRESULT = 0x80070490_u32 as i32;
     /// Console, multimedia and communications.
     const CONSOLE: i32 = 0;
@@ -158,22 +220,26 @@ mod windows {
         Ok(take(p))
     }
 
-    fn name(device: &Com) -> Result<String> {
+    /// A text or an identifier of the device. Empty if it is neither.
+    fn property(device: &Com, key: &PROPERTYKEY) -> Result<String> {
         let mut store = ptr::null_mut();
         call!(device, 4, 0 => u32, &mut store => *mut This)?;
         let store = Com(store);
         // SAFETY: plain data struct, empty when zeroed.
         let mut v: PROPVARIANT = unsafe { mem::zeroed() };
-        call!(store, 5, &NAME => *const PROPERTYKEY, &mut v => *mut PROPVARIANT)?;
-        // SAFETY: the type says which field is in use; clearing it frees the string.
+        call!(store, 5, key => *const PROPERTYKEY, &mut v => *mut PROPVARIANT)?;
+        // SAFETY: the type says which field is in use; clearing it frees what it points to.
         unsafe {
             let inner = &v.Anonymous.Anonymous;
             const VT_LPWSTR: u16 = 31;
-            let p = inner.Anonymous.pwszVal;
-            let s = if inner.vt == VT_LPWSTR && !p.is_null() {
-                com::text(p)
-            } else {
-                String::new()
+            const VT_CLSID: u16 = 72;
+            let s = match inner.vt {
+                VT_LPWSTR if !inner.Anonymous.pwszVal.is_null() => com::text(inner.Anonymous.pwszVal),
+                VT_CLSID if !inner.Anonymous.puuid.is_null() => {
+                    let g = *inner.Anonymous.puuid;
+                    format!("{:x}-{:x}-{:x}-{:x?}", g.data1, g.data2, g.data3, g.data4)
+                }
+                _ => String::new(),
             };
             PropVariantClear(&mut v);
             Ok(s)
@@ -207,7 +273,7 @@ mod windows {
                 continue;
             }
             let d = Com(d);
-            if let (Ok(id), Ok(name)) = (id(&d), name(&d)) {
+            if let (Ok(id), Ok(name)) = (id(&d), property(&d, &NAME)) {
                 out.push(Endpoint { sound: sound.as_ref() == Some(&id), calls: calls.as_ref() == Some(&id), name: if name.is_empty() { id.clone() } else { name }, id });
             }
         }
@@ -232,6 +298,102 @@ mod windows {
         Ok(Com(v))
     }
 
+    fn decibels(k: &Com) -> Option<Gain> {
+        let (mut now, mut min, mut max, mut step) = (0f32, 0f32, 0f32, 0f32);
+        call!(k, 8, &mut now => *mut f32).ok()?;
+        call!(k, 20, &mut min => *mut f32, &mut max => *mut f32, &mut step => *mut f32).ok()?;
+        Some(Gain { now, min, max, step })
+    }
+
+    /// The controls of the driver on the way from a microphone to the computer.
+    #[derive(Default)]
+    struct Way {
+        usb: Option<String>,
+        levels: Vec<(Gain, Com)>,
+        agc: Option<(bool, Com)>,
+    }
+
+    /// As "Device Topologies" of the documentation of Windows walks it, without choosing anything. Nothing is recorded.
+    fn way(d: &Com) -> Way {
+        let mut out = Way::default();
+        // Where it ends, there is nothing else to ask.
+        let _ = walk(d, &mut out);
+        out
+    }
+
+    fn walk(d: &Com, out: &mut Way) -> Result<()> {
+        let mut p = ptr::null_mut();
+        call!(d, 3, &ITOPOLOGY => *const GUID, CLSCTX_ALL => u32, ptr::null() => *const c_void, &mut p => *mut This)?;
+        let topology = Com(p);
+        let mut from = ptr::null_mut();
+        call!(topology, 4, 0 => u32, &mut from => *mut This)?;
+        let mut from = Com(from);
+        let mut path = ptr::null_mut();
+        if call!(from, 10, &mut path => *mut *mut u16).is_ok() {
+            out.usb = usb(&take(path));
+        }
+        // From one filter of the driver to the next, and no more than any of them has.
+        for _ in 0..8 {
+            let mut to = ptr::null_mut();
+            call!(from, 8, &mut to => *mut This)?;
+            let mut part = Com(to).query(&IPART)?;
+            let mut end = None;
+            for _ in 0..64 {
+                let (mut list, mut next, mut kind) = (ptr::null_mut(), ptr::null_mut(), 0);
+                call!(part, 11, &mut list => *mut This)?;
+                let list = Com(list);
+                call!(list, 4, 0 => u32, &mut next => *mut This)?;
+                part = Com(next);
+                call!(part, 6, &mut kind => *mut i32)?;
+                const CONNECTOR: i32 = 0;
+                if kind == CONNECTOR {
+                    end = Some(part.query(&ICONNECTOR)?);
+                    break;
+                }
+                out.levels.extend(control(&part, &ILEVEL).and_then(|c| Some((range(&c)?, c))));
+                if out.agc.is_none() {
+                    out.agc = control(&part, &IAGC).and_then(|c| {
+                        let mut on = 0;
+                        call!(c, 3, &mut on => *mut i32).ok()?;
+                        Some((on != 0, c))
+                    });
+                }
+            }
+            let Some(end) = end else { break };
+            from = end;
+        }
+        Ok(())
+    }
+
+    /// What controls that part, if it is of that kind.
+    fn control(part: &Com, kind: &GUID) -> Option<Com> {
+        let mut c = ptr::null_mut();
+        call!(part, 13, CLSCTX_ALL => u32, kind => *const GUID, &mut c => *mut This).ok()?;
+        (!c.is_null()).then_some(Com(c))
+    }
+
+    /// Of the first channel: a boost has the same in all of them.
+    fn range(c: &Com) -> Option<Gain> {
+        let (mut now, mut min, mut max, mut step) = (0f32, 0f32, 0f32, 0f32);
+        call!(c, 4, 0 => u32, &mut min => *mut f32, &mut max => *mut f32, &mut step => *mut f32).ok()?;
+        call!(c, 5, 0 => u32, &mut now => *mut f32).ok()?;
+        Some(Gain { now, min, max, step })
+    }
+
+    /// The boost of a microphone, apart from its volume.
+    fn amplifier(way: Way, volume: Option<Gain>) -> Option<(Gain, Com)> {
+        let Way { mut levels, .. } = way;
+        let at = boost(&levels.iter().map(|l| l.0).collect::<Vec<_>>(), &volume?)?;
+        Some(levels.swap_remove(at))
+    }
+
+    fn more(d: &Com, k: Option<&Com>) -> More {
+        let way = way(d);
+        let level = k.and_then(decibels);
+        let (usb, agc) = (way.usb.clone(), way.agc.as_ref().map(|a| a.0));
+        More { usb, body: property(d, &CONTAINER).ok().filter(|b| !b.is_empty()), level, boost: amplifier(way, level).map(|b| b.0), agc }
+    }
+
     /// Of the default device for sound.
     fn main(all: &Com, input: bool) -> Result<Option<Com>> {
         default(all, input, MEDIA)?.map(|d| knob(&d)).transpose()
@@ -249,12 +411,16 @@ mod windows {
         Ok(on != 0)
     }
 
-    /// The volume control of the device with that identifier.
-    fn at(all: &Com, id: &str) -> Result<Com> {
+    fn device(all: &Com, id: &str) -> Result<Com> {
         let id: Vec<u16> = id.encode_utf16().chain([0]).collect();
         let mut d = ptr::null_mut();
         call!(all, 5, id.as_ptr() => *const u16, &mut d => *mut This)?;
-        knob(&Com(d))
+        Ok(Com(d))
+    }
+
+    /// The volume control of the device with that identifier.
+    fn at(all: &Com, id: &str) -> Result<Com> {
+        knob(&device(all, id)?)
     }
 
     /// Left and right, if there are just those two.
@@ -289,10 +455,11 @@ mod windows {
         let all = Com::new(&ENUMERATOR, &IENUMERATOR)?;
         let side = |input| -> Result<Vec<Detail>> {
             Ok(list(&all, input)?.into_iter().map(|e| {
-                let k = at(&all, &e.id).ok();
+                let d = device(&all, &e.id).ok();
+                let k = d.as_ref().and_then(|d| knob(d).ok());
                 let k = k.as_ref();
                 let (format, enhanced) = kept(input, &e.id);
-                Detail { volume: k.and_then(|k| level(k).ok()), muted: k.and_then(|k| off(k).ok()), balance: k.and_then(sides).map(|[l, r]| balance(l, r)), format, enhanced, at: e }
+                Detail { volume: k.and_then(|k| level(k).ok()), muted: k.and_then(|k| off(k).ok()), balance: k.and_then(sides).map(|[l, r]| balance(l, r)), format, enhanced, more: d.filter(|_| input).map(|d| more(&d, k)).unwrap_or_default(), at: e }
             }).collect())
         };
         Ok(Details { outputs: side(false)?, inputs: side(true)?, calls: true })
@@ -303,6 +470,28 @@ mod windows {
         let _com = Session::new();
         let k = at(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
         call!(k, 7, n.min(100) as f32 / 100.0 => f32, ptr::null() => *const GUID)
+    }
+
+    /// The volume, in decibels: what Windows shows from 0 to 100 is not in proportion.
+    pub fn set_gain(id: &str, n: f32) -> Result<()> {
+        let _com = Session::new();
+        let k = at(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        let g = decibels(&k).ok_or_else(lacking)?;
+        call!(k, 6, n.clamp(g.min, g.max) => f32, ptr::null() => *const GUID)
+    }
+
+    pub fn set_boost(id: &str, n: f32) -> Result<()> {
+        let _com = Session::new();
+        let d = device(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        let (g, c) = amplifier(way(&d), decibels(&knob(&d)?)).ok_or_else(lacking)?;
+        call!(c, 7, g.fit(n) => f32, ptr::null() => *const GUID)
+    }
+
+    pub fn set_agc(id: &str, on: bool) -> Result<()> {
+        let _com = Session::new();
+        let d = device(&Com::new(&ENUMERATOR, &IENUMERATOR)?, id)?;
+        let (_, c) = way(&d).agc.ok_or_else(lacking)?;
+        call!(c, 4, on as i32 => i32, ptr::null() => *const GUID)
     }
 
     pub fn turn_off(_input: bool, id: &str, on: bool) -> Result<()> {
@@ -436,14 +625,27 @@ mod linux {
         Some(Format { rate: p.next()?.strip_suffix("Hz")?.parse().ok()?, channels, bits })
     }
 
+    /// Without the interface at the end: "pci-0000:00:14.0-usb-0:3:1.0".
+    fn body(path: &str) -> String {
+        path.rsplit_once(':').filter(|_| path.contains("-usb-")).map_or(path, |p| p.0).into()
+    }
+
     pub(super) fn detail(json: &str, default: &str) -> Result<Vec<Detail>> {
         let all: Vec<Value> = serde_json::from_str(json).map_err(io)?;
+        // Volumes here are cubic: half of the way is 18 dB less. Above all the way it is amplified.
+        let level = |v: f32| (v > 0.0).then(|| Gain { now: 60.0 * v.log10(), min: -60.0, max: 0.0, step: 0.0 });
         Ok(parse(json, default)?.into_iter().map(|at| {
             let d = all.iter().find(|d| d["name"] == *at.id).unwrap_or(&Value::Null);
             let v = sides(d);
             // The names come sorted: left before right.
             let two = v.len() == 2 && d["volume"]["front-left"].is_object() && d["volume"]["front-right"].is_object();
-            Detail { volume: v.iter().copied().reduce(f32::max).map(|v| (v * 100.0).round().min(100.0) as u8), muted: d["mute"].as_bool(), balance: two.then(|| balance(v[0], v[1])), format: d["sample_specification"].as_str().and_then(format), enhanced: None, at }
+            let top = v.iter().copied().reduce(f32::max);
+            let p = &d["properties"];
+            // PipeWire writes 0x046d, and PulseAudio 046d.
+            let number = |key: &str| p[key].as_str().and_then(|n| u16::from_str_radix(n.trim_start_matches("0x"), 16).ok());
+            let usb = number("device.vendor.id").zip(number("device.product.id")).filter(|_| p["device.bus"] == "usb").map(|(v, p)| format!("{v:04x}-{p:04x}"));
+            let more = More { usb, body: p["device.bus_path"].as_str().map(body), level: top.and_then(level), ..Default::default() };
+            Detail { more, volume: top.map(|v| (v * 100.0).round().min(100.0) as u8), muted: d["mute"].as_bool(), balance: two.then(|| balance(v[0], v[1])), format: d["sample_specification"].as_str().and_then(format), enhanced: None, at }
         }).collect())
     }
 
@@ -477,6 +679,23 @@ mod linux {
 
     pub fn set_level(input: bool, id: &str, n: u8) -> Result<()> {
         spread(input, id, n.min(100) as f32, one(input, id)?.balance)
+    }
+
+    /// With the scale of `detail`.
+    pub(super) fn share(db: f32) -> f32 {
+        (100.0 * 10f32.powf(db / 60.0)).clamp(0.0, 100.0)
+    }
+
+    pub fn set_gain(id: &str, n: f32) -> Result<()> {
+        spread(true, id, share(n), one(true, id)?.balance)
+    }
+
+    pub fn set_boost(_: &str, _: f32) -> Result<()> {
+        Err(lacking())
+    }
+
+    pub fn set_agc(_: &str, _: bool) -> Result<()> {
+        Err(lacking())
     }
 
     pub fn set_balance(input: bool, id: &str, n: i8) -> Result<()> {
@@ -652,6 +871,7 @@ mod macos {
                 balance: d.and_then(|d| sides(d, input)).map(|[l, r]| balance(l, r)),
                 format: d.and_then(|d| get(d, &address(b"nsrt", GLOBAL), 0f64).ok()).map(|r| Format { rate: r as u32, ..Default::default() }),
                 enhanced: None,
+                more: More::default(),
                 at: e,
             }
         }).collect();
@@ -660,6 +880,18 @@ mod macos {
 
     pub fn set_level(input: bool, id: &str, n: u8) -> Result<()> {
         raise(at(id)?, input, n)
+    }
+
+    pub fn set_gain(_: &str, _: f32) -> Result<()> {
+        Err(lacking())
+    }
+
+    pub fn set_boost(_: &str, _: f32) -> Result<()> {
+        Err(lacking())
+    }
+
+    pub fn set_agc(_: &str, _: bool) -> Result<()> {
+        Err(lacking())
     }
 
     /// The balance stays.
@@ -755,6 +987,28 @@ mod tests {
         assert_eq!((linux::each(40.0, Some(50)), linux::each(40.0, None)), (vec!["20%".to_string(), "40%".into()], vec!["40%".to_string()]));
     }
 
+    /// A Realtek with its jack, a USB microphone that only has its volume, and one without controls.
+    #[test]
+    fn what_is_a_boost() {
+        let g = |min, max, step| Gain { now: 0.0, min, max, step };
+        let volume = g(-17.25, 30.0, 0.75);
+        assert_eq!(boost(&[volume, g(0.0, 30.0, 10.0)], &volume), Some(1));
+        assert_eq!(boost(&[g(0.0, 48.0, 1.0)], &g(0.0, 48.0, 1.0)), None);
+        assert_eq!(boost(&[g(-34.5, 12.0, 1.5), g(0.0, 0.0, 0.0)], &volume), None);
+        assert_eq!(boost(&[], &volume), None);
+        let b = g(0.0, 30.0, 10.0);
+        assert_eq!([-5.0, 4.0, 16.0, 99.0].map(|v| b.fit(v)), [0.0, 0.0, 20.0, 30.0]);
+        assert_eq!(g(0.0, 30.0, 0.0).fit(4.5), 4.5);
+    }
+
+    #[test]
+    fn numbers_of_a_path() {
+        assert_eq!(usb(r"{2}.\\?\usb#vid_046D&pid_0ABA&mi_00#7&1a2b&0&0000#{6994ad04-93ef-11d0-a3cc-00a0c9223196}\global").as_deref(), Some("046d-0aba"));
+        for no in ["", r"{2}.\\?\hdaudio#func_01&ven_10ec&dev_0897", r"\\?\usb#vid_046d&pid_0", r"\\?\usb#vid_zzzz&pid_0aba#", "usb#vid_é&pid_0aba"] {
+            assert_eq!(usb(no), None, "{no}");
+        }
+    }
+
     #[test]
     fn two_sides() {
         for n in [-100, -30, 0, 45, 100] {
@@ -771,6 +1025,16 @@ mod tests {
         assert_eq!((got[0].volume, got[0].muted, got[0].balance, got[0].format), (Some(100), Some(true), Some(50), Some(Format { rate: 48000, channels: Some(2), bits: Some(24) })));
         assert_eq!((got[1].volume, got[1].balance, got[1].format.unwrap().bits), (Some(100), None, Some(32)));
         assert_eq!((got[2].volume, got[2].muted, got[2].format), (None, None, None));
+        // 150 % is 10.57 dB, as pactl says. The way back gives what there was.
+        assert!((got[1].more.level.unwrap().now - 10.57).abs() < 0.01 && got[2].more == More::default());
+        assert!((linux::share(-18.06) - 50.0).abs() < 0.1 && linux::share(20.0) == 100.0);
+        let usb = |bus: &str, vendor: &str, path: &str| linux::detail(&format!(r#"[{{"name":"a","properties":{{"device.bus":"{bus}","device.vendor.id":"{vendor}","device.product.id":"0x0aba","device.bus_path":"{path}"}}}}]"#), "").unwrap().remove(0).more;
+        for vendor in ["0x046d", "046d"] {
+            let m = usb("usb", vendor, "pci-0000:00:14.0-usb-0:3:1.0");
+            assert_eq!((m.usb.as_deref(), m.body.as_deref()), (Some("046d-0aba"), Some("pci-0000:00:14.0-usb-0:3")));
+        }
+        assert_eq!((usb("pci", "0x046d", "pci-0000:00:1f.3").usb, usb("usb", "x", "").usb), (None, None));
+        assert_eq!(usb("pci", "1", "pci-0000:00:1f.3").body.as_deref(), Some("pci-0000:00:1f.3"));
     }
 
     #[test]
@@ -785,6 +1049,13 @@ mod tests {
         let b = [0x41, 0, 0, 0, 1, 0, 0, 0, 0xFE, 0xFF, 2, 0, 0x80, 0xBB, 0, 0, 0, 0xEE, 2, 0, 4, 0, 0x10, 0, 0x16, 0];
         assert_eq!(windows::format(&b), Some(Format { rate: 48000, channels: Some(2), bits: Some(16) }));
         assert_eq!(windows::format(&b[..20]), None);
+    }
+
+    /// Only reads: `cargo test -- --ignored real_microphones --nocapture`.
+    #[test]
+    #[ignore]
+    fn real_microphones() {
+        println!("{:#?}", details().unwrap().inputs);
     }
 
     /// Reads the devices of this computer and chooses the ones it already has: `cargo test -- --ignored real_audio --nocapture`.
