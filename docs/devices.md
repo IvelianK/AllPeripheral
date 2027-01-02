@@ -9,170 +9,318 @@ Press Ctrl+F and type your model. If you know its USB id, search for that: it is
 - "Opposite keys" is what some brands call Snap Tap, Rapid Tap or SOCD. "Sensor" is lift-off distance, Motion Sync, angle snapping and the like.
 - If yours is missing, look first at [Logitech HID++](#logitech-hid) and [QMK, VIA and Vial](#qmk-via-and-vial), which work without a list. If it is not there either, [ask for it](https://github.com/IvelianK/AllPeripheral/issues/new?template=device.yml).
 
-1606 models of 159 brands, and 2018 keyboards with VIA in [a list of their own](#keyboards-with-a-built-in-definition). A row can cover several versions of the same device.
+2947 models of 307 brands, and 2018 keyboards with VIA in [a list of their own](#keyboards-with-a-built-in-definition). A row can cover several versions of the same device.
 
 | Brand | Mice | Keyboards | Headsets and audio | Controllers | Stream controllers | Mats and docks |
 |---|---|---|---|---|---|---|
+| [1STPLAYER](#1stplayer) |  | 1 |  |  |  |  |
 | [8BitDo](#8bitdo) |  | 2 |  | 1 |  |  |
+| [AAAMAZE](#aaamaze) |  | 1 |  |  |  |  |
+| [ABKO](#abko) |  | 6 |  |  |  |  |
 | [Acer](#acer) |  | 1 |  |  |  |  |
+| [Acrox](#acrox) |  | 1 |  |  |  |  |
+| [Adamantiun](#adamantiun) |  | 1 |  |  |  |  |
 | [Advanced](#advanced) | 1 |  |  |  |  |  |
-| [AIM1Keys](#aim1keys) |  | 1 |  |  |  |  |
-| [AJAZZ](#ajazz) | 9 | 5 |  |  | 10 |  |
-| [Akko](#akko) | 1 | 6 |  |  |  |  |
+| [ADX](#adx) |  | 1 |  |  |  |  |
+| [AIM1Keys](#aim1keys) |  | 8 |  |  |  |  |
+| [AJAZZ](#ajazz) | 9 | 21 |  |  | 10 |  |
+| [akete](#akete) |  | 5 |  |  |  |  |
+| [Akko](#akko) | 1 | 109 |  |  |  |  |
 | [Alienware](#alienware) |  | 2 | 1 |  |  |  |
+| [ANGRYSHARK](#angryshark) |  | 1 |  |  |  |  |
 | [Anko](#anko) | 2 |  |  |  | 1 |  |
 | [Anne Pro](#anne-pro) |  | 1 |  |  |  |  |
-| [Ant Esports](#ant-esports) | 1 |  |  |  |  |  |
+| [Ant Esports](#ant-esports) | 1 | 1 |  |  |  |  |
 | [AOC](#aoc) | 1 | 1 |  |  |  | 1 |
-| [Ardor Gaming](#ardor-gaming) | 5 |  |  |  |  |  |
+| [Ardor Gaming](#ardor-gaming) | 5 | 1 |  |  |  |  |
+| [ASTROMEDA](#astromeda) |  | 1 |  |  |  |  |
 | [ASUS](#asus) | 50 | 28 | 8 |  |  | 5 |
-| [ATK](#atk) | 44 |  | 1 |  |  |  |
-| [Attack Shark](#attack-shark) | 24 | 2 |  |  |  |  |
+| [Atas](#atas) |  | 1 |  |  |  |  |
+| [ATK](#atk) | 141 |  | 1 |  |  |  |
+| [Attack Shark](#attack-shark) | 24 | 64 |  |  |  |  |
+| [ATWO](#atwo) |  | 1 |  |  |  |  |
 | [Audeze](#audeze) |  |  | 6 |  |  |  |
 | [Audiocular](#audiocular) |  |  | 1 |  |  |  |
 | [AULA](#aula) | 8 | 9 |  |  |  |  |
+| [Aurora](#aurora) |  | 1 |  |  |  |  |
+| [BFRIEND](#bfriend) |  | 1 |  |  |  |  |
+| [biaXbew](#biaxbew) |  | 1 |  |  |  |  |
 | [BIGBIG WON](#bigbig-won) |  |  |  | 1 |  |  |
+| [Blackstorm](#blackstorm) |  | 1 |  |  |  |  |
+| [Bladesage](#bladesage) |  | 1 |  |  |  |  |
 | [Bloody](#bloody) | 4 | 1 |  |  |  | 1 |
+| [BlueFinger](#bluefinger) |  | 1 |  |  |  |  |
+| [BOYI](#boyi) |  | 1 |  |  |  |  |
+| [BRONZTURQ](#bronzturq) |  | 1 |  |  |  |  |
+| [BS-Kitty-KB](#bs-kitty-kb) |  | 1 |  |  |  |  |
 | [BYGG](#bygg) |  | 1 |  |  |  |  |
+| [CAROTMAS](#carotmas) |  | 1 |  |  |  |  |
 | [CHERRY](#cherry) | 5 | 38 |  |  |  |  |
 | [Chilkey](#chilkey) |  | 1 |  |  |  |  |
 | [Clevo](#clevo) |  | 2 |  |  |  |  |
+| [COLORFUL](#colorful) |  | 1 |  |  |  |  |
+| [ColorReco](#colorreco) |  | 1 |  |  |  |  |
+| [COMMANDION](#commandion) |  | 3 |  |  |  |  |
 | [Cooler Master](#cooler-master) | 5 | 22 |  |  |  | 3 |
+| [CoolKiller](#coolkiller) |  | 2 |  |  |  |  |
 | [Corsair](#corsair) | 46 | 47 | 16 |  |  | 2 |
 | [Cougar](#cougar) | 4 | 1 |  |  |  |  |
 | [Creative](#creative) |  |  | 1 |  |  |  |
 | [CrinEar](#crinear) |  |  | 2 |  |  |  |
-| [Dareu](#dareu) |  | 1 |  |  |  |  |
+| [DAGK](#dagk) |  | 8 |  |  |  |  |
+| [DAREU](#dareu) | 63 | 1 |  |  |  |  |
 | [Dark Project](#dark-project) | 1 | 1 |  |  |  |  |
-| [Darmoshark](#darmoshark) | 2 |  |  |  |  |  |
+| [DARKALIEN](#darkalien) |  | 1 |  |  |  |  |
+| [DARKFORCE](#darkforce) |  | 1 |  |  |  |  |
+| [Darmoshark](#darmoshark) | 2 | 3 |  |  |  |  |
 | [Das Keyboard](#das-keyboard) |  | 3 |  |  |  |  |
-| [DELUX](#delux) | 2 |  |  |  |  |  |
+| [Deadly Inputor](#deadly-inputor) |  | 1 |  |  |  |  |
+| [Dekay](#dekay) |  | 1 |  |  |  |  |
+| [DELUX](#delux) | 2 | 1 |  |  |  |  |
+| [DEVO](#devo) |  | 1 |  |  |  |  |
+| [DNS](#dns) |  | 1 |  |  |  |  |
 | [DreamMachines](#dreammachines) | 1 |  |  |  |  |  |
 | [DrunkDeer](#drunkdeer) |  | 13 |  |  |  |  |
+| [DSPIXEL](#dspixel) |  | 2 |  |  |  |  |
 | [Ducky](#ducky) |  | 4 |  |  |  |  |
 | [EasySMX](#easysmx) |  |  |  | 1 |  |  |
 | [Edifier](#edifier) |  |  | 1 |  |  |  |
+| [EDRA](#edra) |  | 2 |  |  |  |  |
+| [eleBite](#elebite) |  | 1 |  |  |  |  |
 | [Elgato](#elgato) |  |  |  |  | 13 |  |
 | [Endgame Gear](#endgame-gear) | 13 |  |  |  |  |  |
 | [ENDORFY](#endorfy) | 2 | 1 |  |  |  |  |
-| [Epomaker](#epomaker) |  | 2 |  |  |  |  |
+| [Epomaker](#epomaker) |  | 43 |  |  |  |  |
 | [EPOS](#epos) |  |  | 1 |  |  |  |
 | [EPZ](#epz) |  |  | 1 |  |  |  |
 | [Etekcity](#etekcity) | 1 |  |  |  |  |  |
 | [EVGA](#evga) | 3 | 4 |  |  |  |  |
+| [Evie Studio](#evie-studio) |  | 4 |  |  |  |  |
+| [EvoFox](#evofox) |  | 3 |  |  |  |  |
+| [EWEADNV](#eweadnv) |  | 21 |  |  |  |  |
 | [Exibel](#exibel) |  |  |  |  | 1 |  |
 | [Fantech](#fantech) | 4 |  |  |  |  |  |
+| [FEKER](#feker) |  | 3 |  |  |  |  |
 | [FIFINE](#fifine) |  |  | 5 |  |  |  |
 | [FiiO](#fiio) |  |  | 3 |  |  |  |
 | [Finalmouse](#finalmouse) | 2 |  |  |  |  |  |
-| [FL ESPORTS](#fl-esports) |  | 2 |  |  |  |  |
+| [Fire Phoenix](#fire-phoenix) |  | 1 |  |  |  |  |
+| [FL ESPORTS](#fl-esports) |  | 42 |  |  |  |  |
 | [Flydigi](#flydigi) |  |  |  | 2 |  |  |
 | [Fnatic](#fnatic) |  | 3 |  |  |  |  |
 | [Force One](#force-one) | 1 |  |  |  |  |  |
 | [Fractal Design](#fractal-design) |  |  | 1 |  |  |  |
+| [FREEWOLF](#freewolf) |  | 3 |  |  |  |  |
+| [Fuego](#fuego) |  | 1 |  |  |  |  |
+| [Funbey](#funbey) |  | 2 |  |  |  |  |
 | [G-Tune](#g-tune) |  | 1 |  |  |  |  |
 | [G-Wolves](#g-wolves) | 1 |  |  |  |  |  |
 | [G.Skill](#gskill) | 1 |  |  |  |  |  |
+| [GamaKay](#gamakay) |  | 14 |  |  |  |  |
+| [Gamebooster](#gamebooster) |  | 1 |  |  |  |  |
+| [GAMEPOWER](#gamepower) |  | 5 |  |  |  |  |
+| [Gamepro](#gamepro) |  | 1 |  |  |  |  |
 | [GameSir](#gamesir) |  |  |  | 5 |  |  |
-| [Genesis](#genesis) | 1 |  |  |  |  |  |
+| [GamingGen](#gaminggen) |  | 1 |  |  |  |  |
+| [GANSS](#ganss) |  | 1 |  |  |  |  |
+| [Gconic](#gconic) |  | 1 |  |  |  |  |
+| [GeekStar](#geekstar) |  | 3 |  |  |  |  |
+| [Genesis](#genesis) | 1 | 2 |  |  |  |  |
 | [Gigabyte](#gigabyte) | 1 |  |  |  |  |  |
 | [Glorious](#glorious) | 10 |  |  |  |  |  |
 | [GravaStar](#gravastar) | 2 |  |  |  |  |  |
-| [HATOR](#hator) | 7 | 10 |  |  |  |  |
+| [GVSTONE](#gvstone) |  | 4 |  |  |  |  |
+| [Hammerwolf](#hammerwolf) |  | 1 |  |  |  |  |
+| [HANSON](#hanson) |  | 1 |  |  |  |  |
+| [HATOR](#hator) | 7 | 56 |  |  |  |  |
+| [Hawk Gaming](#hawk-gaming) |  | 5 |  |  |  |  |
 | [HECATE](#hecate) | 2 |  |  |  |  |  |
 | [Hitscan](#hitscan) | 2 |  |  |  |  |  |
+| [HOWL](#howl) |  | 2 |  |  |  |  |
 | [HyperX](#hyperx) | 4 | 2 | 19 |  |  |  |
+| [IDEEZ](#ideez) |  | 1 |  |  |  |  |
+| [IDJ](#idj) |  | 1 |  |  |  |  |
+| [ikbc](#ikbc) |  | 13 |  |  |  |  |
+| [ilovbee](#ilovbee) |  | 2 |  |  |  |  |
 | [Incott](#incott) | 2 |  |  |  |  |  |
 | [INPHIC](#inphic) | 1 |  |  |  |  |  |
 | [IO](#io) | 2 | 1 |  |  |  |  |
 | [Jabra](#jabra) |  |  | 4 |  |  |  |
 | [JBL](#jbl) |  |  | 8 |  |  |  |
+| [JEDEL](#jedel) |  | 2 |  |  |  |  |
+| [JINGSU](#jingsu) |  | 8 |  |  |  |  |
+| [JOOF](#joof) |  | 1 |  |  |  |  |
+| [Kanabo](#kanabo) |  | 1 |  |  |  |  |
+| [KBDIY](#kbdiy) |  | 5 |  |  |  |  |
 | [KeebMonkey](#keebmonkey) |  | 1 |  |  |  |  |
 | [Keychron](#keychron) | 14 |  |  |  |  |  |
-| [Keydous](#keydous) |  | 2 |  |  |  |  |
+| [KeyCool](#keycool) |  | 32 |  |  |  |  |
+| [Keydous](#keydous) |  | 24 |  |  |  |  |
+| [KEYZ](#keyz) |  | 2 |  |  |  |  |
+| [KiiBoom](#kiiboom) |  | 10 |  |  |  |  |
+| [KiiP](#kiip) |  | 1 |  |  |  |  |
 | [Kinera](#kinera) |  |  | 1 |  |  |  |
-| [Kreo](#kreo) | 1 |  |  |  |  |  |
-| [Kysona](#kysona) | 1 |  |  |  |  |  |
+| [Koda](#koda) |  | 1 |  |  |  |  |
+| [KOODO](#koodo) |  | 1 |  |  |  |  |
+| [KOOMZE](#koomze) |  | 3 |  |  |  |  |
+| [Kreo](#kreo) | 1 | 1 |  |  |  |  |
+| [KUS](#kus) |  | 1 |  |  |  |  |
+| [Kwumsy](#kwumsy) |  | 1 |  |  |  |  |
+| [Kysona](#kysona) | 1 | 2 |  |  |  |  |
 | [Lamzu](#lamzu) | 9 |  |  |  |  |  |
+| [Legion](#legion) |  | 1 |  |  |  |  |
+| [leku](#leku) |  | 1 |  |  |  |  |
 | [Lenovo](#lenovo) | 1 | 18 | 1 |  |  |  |
+| [LethalHub](#lethalhub) |  | 1 |  |  |  |  |
 | [LETSHUOER](#letshuoer) |  |  | 1 |  |  |  |
 | [Lexip](#lexip) | 1 |  |  |  |  |  |
+| [LinkerFoo](#linkerfoo) |  | 1 |  |  |  |  |
 | [Lofree](#lofree) | 1 |  |  |  |  |  |
-| [Logitech](#logitech) | 3 |  | 13 |  |  |  |
-| [Machenike](#machenike) | 1 |  |  |  |  |  |
+| [Logitech](#logitech) | 33 | 8 | 13 |  |  |  |
+| [Lomz](#lomz) |  | 3 |  |  |  |  |
+| [LTCFn](#ltcfn) |  | 1 |  |  |  |  |
+| [Luminkey](#luminkey) |  | 1 |  |  |  |  |
+| [LuoyiKa](#luoyika) |  | 1 |  |  |  |  |
+| [M4G](#m4g) |  | 1 |  |  |  |  |
+| [Machenike](#machenike) | 1 | 1 |  |  |  |  |
 | [Macro](#macro) |  | 1 |  |  |  |  |
 | [Mad Catz](#mad-catz) | 1 |  |  |  |  |  |
 | [Mad Dog](#mad-dog) | 1 |  |  |  | 3 |  |
 | [Madlions](#madlions) |  | 23 |  |  |  |  |
+| [MageGee](#magegee) |  | 9 |  |  |  |  |
+| [Mambasnake](#mambasnake) |  | 2 |  |  |  |  |
+| [Maorbeng](#maorbeng) |  | 3 |  |  |  |  |
 | [Mars Gaming](#mars-gaming) | 1 |  |  |  | 2 |  |
 | [Marvo](#marvo) | 1 |  |  |  |  |  |
 | [MCHOSE](#mchose) | 24 | 3 | 7 |  |  |  |
+| [MechLands](#mechlands) |  | 1 |  |  |  |  |
+| [MEETION](#meetion) |  | 5 |  |  |  |  |
+| [Menel](#menel) |  | 1 |  |  |  |  |
+| [MICROPACK](#micropack) |  | 2 |  |  |  |  |
 | [Microsoft](#microsoft) | 2 |  |  |  |  |  |
+| [Miller](#miller) |  | 1 |  |  |  |  |
+| [MiningBase](#miningbase) |  | 1 |  |  |  |  |
 | [Mionix](#mionix) | 1 |  |  |  |  |  |
 | [Mirabox](#mirabox) |  |  |  |  | 3 |  |
-| [Monka](#monka) | 1 |  |  |  |  |  |
-| [MonsGeek](#monsgeek) |  | 2 |  |  |  |  |
+| [MKB](#mkb) |  | 2 |  |  |  |  |
+| [MMD](#mmd) |  | 1 |  |  |  |  |
+| [MOKURU](#mokuru) |  | 4 |  |  |  |  |
+| [Monka](#monka) | 1 | 2 |  |  |  |  |
+| [MonsGeek](#monsgeek) |  | 38 |  |  |  |  |
+| [MONSTAR](#monstar) |  | 1 |  |  |  |  |
 | [Monstargear](#monstargear) |  |  |  |  | 1 |  |
 | [Moondrop](#moondrop) |  |  | 3 |  |  |  |
 | [Mountain](#mountain) |  | 1 |  |  |  |  |
 | [MpandaMouse](#mpandamouse) | 1 |  |  |  |  |  |
-| [MSI](#msi) | 1 | 6 |  |  |  |  |
+| [MSI](#msi) | 1 | 7 |  |  |  |  |
+| [NDIY](#ndiy) |  | 2 |  |  |  |  |
+| [NeoES](#neoes) |  | 1 |  |  |  |  |
 | [NiceHCK](#nicehck) |  |  | 1 |  |  |  |
+| [Ninjadog](#ninjadog) |  | 1 |  |  |  |  |
 | [Ninjutso](#ninjutso) | 3 |  |  |  |  |  |
+| [NOPPOO](#noppoo) |  | 12 |  |  |  |  |
+| [NOSHUB](#noshub) |  | 2 |  |  |  |  |
 | [Nubwo](#nubwo) | 1 |  |  |  |  |  |
 | [NuPhy](#nuphy) |  | 4 |  |  |  |  |
-| [NyfterUG](#nyfterug) |  | 1 |  |  |  |  |
+| [Nyfter](#nyfter) |  | 1 |  |  |  |  |
+| [NyfterUG](#nyfterug) |  | 6 |  |  |  |  |
 | [NZXT](#nzxt) | 1 |  |  |  |  |  |
+| [ObsiCore](#obsicore) |  | 1 |  |  |  |  |
+| [Oniverse](#oniverse) |  | 1 |  |  |  |  |
+| [OUSAID](#ousaid) |  | 18 |  |  |  |  |
 | [Patriot](#patriot) | 1 |  |  |  |  |  |
+| [PIIFOX](#piifox) |  | 12 |  |  |  |  |
+| [PLUXKB](#pluxkb) |  | 2 |  |  |  |  |
 | [Poly](#poly) |  |  | 2 |  |  |  |
-| [Pulsar](#pulsar) | 18 |  |  |  |  |  |
+| [PSYCommu](#psycommu) |  | 1 |  |  |  |  |
+| [Pulsar](#pulsar) | 19 |  |  |  |  |  |
 | [Pwnage](#pwnage) | 1 |  |  |  |  |  |
+| [QuikFingers](#quikfingers) |  | 2 |  |  |  |  |
+| [QwertyKeys](#qwertykeys) |  | 2 |  |  |  |  |
+| [RAKK](#rakk) |  | 1 |  |  |  |  |
+| [Rampage](#rampage) |  | 3 |  |  |  |  |
 | [Rapoo](#rapoo) | 79 |  |  |  |  |  |
 | [Razer](#razer) | 94 | 126 | 30 | 3 |  | 19 |
 | [Red Square](#red-square) | 1 | 2 |  |  |  |  |
-| [Redragon](#redragon) | 20 | 3 |  |  | 1 |  |
+| [Redragon](#redragon) | 20 | 4 |  |  | 1 |  |
+| [RedThunder](#redthunder) |  | 3 |  |  |  |  |
 | [Risemode](#risemode) |  |  |  |  | 1 |  |
-| [ROCCAT](#roccat) | 17 | 12 | 2 |  |  | 2 |
+| [ROCCAT](#roccat) | 27 | 25 | 2 |  |  | 2 |
 | [Ronin](#ronin) |  | 1 |  |  |  |  |
-| [Royal](#royal) | 2 | 87 |  |  |  |  |
-| [ROYALAXE](#royalaxe) |  | 1 |  |  |  |  |
+| [Royal](#royal) | 2 | 89 |  |  |  |  |
+| [ROYALAXE](#royalaxe) |  | 8 |  |  |  |  |
+| [ROYUAN](#royuan) |  | 184 |  |  |  |  |
+| [SALPIDO](#salpido) |  | 1 |  |  |  |  |
+| [SARU](#saru) |  | 2 |  |  |  |  |
+| [SAVIO](#savio) |  | 1 |  |  |  |  |
+| [SayRose](#sayrose) |  | 1 |  |  |  |  |
 | [Scyrox](#scyrox) | 1 |  |  |  |  |  |
+| [Shadow](#shadow) |  | 3 |  |  |  |  |
 | [Shokz](#shokz) |  |  | 1 |  |  |  |
 | [Shure](#shure) |  |  | 1 |  |  |  |
-| [Skyloong](#skyloong) |  | 2 |  |  |  |  |
+| [SIKAKEYB](#sikakeyb) |  | 1 |  |  |  |  |
+| [Siukie](#siukie) |  | 3 |  |  |  |  |
+| [Skyloong](#skyloong) |  | 6 |  |  |  |  |
 | [SnowSky](#snowsky) |  |  | 1 |  |  |  |
 | [Sony](#sony) |  |  | 4 | 1 |  |  |
 | [Soomfon](#soomfon) |  |  |  |  | 2 |  |
+| [SPM](#spm) |  | 2 |  |  |  |  |
+| [SPYSELF](#spyself) |  | 1 |  |  |  |  |
 | [SteelSeries](#steelseries) | 64 | 16 | 54 |  |  | 9 |
 | [Strayfe](#strayfe) |  | 1 |  |  |  |  |
 | [Streonor](#streonor) |  |  |  |  | 1 |  |
+| [SUNROSE](#sunrose) |  | 2 |  |  |  |  |
+| [sunsonny](#sunsonny) |  | 2 |  |  |  |  |
 | [Syntech](#syntech) |  | 1 |  |  |  |  |
 | [T-Dagger](#t-dagger) | 2 |  |  |  |  |  |
 | [Tanchjim](#tanchjim) |  |  | 2 |  |  |  |
-| [Tecknet](#tecknet) | 1 |  |  |  |  |  |
+| [Tecknet](#tecknet) | 1 | 1 |  |  |  |  |
 | [Teevolution](#teevolution) | 1 |  |  |  |  |  |
 | [Thermaltake](#thermaltake) |  | 1 |  |  |  |  |
-| [TITANHUB](#titanhub) |  | 2 |  |  |  |  |
+| [TITANHUB](#titanhub) |  | 3 |  |  |  |  |
 | [TMICE](#tmice) |  |  |  |  | 1 |  |
+| [TNT](#tnt) |  | 1 |  |  |  |  |
 | [TreasLin](#treaslin) |  |  |  |  | 1 |  |
 | [TRN](#trn) |  |  | 1 |  |  |  |
-| [Trust](#trust) | 1 |  |  |  |  |  |
+| [Trust](#trust) | 1 | 7 |  |  |  |  |
 | [Truthear](#truthear) |  |  | 1 |  |  |  |
 | [TTGK](#ttgk) |  |  | 1 |  |  |  |
 | [Turtle Beach](#turtle-beach) | 1 | 3 | 7 |  |  |  |
+| [Typhoon](#typhoon) |  | 1 |  |  |  |  |
+| [URX](#urx) |  | 1 |  |  |  |  |
 | [VAXEE](#vaxee) | 4 |  |  |  |  |  |
-| [VGN](#vgn) | 41 |  |  |  |  |  |
-| [VKMS](#vkms) |  | 5 |  |  |  |  |
-| [VXE](#vxe) | 19 |  |  |  |  |  |
+| [Veekos](#veekos) |  | 3 |  |  |  |  |
+| [Vensily](#vensily) |  | 2 |  |  |  |  |
+| [VGN](#vgn) | 41 | 13 |  |  |  |  |
+| [VKMS](#vkms) |  | 20 |  |  |  |  |
+| [Volkano](#volkano) |  | 1 |  |  |  |  |
+| [Vortech](#vortech) |  | 1 |  |  |  |  |
+| [VXE](#vxe) | 44 |  |  |  |  |  |
+| [WBLVD](#wblvd) |  | 1 |  |  |  |  |
+| [WINSTAR](#winstar) |  | 2 |  |  |  |  |
 | [Witmod](#witmod) |  | 1 |  |  |  |  |
 | [WLmouse](#wlmouse) | 13 |  |  |  |  |  |
-| [Womier](#womier) |  |  |  |  | 1 |  |
+| [Womier](#womier) |  | 6 |  |  | 1 |  |
 | [Wooting](#wooting) |  | 1 |  |  |  |  |
+| [Xcite](#xcite) |  | 1 |  |  |  |  |
+| [XERON](#xeron) |  | 1 |  |  |  |  |
+| [XinMeng](#xinmeng) |  | 19 |  |  |  |  |
+| [Xpanse](#xpanse) |  | 1 |  |  |  |  |
 | [XPG](#xpg) |  | 1 |  |  |  |  |
+| [YINREN](#yinren) |  | 7 |  |  |  |  |
+| [YUNZII](#yunzii) |  | 42 |  |  |  |  |
+| [ZADEZ](#zadez) |  | 1 |  |  |  |  |
 | [Zaopin](#zaopin) | 2 |  |  |  |  |  |
+| [ZENITH](#zenith) |  | 1 |  |  |  |  |
 | [ZET](#zet) | 4 | 1 |  |  |  |  |
 | [Zowie](#zowie) | 1 |  |  |  |  |  |
-| [Other](#other) | 2 | 7 |  |  |  | 1 |
+| [击发](#击发) |  | 1 |  |  |  |  |
+| [叠韵创新](#叠韵创新) |  | 1 |  |  |  |  |
+| [咪星人](#咪星人) |  | 11 |  |  |  |  |
+| [烟雨江湖](#烟雨江湖) |  | 1 |  |  |  |  |
+| [虎八兔](#虎八兔) |  | 1 |  |  |  |  |
+| [蝴蝶](#蝴蝶) |  | 3 |  |  |  |  |
+| [Other](#other) | 2 | 15 |  |  |  | 1 |
 
 ## Logitech HID++
 
@@ -2207,6 +2355,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Zwag75 | `5102:0001` |
 | ZX60 | `404a:0001` |
 
+## 1STPLAYER
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 1STPLAYER T98 | Keyboard | Key assignments, Lighting, Macros, Profiles | `0461:4003` | No |
+
 ## 8BitDo
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2215,11 +2369,40 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | 8BitDo Retro Mechanical Keyboard | Keyboard | Key assignments | `2dc8:5200` | No |
 | 8BitDo Ultimate 2 Wireless | Controller | Buttons, Lighting, Profiles, Sticks, Triggers, Vibration, Battery level | `2dc8:310b` `2dc8:6013` | No |
 
+## AAAMAZE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| AAAMAZE Rival | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## ABKO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ABKO A0104 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `38a9:0017` | No |
+| ABKO ACH105 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5041` | No |
+| ABKO AO98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ABKO AR108G | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ABKO AR87G | Keyboard | Lighting, Profiles, Sleep | `3151:5033` | No |
+| ABKO NX108 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
 ## Acer
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Acer Nitro, laptop keyboard | Keyboard | Lighting | `0cf2:5130` | No |
+
+## Acrox
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Acrox KM9 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## Adamantiun
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Adamantiun Akira SK13 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 
 ## Advanced
 
@@ -2227,11 +2410,24 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Advanced GTA 250 | Mouse | Lighting | `30fa:1030` | No |
 
+## ADX
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ADX MK1926 | Keyboard | Lighting, Profiles, Sleep | `3151:5056` | No |
+
 ## AIM1Keys
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | AIM1Keys MATATAKI (JIS) | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| AIM1Keys MATATAKI (JIS) | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AIM1Keys MATATAKI (US) | Keyboard | Lighting, Profiles | `3151:4035` | No |
+| AIM1Keys MATATAKI (US) | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| AIM1Keys MATATAKI (US) | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AIM1Keys MATATAKI - JP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| AIM1Keys MATATAKI(JIS RIDDLE) | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| AIM1Keys MATATAKI(US Separate) | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## AJAZZ
 
@@ -2246,11 +2442,27 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | AJAZZ AJ179, wired (5E2E) | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `248a:5e2e` | No |
 | AJAZZ AJ199 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f567` | No |
 | AJAZZ AJ199, Ardor Gaming Edge Air Ultra or Redragon M914 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `25a7:fa7c` `25a7:fa7b` | No |
+| AJAZZ AK029 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AJAZZ AK680 MAX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| AJAZZ AK680 MAX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| AJAZZ AK680MC | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AJAZZ AK680MC | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | Ajazz AK820 | Keyboard | Debounce, Key assignments, Lighting, Per-key lighting, Polling rate | `320f:505b` | No |
+| AJAZZ AK820 MAX | Keyboard | Lighting, Profiles, Sleep | `3151:4015` | No |
 | Ajazz AK820 Max HE | Keyboard | Actuation, Key assignments, Lighting, Per-key lighting, Rapid Trigger | `0c45:80b1` | No |
 | Ajazz AK820 Pro / AK980 Pro | Keyboard | Lighting, Per-key lighting | `0c45:8009` | No |
 | Ajazz AK980 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8039` | No |
 | Ajazz AK980 V2 Pro | Keyboard | Key assignments, Lighting, Macros, Per-key lighting | `0c45:8802` `0c45:8803` | No |
+| AJAZZ ALUX60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` `3151:5029` | No |
+| AJAZZ ALUX68 AIR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AJAZZ ALUX68 MAX | Keyboard | Key assignments, Lighting, Macros | `3151:502d` | No |
+| AJAZZ ALUX68 PLUS | Keyboard | Key assignments, Lighting, Macros | `3151:502d` | No |
+| AJAZZ ALUX68 PLUS | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| AJAZZ ALUX68 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AJAZZ KEYBOARD | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| AJAZZ NS67 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| AJAZZ NS67 PRO | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| AJAZZ NS87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Ajazz AKP03 | Stream controller | Keys, Lighting | `0300:1001` | No |
 | Ajazz AKP03E | Stream controller | Keys, Lighting | `0300:1002` | No |
 | Ajazz AKP03E (rev. 2) | Stream controller | Keys, Lighting | `0300:3002` | No |
@@ -2262,17 +2474,130 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ajazz AKP153R | Stream controller | Keys, Lighting | `0300:1020` | No |
 | Ajazz AKP153R (rev. 2) | Stream controller | Keys, Lighting | `0300:3011` | No |
 
+## akete
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| akete GT60 V2 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `39a8:9016` | No |
+| akete GT64 V1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| akete GT64 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| akete k808 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39a8:9016` | No |
+| akete K810 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `39a8:9016` | No |
+
 ## Akko
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Akko, receiver | Mouse | Battery level, read only | `3554:fb2a` | No |
+| Akko 3068B Plus | Keyboard | Lighting, Profiles, Sleep | `3151:4003` | No |
 | Akko 3068B Plus, PC75B Plus and Dukharo VN66 | Keyboard | Lighting | `3151:4003` | No |
+| Akko 3084BP-ISO-DE | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4003` | No |
+| Akko 3084BP-ISO-UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `0461:4003` | No |
+| Akko 3087S US | Keyboard | Debounce, Lighting, Profiles | `3151:4010` | No |
+| Akko 3098B | Keyboard | Lighting, Profiles | `3151:4002` | No |
+| Akko 3098B Plus | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4003` | No |
+| Akko 3098S | Keyboard | Debounce, Lighting, Profiles | `3151:4010` | No |
+| Akko 3108 V3 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4010` | No |
+| Akko 5075 V3 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Akko 5075 V3 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Akko 5075 V3 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:502d` `3151:5030` | No |
+| Akko 5075 V5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0003` `38ee:0005` | No |
+| Akko 5075 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5075 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Akko 5075 V5 HE ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5075 V5 HE ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0001` | No |
+| Akko 5075 V5 HE TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko 5075 V5 HE TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko 5075 V5 HE-B | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0001` | No |
+| Akko 5075 V5 ISO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0005` | No |
+| Akko 5075 V5 ISO | Keyboard | Debounce, Lighting, Profiles | `38ee:0046` | No |
+| Akko 5075B Plus | Keyboard | Debounce, Lighting, Profiles, Sleep | `0461:4003` | No |
+| Akko 5075B Plus | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 | Akko 5075B Plus or Attack Shark K86 | Keyboard | Lighting | `3151:4015` | No |
-| Akko MOD007 V5 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Akko 5075B Plus-S | Keyboard | Debounce, Lighting, Profiles, Sleep | `05ac:024f` `3151:4003` | No |
+| Akko 5075B Plus-S | Keyboard | Lighting, Profiles, Sleep | `3151:4015` | No |
+| Akko 5075S | Keyboard | Debounce, Lighting, Profiles | `38ee:000a` | No |
+| Akko 5087 V3 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Akko 5087 V3 | Keyboard | Lighting, Profiles | `3151:5002` | No |
+| Akko 5087 V3 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Akko 5087 V3 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| Akko 5087 V3 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko 5087 V5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0003` `38ee:0005` | No |
+| Akko 5087 V5 | Keyboard | Debounce, Lighting, Profiles | `38ee:0003` | No |
+| Akko 5087 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5087 V5 HE TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5087 V5 HE TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5087 V5 HE TMR ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5087S | Keyboard | Lighting, Profiles, Sleep | `3151:4003` | No |
+| Akko 5087V3 HE TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5098 V5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0003` `38ee:0005` | No |
+| Akko 5098 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5098 V5 HE TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0040` | No |
+| Akko 5098 V5 ISO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0046` | No |
+| Akko 5098B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| Akko 5108 V5 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| Akko 5108 V5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` `38ee:0005` | No |
+| Akko 5108 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko 5108 V5 ISO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0005` | No |
+| Akko 5108B Plus | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Akko 5108BP-ISO-UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `0461:4003` | No |
+| Akko ACR75 v2 | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:4003` | No |
+| Akko Air01 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` `38ee:0005` | No |
+| Akko Air01 UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` `3151:5056` | No |
+| Akko Armor Alice | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| Akko Armor Alice | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko FUN60 KizunaAI SE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko FUN87 KizunaAI PE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko Gem 01 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko Gem02 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko K0039 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko K0069 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0003` | No |
+| Akko KF105 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Akko KF105 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko KF106 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Akko KF106 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko KF106 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko Linx 68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0005` | No |
+| Akko M1 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MG108B V2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0005` | No |
+| Akko Mineral01 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko Mineral02 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MOD003 | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:4002` | No |
+| Akko MOD007 PC HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0040` | No |
+| Akko MOD007 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MOD007 V5 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
 | Akko MOD007 V5 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko MOD007 V5 HE TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko MOD007B HE | Keyboard | Lighting, Profiles, Sleep | `3151:4035` | No |
+| Akko MOD007B HE PC | Keyboard | Lighting, Profiles, Sleep | `3151:4035` | No |
+| Akko MOD007B PC | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| Akko MOD007B V3-HE(UK) | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MOD007B V3-HE(US) | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MOD007PC-CX | Keyboard | Lighting, Profiles | `3151:4015` | No |
+| Akko MOD007S V3-HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | Akko MOD007S V3-HE UK | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko MOD007S V3-HE US | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Akko MOD07 V5 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| Akko MOD68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `38ee:0001` | No |
+| Akko MOD68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| Akko MOD68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| Akko MOD68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0001` | No |
+| Akko MOD68 ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko MOD68 ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0009` | No |
+| Akko MU01 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| Akko MU01 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Akko MU02 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Akko PC75B Plus+ | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4003` | No |
+| Akko PC75B Plus+ | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `05ac:024f` | No |
+| Akko RAID 75 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0016` | No |
+| Akko RAY68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Akko RAY68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
 | Akko TAC75 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Akko TAC87 | Keyboard | Debounce, Lighting, Profiles | `3151:4010` | No |
+| Akko TAC87 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Akko TAC87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| Akko TOP75B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4010` | No |
+| Akko xG AIR 3 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
 
 ## Alienware
 
@@ -2281,6 +2606,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Alienware AW410K | Keyboard | Lighting | `04f2:1968` | No |
 | Alienware AW510K | Keyboard | Lighting | `04f2:1830` | No |
 | Alienware AW920H | Headset | Battery level, read only | `413c:a515` | No |
+
+## ANGRYSHARK
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ANGRYSHARK Final 75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## Anko
 
@@ -2301,6 +2632,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Ant Esports GM600 | Mouse | Lighting | `30fa:1040` | No |
+| Ant Esports APEX 350 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
 
 ## AOC
 
@@ -2319,6 +2651,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ardor Gaming Phantom Pro V2 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f52d` | No |
 | Ardor Gaming Rukh | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f53d` | No |
 | Ardor Gaming Rukh or Dark Project Nexus | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f53e` | No |
+| Ardor Gaming Radiant | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## ASTROMEDA
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ASTROMEDA AMGK80-001 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 
 ## ASUS
 
@@ -2416,51 +2755,154 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ASUS ROG Throne Qi | Dock or stand | Lighting | `0b05:18c5` | No |
 | ASUS ROG Throne Qi Gundam | Dock or stand | Lighting | `0b05:1994` | No |
 
+## Atas
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Atas A75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
 ## ATK
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| ATK A9 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1305` | No |
+| ATK A9 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1157` | No |
+| ATK A9 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1305` `373b:134e` | No |
 | ATK A9 Air+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1279` | No |
 | ATK A9 Air+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1288` | No |
+| ATK A9 Air+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:127f` `373b:1293` | No |
+| ATK A9 Air, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:120a` | No |
+| ATK A9 Air, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1343` | No |
+| ATK A9 MAG | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1340` | No |
 | ATK A9 Mini | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1268` | No |
+| ATK A9 Mini Sprigatito Edition | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:133b` | No |
 | ATK A9 Mini+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1251` | No |
+| ATK A9 Mini+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1269` `373b:128e` | No |
+| ATK A9 Mini, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1256` `373b:125a` | No |
+| ATK A9 NB | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1245` | No |
+| ATK A9 NB Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f3` | No |
 | ATK A9 NB ULTRA | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12d0` | No |
+| ATK A9 NB Ultra+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12ab` | No |
 | ATK A9 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1223` | No |
+| ATK A9 NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1116` | No |
 | ATK A9 Plus | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1115` | No |
-| ATK A9 Plus 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1337` | No |
+| ATK A9 Plus 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1337` `373b:134f` | No |
 | ATK A9 Plus NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1224` `373b:1263` `373b:1300` | No |
+| ATK A9 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1117` | No |
 | ATK A9 Pro Max 2.0 NK | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11db` `373b:1264` `373b:1301` | No |
-| ATK A9 Pro Max 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1338` | No |
-| ATK A9 SE 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:130f` | No |
+| ATK A9 Pro Max 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1338` `373b:1350` | No |
+| ATK A9 SE 3.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:130f` `373b:134d` | No |
 | ATK A9 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1222` | No |
+| ATK A9 SE NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1135` | No |
 | ATK A9 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11b6` | No |
 | ATK A9 Ultimate | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1314` | No |
 | ATK A9 Ultimate 3.0 | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1211` | No |
+| ATK A9 Ultimate Silent | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12b3` | No |
 | ATK A9 Ultimate+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1287` `373b:12f1` | No |
+| ATK A9 Ultimate+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:127e` `373b:1292` | No |
 | ATK A9 Ultra | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1119` | No |
+| ATK A9 Ultra Max 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11dd` `373b:126f` | No |
+| ATK A9 Ultra Max 2.0 Tri-Mode | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f2` `373b:1270` | No |
 | ATK A9 Ultra Max 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:128f` | No |
+| ATK A9 Wireless Charging | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12c6` | No |
+| ATK A9 X | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11a0` | No |
 | ATK Dragonfly A9 NB Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f4` | No |
+| ATK Dragonfly F1 V2 NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:114b` | No |
+| ATK Dragonfly F1 V2 Plus NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:114a` | No |
+| ATK Dragonfly F1 V2 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11ab` | No |
+| ATK Dragonfly F1 V2 SE NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:114c` | No |
+| ATK Duckbill Extreme | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1230` | No |
+| ATK Duckbill Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11a6` | No |
+| ATK F1 Extreme | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1045` | No |
+| ATK F1 Extreme 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11e3` | No |
+| ATK F1 Leviatan | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:105b` | No |
+| ATK F1 Leviatan 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f0` | No |
+| ATK F1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1014` | No |
+| ATK F1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1015` | No |
+| ATK F1 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1031` `373b:102e` | No |
+| ATK F1 Ultimate 2.0+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:129c` | No |
+| ATK F1 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:103c` | No |
+| ATK F1 Ultra Max 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11ed` `373b:126e` | No |
+| ATK F1 V2 Ultimate (8K) | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11e4` | No |
+| ATK F1 V3 Extreme+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:129b` | No |
+| ATK F1 V3 Leviatan+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:129d` | No |
+| ATK F1 V3 Pikachu Edition | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:132a` | No |
 | ATK F1 V3 ULTIMATE+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1304` `373b:1308` | No |
+| ATK F1 V3 Ultimate+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12a7` `373b:12a8` `373b:12a9` | No |
+| ATK F1 V3 Ultimate+, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1345` | No |
+| ATK F1 V3 Ultimate, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12fa` | No |
+| ATK F1 V3 Ultimate, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1344` | No |
 | ATK F1 V3 Ultra Max | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1307` | No |
+| ATK Fierce X | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1030` | No |
 | ATK Fire X 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101b` | No |
+| ATK Flow 7 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11b3` `373b:12d7` | No |
+| ATK Ghost Extreme | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:120d` | No |
+| ATK Ghost Extreme+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:128a` | No |
 | ATK Ghost Ultimate | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:123a` | No |
+| ATK Ghost Ultimate+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:128b` | No |
+| ATK Ghost Ultimate, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:120e` | No |
+| ATK or VXE, receiver 1K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1246` | No |
 | ATK or VXE, receiver 1K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:133f` | No |
-| ATK or VXE, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1155` `373b:11dc` `373b:124f` `373b:1290` `373b:1291` `373b:12af` `373b:12cd` `373b:12d1` `373b:12ea` `373b:12f5` `373b:1302` `373b:1315` `373b:1332` `373b:133e` `373b:1346` `373b:1347` `373b:1348` `373b:134b` | No |
+| ATK or VXE, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11a9` | No |
+| ATK or VXE, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:111b` `373b:1159` `373b:115e` `373b:11a7` `373b:11c8` `373b:11cd` `373b:11ce` `373b:11d8` `373b:11fd` `373b:11fe` `373b:127a` `373b:12cc` `373b:12e9` `373b:1303` | No |
+| ATK or VXE, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1155` `373b:11dc` `373b:124f` `373b:1290` `373b:1291` `373b:12af` `373b:12cd` `373b:12d1` `373b:12ea` `373b:12f5` `373b:1302` `373b:1315` `373b:1332` `373b:133e` `373b:1346` `373b:1347` `373b:1348` `373b:1375` `373b:134b` | No |
 | ATK or VXE, receiver Nano | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1216` | No |
+| ATK Phantom Extreme | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1266` | No |
+| ATK Phantom Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1296` | No |
 | ATK PHANTOM ULTIMATE | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12ce` `373b:1312` | No |
+| ATK U2 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11aa` | No |
+| ATK U2 Mini | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1086` | No |
+| ATK U2 Mini 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f6` | No |
+| ATK U2 Mini 2.0+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:128d` | No |
+| ATK U2 NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:110e` | No |
 | ATK U2 Plus NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12e3` | No |
+| ATK U2 Plus NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:110d` `373b:126c` | No |
+| ATK U2 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1158` `373b:126d` | No |
+| ATK U2 SE NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1149` | No |
+| ATK U2 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1087` | No |
+| ATK U2 Ultimate 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f5` | No |
+| ATK U2 Ultimate 2.0+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:128c` | No |
+| ATK U2 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10ac` | No |
+| ATK U2 Ultra Max 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11f7` | No |
 | ATK X1 Air+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12ec` | No |
-| ATK X1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101a` | No |
+| ATK X1 Air+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:127c` `373b:12a2` | No |
+| ATK X1 Extreme | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10e9` | No |
+| ATK X1 Extreme 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11e5` | No |
+| ATK X1 Extreme 2.0+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1285` | No |
+| ATK X1 Extreme GT | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:120b` | No |
+| ATK X1 Lite | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:113e` | No |
+| ATK X1 MAG | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1341` | No |
+| ATK X1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:101a` `373b:1016` | No |
 | ATK X1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1017` | No |
+| ATK X1 S NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1106` `373b:131a` | No |
 | ATK X1 SE Nearlink | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1299` | No |
 | ATK X1 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:130e` | No |
-| ATK X1 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1286` | No |
+| ATK X1 SE NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1107` | No |
+| ATK X1 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1286` `373b:103d` | No |
+| ATK X1 Ultimate 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11e7` | No |
+| ATK X1 Ultimate 2.0 Silent | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12b4` | No |
 | ATK X1 ULTIMATE 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12d9` | No |
 | ATK X1 Ultimate or A9 Ultimate, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11d9` | No |
+| ATK X1 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:102f` | No |
+| ATK X1 Ultra Max 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11ec` `373b:1274` `373b:12ff` | No |
 | ATK X1 Ultra Max 2.0+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12de` | No |
+| ATK X1E | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:113f` | No |
+| ATK Y9 NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:115c` | No |
+| ATK Y9 Plus NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:115b` | No |
+| ATK Y9 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10fd` | No |
+| ATK Y9 SE NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:115d` | No |
+| ATK Y9 Ultimate | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11cf` | No |
+| ATK Z1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1018` | No |
+| ATK Z1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1019` | No |
+| ATK Z1 Ultimate 2.0 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1201` | No |
+| ATK Z1 Ultimate 2.0+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12b0` | No |
+| ATK Z1 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104a` | No |
+| ATK Zero | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:124e` | No |
 | ATK ZERO | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1154` | No |
+| ATK Zero EX | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11cc` | No |
+| ATK Zero EX+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1289` | No |
 | ATK ZERO+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:129e` | No |
+| ATK Zero+ Gengar Edition | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1331` | No |
+| ATK, charging receiver | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12da` `373b:1342` | No |
 | ATK, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10c9` | No |
 | ATK, receiver 8K | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:111a` | No |
 | ATK, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1278` | No |
@@ -2494,8 +2936,76 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Attack Shark X8 SE | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:2120` | No |
 | Attack Shark, receiver | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `1d57:fa60` | No |
 | Attack Shark, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb44` | No |
+| Attack Shark Beat75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark K75RGB | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Attack Shark K75RGB | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4015` | No |
+| Attack Shark K85 | Keyboard | Lighting, Profiles | `3151:502d` | No |
+| Attack Shark K85 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark K85PROHE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark K86 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` `3151:5002` | No |
+| Attack Shark K86 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Attack Shark M86 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| Attack Shark R68HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark R82HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark R82PROHE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Attack Shark R85HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R85Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark R86HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R86PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| Attack Shark R86PROHE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark R86PROHE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R86Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Attack Shark R96PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Attack Shark R96ULTRA | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Attack Shark R98GT | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark R98HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R98PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R98PROHE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark R98ULTRA | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark X60 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark X63HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark X65 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark X65HE | Keyboard | Lighting, Sleep | `3151:4010` | No |
 | Attack Shark X65HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark X65PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| Attack Shark X65Ultra | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
 | Attack Shark X68 MAX | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark X68 MAX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Attack Shark X68HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Attack Shark X68HE BR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Attack Shark X68HE V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Attack Shark X68PRO HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Attack Shark X68Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark X820pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark X820SE | Keyboard | Lighting, Profiles | `3151:5002` | No |
+| Attack Shark X820Ultra | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Attack Shark X82HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` `3151:502d` | No |
+| Attack Shark X82PRO HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| Attack Shark X83air | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| Attack Shark X83HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Attack Shark X83PRO | Keyboard | Lighting, Profiles, Sleep | `3151:5056` `39ab:9007` | No |
+| Attack Shark X83PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| Attack Shark X83PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9008` | No |
+| Attack Shark X83Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Attack Shark X85 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:502d` | No |
+| Attack Shark X85MAX | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Attack Shark X85PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Attack Shark X85PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Attack Shark X85PRO | Keyboard | Lighting, Profiles, Sleep | `39ab:9007` | No |
+| Attack Shark X85Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark X86 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` `3151:5025` | No |
+| Attack Shark X87Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502d` `3151:5030` | No |
+| Attack Shark X87Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Attack Shark X96HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Attack Shark X98HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| Attack Shark X98PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` `3151:5002` | No |
+| Attack Shark X98PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## ATWO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ATWO GK7 MX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
 
 ## Audeze
 
@@ -2536,11 +3046,41 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | AULA F99 | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep | `258a:010c` | No |
 | AULA F99 (receiver) | Keyboard | Debounce, Key assignments, Lighting, Macros, Per-key lighting, Sleep, Battery level | `3554:fa09` | No |
 
+## Aurora
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Aurora 80 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39a8:9016` | No |
+
+## BFRIEND
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BFRIEND K19 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+
+## biaXbew
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| biaXbew Genesis 01 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3121:5056` | No |
+
 ## BIGBIG WON
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | BIGBIG WON Rainbow 2 Pro | Controller | Buttons, Gyroscope, Lighting, Polling rate, Sticks, Triggers, Vibration, Battery level | `413d:2104` | No |
+
+## Blackstorm
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Blackstorm Renegade | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## Bladesage
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Bladesage Q5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
 
 ## Bloody
 
@@ -2553,11 +3093,41 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Bloody B820R | Keyboard | Lighting, Per-key lighting | `09da:fa10` | No |
 | Bloody MP 50RS | Mouse mat | Lighting | `09da:fa60` | No |
 
+## BlueFinger
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BlueFinger B98Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## BOYI
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BOYI H60Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## BRONZTURQ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BRONZTURQ MK1176 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## BS-Kitty-KB
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| BS-Kitty-KB BGAM-KITTY | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
 ## BYGG
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | BYGG CSB-ICL01 | Keyboard | Lighting, Per-key lighting, Profiles | `320f:5041` | No |
+
+## CAROTMAS
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| CAROTMAS Mars68 PRO Wireless | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5030` | No |
 
 ## CHERRY
 
@@ -2620,6 +3190,26 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Clevo laptop keyboard | Keyboard | Lighting, Per-key lighting | `048d:8910` | No |
 | Clevo or TongFang laptop keyboard | Keyboard | Lighting, Per-key lighting | `048d:600b` | No |
 
+## COLORFUL
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| COLORFUL QY98 Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## ColorReco
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ColorReco CR-F81 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+
+## COMMANDION
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| COMMANDION | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| COMMANDION AERTACTIL | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| COMMANDION AERTACTILW | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+
 ## Cooler Master
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2654,6 +3244,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Cooler Master MP750 Large | Mouse mat | Lighting | `2516:0107` | No |
 | Cooler Master MP750 Medium | Mouse mat | Lighting | `2516:0105` | No |
 | Cooler Master MP750 XL | Mouse mat | Lighting | `2516:0109` | No |
+
+## CoolKiller
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| CoolKiller CK75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `05ac:024f` | No |
+| CoolKiller CK75SE | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` `3151:5056` | No |
 
 ## Corsair
 
@@ -2794,10 +3391,86 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | CrinEar Protocol Max | Headset | Equalizer | `3302:43cc` | No |
 | CrinEar Protocol Micro | Headset | Equalizer | `3302:c20f` | No |
 
-## Dareu
+## DAGK
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| DAGK K20PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| DAGK K21 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| DAGK K21PRO-B | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| DAGK K68 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| DAGK K68 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4010` | No |
+| DAGK K75PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| DAGK K75PRO V2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| DAGK K98PRO | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## DAREU
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DAREU A950 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1084` `260d:1074` | No |
+| DAREU A950 AIR, A950 GM or LM180T, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1175` | No |
+| DAREU A950 AIR, A950 Wing, A950 Pro Mg or A950 Ultra, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1154` | No |
+| DAREU A950 AIR, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1174` `260d:1185` `260d:1193` | No |
+| DAREU A950 AIR, wired | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1262` | No |
+| DAREU A950 GM | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1244` | No |
+| DAREU A950 LCD | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1182` | No |
+| DAREU A950 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1112` | No |
+| DAREU A950 Pro Mg | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1117` `260d:1153` | No |
+| DAREU A950 Pro, A950 Pro Mg or A950G, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1115` | No |
+| DAREU A950 Pro, A950 Pro Mg or A950G, receiver 4K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1114` | No |
+| DAREU A950 SE | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1329` | No |
+| DAREU A950 Ultra | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1217` | No |
+| DAREU A950 Wing | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1196` `260d:1334` | No |
+| DAREU A950G, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1288` | No |
+| DAREU A950G, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1118` `260d:1284` | No |
+| DAREU A950G, wired | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1283` `260d:1301` | No |
+| DAREU A950GD Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1303` | No |
+| DAREU A950GD, CM610 V2 Max, A950G, A950 SE, CM610 Ultra V2 or A950GD Pro, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1246` | No |
+| DAREU A950GD, wired | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1245` | No |
+| DAREU A950GD, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1259` `260d:1286` | No |
+| DAREU A980Pro | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1212` | No |
+| DAREU AE5 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1332` | No |
+| DAREU AE5, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1333` | No |
+| DAREU AE6 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1233` | No |
+| DAREU AE6 V2 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1330` | No |
+| DAREU AE6, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1227` | No |
+| DAREU AE6, Ultra 07, AE6 V2 or A950 Wing, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1261` | No |
+| DAREU AE6, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1226` `260d:1264` `260d:1265` `260d:1328` | No |
+| DAREU AE6, wired | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1266` `260d:1299` `260d:1337` | No |
+| DAREU AE7 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1250` `260d:1321` | No |
+| DAREU AE7 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1235` | No |
+| DAREU AE7, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1257` | No |
+| DAREU CM610 Max | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1155` `260d:1168` | No |
+| DAREU CM610 Max, CM610 V2 Max or A950 LCD, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1156` | No |
+| DAREU CM610 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1134` | No |
+| DAREU CM610 Ultra V2 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1302` | No |
+| DAREU CM610 V2 Max | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1165` `260d:1181` | No |
+| DAREU CM620 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1304` | No |
+| DAREU CM670 Pro | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1136` | No |
+| DAREU CM670 Pro or CM610 Pro, receiver 4K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1135` | No |
+| DAREU EM901 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1319` | No |
+| DAREU EM903 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1107` `260d:1108` | No |
+| DAREU EM905 Pro | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1305` | No |
+| DAREU EM910G | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1298` | No |
+| DAREU EM910G, EM911T, EM905 Pro or EM901, receiver | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1163` | No |
+| DAREU EM911T | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1247` `260d:1335` | No |
+| DAREU EM915 KBS | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1192` | No |
+| DAREU EM950T | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1170` | No |
+| DAREU Jifeng | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1218` | No |
+| DAREU Jifeng 3 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1295` | No |
+| DAREU Jifeng Max | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1237` | No |
+| DAREU Jifeng Max, Jifeng 3 or AE6, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1238` | No |
+| DAREU Jifeng, Yuyi, AE6 Pro, AE7 Pro, Jiguang, AE6 or CM620, receiver 4K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1219` | No |
+| DAREU Jiguang | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1287` | No |
+| DAREU Liefeng V3 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1289` | No |
+| DAREU Liefeng V3, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1258` | No |
+| DAREU LM129 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1162` | No |
+| DAREU LM180T | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1271` | No |
+| DAREU Ultra 07 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1260` `260d:1293` | No |
+| DAREU Ultra 09 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1292` | No |
+| DAREU Wrangler 8 | Mouse | Buttons, DPI stages, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1197` | No |
+| DAREU Yuyi | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `260d:1220` | No |
 | Dareu COOL 68 | Keyboard | Actuation, Key assignments, Lighting, Per-key lighting, Polling rate, Profiles, Rapid Trigger | `372e:1083` | No |
 
 ## Dark Project
@@ -2807,12 +3480,27 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Dark Project ME5 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5bc` | No |
 | Dark Project KD3B V2 | Keyboard | Lighting, Per-key lighting | `195d:2061` | No |
 
+## DARKALIEN
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DARKALIEN R83 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## DARKFORCE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DARKFORCE Fib(68) | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
 ## Darmoshark
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Darmoshark | Mouse | Battery level, read only | `1915:0723` `1915:073c` | No |
 | Darmoshark M3 or Attack Shark M3, receiver | Mouse | DPI, Debounce, Polling rate, Sensor | `248a:ff30` | No |
+| Darmoshark K8 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Darmoshark Top75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
+| Darmoshark TOP75J | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 
 ## Das Keyboard
 
@@ -2822,12 +3510,37 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Das Keyboard 5Q | Keyboard | Lighting, Per-key lighting | `24f0:2020` | No |
 | Das Keyboard 5QS | Keyboard | Lighting, Per-key lighting | `24f0:209a` | No |
 
+## Deadly Inputor
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Deadly Inputor K1 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+
+## Dekay
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Dekay MIST75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
 ## DELUX
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | DELUX M800 (2021) | Mouse | DPI, Lighting, Polling rate | `258a:002e` `258a:002f` | No |
 | DELUX, receiver | Mouse | Battery level, read only | `3554:fb23` | No |
+| DELUX RTS1 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## DEVO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DEVO MS75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## DNS
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DNS K2405 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 
 ## DreamMachines
 
@@ -2853,6 +3566,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | DrunkDeer G75 | Keyboard | Opposite keys, Rapid Trigger | `352d:2382` `352d:2383` `352d:2384` `352d:2386` `352d:2387` `352d:238f` `352d:2390` `352d:2391` `352d:2394` `352d:23b3` `352d:23b4` `352d:23b5` `352d:23b6` `352d:2a08` | No |
 | DrunkDeer X60 | Keyboard | Actuation, Game mode, Key repeat, Opposite keys, Profiles, Rapid Trigger | `352d:2382` `352d:2383` `352d:2384` `352d:2386` `352d:2387` `352d:238f` `352d:2390` `352d:2391` `352d:2394` `352d:23b3` `352d:23b4` `352d:23b5` `352d:23b6` `352d:2a08` | No |
 
+## DSPIXEL
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| DSPIXEL DS KEY | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| DSPIXEL Magic 80 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
 ## Ducky
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2873,6 +3593,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Edifier Halo PixelBar | Speaker | Lighting | `2d99:a106` | No |
+
+## EDRA
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| EDRA EK368RT | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EDRA TKG82WD8 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+
+## eleBite
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| eleBite ES75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 
 ## Elgato
 
@@ -2922,8 +3655,49 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Epomaker 65 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Epomaker Cypher 81 | Keyboard | Lighting | `3151:4015` | No |
+| Epomaker Dynatab75X-UK | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Epomaker EK75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Epomaker G84 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Epomaker G84 HE JIS | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| Epomaker G84HE PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Epomaker Glyph | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Epomaker H60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Epomaker HE108 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Epomaker HE60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Epomaker HE60 Lite | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:502c` | No |
+| Epomaker HE60 Lite | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:502e` | No |
+| Epomaker HE60 Wired | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| Epomaker HE60 Wireless | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| Epomaker HE65 Mag | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Epomaker HE65 Mec | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| Epomaker HE65 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Epomaker HE68 Lite | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Epomaker HE68 Lite | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Epomaker HE68 Lite | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` `38a9:9016` | No |
+| Epomaker HE68 Mag | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Epomaker HE75 Mag | Keyboard | Lighting, Profiles, Sleep | `3151:4015` | No |
+| Epomaker HE75 Mag | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Epomaker HE75 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5054` | No |
+| Epomaker HE75 V2 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5054` `3151:5030` | No |
+| Epomaker HE75V2 RU | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5054` | No |
+| Epomaker KF20 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| Epomaker KIIBOOM-68C | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Epomaker RT100 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Epomaker RT100 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Epomaker RT100 Wired | Keyboard | Key assignments, Lighting, Macros | `3151:4010` | No |
+| Epomaker RT100 Wired | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4010` | No |
+| Epomaker RT100 Wired | Keyboard | Lighting, Profiles, Sleep | `3151:4010` | No |
+| Epomaker RT75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Epomaker RT85 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| Epomaker Shadow-X | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Epomaker SN020 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Epomaker TH65 Max | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Epomaker TH80 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` | No |
 | Epomaker TH80 Pro | Keyboard | Lighting | `3151:4010` `3151:4011` | No |
+| Epomaker TH80 V2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Epomaker TH80 V3 MAX | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
 
 ## EPOS
 
@@ -2955,6 +3729,49 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | EVGA Z20 | Keyboard | Lighting | `3842:260a` | No |
 | EVGA Z20 (ISO) | Keyboard | Lighting | `3842:2610` | No |
 
+## Evie Studio
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Evie Studio Alice01 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Evie Studio Minnie75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Evie Studio PAD FT02 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Evie Studio Zeno80 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+
+## EvoFox
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| EvoFox Ronin HS65 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| EvoFox Ronin X75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| EvoFox Ronin X75 Plus | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## EWEADNV
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| EWEADNV DEEP68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5025` `3151:5030` | No |
+| EWEADNV DEEP68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| EWEADNV DEEP68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| EWEADNV DEEP80 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EWEADNV DEEP80 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` `3151:5029` | No |
+| EWEADNV DEEP80 Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| EWEADNV K68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| EWEADNV K75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| EWEADNV SEEK75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EWEADNV SMART 875 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EWEADNV V82 RGB | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| EWEADNV V99 | Keyboard | Lighting, Profiles | `3151:5025` | No |
+| EWEADNV V99 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| EWEADNV X87S | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| EWEADNV X87S | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| EWEADNV ZAP68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` `3151:5029` | No |
+| EWEADNV ZAP68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EWEADNV ZAP68SE | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:502c` | No |
+| EWEADNV ZAP68Ultra | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| EWEADNV ZAP68Ultra | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| EWEADNV ZAP87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
 ## Exibel
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -2969,6 +3786,14 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Fantech Helios II XD3 V3, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f537` | No |
 | Fantech Yari E WG14E, receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3151:5045` | No |
 | Fantech Yari E WG14E, wired | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep | `3151:5043` | No |
+
+## FEKER
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| FEKER IK75 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4003` | No |
+| FEKER IK75 PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` | No |
+| FEKER K75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 
 ## FIFINE
 
@@ -2995,11 +3820,57 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Finalmouse ULX, receiver | Mouse | DPI, Lighting, Polling rate, Sensor, Battery level | `361d:0100` | No |
 | Finalmouse ULX, wired | Mouse | DPI, Polling rate, Sensor, Battery level | `361d:0102` | No |
 
+## Fire Phoenix
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Fire Phoenix BK-11 | Keyboard | Debounce, Lighting, Sleep | `3151:4015` | No |
+
 ## FL ESPORTS
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| FL ESPORTS Air 108 metallic | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| FL ESPORTS Air 108 metallic | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0017` | No |
+| FL ESPORTS Air87 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| FL ESPORTS Alpha75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0024` | No |
+| FL ESPORTS Alpha75HE | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| FL ESPORTS APEX75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+| FL ESPORTS Blend HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| FL ESPORTS CMK75 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `38a9:0000` | No |
+| FL ESPORTS CMK75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| FL ESPORTS D75HE | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:502c` | No |
+| FL ESPORTS D98HE | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| FL ESPORTS FL750 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| FL ESPORTS Flame65S | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| FL ESPORTS GEO75HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+| FL ESPORTS GP75HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| FL ESPORTS GP75HE | Keyboard | Lighting, Profiles, Sleep | `3151:502e` | No |
+| FL ESPORTS GP87HE | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| FL ESPORTS K239 UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| FL ESPORTS K239 US | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| FL ESPORTS K2516 | Keyboard | Lighting, Profiles | `38a9:0006` | No |
+| FL ESPORTS K268 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| FL ESPORTS MK100T | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| FL ESPORTS MK870 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| FL ESPORTS MK980 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| FL ESPORTS NX108 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | FL ESPORTS NX108HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| FL ESPORTS NX68pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| FL ESPORTS NX87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0017` | No |
+| FL ESPORTS NX87PRO | Keyboard | Lighting, Profiles, Sleep | `3151:5002` `3151:5033` | No |
+| FL ESPORTS NX87PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0015` | No |
+| FL ESPORTS NX98PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `38a9:0015` | No |
+| FL ESPORTS NX98PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0015` | No |
+| FL ESPORTS OG87 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| FL ESPORTS Orion75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502d` | No |
+| FL ESPORTS Q75HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38a9:0000` | No |
+| FL ESPORTS Q75HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+| FL ESPORTS T80HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+| FL ESPORTS TX108PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0015` | No |
+| FL ESPORTS TX87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| FL ESPORTS TX87PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| FL ESPORTS X80HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | FL ESPORTS X80HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## Flydigi
@@ -3029,6 +3900,27 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Fractal Design Scape | Headset | Equalizer, Lighting, Microphone, Sidetone, Battery level, Microphone state | `36bc:2001` `36bc:0001` | No |
 
+## FREEWOLF
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| FREEWOLF F68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| FREEWOLF F68 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| FREEWOLF K13 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+
+## Fuego
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Fuego GKB904 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+
+## Funbey
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Funbey AST V68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Funbey Coke V68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## G-Tune
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3047,6 +3939,47 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | G.Skill Ripjaws MX780 | Mouse | DPI, Polling rate, Profiles | `28da:3101` | No |
 
+## GamaKay
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GamaKay LK67 | Keyboard | Lighting, Profiles | `0461:4002` | No |
+| GamaKay LK75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| GamaKay NS68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| GamaKay NS68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| GamaKay NS75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| GamaKay TK101 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| GamaKay TK75 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| GamaKay TK75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| GamaKay TK75 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| GamaKay TK75-HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| GamaKay TK75-PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| GamaKay TK75-V7 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| GamaKay TK75HEV2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| GamaKay TK84-V1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## Gamebooster
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Gamebooster RAPID | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## GAMEPOWER
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GAMEPOWER LUNOR HE75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| GAMEPOWER NERA HE65 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| GAMEPOWER NEXA HE60 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| GAMEPOWER SORA RGB | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| GAMEPOWER TIRUS HE80 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` `3151:5029` | No |
+
+## Gamepro
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Gamepro MK160B MAX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+
 ## GameSir
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3057,11 +3990,39 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | GameSir Super Nova | Controller | Buttons, Lighting, Sticks, Triggers, Vibration, Battery level | `3537:103e` | No |
 | GameSir Tarantula Pro 8K | Controller | Buttons, Gyroscope, Polling rate, Profiles, Sticks, Triggers, Vibration | `3537:103d` `3537:10ff` | No |
 
+## GamingGen
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GamingGen Force98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## GANSS
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GANSS G68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+
+## Gconic
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Gconic RO-MJ-97C | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## GeekStar
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GeekStar GKG108 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5041` | No |
+| GeekStar GKG108-MK921 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| GeekStar GKG87-MK813 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
 ## Genesis
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Genesis Xenon 770 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0027` | No |
+| Genesis Magni 330 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Genesis Magni XV | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## Gigabyte
 
@@ -3091,6 +4052,27 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | GravaStar Mercury M1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f548` | No |
 | GravaStar Mercury X | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f54b` `3554:f575` | No |
 
+## GVSTONE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| GVSTONE GV10M-8K | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5033` | No |
+| GVSTONE GV10M-8K | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| GVSTONE GV8M-8K | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5033` | No |
+| GVSTONE GV8M-8K | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+
+## Hammerwolf
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Hammerwolf | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `2ea8:2124` | No |
+
+## HANSON
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| HANSON 218 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5041` | No |
+
 ## HATOR
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3102,16 +4084,72 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | HATOR Quasar 3 Ultra | Mouse | Battery level, read only | `379a:0cec` | No |
 | HATOR Quasar 3UL | Mouse | Battery level, read only | `379a:3308` | No |
 | HATOR Quasar 3WL | Mouse | Battery level, read only | `379a:0cf0` | No |
+| HATOR GEO65HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR HTK1100 | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK1100UA | Keyboard | Debounce, Lighting, Profiles | `3151:5002` | No |
+| HATOR HTK1160 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:5002` | No |
+| HATOR HTK1160UA | Keyboard | Lighting, Profiles | `379a:1805` | No |
+| HATOR HTK1160UA | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `379a:1806` | No |
+| HATOR HTK1160UA | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK1180 | Keyboard | Lighting, Profiles | `379a:1806` | No |
+| HATOR HTK1180UA | Keyboard | Key assignments, Lighting, Macros, Profiles | `379a:1805` `379a:1806` | No |
+| HATOR HTK1181 | Keyboard | Lighting, Profiles | `379a:1806` | No |
 | HATOR HTK1860 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
 | HATOR HTK1860UA | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
 | HATOR HTK1880 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
 | HATOR HTK1880UA | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
+| HATOR HTK3100 | Keyboard | Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK3100UA | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| HATOR HTK3160 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK3160UA | Keyboard | Lighting, Profiles, Sleep | `379a:1805` | No |
+| HATOR HTK3160UA | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK3180 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1805` | No |
+| HATOR HTK3180UA | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1805` | No |
+| HATOR HTK3181EU | Keyboard | Lighting, Profiles, Sleep | `379a:1813` | No |
+| HATOR HTK3189EU | Keyboard | Lighting, Profiles, Sleep | `379a:1813` | No |
 | HATOR HTK3860 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
 | HATOR HTK3860EU | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
 | HATOR HTK3860UA | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
 | HATOR HTK3880 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
 | HATOR HTK3880EU | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
 | HATOR HTK3880UA | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1809` `379a:1803` | No |
+| HATOR HTK4100 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4100UA | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` `379a:1806` | No |
+| HATOR HTK4160 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` `379a:1806` | No |
+| HATOR HTK4160EU | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4160UA | Keyboard | Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4180 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1805` | No |
+| HATOR HTK4180 | Keyboard | Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4180EU | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1805` | No |
+| HATOR HTK4180EU | Keyboard | Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4180UA | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK4800 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR HTK4800EU | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR HTK4880 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR HTK4880EU | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR HTK580EU | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK580UA | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK590EU | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR HTK590UA | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR K2405 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `379a:1803` | No |
+| HATOR K2405 | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` | No |
+| HATOR K2506 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
+| HATOR K2506 UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `379a:1803` | No |
+| HATOR k258-21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` `379a:3626` | No |
+| HATOR k258-87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` `379a:3626` | No |
+| HATOR k258-87 UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `379a:1806` `379a:3626` | No |
+| HATOR SKYFALL 80 PRO | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `379a:1806` | No |
+| HATOR T87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+
+## Hawk Gaming
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Hawk Gaming HK440 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| Hawk Gaming HK550 | Keyboard | Debounce, Lighting, Profiles | `3151:502c` | No |
+| Hawk Gaming HK560 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38a9:0023` | No |
+| Hawk Gaming HK610 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| Hawk Gaming HK610S | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 
 ## HECATE
 
@@ -3126,6 +4164,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Hitscan Hyperlight | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Wireless range, Battery level | `3770:0200` `3770:0100` | No |
 | Hitscan Hyperlight, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Wireless range, Battery level | `3770:0300` | No |
+
+## HOWL
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| HOWL 75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| HOWL 75 V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
 
 ## HyperX
 
@@ -3156,6 +4201,43 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | HyperX QuadCast 2 (controls) | Microphone | Microphone | `03f0:07b4` | No |
 | HyperX QuadCast 2 S | Microphone | Lighting | `03f0:02b5` | No |
 | HyperX QuadCast S | Microphone | Lighting | `0951:171f` `03f0:0f8b` `03f0:068c` `03f0:0294` `03f0:028c` `03f0:048c` `03f0:0d8b` | No |
+
+## IDEEZ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| IDEEZ SWIFT X85 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+
+## IDJ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| IDJ H60HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## ikbc
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ikbc 3MRGB-101 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ikbc 3MRGB-207 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ikbc 3MRGB-208 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ikbc 3MRGB-208 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ikbc 3MRGB-209 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ikbc 3MRGB-209 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ikbc 3MRGB-210 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ikbc 3MRGB-210 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ikbc 3MRGB-258 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ikbc CZ-206 | Keyboard | Lighting, Profiles | `3151:502d` | No |
+| ikbc CZ-206 | Keyboard | Lighting, Profiles, Sleep | `3151:502f` | No |
+| ikbc MK25070 | Keyboard | Lighting, Profiles, Sleep | `3151:5033` | No |
+| ikbc 苏咚坡键盘10 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## ilovbee
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ilovbee 777 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| ilovbee VK87 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
 
 ## Incott
 
@@ -3200,6 +4282,48 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | JBL Quantum 910 | Headset | Battery level, read only | `0ecb:2088` | No |
 | JBL Quantum 950 | Headset | Chat mix, Noise canceling, Spatial sound, Battery level, Microphone state | `0ecb:2127` | No |
 
+## JEDEL
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| JEDEL KL166 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| JEDEL WKL100 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## JINGSU
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| JINGSU KA67 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| JINGSU KB98 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| JINGSU KCC04A | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| JINGSU KD82 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| JINGSU KE87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| JINGSU SN012 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| JINGSU SN032 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| JINGSU SN040 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+
+## JOOF
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| JOOF AK8753 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## Kanabo
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Kanabo K6 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `331a:3010` | No |
+
+## KBDIY
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KBDIY K19-1K | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| KBDIY K21-1K | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| KBDIY KC84pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| KBDIY QK75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| KBDIY Y75pro-V1 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
 ## KeebMonkey
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3225,12 +4349,99 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Keychron mouse, Type-C receiver | Mouse | DPI, Debounce, Polling rate, Scroll wheel, Sensor, Battery level | `3434:d031` | No |
 | Keychron mouse, Ultra-Link 8K receiver | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Scroll wheel, Sensor, Sleep, Battery level | `3434:d028` | No |
 
+## KeyCool
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KeyCool CZ75 | Keyboard | Lighting, Profiles, Sleep | `3151:4035` | No |
+| KeyCool K19 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` `3151:5025` | No |
+| KeyCool K19-1K | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| KeyCool K19-8K | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| KeyCool K20 | Keyboard | Lighting, Profiles | `3151:5025` | No |
+| KeyCool K21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| KeyCool K21 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| KeyCool K21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:5056` | No |
+| KeyCool K21 PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| KeyCool K21 Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9008` | No |
+| KeyCool KC68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| KeyCool KC75 pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KeyCool KC84 pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KeyCool KC84 pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| KeyCool QK66 | Keyboard | Debounce, Lighting, Profiles | `39ab:9007` | No |
+| KeyCool QK75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| KeyCool RT68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| KeyCool Votin84 | Keyboard | Lighting, Profiles, Sleep | `3151:504c` | No |
+| KeyCool Y21 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9008` | No |
+| KeyCool Y75 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| KeyCool Y87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| KeyCool Y98 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| KeyCool Y98 | Keyboard | Lighting, Profiles | `3151:5002` | No |
+| KeyCool Y98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| KeyCool Y98 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| KeyCool yumi17 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| KeyCool Yumi68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| KeyCool Yumi68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| KeyCool Yumi68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| KeyCool YUNZII | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `39ab:9007` | No |
+| KeyCool YZ75 PRO-CZ | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| KeyCool YZ75CZ | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
 ## Keydous
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Keydous AJ100 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` `3151:5056` | No |
+| Keydous AJ68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Keydous NJ68 PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| Keydous NJ68 PRO-CP | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Keydous NJ68-AP700 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ80 AP500 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` | No |
+| Keydous NJ80-AP800 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `39ab:9008` | No |
+| Keydous NJ80-CP V3 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
 | Keydous NJ81-CP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Keydous NJ81-CP V3 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Keydous NJ81-MAX | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| Keydous NJ81-MAX CP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| Keydous NJ87 | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
+| Keydous NJ98-CP | Keyboard | Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
 | Keydous NJ98-CP | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| Keydous NJ98-CP V4 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Keydous NJ98-CP V4S | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Keydous NJ98-V2 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| Keydous NJ98EP-DE | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ98EP-ES | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ98EP-FR | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ98EP-IT | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ98EP-UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| Keydous NJ98EP-V2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## KEYZ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KEYZ ELITE 300 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| KEYZ ELITE 400 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+
+## KiiBoom
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KiiBoom cybrix 29 | Keyboard | Lighting, Profiles | `3151:4035` | No |
+| KiiBoom cybrix 29 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| KiiBoom Cybrix30 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| KiiBoom Phantom 68 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KiiBoom phantom81 V4 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` `3151:5056` | No |
+| KiiBoom21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KiiBoom64 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KiiBoom81 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KiiBoom81 V3 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KiiBoom980 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## KiiP
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KiiP Y87 | Keyboard | Lighting, Sleep | `3151:4015` | No |
 
 ## Kinera
 
@@ -3238,17 +4449,52 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Kinera Celest Ruyi Pro | Headset | Equalizer | `3302:126b` | No |
 
+## Koda
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Koda A68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## KOODO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KOODO Solar | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:4010` | No |
+
+## KOOMZE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KOOMZE H71 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| KOOMZE H75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| KOOMZE H98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
 ## Kreo
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Kreo Anzu | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb5c` | No |
+| Kreo Swarm 65 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## KUS
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| KUS K20 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## Kwumsy
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Kwumsy K3 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4018` | No |
 
 ## Kysona
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Kysona M600 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f57c` `3554:f57d` | No |
+| Kysona KM82 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Kysona KM82 HE Master | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:9016` | No |
 
 ## Lamzu
 
@@ -3263,6 +4509,18 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Lamzu Paro, receiver 8K | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `37b0:000e` | No |
 | Lamzu Thorn V2 | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `37b0:0040` | No |
 | Lamzu, receiver 8K | Mouse | Buttons, DPI, Debounce, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `37b0:002e` `37b0:0032` | No |
+
+## Legion
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Legion K98 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## leku
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| leku stars21v2 | Keyboard | Lighting, Profiles | `3151:5056` | No |
 
 ## Lenovo
 
@@ -3289,6 +4547,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Lenovo LOQ (2024) | Keyboard | Lighting | `048d:c993` | No |
 | Lenovo Wireless VoIP | Headset | Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Volume limit, Battery level | `17ef:a07d` | No |
 
+## LethalHub
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| LethalHub Vantage75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
 ## LETSHUOER
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3301,6 +4565,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Lexip Np93 ALPHA | Mouse | Lighting | `04d8:fd0a` | No |
 
+## LinkerFoo
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| LinkerFoo LF67R1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## Lofree
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -3311,9 +4581,47 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Logitech Anywhere MX | Mouse | Scroll wheel, Battery level | `046d` | No |
 | Logitech G300 or G300s | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `046d:c246` | No |
+| Logitech G5 | Mouse | DPI, Polling rate | `046d:c041` `046d:c049` | No |
+| Logitech G500 | Mouse | DPI, Polling rate | `046d:c068` | No |
+| Logitech G500s | Mouse | DPI, Polling rate | `046d:c24e` | No |
 | Logitech G600 | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `046d:c24a` | No |
+| Logitech G7 | Mouse | Battery level, read only | `046d` | No |
+| Logitech G700 | Mouse | DPI, Polling rate, Scroll wheel, Battery level | `046d:c06b` `046d` | No |
+| Logitech G700s | Mouse | DPI, Polling rate, Battery level | `046d:c07c` | No |
+| Logitech G700s (Receiver) | Mouse | DPI, Polling rate, Scroll wheel, Battery level | `046d` | No |
+| Logitech G9 | Mouse | DPI, Lighting, Polling rate, Scroll wheel | `046d:c048` | No |
+| Logitech G9x | Mouse | DPI, Lighting, Polling rate, Scroll wheel | `046d:c066` | No |
+| Logitech G9x Call of Duty MW3 | Mouse | DPI, Lighting, Polling rate | `046d:c249` | No |
+| Logitech M305 | Mouse | Battery level, read only | `046d` | No |
+| Logitech M310 | Mouse | Battery level, read only | `046d` | No |
+| Logitech M350 | Mouse | Battery level, read only | `046d` | No |
+| Logitech M505 | Mouse | Scroll wheel, Battery level | `046d` | No |
+| Logitech M510 | Mouse | Battery level, read only | `046d` | No |
+| Logitech Marathon M705 | Mouse | Scroll wheel, Battery level | `046d` | No |
+| Logitech MX 1100 | Mouse | Scroll wheel, Battery level | `046d` | No |
+| Logitech MX Air | Mouse | Battery level, read only | `046d` | No |
+| Logitech MX Revolution | Mouse | Battery level, read only | `046d` | No |
+| Logitech MX610 | Mouse | Battery level, read only | `046d` | No |
+| Logitech MX610, left-handed | Mouse | Battery level, read only | `046d` | No |
+| Logitech MX620 | Mouse | Battery level, read only | `046d` | No |
+| Logitech Performance MX | Mouse | DPI, Scroll wheel, Battery level | `046d` | No |
 | Logitech PRO X SUPERLIGHT 2c | Mouse | Buttons, DPI, Macros, Polling rate, Profiles, Sensor, Battery level | `046d` | Yes |
+| Logitech V400 | Mouse | Battery level, read only | `046d` | No |
+| Logitech V450 | Mouse | Battery level, read only | `046d` | No |
+| Logitech V450 Nano | Mouse | Battery level, read only | `046d` | No |
+| Logitech V550 Nano | Mouse | Scroll wheel, Battery level | `046d` | No |
+| Logitech VX Nano | Mouse | Scroll wheel, Battery level | `046d` | No |
+| Logitech VX Revolution | Mouse | Battery level, read only | `046d` | No |
+| Logitech Illuminated Keyboard | Keyboard | Fn keys | `046d:c318` | No |
+| Logitech K340 | Keyboard | Battery level, read only | `046d` | No |
+| Logitech K350 | Keyboard | Battery level, read only | `046d` | No |
+| Logitech K520 | Keyboard | Fn keys, Battery level | `046d` | No |
+| Logitech K800 | Keyboard | Fn keys, Lighting, Battery level | `046d` | No |
+| Logitech MK320 | Keyboard | Battery level, read only | `046d` | No |
+| Logitech MK700 | Keyboard | Fn keys, Battery level | `046d` | No |
+| Logitech N545 | Keyboard | Battery level, read only | `046d` | No |
 | ASTRO A50 Gen 4 | Headset | Chat mix, Equalizer, Microphone, Sidetone, Sleep, Voice prompts, Battery level, Chat mix level | `9886:002c` `9886:002a` | No |
 | ASTRO MixAmp Pro TR | Mixer | Chat mix, Equalizer, Microphone, Sidetone | `9886:0038` | No |
 | Logitech ASTRO A20 X | Headset | Battery level, read only | `046d:0b35` `046d:0b2e` | No |
@@ -3328,11 +4636,44 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Logitech Zone 750 | Headset | Microphone, Sidetone, Voice prompts | `046d:0ade` | No |
 | Logitech Zone Wired | Headset | Microphone, Sidetone, Voice prompts | `046d:0aad` | No |
 
+## Lomz
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Lomz 75S | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Lomz MVP | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+| Lomz 翠响流音 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `38a9:0000` | No |
+
+## LTCFn
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| LTCFn KF202 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## Luminkey
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Luminkey60 Pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## LuoyiKa
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| LuoyiKa K98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## M4G
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| M4G MAG 68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## Machenike
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Machenike M620 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles | `258a:0029` | No |
+| Machenike K600-B82 | Keyboard | Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
 
 ## Macro
 
@@ -3382,6 +4723,35 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Madlions MAG68 | Keyboard | Actuation, Game mode, Key assignments, Lighting, Macros, Rapid Trigger | `373b:1139` | No |
 | Madlions Z60 | Keyboard | Actuation, Game mode, Key assignments, Lighting, Macros, Rapid Trigger | `373b:112a` | No |
 | Madlions Z68 | Keyboard | Actuation, Game mode, Key assignments, Lighting, Macros, Rapid Trigger | `373b:1136` | No |
+
+## MageGee
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MageGee AIR68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee CAPTAIN87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee Gaming Keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee Gaming Keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee Gaming Keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| MageGee MK-BOX | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| MageGee MK25020 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee MK25022 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MageGee MK25072 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## Mambasnake
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Mambasnake M82HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| Mambasnake X60HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+
+## Maorbeng
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Maorbeng M102Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| Maorbeng M75pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| Maorbeng M87 Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
 
 ## Mars Gaming
 
@@ -3436,12 +4806,53 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | MCHOSE V9 Turbo+ charging dock | Headset | Lighting | `3837:6008` | No |
 | MCHOSE X9 | Headset | Equalizer, Lighting, Battery level | `3837:6045` | No |
 
+## MechLands
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MechLands M75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+
+## MEETION
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MEETION Magic A68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| MEETION Magic A75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| MEETION MK12 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| MEETION MK14 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| MEETION MK18 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## Menel
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Menel Nia 87 | Keyboard | Lighting, Sleep | `3151:4015` | No |
+
+## MICROPACK
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MICROPACK GK-A68MW | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| MICROPACK K-68M | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+
 ## Microsoft
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Microsoft Classic IntelliMouse | Mouse | DPI | `045e:0823` | No |
 | Microsoft Pro IntelliMouse | Mouse | Buttons, DPI, Lighting, Polling rate, Sensor | `045e:082a` | No |
+
+## Miller
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Miller GM081 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `05ac:024f` | No |
+
+## MiningBase
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MiningBase AMGK80-001 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 
 ## Mionix
 
@@ -3457,18 +4868,84 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Mirabox HSV293SV3 | Stream controller | Keys, Lighting | `6603:1014` | No |
 | Mirabox N3 | Stream controller | Keys, Lighting | `6602:1000` `6602:1002` `6603:1002` `6603:1003` | No |
 
+## MKB
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MKB GMK65 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `39ab:9007` | No |
+| MKB GMK80 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## MMD
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MMD K100Max | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## MOKURU
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MOKURU | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| MOKURU AK8402 | Keyboard | Lighting, Profiles, Sleep | `3151:5056` | No |
+| MOKURU AK8671 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| MOKURU AK8752 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
 ## Monka
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Monka, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5e4` | No |
+| Monka A75 | Keyboard | Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
+| Monka KG993W | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
 
 ## MonsGeek
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| MonsGeek M1 V5 TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek FUN60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502e` | No |
+| MonsGeek FUN60 MAX | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek FUN60 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` `3151:5029` `39ab:9016` | No |
+| MonsGeek FUN60 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| MonsGeek FUN60 PRO ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek FUN60 PRO ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0040` | No |
+| MonsGeek FUN60 Pro JP | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| MonsGeek FUN60 PRO UK | Keyboard | Lighting, Profiles | `3151:502d` | No |
+| MonsGeek FUN60 Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek FUN60 Ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` `3151:502d` | No |
+| MonsGeek FUN60 Ultra TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| MonsGeek FUN68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `3151:5029` | No |
+| MonsGeek FUN68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| MonsGeek FUN68 ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0009` | No |
+| MonsGeek FUN75 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| MonsGeek FUN87 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0001` | No |
+| MonsGeek ICE75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| MonsGeek M1 V5 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| MonsGeek M1 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek M1 V5 ISO | Keyboard | Debounce, Lighting, Profiles, Sleep | `38ee:0046` | No |
+| MonsGeek M1 V5 TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `38ee:0040` | No |
+| MonsGeek M1 V5 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek M1 V5 TMR ISO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` `38ee:0040` | No |
+| MonsGeek M1W HE | Keyboard | Lighting, Profiles, Sleep | `3151:4035` | No |
+| MonsGeek M2 V5 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek M2 V5 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek M3 V5 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | MonsGeek M3 V5 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek M3W | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| MonsGeek M7W | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| MonsGeek MG108B | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| MonsGeek MG108B | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| MonsGeek MG75S HE | Keyboard | Debounce, Lighting, Profiles | `3151:4035` | No |
+| MonsGeek Shine68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `38ee:0001` | No |
+| MonsGeek Shine68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `38ee:0009` | No |
+| MonsGeek Verve68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| MonsGeek Verve68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| MonsGeek Verve68T | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## MONSTAR
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| MONSTAR X500PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
 
 ## Monstargear
 
@@ -3506,13 +4983,33 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | MSI laptop keyboard, one zone (MS-1562) | Keyboard | Lighting | `1462:1562` | No |
 | MSI laptop keyboard, one zone (MS-1563) | Keyboard | Lighting | `1462:1563` | No |
 | MSI laptop keyboard, one zone (MS-1564) | Keyboard | Lighting | `1462:1564` | No |
+| MSI STRIKE 700 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `0db0:32c0` `0db0:ebbe` | No |
 | MSI Vigor GK30 | Keyboard | Lighting | `0db0:0b30` | No |
+
+## NDIY
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| NDIY N98 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| NDIY YM75 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+
+## NeoES
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| NeoES Singular Core | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
 
 ## NiceHCK
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | NiceHCK Octave | Headset | Equalizer | `3302:39c3` | No |
+
+## Ninjadog
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Ninjadog Varna Atlas | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 
 ## Ninjutso
 
@@ -3521,6 +5018,30 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Ninjutso Sora V3 | Mouse | DPI, Polling rate, Sensor, Battery level | `093a:eb02` `093a:e010` | No |
 | Ninjutso Ten | Mouse | DPI, Polling rate, Sensor, Battery level | `093a:eb01` `093a:e020` | No |
 | Ninjutso Ten, wired (EA01) | Mouse | DPI, Polling rate, Sensor, Battery level | `093a:ea01` | No |
+
+## NOPPOO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| NOPPOO C75 PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO C84 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO C87D | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| NOPPOO C87P | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO C98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO C98 Pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO C98 Pro | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| NOPPOO C98D | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| NOPPOO Choc 68 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+| NOPPOO F108 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| NOPPOO F108 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| NOPPOO X68 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## NOSHUB
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| NOSHUB C800 ALU | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| NOSHUB TIGO Muninn | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## Nubwo
 
@@ -3537,10 +5058,21 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | NuPhy Air75 V3 | Keyboard | Game mode, Key assignments, Lighting, Macros, Per-key lighting, Sleep | `19f5:1028` | No |
 | NuPhy Halo75 | Keyboard | Key assignments | `05ac:024f` | No |
 
+## Nyfter
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Nyfter HE 82K | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:502f` | No |
+
 ## NyfterUG
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| NyfterUG DK61 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| NyfterUG DK61 | Keyboard | Debounce, Lighting, Profiles | `3151:5025` | No |
+| NyfterUG DK84 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| NyfterUG DK84 | Keyboard | Debounce, Lighting, Profiles | `3151:5025` | No |
+| NyfterUG Nyf HE 61K | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | NyfterUG Nyf HE 82K | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
 
 ## NZXT
@@ -3549,11 +5081,70 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | NZXT Lift | Mouse | Lighting | `1e71:2100` | No |
 
+## ObsiCore
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ObsiCore OBSIDIAN II | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## Oniverse
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Oniverse Maegnus Magnetic Keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## OUSAID
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| OUSAID CN61T | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| OUSAID CN61T-US | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID DK218 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5041` | No |
+| OUSAID DK67 V2 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` | No |
+| OUSAID DK82HE UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| OUSAID DK82HE US | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| OUSAID DK968 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID DK968 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+| OUSAID HE61 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| OUSAID HE68 Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| OUSAID HE75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| OUSAID HE968JP | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID HE986 UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID HG68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| OUSAID HG68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID KY-MK231 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID MK230 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| OUSAID MK232-V2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## Patriot
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Patriot Viper V550 | Mouse | Lighting | `0c45:7e18` | No |
+
+## PIIFOX
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| PIIFOX DEFENDER 68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| PIIFOX ER 75PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| PIIFOX ER75 | Keyboard | Lighting, Profiles, Sleep | `3151:4015` | No |
+| PIIFOX ER95 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| PIIFOX LUNA Grid98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| PIIFOX Muse65 Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| PIIFOX Muse75 Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| PIIFOX Swift68 HE Lite | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| PIIFOX Swift68 Knob | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4002` | No |
+| PIIFOX WALKER 75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| PIIFOX WALKER 75 | Keyboard | Lighting, Profiles, Sleep | `3151:4015` | No |
+| PIIFOX WALKER 75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+
+## PLUXKB
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| PLUXKB K986 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5074` | No |
+| PLUXKB PLUX CST KB | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5030` | No |
 
 ## Poly
 
@@ -3562,20 +5153,28 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Plantronics BT600 (Voyager 8200 UC) | Headset | Lighting, Sidetone, Voice prompts, Volume limit, Battery level | `047f:02ee` | No |
 | Poly BT700 (Voyager Focus 2) | Headset | Lighting, Sidetone, Voice prompts, Volume limit, Battery level | `047f:02e6` | No |
 
+## PSYCommu
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| PSYCommu PSY P1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## Pulsar
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
-| Pulsar CrazyLight, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5406` | No |
+| Pulsar CrazyLight, TenZ, Susanto-X, ZywOo or Feinmann | Mouse | Buttons, DPI stages, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3710:3501` `3710:3502` `3710:3503` `3710:3504` `3710:3505` `3710:3506` `3710:3507` `3710:3508` `3710:3509` `3710:3511` `3710:3512` `3710:3513` `3710:3514` `3710:3515` `3710:3516` `3710:3517` `3710:3518` `3710:3519` `3710:3524` `3710:3525` `3710:3526` `3710:3528` `3710:3529` `3710:3603` `3710:5407` `3710:5502` `3710:5601` `3710:7501` `3710:7502` `3710:7503` `3710:7504` `3710:7505` `3710:7506` `3710:7508` `3710:7509` `3710:7510` `3710:7601` `3710:7602` `3710:7603` `3710:9502` `3710:9503` `3710:9601` | No |
+| Pulsar CrazyLight, TenZ, Susanto-X, ZywOo or Feinmann, receiver 8K | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5406` | No |
+| Pulsar CrazyLight, TenZ, Susanto-X, ZywOo or Feinmann, receiver 8K | Mouse | Buttons, DPI stages, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3710:5501` | No |
 | Pulsar Feinmann F01 Noctua | Mouse | Buttons, DPI, Debounce, Fan, Low battery threshold, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5504` `3710:7507` | No |
-| Pulsar TenZ | Mouse | Battery level, read only | `3710:3415` | No |
+| Pulsar TenZ | Mouse | Buttons, DPI stages, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3710:3415` | No |
 | Pulsar X2 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1402` | No |
 | Pulsar X2 CrazyLight | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3414` | No |
 | Pulsar X2, X2A, X2H or Xlite V3 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f507` `3554:f508` | No |
 | Pulsar X2, X2A, X2H or Xlite V3, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f509` | No |
 | Pulsar X2A Medium | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1404` | No |
 | Pulsar X2H Medium | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1403` | No |
-| Pulsar X2N CrazyLight | Mouse | Battery level, read only | `3710:3510` | No |
+| Pulsar X2N CrazyLight | Mouse | Buttons, DPI stages, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3710:3510` | No |
 | Pulsar X3 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3409` | No |
 | Pulsar X3 LHD | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3410` | No |
 | Pulsar X3 LHD CrazyLight | Mouse | Buttons, DPI, Debounce, Lighting, Performance mode, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:3527` | No |
@@ -3583,13 +5182,40 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Pulsar X3 or Xlite v4, receiver 8K | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `3710:5403` | No |
 | Pulsar Xlite | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:1401` | No |
 | Pulsar Xlite v4 | Mouse | Buttons, DPI, Debounce, Polling rate, Profiles, Sensor | `3710:3401` | No |
-| Pulsar, receiver 8K | Mouse | Battery level, read only | `3710:5501` | No |
 
 ## Pwnage
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Pwnage Symm 3 | Mouse | Battery level, read only | `3662:2012` | No |
+
+## QuikFingers
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| QuikFingers Fierce-GK7 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| QuikFingers Lethal-GK1 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## QwertyKeys
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| QwertyKeys NEO75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| QwertyKeys NEO98 HEW | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+
+## RAKK
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| RAKK HANAN | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## Rampage
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Rampage Fushi | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Rampage Fushi 75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Rampage Kaisel | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## Rapoo
 
@@ -3987,7 +5613,16 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Redragon Horus K609 | Keyboard | Key assignments, Lighting | `258a:0049` | No |
 | Redragon K617 Fizz | Keyboard | Lighting | `258a:0049` | No |
 | Redragon K617M Fizz and other Witmod keyboards | Keyboard | Actuation, Lighting, Rapid Trigger, Sleep, Battery level | `0416:7372` `0416:7402` `1fc9:0091` `4a4c:e987` `4a4c:e988` `0416:7472` `0416:7473` `0416:7474` | No |
+| Redragon K736-PRO-M(PT) 3 Mode gaming keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
 | Redragon Skyrider SS-551 | Stream controller | Keys, Lighting | `0200:2000` | No |
+
+## RedThunder
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| RedThunder K75 Ultra DE | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| RedThunder K75 Ultra UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| RedThunder K75 Ultra US | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
 
 ## Risemode
 
@@ -4002,6 +5637,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ROCCAT Burst Core | Mouse | Lighting | `1e7d:2de6` | No |
 | ROCCAT Burst Pro | Mouse | Lighting | `1e7d:2de1` | No |
 | ROCCAT Burst Pro Air | Mouse | Lighting | `1e7d:2ca6` | No |
+| ROCCAT Kiro | Mouse | Buttons, DPI, Lighting, Polling rate | `1e7d:2c38` | No |
 | ROCCAT Kone AIMO | Mouse | Buttons, DPI, Lighting | `1e7d:2e27` | No |
 | ROCCAT Kone AIMO Remastered | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles, Sensor | `1e7d:2e2c` | No |
 | ROCCAT Kone EMP | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e24` | No |
@@ -4012,14 +5648,36 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | ROCCAT Kone Pure Optical | Mouse | Buttons, DPI, Macros, Polling rate, Profiles | `1e7d:2dc2` | No |
 | ROCCAT Kone XP | Mouse | Buttons, Lighting, Profiles | `1e7d:2c8b` | No |
 | ROCCAT Kone XTD | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1e7d:2e22` | No |
-| ROCCAT Kova | Mouse | Lighting | `1e7d:2cee` | No |
-| ROCCAT Kova White | Mouse | Lighting | `1e7d:2cef` | No |
+| ROCCAT Kone XTD Optical | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1e7d:2e23` | No |
+| ROCCAT Kone+ | Mouse | Buttons, DPI, Lighting, Macros, Polling rate, Profiles | `1e7d:2d51` | No |
+| ROCCAT Kova | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2cee` | No |
+| ROCCAT Kova Black | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2cf0` | No |
+| ROCCAT Kova White | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2cef` | No |
+| ROCCAT Kova+ | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2d50` | No |
+| ROCCAT Nyth Black | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e7c` | No |
+| ROCCAT Nyth White | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e7d` | No |
+| ROCCAT Pyra | Mouse | Buttons, DPI, Lighting, Profiles | `1e7d:2c24` | No |
+| ROCCAT Pyra Wireless | Mouse | Buttons, DPI, Lighting, Profiles | `1e7d:2cf6` | No |
+| ROCCAT Savu | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2d5a` | No |
 | ROCCAT Tyon Black | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e4a` | No |
 | ROCCAT Tyon White | Mouse | Buttons, DPI, Lighting, Polling rate, Profiles | `1e7d:2e4b` | No |
+| ROCCAT Arvo | Keyboard | Game mode, Profiles | `1e7d:30d4` | No |
 | ROCCAT Horde AIMO | Keyboard | Lighting | `1e7d:303e` | No |
+| ROCCAT Isku | Keyboard | Game mode, Lighting, Profiles | `1e7d:319c` | No |
+| ROCCAT Isku FX | Keyboard | Game mode, Lighting, Profiles | `1e7d:3264` | No |
 | ROCCAT Magma | Keyboard | Lighting | `1e7d:3124` | No |
 | ROCCAT Magma Mini | Keyboard | Lighting | `1e7d:69a0` | No |
 | ROCCAT Pyro | Keyboard | Lighting, Per-key lighting | `1e7d:314c` | No |
+| ROCCAT Ryos MK | Keyboard | Game mode, Lighting, Profiles | `1e7d:3138` | No |
+| ROCCAT Ryos MK FX | Keyboard | Game mode, Lighting, Profiles | `1e7d:2fda` | No |
+| ROCCAT Ryos MK Glow | Keyboard | Game mode, Lighting, Profiles | `1e7d:31ce` | No |
+| ROCCAT Ryos MK Pro | Keyboard | Game mode, Lighting, Profiles | `1e7d:3232` | No |
+| ROCCAT Ryos TKL | Keyboard | Game mode, Lighting, Profiles | `1e7d:3106` | No |
+| ROCCAT Ryos TKL Pro | Keyboard | Game mode, Lighting, Profiles | `1e7d:316a` | No |
+| ROCCAT Skeltr | Keyboard | Game mode, Lighting, Profiles | `1e7d:2fc6` | No |
+| ROCCAT Sova | Keyboard | Game mode, Lighting, Profiles | `1e7d:2f76` | No |
+| ROCCAT Sova MK | Keyboard | Game mode, Lighting, Profiles | `1e7d:2f94` | No |
+| ROCCAT Suora | Keyboard | Game mode, Lighting | `1e7d:2fa8` | No |
 | ROCCAT Vulcan 100 AIMO | Keyboard | Lighting, Per-key lighting | `1e7d:307a` | No |
 | ROCCAT Vulcan 120 AIMO | Keyboard | Lighting, Per-key lighting | `1e7d:3098` | No |
 | ROCCAT Vulcan II | Keyboard | Lighting, Per-key lighting | `1e7d:2f4e` | No |
@@ -4045,6 +5703,8 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Royal Kludge M30 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep | `258a:0136` `258a:0138` | No |
 | Royal Kludge MG5 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Sensor, Sleep, Battery level | `372e:1073` `372e:103f` | No |
+| Royal Kludge A72HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Royal Kludge A72HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Royal Kludge G68 | Keyboard | Lighting, Per-key lighting, Sleep | `258a:0049` | No |
 | Royal Kludge G68 N RGB | Keyboard | Lighting, Per-key lighting, Sleep | `258a:013a` `258a:00e7` | No |
 | Royal Kludge G68 RGB ISO | Keyboard | Lighting, Per-key lighting, Sleep | `258a:005c` `258a:0075` | No |
@@ -4137,13 +5797,242 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| ROYALAXE L98 | Keyboard | Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
+| ROYALAXE VK63 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | ROYALAXE X68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| ROYALAXE XL75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9008` | No |
+| ROYALAXE XL98 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYALAXE XL98-V2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| ROYALAXE XS98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| ROYALAXE Y98 | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:4015` | No |
+
+## ROYUAN
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ROYUAN 6990 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN 7017 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN 702 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN 940v3 | Keyboard | Key assignments, Lighting, Macros | `3151:4002` | No |
+| ROYUAN AGX60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN AK1980W | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN AK8754-CZ | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN ARDOR VIPER | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| ROYUAN Beat65 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN Beat75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN BJ75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN BJ87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` `3151:5056` | No |
+| ROYUAN Cake65 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN Ceres-Wired | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN CNC60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` `3984:03ec` | No |
+| ROYUAN CR104 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN CR104 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN CX30 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN CX31 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN CX37 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:506a` | No |
+| ROYUAN CX68-2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN DK68 HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN DK68HE-UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| ROYUAN DK82 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| ROYUAN DK82 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN DK968HE-UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| ROYUAN Dravox | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN FF101 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5033` | No |
+| ROYUAN FK51D2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN FK51H0-B | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN G1011 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN G75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN Gaming Keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` `3151:5029` `3151:502c` | No |
+| ROYUAN Gaming Keyboard | Keyboard | Lighting, Profiles, Sleep | `3151:5033` | No |
+| ROYUAN Gaming Keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| ROYUAN Gaming Keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN Gaming Keyboard | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| ROYUAN GGDJ104 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN GK06-61 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN GK505 Eon | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| ROYUAN GK6220G | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN GK6220GW | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN GK6230G | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN GK6230GW | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN GK6940 ultra | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN GK6950 SE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN GK7002 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| ROYUAN GK75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN GK8140G | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3984:03e8` | No |
+| ROYUAN GK8774GW | Keyboard | Lighting, Profiles, Sleep | `39ab:9016` | No |
+| ROYUAN GKX68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN GKX68 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| ROYUAN GM870Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN GM870Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN GS75B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN GS75B | Keyboard | Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN GT60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN GV10M-8K | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN GY-01 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN H60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN HAVOC 75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN HHKB | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN IK75 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN IK75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN IROK ND 63 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| ROYUAN JK61 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `145f:0379` | No |
+| ROYUAN JK61 | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:5002` | No |
+| ROYUAN JP-K98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN K004 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN K1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `54ab:d022` | No |
+| ROYUAN K114R | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `14a5:c046` | No |
+| ROYUAN K48 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN K60 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN K67 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN K67 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN K69 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN K73 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN K73 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN K77-B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN K80-E | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN K81 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN K81Max | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN K860 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN K87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN K87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN K98Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN KB900L | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN KB904L | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN KF068 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN KF109-72 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN KF210-B | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN KF211 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN KG183 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN KG25 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN Krux Morr | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3299:273f` | No |
+| ROYUAN KY MK85 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN KY-MK231 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN Lomz 75S | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MAG84 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN Mage x ZM | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN Magic75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN Magnetic Keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` `3151:5029` | No |
+| ROYUAN MG108B | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN MG75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a236` | No |
+| ROYUAN MJ-82G | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN MJ-98G | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN MJ61 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN MK-23 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MK10 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MK100 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN MK1061C | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MK1064 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` `3151:5056` | No |
+| ROYUAN MK1064 | Keyboard | Debounce, Lighting, Profiles | `39ab:9007` | No |
+| ROYUAN MK11 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN MK12C-R | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN MK132 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MK15 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN MK20 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN MK20C | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MK25001 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MK25075 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN MK25076 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN MK26013 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| ROYUAN MK658 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MK9 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN MK9010 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MK9060 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN MKKB021 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MKS67 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN MKS82 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN MKS84 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN ML&Zeb K60 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN MOK84 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN mono60 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN mono68 HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN N98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN PanteonT27 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN Phantom X68PG | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| ROYUAN Phantom X68PG | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN Phantom X68RB | Keyboard | Lighting, Profiles | `3151:502c` | No |
+| ROYUAN Phantom X68RB | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN PL108W | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504f` | No |
+| ROYUAN PV82-V9 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| ROYUAN R701 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN Rogue65 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN RxD 60% HE | Keyboard | Lighting, Profiles | `3151:4035` | No |
+| ROYUAN SG8905 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN SG8948 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN SG8948 UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN SG8992 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN SG9000 UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN SG9002 UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| ROYUAN SG9002 US | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN SG9004 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5029` | No |
+| ROYUAN SG9068 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN SG9068 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN SG9068 UK | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN SG9068-E | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN SG9077 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN SKY-PAD | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN Sky100Pro | Keyboard | Lighting, Sleep | `3151:4015` | No |
+| ROYUAN SKY75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+| ROYUAN ST-MKS82 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN ST-MKS98 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| ROYUAN ST-MKS98 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN TK35 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN TK35 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+| ROYUAN TYPHO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN Vanta X1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| ROYUAN Vanta X3 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `39ab:9016` | No |
+| ROYUAN VELOX 6701 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| ROYUAN VM108 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5033` | No |
+| ROYUAN VM71 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN VM87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN Wu06 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| ROYUAN X107 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| ROYUAN X160-B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN X68 Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN XC-1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| ROYUAN XXY-820 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN XXY-820 UK | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| ROYUAN YC100 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| ROYUAN YG102C | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| ROYUAN Z68A | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## SALPIDO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SALPIDO SHOT209 | Keyboard | Lighting, Profiles | `3151:502c` | No |
+
+## SARU
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SARU KX69HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| SARU KX78HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## SAVIO
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SAVIO ASTRAL | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## SayRose
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SayRose B67 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` | No |
 
 ## Scyrox
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Scyrox V6 or V8 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f5f7` | No |
+
+## Shadow
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Shadow ZEUS75 | Keyboard | Debounce, Lighting, Profiles | `3151:5002` | No |
+| Shadow ZEUS75 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Shadow ZEUS87 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
 
 ## Shokz
 
@@ -4157,10 +6046,28 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Shure MV7+ | Microphone | Lighting, Microphone, Sidetone, Volume | `14ed:1019` | No |
 
+## SIKAKEYB
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SIKAKEYB SK5 wired | Keyboard | Debounce, Lighting, Profiles | `05ac:024f` | No |
+
+## Siukie
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Siukie ACH105W | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:5041` | No |
+| Siukie PL108W | Keyboard | Key assignments, Lighting, Macros | `3151:5041` | No |
+| Siukie PL87W | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5041` | No |
+
 ## Skyloong
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Skyloong GK61 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Skyloong GK61 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Skyloong GK68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| Skyloong GK68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Skyloong GK68HE Pro | Keyboard | Lighting | `3151:5029` | No |
 | Skyloong GK75 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 
@@ -4186,6 +6093,19 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Soomfon Stream Controller | Stream controller | Keys, Lighting | `1500:3003` | No |
 | Soomfon Stream Controller SE | Stream controller | Keys, Lighting | `1500:3001` | No |
+
+## SPM
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SPM PL108W | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5041` | No |
+| SPM PL87WA | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5041` | No |
+
+## SPYSELF
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SPYSELF H60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
 ## SteelSeries
 
@@ -4347,6 +6267,20 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Streonor Stream Controller S15 | Stream controller | Keys, Lighting | `1500:3005` | No |
 
+## SUNROSE
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| SUNROSE JK82-1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| SUNROSE JK82-2 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## sunsonny
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| sunsonny N-J100 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| sunsonny N-J100 V1 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+
 ## Syntech
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -4372,6 +6306,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Tecknet M008 | Mouse | Lighting | `04d9:fc05` | No |
+| Tecknet T75 MAX | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
 
 ## Teevolution
 
@@ -4389,6 +6324,7 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| TITANHUB Storm68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | TITANHUB TITAN60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | TITANHUB TITAN68HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 
@@ -4397,6 +6333,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | TMICE Stream Controller | Stream controller | Keys, Lighting | `0500:1001` | No |
+
+## TNT
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| TNT TX108 | Keyboard | Debounce, Lighting, Profiles, Sleep | `38a9:0017` | No |
 
 ## TreasLin
 
@@ -4415,6 +6357,13 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Trust GXT 180 | Mouse | Lighting | `145f:0248` | No |
+| Trust Acira | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `145f:03b3` | No |
+| Trust Acira | Keyboard | Debounce, Lighting, Profiles, Sleep | `145f:03b3` | No |
+| Trust GXT1873 Revyn | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `145f:038d` | No |
+| Trust GXT1873 Revyn | Keyboard | Debounce, Lighting, Profiles, Sleep | `145f:038e` | No |
+| Trust GXT873 Acira | Keyboard | Debounce, Lighting, Profiles, Sleep | `145f:0379` | No |
+| Trust Revyn | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `145f:03b4` | No |
+| Trust Revyn | Keyboard | Debounce, Lighting, Profiles, Sleep | `145f:03b4` | No |
 
 ## Truthear
 
@@ -4444,6 +6393,18 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | Turtle Beach Stealth Pro II (Xbox) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:2283` `10f5:229b` | No |
 | Turtle Beach Stealth Pro II (Xbox, wired) | Headset | Buttons, Equalizer, Microphone, Noise canceling, Sidetone, Sleep, Sound detail, Voice prompts, Battery level | `10f5:229e` | No |
 
+## Typhoon
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Typhoon Ultimate TKL | Keyboard | Debounce, Key assignments, Lighting, Macros, Sleep | `3151:4015` | No |
+
+## URX
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| URX Core68HE | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
 ## VAXEE
 
 | Model | Type | What you can change | USB ids | Tested |
@@ -4452,6 +6413,21 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | VAXEE, receiver 4K | Mouse | Polling rate, Sensor, Battery level | `3057:2001` | No |
 | VAXEE, receiver 4K (1002) | Mouse | Polling rate, Sensor, Battery level | `3057:1002` | No |
 | VAXEE, receiver 8K | Mouse | Polling rate, Sensor, Battery level | `3057:2002` | No |
+
+## Veekos
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Veekos Shine60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5029` | No |
+| Veekos Shine60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Veekos Shine60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+
+## Vensily
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Vensily AK8402 | Keyboard | Lighting, Profiles, Sleep | `3151:5056` | No |
+| Vensily AK8752 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
 
 ## VGN
 
@@ -4498,16 +6474,56 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 | VGN Y2 Master | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb52` `3554:fb53` | No |
 | VGN Y2 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb54` `3554:fb55` | No |
 | VGN Y2 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:fb3d` | No |
+| VGN 8670 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `391d:2001` | No |
+| VGN 8670 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `391d:2001` | No |
+| VGN A75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| VGN GK8640GW PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a236` | No |
+| VGN Neon68 Turbo | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `391d:2001` | No |
+| VGN Neon75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5054` | No |
+| VGN Neon75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| VGN Neon75 Air | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `391d:200f` | No |
+| VGN Neon75 Air | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `391d:200d` | No |
+| VGN Neon75 Extreme | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5054` | No |
+| VGN Neon75 Turbo | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `391d:2017` `391d:2023` | No |
+| VGN S87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| VGN X128B | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
 
 ## VKMS
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| VKMS Mecha 75 | Keyboard | Lighting, Profiles | `374a:a242` | No |
+| VKMS NB68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a228` | No |
+| VKMS NB68 Max | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a236` | No |
+| VKMS VK 75 Max | Keyboard | Debounce, Lighting, Profiles, Sleep | `374a:a250` | No |
+| VKMS VK 75 PRO | Keyboard | Lighting, Profiles, Sleep | `374a:a250` | No |
+| VKMS VK 87 Max V2 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `374a:a270` | No |
+| VKMS VK 87 V2 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `374a:a267` | No |
+| VKMS VK 99 MAX | Keyboard | Debounce, Lighting, Profiles, Sleep | `374a:a260` | No |
+| VKMS VK Cyber 68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `374a:a264` | No |
+| VKMS VK Cyber 68PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `374a:a264` | No |
+| VKMS VK MAG 68 Max | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a233` | No |
 | VKMS VK MAG 75 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `374a:a216` | No |
+| VKMS VK MAG68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `374a:a225` `374a:a232` | No |
 | VKMS VK MAG75 Lite | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `374a:a213` | No |
 | VKMS VK MAG75 Max | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | VKMS VK MAG75 Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `374a:a216` | No |
+| VKMS VK NB 68 Max | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a236` | No |
+| VKMS VK99 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
 | VKMS VK99 Gaming | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `374a:a219` | No |
+| VKMS VK99 Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `374a:a262` | No |
+
+## Volkano
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Volkano VG-209-BK | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## Vortech
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Vortech 971643 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5002` | No |
 
 ## VXE
 
@@ -4515,23 +6531,61 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | VXE MAD R | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1040` | No |
 | VXE MAD R | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104d` | No |
+| VXE MAD R Major | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:103e` | No |
+| VXE MAD R Major Plus | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104c` | No |
+| VXE MAD R+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:104b` | No |
 | VXE MAD R, wired | Mouse | DPI, Debounce, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:103f` | No |
+| VXE MAD R, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:132b` | No |
 | VXE or ATK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f403` | No |
+| VXE R1 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1271` | No |
 | VXE R1 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:124c` | No |
+| VXE R1 NK, receiver | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1067` `373b:1068` `373b:1069` `373b:106a` `373b:10ca` `373b:10cb` `373b:10cc` | No |
+| VXE R1 NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1065` `373b:1066` `373b:10c7` `373b:10c8` | No |
+| VXE R1 NK, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:135c` | No |
 | VXE R1 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1272` | No |
 | VXE R1 Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1273` | No |
 | VXE R1 PRO MAX 2.0 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:129a` | No |
 | VXE R1 Pro or Pro Max | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58a` `3554:f58c` | No |
 | VXE R1 S NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:124d` `373b:1310` | No |
+| VXE R1 S NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:121f` | No |
+| VXE R1 S NK, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:135b` | No |
+| VXE R1 S+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1084` | No |
 | VXE R1 SE+ | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58e` `3554:f58f` `373b:1085` | No |
 | VXE R1 SE+ | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12dc` `373b:1319` | No |
+| VXE R1 SE+ Silent | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:12bf` `373b:1359` | No |
+| VXE R1 SE+, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1358` | No |
+| VXE R1 SE+, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1368` | No |
+| VXE R1 Ultra | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:11d2` `373b:11f9` | No |
 | VXE R1N NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1311` | No |
 | VXE R2 SE NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12b1` | No |
 | VXE T1 | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:12e1` | No |
 | VXE V3 NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1213` `373b:12d2` | No |
+| VXE V3 NK, wired | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10e7` | No |
+| VXE V3 NK, wired | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:135d` | No |
 | VXE V3 Plus | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1215` | No |
 | VXE V3 PRO Max | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:127b` | No |
+| VXE V3 Pro NK | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:10e8` | No |
 | VXE V3 PRO NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1214` `373b:1306` | No |
+| VXE V3 Pro Silent NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1367` | No |
+| VXE V3 Silent NK | Mouse | DPI, Debounce, Polling rate, Sensor, Sleep, Battery level | `373b:1366` | No |
+| VXE X3 | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1248` | No |
+| VXE X3 Pro | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:1249` | No |
+| VXE X3 Turbo | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `373b:124a` | No |
+| VXE, receiver 1K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:fb12` | No |
+| VXE, receiver 4K | Mouse | Buttons, DPI, Debounce, Lighting, Macros, Polling rate, Profiles, Sensor, Sleep, Battery level | `3554:f58d` | No |
+
+## WBLVD
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| WBLVD JRK108Pro Ultra | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+
+## WINSTAR
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| WINSTAR RK-X44-67 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| WINSTAR RK-X44-68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
 
 ## Witmod
 
@@ -4561,6 +6615,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
+| Womier K75TMR | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `38a9:0015` | No |
+| Womier KF112 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| Womier KF305 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Womier M68 HE PRO | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| Womier SK75 TMR | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| Womier WD75-HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | Womier D15 | Stream controller | Keys, Lighting | `0600:1000` | No |
 
 ## Wooting
@@ -4569,11 +6629,118 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Wooting, any with a current firmware | Keyboard | Actuation, Key assignments, Lighting, Opposite keys, Performance mode, Profiles, Rapid Trigger | `31e3` | No |
 
+## Xcite
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Xcite GK1 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+
+## XERON
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| XERON MAX K68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## XinMeng
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| XinMeng Beat65-keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| XinMeng Beat65-keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| XinMeng Beat68-keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| XinMeng Beat68-keyboard | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` `3151:5030` | No |
+| XinMeng Beat75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng Beat75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` `39ab:9016` | No |
+| XinMeng K68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng K68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| XinMeng K980 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng K982D | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng M101 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` `3151:5056` | No |
+| XinMeng S87 Pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| XinMeng S98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:504c` | No |
+| XinMeng S98 Max | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| XinMeng X87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng X98 V3 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng Zero 68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| XinMeng Zero 68 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| XinMeng Zero75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+
+## Xpanse
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| Xpanse Jelly75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
 ## XPG
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | XPG Summoner | Keyboard | Lighting, Per-key lighting | `125f:9418` | No |
+
+## YINREN
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| YINREN C84 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YINREN C87P | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YINREN C98 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YINREN C98 Pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YINREN CHOC 68 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+| YINREN F108 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YINREN Y108 | Keyboard | Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5025` | No |
+
+## YUNZII
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| YUNZII AL21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| YUNZII AL66 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| YUNZII AL75PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` `3151:5002` | No |
+| YUNZII B75 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4010` | No |
+| YUNZII B75 | Keyboard | Debounce, Lighting, Profiles | `3151:5002` | No |
+| YUNZII B75 PRO | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII B75 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| YUNZII B75 PRO ISO-DE | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII B75 PRO ISO-ES | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII B75 PRO ISO-FR | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII C100 Keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| YUNZII C21 Keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9007` | No |
+| YUNZII E87 | Keyboard | Lighting, Profiles, Sleep | `3151:5002` | No |
+| YUNZII Gaming Keyboard | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| YUNZII IF99 PRO | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` | No |
+| YUNZII L75 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:4015` | No |
+| YUNZII QL108 | Keyboard | Key assignments, Lighting, Macros, Profiles | `3151:5002` | No |
+| YUNZII RT68 | Keyboard | Lighting, Profiles | `3151:4015` | No |
+| YUNZII RT68 | Keyboard | Debounce, Lighting, Profiles | `3151:4015` | No |
+| YUNZII RT75 | Keyboard | Debounce, Lighting, Profiles | `3151:4015` | No |
+| YUNZII RT75 | Keyboard | Lighting, Profiles | `3151:4015` | No |
+| YUNZII RT75 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `39ab:9016` | No |
+| YUNZII RT80 | Keyboard | Lighting, Profiles, Sleep | `3151:4035` | No |
+| YUNZII Wood 98 Keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:504c` `39ab:9007` | No |
+| YUNZII WOOD21 Keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| YUNZII WOOD68 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| YUNZII WOOD75 Keyboard | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+| YUNZII YZ-21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4003` `3151:4010` | No |
+| YUNZII YZ-21 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `3151:4018` | No |
+| YUNZII YZ1 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4002` | No |
+| YUNZII YZ1108 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4003` | No |
+| YUNZII YZ166 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4010` `3151:4003` | No |
+| YUNZII YZ184 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4002` | No |
+| YUNZII YZ19 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII YZ19 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
+| YUNZII YZ68 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `0461:4002` `3151:4018` | No |
+| YUNZII YZ68 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII YZ75 MAX | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5002` | No |
+| YUNZII YZ75 Pro | Keyboard | Debounce, Lighting, Profiles | `3151:4015` | No |
+| YUNZII YZ84 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles | `0461:4002` | No |
+| YUNZII YZ84 | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+| YUNZII YZ84 pro | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:4015` | No |
+
+## ZADEZ
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ZADEZ GK-98N | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5025` | No |
 
 ## Zaopin
 
@@ -4581,6 +6748,12 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Zaopin Z2 | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f524` | No |
 | Zaopin Z2 4K | Mouse | Buttons, DPI, Debounce, Lighting, Polling rate, Profiles, Sensor, Battery level | `3554:f527` `3554:f526` | No |
+
+## ZENITH
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| ZENITH PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 
 ## ZET
 
@@ -4598,17 +6771,73 @@ Keyboards of any brand with Vial, or with VIA protocol 7 or later, should work, 
 |---|---|---|---|---|
 | Zowie EC-CW | Mouse | Battery level, read only | `04a5:8005` `04a5:8006` | No |
 
+## 击发
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 击发 T100 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## 叠韵创新
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 叠韵创新 CK100 | Keyboard | Lighting, Profiles, Sleep | `3151:5025` | No |
+
+## 咪星人
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 咪星人 C84 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 咪星人 H60 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 咪星人 H60 PRO UK | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 咪星人 H60-C | Keyboard | Debounce, Key assignments, Lighting, Macros, Profiles, Sleep | `3151:5056` | No |
+| 咪星人 H60-Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 咪星人 H60-Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| 咪星人 H64 Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| 咪星人 H64 Pro | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 咪星人 K84-CZ | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| 咪星人 MI68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `39ab:9016` | No |
+| 咪星人 YK68 Pro | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## 烟雨江湖
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 烟雨江湖 YYJH-S87 | Keyboard | Debounce, Lighting, Profiles, Sleep | `39ab:9008` | No |
+
+## 虎八兔
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 虎八兔 HKS21 | Keyboard | Debounce, Lighting, Profiles, Sleep | `3151:5056` | No |
+
+## 蝴蝶
+
+| Model | Type | What you can change | USB ids | Tested |
+|---|---|---|---|---|
+| 蝴蝶 AL75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
+| 蝴蝶 B87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| 蝴蝶 B98 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5030` | No |
+
 ## Other
 
 | Model | Type | What you can change | USB ids | Tested |
 |---|---|---|---|---|
 | Holtek A070 mouse | Mouse | Lighting | `04d9:a070` | No |
 | N5312A mouse | Mouse | Lighting | `4e53:5406` | No |
+| AGK75 | Keyboard | Lighting, Profiles, Sleep | `3151:5009` `3151:4035` | No |
+| AGK75 PRO | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` `3151:502f` | No |
 | AGK75 PRO | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
 | AGK75 U2 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:502f` | No |
+| AGK75 U2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| AGK75 U2 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:502f` | No |
+| AGK87 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| E7 68 PRO V2 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:502d` | No |
 | H60 Pro | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | Keyboard with EVision or SONiX chip | Keyboard | Lighting, Per-key lighting | `0c45:5004` `0c45:5104` `0c45:5204` `0c45:652f` `0c45:7672` `0c45:7698` `0c45:8513` `0c45:8520` `320f:5000` `320f:502a` `320f:505b` `320f:5064` `320f:5078` `320f:5084` | No |
 | Keyboard with Winbond chip (Hator, PCMK and others) | Keyboard | Lighting, Per-key lighting | `0416:b23c` | No |
 | Mi60 | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
 | SK61HE | Keyboard | Actuation, Key assignments, Lighting, Macros, Opposite keys, Profiles, Rapid Trigger, Sleep | `3151:5030` | No |
+| SUPER68 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
+| SUPER75 | Keyboard | Actuation, Lighting, Opposite keys, Profiles, Rapid Trigger | `3151:5029` | No |
 | Holtek A1FA mouse mat | Mouse mat | Lighting | `04d9:a1fa` | No |
