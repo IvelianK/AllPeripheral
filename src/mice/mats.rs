@@ -434,8 +434,12 @@ mod tests {
     #[test]
     fn what_is_offered_and_only_that() {
         for m in MODELS {
-            if let Proto::Mat(v @ Razer(_)) = m.proto {
-                crate::fuzz::contract(razer().mouse(Proto::Mat(v)).driver(), &[]);
+            match m.proto {
+                Proto::Mat(Razer(_)) => crate::fuzz::contract(razer().mouse(m.proto).driver(), &[]),
+                // These two have tests of their own.
+                Proto::Mat(SenseAimo | Same(_)) => {}
+                Proto::Mat(_) => crate::fuzz::contract(Sim::new((), |_, _| vec![]).mouse(m.proto).driver(), &[]),
+                _ => {}
             }
         }
     }

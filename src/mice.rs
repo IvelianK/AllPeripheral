@@ -267,7 +267,7 @@ pub(crate) fn report_ids(mut d: &[u8]) -> Vec<u8> {
 }
 
 /// Last values sent to the lights, which many models cannot read back.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Lit {
     effects: Vec<(usize, Input)>,
     bright: Option<u8>,
@@ -557,6 +557,12 @@ impl Driver for Mouse {
     fn category(&self) -> &'static str {
         if let Proto::Mat(_) = self.model.proto { "accessory" } else { "mouse" }
     }
+    fn again(&mut self) -> Option<std::time::Duration> {
+        match self.model.proto {
+            Proto::Light(v) | Proto::Mat(mats::Variant::Same(v)) => lights::again(&self.dev, v),
+            _ => None,
+        }
+    }
 
     fn read(&mut self) -> Result<Vec<Setting>> {
         let d = &self.dev;
@@ -781,6 +787,11 @@ pub(crate) mod tests {
             self.seen.iter().any(|s| s.id == id)
         }
 
+        /// How long until the lights have to be sent once more, and what was sent.
+        pub fn beat(&self) -> (Option<std::time::Duration>, Vec<(Vec<u8>, usize)>) {
+            (self.mouse.borrow_mut().again(), self.fake.sent())
+        }
+
         /// Fails without sending any report of that size.
         #[track_caller]
         pub fn refuses(&self, id: &str, v: Value, len: usize) {
@@ -797,8 +808,11 @@ pub(crate) mod tests {
     #[track_caller]
     pub fn ok(t: &Test, id: &str, v: Value, want: &[(&[u8], usize)]) {
         assert_eq!(t.mouse.borrow_mut().write(id, &v), Ok(()), "{id} {v}");
-        let trim = |b: &[u8]| b[..b.iter().rposition(|x| *x != 0).map_or(0, |i| i + 1)].to_vec();
-        assert_eq!(t.fake.sent(), want.iter().map(|(b, n)| (trim(b), *n)).collect::<Vec<_>>(), "{id} {v}");
+        assert_eq!(t.fake.sent(), trimmed(want), "{id} {v}");
+    }
+
+    pub fn trimmed(want: &[(&[u8], usize)]) -> Vec<(Vec<u8>, usize)> {
+        want.iter().map(|(b, n)| (b[..b.iter().rposition(|x| *x != 0).map_or(0, |i| i + 1)].to_vec(), *n)).collect()
     }
 
     /// Fake mouse that answers according to what it receives.
@@ -867,7 +881,10 @@ pub(crate) mod tests {
             self.mouse_at(proto, self.dev())
         }
         pub fn mouse_at(&self, proto: Proto, dev: Dev) -> SimMouse<S> {
-            let model = Box::leak(Box::new(Model { vid: 0, pid: 0, name: "", at: At::Interface(0), proto }));
+            self.mouse_of(0, proto, dev)
+        }
+        pub fn mouse_of(&self, pid: u16, proto: Proto, dev: Dev) -> SimMouse<S> {
+            let model = Box::leak(Box::new(Model { vid: 0, pid, name: "", at: At::Interface(0), proto }));
             SimMouse { sim: self.clone(), mouse: Mouse::new(model, dev) }
         }
         pub fn sent(&self) -> Vec<Vec<u8>> {
@@ -1033,7 +1050,8 @@ pub(crate) mod tests {
                     t.fake.0.borrow_mut().replies = vec![vec![1; 64]; 16].into();
                     assert_eq!(t.mouse.borrow_mut().write(s.id, &v), Ok(()), "{} {} {v}", m.name, s.id);
                     let sent = t.fake.sent();
-                    assert!(!sent.is_empty() && sent.iter().all(|r| r.1 <= 579), "{} {} {v}", m.name, s.id);
+                    // Its own lights are those it has when nothing is sent.
+                    assert!((!sent.is_empty() || v["effect"] == "own") && sent.iter().all(|r| r.1 <= 579), "{} {} {v}", m.name, s.id);
                 }
                 for v in [json!(null), json!(-1), json!(70000), json!("x"), json!({"effect": "static", "colors": ["#12345"]}), json!({"effect": "nothing", "colors": []}), json!([])] {
                     t.refuses(s.id, v, usize::MAX);

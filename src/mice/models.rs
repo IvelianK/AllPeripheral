@@ -120,7 +120,10 @@ const SCIMITAR: Lamps = &[(1, "Front"), (2, "Logo"), (4, "Wheel"), (5, "Side"), 
 const SABRE: Lamps = &[(1, "Underglow"), (2, "Logo"), (4, "Wheel"), (3, "DPI light")];
 const GLAIVE: Lamps = &[(1, "Front"), (2, "Logo"), (6, "Side")];
 const fn legacy(pid: u16, name: &'static str, max: u16, zones: &'static [(u8, &'static str)], sniper: bool, lift: bool) -> Model {
-    m(0x1b1c, pid, name, Page(1, 0xffc2), Proto::CorsairLegacy(corsair_legacy::Variant { max, zones, sniper, lift }))
+    m(0x1b1c, pid, name, Page(1, 0xffc2), Proto::CorsairLegacy(corsair_legacy::Variant { max, zones, sniper, lift, dark: false, rate: true }))
+}
+const fn dark_core(pid: u16, name: &'static str, rate: bool) -> Model {
+    m(0x1b1c, pid, name, Page(1, 0xffc2), Proto::CorsairLegacy(corsair_legacy::Variant { max: 16000, zones: &[(1, "Logo"), (4, "Wheel"), (2, "Side")], sniper: true, lift: true, dark: true, rate }))
 }
 /// Receiver that pairs with any of the above.
 const fn slipstream(pid: u16, name: &'static str) -> Model {
@@ -385,6 +388,11 @@ pub const MODELS: &[Model] = &[
     m(0x3842, 0x2422, "EVGA X12", Exact(1, 8, 0x4b), Proto::Evga(evga::Variant::X12)),
     m(0x3842, 0x2420, "EVGA X20, wired", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(false))),
     m(0x3842, 0x2402, "EVGA X20 Wireless", Exact(2, 0xffff, 0), Proto::Evga(evga::Variant::X20(true))),
+    light(0x145f, 0x026d, "Trust GXT 114", Exact(1, 0xff00, 1), L::TrustGxt114),
+    light(0x04d9, 0xa1e8, "Motospeed V70", Exact(2, 0xff00, 0xff00), L::MotospeedV70),
+    light(0x0b05, 0x181c, "ASUS ROG Spatha, wired", Page(1, 8), L::Spatha),
+    light(0x0b05, 0x1824, "ASUS ROG Spatha, receiver", Page(1, 8), L::Spatha),
+    light(0x195d, 0x1016, "ASUS ROG Strix Claw", Exact(0, 0xff01, 1), L::StrixClaw),
     light(0x145f, 0x0248, "Trust GXT 180", Exact(1, 0xffa0, 1), L::TrustGxt180),
     light(0x04d9, 0xa070, "Holtek A070 mouse", Exact(1, 0xff00, 2), L::HoltekA070),
     light(0x1044, 0x7a40, "Gigabyte AORUS M2", Exact(3, 0xff01, 1), L::AorusM2),
@@ -422,6 +430,14 @@ pub const MODELS: &[Model] = &[
     m(0x03f0, 0x0f98, "HyperX Pulsefire Haste 2 Wireless", Exact(2, 0xff00, 1), Proto::HyperX(H::Haste2)),
     m(0x03f0, 0x04bf, "HyperX Pulsefire Saga Pro, wired", Page(2, 0xff13), Proto::HyperX(H::SagaPro(false))),
     m(0x03f0, 0x06bf, "HyperX Pulsefire Saga Pro", Page(3, 0xff00), Proto::HyperX(H::SagaPro(true))),
+    light(0x0951, 0x16d3, "HyperX Pulsefire Surge", Page(1, 0xff01), L::Surge),
+    light(0x03f0, 0x0490, "HyperX Pulsefire Surge", Page(1, 0xff01), L::Surge),
+    light(0x0951, 0x16d7, "HyperX Pulsefire FPS Pro", Page(1, 0xff01), L::FpsPro),
+    light(0x0951, 0x16de, "HyperX Pulsefire Core", Page(1, 0xff01), L::FpsPro),
+    light(0x03f0, 0x0d8f, "HyperX Pulsefire Core", Page(1, 0xff01), L::FpsPro),
+    light(0x0951, 0x16e4, "HyperX Pulsefire Raid", Exact(1, 0xff01, 1), L::Raid),
+    light(0x0951, 0x1727, "HyperX Pulsefire Haste", Page(3, 0xff90), L::Haste),
+    light(0x03f0, 0x0f8f, "HyperX Pulsefire Haste", Page(3, 0xff90), L::Haste),
     m(0x0951, 0x16e1, "HyperX Pulsefire Dart", Page(2, 0xff00), Proto::HyperX(H::Dart)),
     m(0x03f0, 0x068e, "HyperX Pulsefire Dart", Page(2, 0xff00), Proto::HyperX(H::Dart)),
     m(0x0951, 0x16e2, "HyperX Pulsefire Dart, wired", Page(1, 0xff13), Proto::HyperX(H::Dart)),
@@ -974,6 +990,8 @@ pub const MODELS: &[Model] = &[
     legacy(0x1b2f, "Corsair Sabre RGB", 6000, SABRE, false, false),
     legacy(0x1b32, "Corsair Sabre RGB", 6000, SABRE, false, false),
     legacy(0x1b34, "Corsair Glaive RGB", 16000, GLAIVE, false, true),
+    dark_core(0x1b4b, "Corsair Dark Core RGB SE", true),
+    dark_core(0x1b51, "Corsair Dark Core RGB SE, receiver", false),
     legacy(0x1b3c, "Corsair Harpoon RGB", 6000, &[], false, false),
     legacy(0x1b3e, "Corsair Scimitar Pro RGB", 16000, SCIMITAR, true, true),
     legacy(0x1b5a, "Corsair M65 RGB Elite", 18000, &[(2, "Logo"), (4, "Wheel"), (3, "DPI light")], true, false),
@@ -1360,6 +1378,11 @@ pub const MODELS: &[Model] = &[
     m(0x1e7d, 0x343b, "Roccat Sense Aimo XXL", Exact(0, 0xff01, 1), Proto::Mat(Mat::SenseAimo)),
     m(0x04d9, 0xa1fa, "Holtek A1FA mouse mat", Exact(2, 0xff00, 0xff00), Proto::Mat(Mat::HoltekA1fa)),
     m(0x09da, 0xfa60, "Bloody MP 50RS", Exact(2, 0xfff2, 0x6009), Proto::Mat(Mat::Same(L::Bloody))),
+    m(0x0951, 0x1705, "HyperX Fury Ultra", Interface(0), Proto::Mat(Mat::Same(L::HyperXMat))),
+    m(0x03f0, 0x0f8d, "HyperX Pulsefire Mat", Exact(1, 0xff90, 0xff00), Proto::Mat(Mat::Same(L::HyperXMat))),
+    m(0x0951, 0x1741, "HyperX Pulsefire Mat XL", Usage(0xff90, 0xff00), Proto::Mat(Mat::Same(L::HyperXMat))),
+    m(0x1b1c, 0x1b9b, "Corsair MM700 RGB", Page(1, 0xff42), Proto::Mat(Mat::Same(L::Mm700))),
+    m(0x1b1c, 0x1bc9, "Corsair MM700 RGB 3XL", Page(1, 0xff42), Proto::Mat(Mat::Same(L::Mm700))),
     m(0x1b1c, 0x1b3b, "Corsair MM800 RGB Polaris", Vendor(0xffc2), Proto::Mat(Mat::Corsair(15, 4))),
     m(0x1b1c, 0x0a34, "Corsair ST100 RGB", Vendor(0xffc2), Proto::Mat(Mat::Corsair(9, 3))),
 ];

@@ -760,7 +760,7 @@ fn word(id: &str) -> &'static str {
         "hearing" | "hearing_mode" | "hearing_level" => "Sound detail",
         "voice" | "voice_language" | "prompts" | "prompts_volume" | "prompts_buttons" => "Voice prompts",
         "noise" | "rotate_mute" => "Microphone",
-        "effect" | "brightness" | "dark" | "hand_detection" => "Lighting",
+        "effect" | "brightness" | "dark" | "hand_detection" | "underglow" => "Lighting",
         "fn_swap" => "Fn keys",
         _ if id.starts_with("stick_") => "Sticks",
         _ if id.starts_with("trigger_") => "Triggers",
@@ -854,7 +854,7 @@ fn mouse(m: &mice::Model) -> Vec<&'static str> {
             let radio = ["Wireless", "Dark Core", "receiver"].iter().any(|w| m.name.contains(w));
             vec!["dpi rate angle_snap button_response", optional(v.spec.is_none_or(|s| !s.lift.is_empty()), "lod"), optional(radio, "battery")]
         }
-        CorsairLegacy(v) => vec!["rate dpi_1 angle_snap", optional(v.lift, "lod"), optional(!v.zones.is_empty(), "light")],
+        CorsairLegacy(v) => vec![optional(v.rate, "rate"), "dpi_1 angle_snap", optional(v.lift, "lod"), optional(!v.zones.is_empty(), "light"), optional(v.dark, "battery")],
         Endgame(v) => vec![
             "rate dpi_1 lod angle_snap slamclick",
             optional(!matches!(v, G::Wired(Gen::V1)), "buttons"),
@@ -910,7 +910,7 @@ fn headset(m: &headsets::Model) -> Vec<&'static str> {
             Nova4 => "battery chatmix sidetone eq limiter mic_volume idle",
             Arctis9 => "battery chatmix sidetone idle",
             GameBuds => "battery anc eq limiter sidetone mic_volume in_ear idle buttons",
-            Nova3 => "sidetone eq mic_volume",
+            Nova3 => "sidetone eq mic_volume light",
             Nova3P => "battery sidetone eq limiter mic_volume idle long_range",
             Nova5 => "battery chatmix sidetone eq limiter mic_volume idle long_range",
             Nova7 { mix: false, .. } => "battery eq limiter mic_volume idle bt_on",

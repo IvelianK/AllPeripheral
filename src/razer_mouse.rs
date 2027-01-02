@@ -884,7 +884,7 @@ pub(crate) mod tests {
     fn table() {
         for (i, m) in MODELS.iter().enumerate() {
             assert!(MODELS[..i].iter().all(|o| o.pid != m.pid), "{} is duplicated", m.name);
-            assert!((m.max_dpi == 0 || m.max_dpi >= 100) && (m.max_dpi != 0 || !m.rates.is_empty()) && m.tid != 0 && m.poll_tid != 0, "{}", m.name);
+            assert!((m.max_dpi == 0 || m.max_dpi >= 100) && (m.max_dpi != 0 || !m.rates.is_empty() || !m.lights.is_empty()) && m.tid != 0 && m.poll_tid != 0, "{}", m.name);
             assert!(m.iface == 0 || m.iface == 3);
             for (i, l) in m.lights.iter().enumerate() {
                 assert!(m.lights[..i].iter().all(|o| zone(o.led).0 != zone(l.led).0) && l.bright.is_none_or(|(f, ..)| matches!(f, Fam::Std | Fam::Ext)), "{}", m.name);

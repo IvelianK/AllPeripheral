@@ -458,6 +458,38 @@ mod tests {
     }
 
     #[test]
+    fn all_that_is_offered() {
+        use crate::mice::tests::Sim;
+        /// Profile, rate, stages, light and buttons.
+        type Memory = (u8, u8, Vec<u8>, Vec<u8>, Vec<u8>);
+        let mut c = vec![0; 64];
+        (c[0], c[2], c[8], c[9], c[10], c[11], c[13], c[19]) = (3, 0x4f, 2, 1, 1, 16, 16, 32);
+        let l = vec![4, 3, 0xf1, 2, 6, 0, 0, 0, 254, 253, 252, 3, 10, 0, 0, 0];
+        let mut m = vec![0; 1024];
+        (m[0], m[2], m[8], m[9], m[13], m[17], m[19]) = (4, 0x90, 3, 1, 2, 0x10, 4);
+        let sim = Sim::new((2, 2, c, l, m), |(p, ms, c, l, m): &mut Memory, b| {
+            let short = |what: u8, v: u8| padded(&[2, 3, what, 0, 1, 0, 0, 0, v], 16);
+            match b {
+                [2, 3, 0x43, ..] => return vec![short(0x43, *p)],
+                [2, 3, 0x48..=0x4c, ..] => return vec![short(b[2], *ms)],
+                [2, 3, 0x4f, ..] => return vec![c.clone()],
+                [2, 3, 0xf1, ..] => return vec![l.clone()],
+                [2, 3, 0x90, ..] => return vec![m.clone()],
+                [2, 2, 0x43, ..] => *p = b[8],
+                [2, 2, 0x48..=0x4c, ..] => *ms = b[8],
+                [2, 2, 0xf1, ..] => l[8..13].copy_from_slice(&b[8..13]),
+                [2, 4, ..] => {}
+                [3, 2, 0x4f, ..] => *c = b.to_vec(),
+                [4, 2, 0x90, ..] => *m = b.to_vec(),
+                _ => panic!("{b:02x?}"),
+            }
+            vec![]
+        });
+        crate::fuzz::contract(sim.mouse(Proto::Other(Variant::MarsGaming)).driver(), &[]);
+        crate::fuzz::contract(Sim::new((), |_, _| vec![]).mouse(Proto::Other(Variant::Nubwo)).driver(), &[]);
+    }
+
+    #[test]
     fn x7() {
         let t = Test::new(Proto::Other(Variant::Nubwo), []);
         ok(&t, "rate", json!(333), &[(&[2, 6, 0xbb, 0xaa, 0x28, 0, 1, 0, 3], 16)]);

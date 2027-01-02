@@ -122,7 +122,7 @@ fn effects(m: &Model) -> Vec<EffectOpt> {
     if m.wave {
         out.push(EffectOpt { direction: true, ..e("wave", "Wave", 0) });
     }
-    if matches!(m.pid, 0x0287 | 0x028d | 0x0293 | 0x02a5 | 0x02b3) {
+    if matches!(m.pid, 0x0287 | 0x028d | 0x0293 | 0x02a5 | 0x02b3 | 0x02b4) {
         out.push(EffectOpt { direction: true, ..e("wheel", "Wheel", 0) });
     }
     if m.pid != 0x0256 {

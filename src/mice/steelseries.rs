@@ -281,6 +281,13 @@ mod tests {
     }
 
     #[test]
+    fn all_that_is_offered() {
+        for m in MODELS.iter().filter(|m| matches!(m.proto, Proto::SteelSeries(_))) {
+            crate::fuzz::contract(crate::mice::tests::Sim::new((), |_, _| vec![vec![1; 64]]).mouse(m.proto).driver(), &["dpi_1", "dpi_2", "dpi_3", "dpi_4", "dpi_5", "dpi_stage"]); // It keeps nothing.
+        }
+    }
+
+    #[test]
     fn second_and_later() {
         let mut r = vec![0x92, 2, 7, 0, 15];
         r.resize(64, 0);

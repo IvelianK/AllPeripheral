@@ -37,6 +37,7 @@ pub const LIFT_LOW: Lift = &[(7, "Very low"), (2, "Low"), (3, "Medium"), (4, "Hi
 const SET: u8 = 1;
 const GET: u8 = 2;
 const RATE: u8 = 1;
+const BRIGHTNESS: u8 = 2;
 const LIFT_HEIGHT: u8 = 6;
 const ANGLE: u8 = 7;
 const LOGIN: u8 = 0x1b;
@@ -121,6 +122,9 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     if !spec.lift.is_empty() && let Some(now) = get(d, v, LIFT_HEIGHT)? {
         s.push(known(unread("lod", PERFORMANCE, "Lift-off distance", Kind::Choice { options: spec.lift.iter().map(|o| opt(o.0, o.1)).collect() }, ""), now));
     }
+    if let Some(now @ 0..=1000) = get(d, v, BRIGHTNESS)? {
+        s.push(with(brightness(100), (now + 5) / 10));
+    }
     if let Some(level) = get(d, v, BATTERY)? {
         s.push(battery(if level > 1000 { 255 } else { ((level + 5) / 10) as u8 }, get(d, v, CHARGING)? == Some(1)));
     }
@@ -149,6 +153,7 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
             Some(at) => put(d, v, RATE, at as u16 + 1),
             None => invalid("unknown rate"),
         },
+        "brightness" => put(d, v, BRIGHTNESS, i.n * 10),
         "lod" => put(d, v, LIFT_HEIGHT, i.n),
         _ => invalid("unknown setting"),
     }
@@ -183,14 +188,15 @@ mod tests {
     #[test]
     fn wired() {
         let spec = Spec { max: 26000, hz: 8000, xy: true, lift: LIFT };
-        let mut m = mouse(Variant { spec: Some(spec), to: 8, newer: false, size: 64 }, &[(1, 4), (6, 3), (7, 0), (0xb0, 1), (0x21, 800), (0x22, 800), (0x0f, 850), (0x10, 1)]);
-        for (id, v) in [("dpi", json!(800)), ("rate", json!(1000)), ("lod", json!(3)), ("angle_snap", json!(false)), ("button_response", json!(true)), ("battery", json!("85 %, charging"))] {
+        let mut m = mouse(Variant { spec: Some(spec), to: 8, newer: false, size: 64 }, &[(1, 4), (2, 1000), (6, 3), (7, 0), (0xb0, 1), (0x21, 800), (0x22, 800), (0x0f, 850), (0x10, 1)]);
+        for (id, v) in [("dpi", json!(800)), ("rate", json!(1000)), ("lod", json!(3)), ("brightness", json!(100)), ("angle_snap", json!(false)), ("button_response", json!(true)), ("battery", json!("85 %, charging"))] {
             assert_eq!(m.val(id), v, "{id}");
         }
         m.round(&[]);
         let head = |s: Vec<Vec<u8>>| s.into_iter().map(|b| b[..7].to_vec()).collect::<Vec<_>>();
         assert_eq!(head(m.set("dpi", json!(800)).unwrap()), [[0, 8, 1, 0x21, 0, 0x20, 3], [0, 8, 1, 0x22, 0, 0x20, 3]]);
         assert_eq!(head(m.set("rate", json!(8000)).unwrap()), [[0, 8, 1, 1, 0, 7, 0]]);
+        assert_eq!(head(m.set("brightness", json!(40)).unwrap()), [[0, 8, 1, 2, 0, 0x90, 1]]);
         // What the mouse lacks is not shown, and a foreign value stays unknown.
         let mut m = mouse(Variant { spec: Some(Spec { hz: 1000, xy: false, lift: &[], ..spec }), to: 8, newer: false, size: 64 }, &[(1, 7), (6, 3), (0x20, 5), (0x0f, 5000)]);
         assert_eq!(m.all().iter().map(|s| s.id).collect::<Vec<_>>(), ["dpi", "rate", "battery"]);

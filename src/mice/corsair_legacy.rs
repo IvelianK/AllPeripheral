@@ -6,7 +6,7 @@
 // Adapted to Rust in 2026. Origins and versions: THIRD_PARTY.md.
 //! Corsair mice before "Bragi". Only the mouse's own profile is changed, and it stays in hardware mode, so it keeps its buttons. The lights cannot be read back.
 
-use super::*;
+use super::{compx::battery, *};
 
 #[derive(Clone, Copy)]
 pub struct Variant {
@@ -15,6 +15,10 @@ pub struct Variant {
     pub zones: &'static [(u8, &'static str)],
     pub sniper: bool,
     pub lift: bool,
+    /// Dark Core: with a battery, and another order for the lights.
+    pub dark: bool,
+    /// Not through a receiver: no source changes it there.
+    pub rate: bool,
 }
 
 const SET: u8 = 7;
@@ -24,6 +28,8 @@ const LIGHTS: u8 = 5;
 const RATE: u8 = 0x0a;
 const MOUSE: u8 = 0x13;
 const COLORS_OF: u8 = 0x22;
+const BATTERY: u8 = 0x50;
+const DARK_COLORS: u8 = 0xaa;
 /// Properties of `MOUSE`. The stages come after the sniper button's.
 const ACTIVE: u8 = 2;
 const LIFT: u8 = 3;
@@ -81,7 +87,10 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     if who[12..14] != [0x1c, 0x1b] || who[20] != 0xc1 {
         return rejected("unknown response");
     }
-    let mut s = vec![known(rate(&HZ), 1000u16.checked_div(who[16] as u16).unwrap_or(0))];
+    let mut s = vec![];
+    if v.rate {
+        s.push(known(rate(&HZ), 1000u16.checked_div(who[16] as u16).unwrap_or(0)));
+    }
     if let Some(now) = get(d, ACTIVE)? {
         s.push(known(nth("dpi_stage", STAGES, "Active stage", 5), now[0]));
     }
@@ -100,6 +109,10 @@ pub(super) fn read(d: &Dev, v: Variant) -> Result<Vec<Setting>> {
     }
     if let Some(now) = get(d, ANGLE)? {
         s.push(known(unread("angle_snap", PERFORMANCE, "Angle snapping", Kind::Toggle, ""), match now[0] { 0 => json!(false), 1 => json!(true), _ => Value::Null }));
+    }
+    if v.dark {
+        let b = ask(d, [BATTERY, 0, 0], FAST)?;
+        s.push(battery(if b[4] > 4 { 255 } else { b[4] * 25 }, false));
     }
     s.extend(v.zones.iter().zip(LIGHT_IDS).map(|(z, id)| effect(id, z.1, &[OFF, STATIC])));
     if !v.zones.is_empty() {
@@ -143,6 +156,9 @@ pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
             }
             d.light(&zones, id, i, |at, i, _| {
                 let [r, g, b] = if i.effect == "off" { [0; 3] } else { i.color };
+                if v.dark {
+                    return send(d, &[DARK_COLORS, 0, 0, v.zones[at].0, 7, 0, 0, 100, r, g, b, r, g, b, [3, 5, 4][at]]);
+                }
                 send(d, &[COLORS_OF, 1, 1, v.zones[at].0, r, g, b])
             })
         }
@@ -165,7 +181,7 @@ mod tests {
         deaf: bool,
     }
 
-    const FULL: Variant = Variant { max: 12000, zones: &[(1, "Front"), (4, "Wheel")], sniper: true, lift: true };
+    const FULL: Variant = Variant { max: 12000, zones: &[(1, "Front"), (4, "Wheel")], sniper: true, lift: true, dark: false, rate: true };
 
     fn state() -> State {
         let stage = |x: u16, rgb: [u8; 3]| [&[0][..], &x.to_le_bytes(), &x.to_le_bytes(), &rgb].concat();
@@ -184,6 +200,7 @@ mod tests {
                 m.props.insert(p, b[5..5 + len].to_vec());
                 vec![]
             }
+            [GET, BATTERY, 0, 0] => r(m, &[3, 1]),
             [SET, RATE, 0, 0] => {
                 m.ms = b[5];
                 vec![]
@@ -205,6 +222,7 @@ mod tests {
             assert_eq!(m.val("dpi_color_3")["colors"], json!(["#0a0b0c"]));
             assert_eq!(m.val("dpi_3"), json!(3000));
             m.round(BLIND);
+            crate::fuzz::contract(m.driver(), &[]);
         }
     }
 
@@ -230,6 +248,21 @@ mod tests {
         assert_eq!(m.set("light_1", json!({"effect": "off"})), Ok(vec![msg(&[0, 7, 0x22, 1, 1, 1])]));
         assert_eq!(m.set("light_control", json!(false)), Ok(vec![msg(&[0, 7, 5, 1])]));
         assert_eq!(m.set("light_1", red).unwrap()[0], take);
+    }
+
+    #[test]
+    fn dark_core() {
+        let v = Variant { zones: &[(1, "Logo"), (4, "Wheel"), (2, "Side")], dark: true, ..FULL };
+        let mut m = Sim::new(state(), answer).mouse(Proto::CorsairLegacy(v));
+        let _ = m.all();
+        let color = json!({"effect": "static", "colors": ["#010203"]});
+        assert_eq!(m.set("light_2", color.clone()).unwrap()[1], padded(&[0, 7, 0xaa, 0, 0, 4, 7, 0, 0, 100, 1, 2, 3, 1, 2, 3, 5], 65));
+        assert_eq!(m.set("light_1", color), Ok(vec![padded(&[0, 7, 0xaa, 0, 0, 1, 7, 0, 0, 100, 1, 2, 3, 1, 2, 3, 3], 65)]));
+        assert_eq!(m.set("light_3", json!({"effect": "off"})), Ok(vec![padded(&[0, 7, 0xaa, 0, 0, 2, 7, 0, 0, 100, 0, 0, 0, 0, 0, 0, 4], 65)]));
+        assert_eq!(m.val("battery"), json!("75 %"));
+        crate::fuzz::contract(m.driver(), &["rate"]);
+        let mut m = Sim::new(state(), answer).mouse(Proto::CorsairLegacy(Variant { rate: false, ..v }));
+        assert!(m.has("dpi_1") && !m.has("rate") && m.set("rate", json!(500)).is_err());
     }
 
     #[test]

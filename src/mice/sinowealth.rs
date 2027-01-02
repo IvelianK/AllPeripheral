@@ -318,6 +318,26 @@ mod tests {
     const FIRMWARE: &[u8] = b"\x05\x01V103";
 
     #[test]
+    fn all_that_is_offered() {
+        type Memory = (Vec<u8>, Vec<u8>, u8, u8);
+        let sim = crate::mice::tests::Sim::new((config(), map(), 1, 5), |(c, m, profile, ms): &mut Memory, b| {
+            match b {
+                [5, 1, ..] => return vec![FIRMWARE.to_vec()],
+                [5, 2, 0, ..] => return vec![vec![5, 2, *profile, 0, 0, 0]],
+                [5, 0x1a, 0, ..] => return vec![vec![5, 0x1a, *ms, 0, 0, 0]],
+                [5, 2, n, ..] => *profile = *n,
+                [5, 0x1a, n, ..] => *ms = *n,
+                [5, of, ..] => return vec![[&[4, *of], &if of & 15 == 1 { &*c } else { &*m }[2..]].concat()],
+                [4, of, ..] if of & 15 == 1 => *c = b[..131].to_vec(),
+                [4, ..] => *m = b[..88].to_vec(),
+                _ => panic!("{b:02x?}"),
+            }
+            vec![]
+        });
+        crate::fuzz::contract(sim.mouse_of(0x0036, Proto::SinoWealth, sim.dev()).driver(), &[BUTTONS]); // Not all the modifiers fit.
+    }
+
+    #[test]
     fn model_o() {
         let (c, m) = (config(), map());
         let t = Test::pid(Proto::SinoWealth, 0x0036, [FIRMWARE, &[5, 2, 1, 0, 0, 0], &c, &[5, 0x1a, 5, 0, 0, 0], &m]);

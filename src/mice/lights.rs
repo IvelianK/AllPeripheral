@@ -11,6 +11,8 @@
 // SPDX-FileCopyrightText: 2025 Kosta A
 // SPDX-FileCopyrightText: 2025 mi4code
 // SPDX-FileCopyrightText: 2026 Clari and JAO1988
+// SPDX-FileCopyrightText: 2021-2022 Mola19
+// SPDX-FileCopyrightText: 2026 Victor Perin
 // SPDX-FileCopyrightText: 2026 A Ingram
 // SPDX-FileCopyrightText: 2026 Anatoly U.
 // SPDX-FileCopyrightText: 2026 IvelianK
@@ -30,7 +32,11 @@ pub enum Variant {
     Aerox5,
     /// Whether it goes through the receiver and whether it is the Aerox 9.
     AeroxWireless(bool, bool),
+    TrustGxt114,
     TrustGxt180,
+    Spatha,
+    StrixClaw,
+    MotospeedV70,
     HoltekA070,
     AorusM2,
     N5312a,
@@ -54,6 +60,13 @@ pub enum Variant {
     Bloody,
     Tecknet,
     RevengerSt,
+    /// The HyperX ones only keep the color while they receive it.
+    Surge,
+    FpsPro,
+    Raid,
+    Haste,
+    HyperXMat,
+    Mm700,
 }
 use Variant::*;
 
@@ -69,6 +82,7 @@ const REACT: EffectOpt = fx("reactive", "Reactive", 1, true, false);
 const FLASH: EffectOpt = fx("flash", "Flash", 1, true, false);
 const RAINBOW: EffectOpt = fx("rainbow", "Rainbow", 0, true, false);
 const PLAIN: [Mode; 1] = [(STATIC, 0)];
+const LIVE: [Mode; 3] = [(fx("own", "Its own lights", 0, false, false), 0), (OFF, 0), (STATIC, 0)];
 
 /// Zones, effects with their number and whether it has brightness.
 fn describe(v: Variant) -> (&'static [Zone], &'static [Mode], bool) {
@@ -78,6 +92,10 @@ fn describe(v: Variant) -> (&'static [Zone], &'static [Mode], bool) {
         Aerox5 | AeroxWireless(_, true) => (&SIDES_CLICK, &PLAIN, true),
         Rival5 => (&[("light", "Effect"), ("light_click", "On click")], const { &[(OFF, 0), (STATIC, 1), (fx("rainbow", "Rainbow", 0, false, false), 2)] }, true),
         Rival700 => (&LOGO_WHEEL, &PLAIN, false),
+        TrustGxt114 => (WHOLE, const { &[(OFF, 0x28), (STATIC, 0x28), (BREATHING, 0x22), (fx("blink", "Blink", 1, true, false), 0x42)] }, true),
+        Spatha => (const { &[("light_side", "Side"), LOGO_WHEEL[1], LOGO_WHEEL[0]] }, const { &[(STATIC, 1), (fx("breathing", "Breathing", 2, false, false), 0x0a), (SPECTRUM_PLAIN, 5), (fx("random", "Random colors", 0, false, false), 6), (REACTIVE_PLAIN, 0x0c), (fx("battery", "Battery level", 0, false, false), 0x0b)] }, true),
+        StrixClaw => (const { &[LOGO_WHEEL[1], LOGO_WHEEL[0]] }, const { &[(OFF, 0), (fx("on", "On", 0, false, false), 1)] }, true),
+        MotospeedV70 => (WHOLE, const { &[(OFF, 0), (STATIC, 1), (BREATHING, 3), (SPECTRUM, 4), (WAVE, 5)] }, true),
         TrustGxt180 => (WHOLE, const { &[(OFF, 4), (STATIC, 1), (BREATHING, 2), (SPECTRUM, 3)] }, true),
         HoltekA070 => (WHOLE, const { &[(STATIC, 1), (BREATHING, 2)] }, false),
         AorusM2 => (WHOLE, const { &[(OFF, 1), (STATIC, 1), (BREATHING, 2), (SPECTRUM, 3), (FLASH, 4), (fx("double_flash", "Double flash", 1, true, false), 5)] }, true),
@@ -102,14 +120,19 @@ fn describe(v: Variant) -> (&'static [Zone], &'static [Mode], bool) {
         Mm712 => (WHOLE, const { &[(OFF, 3), (STATIC, 0), (BREATHING, 1), (SPECTRUM, 2)] }, true),
         ViperV550 | Bloody => (WHOLE, &PLAIN, false),
         Tecknet => (WHOLE, const { &[(OFF, 0), (STATIC, 0), (BREATHING, 1)] }, true),
+        Surge => (&[("light_strip", "Light strip"), LOGO_WHEEL[0]], &LIVE, true),
+        Raid => (const { &[LOGO_WHEEL[1], LOGO_WHEEL[0]] }, &LIVE, true),
+        FpsPro | Haste | HyperXMat => (WHOLE, &LIVE, true),
+        Mm700 => (&[("light_left", "Left"), ("light_right", "Right"), LOGO_WHEEL[0]], &LIVE, true),
         RevengerSt => (&[("light_base", "Bottom"), LOGO_WHEEL[1], LOGO_WHEEL[0]], const { &[(OFF, 0), (STATIC, 1)] }, true),
     }
 }
 
 pub(super) fn read(v: Variant) -> Vec<Setting> {
     let (zones, modes, bright) = describe(v);
+    let help = if beat(v).is_some() { crate::keyboards::LIVE_HELP } else { "" };
     let effects = |z: &Zone| modes.iter().filter(|m| z.0 != "light_click" || v != Rival5 || m.0.colors == 1 || m.1 == 0).map(|m| m.0.clone()).collect::<Vec<_>>();
-    let mut s: Vec<Setting> = zones.iter().map(|z| effect(z.0, z.1, &effects(z))).collect();
+    let mut s: Vec<Setting> = zones.iter().map(|z| Setting { help, ..effect(z.0, z.1, &effects(z)) }).collect();
     if bright {
         s.push(brightness(100));
     }
@@ -118,10 +141,135 @@ pub(super) fn read(v: Variant) -> Vec<Setting> {
 
 pub(super) fn write(d: &Dev, v: Variant, id: &str, i: &Input) -> Result<()> {
     let (zones, modes, _) = describe(v);
+    if beat(v).is_some() {
+        return live(d, v, zones, id, i);
+    }
     d.light(zones, id, i, |zone, i, bright| match modes.iter().find(|m| m.0.value == i.effect) {
         Some(m) => paint(d, v, zone as u8, m.1, i, bright),
         None => invalid("unknown effect"),
     })
+}
+
+/// How often the colors have to be sent, in milliseconds, for those that drop them.
+fn beat(v: Variant) -> Option<u64> {
+    match v {
+        Surge | FpsPro | Haste | HyperXMat => Some(50),
+        Raid => Some(1000),
+        // Left alone, it goes back to its lights after a while.
+        Mm700 => Some(10_000),
+        _ => None,
+    }
+}
+
+/// All the zones go together, so the whole is sent with the new part and only then is it kept.
+fn live(d: &Dev, v: Variant, zones: &[Zone], id: &str, i: &Input) -> Result<()> {
+    let mut lit = d.lit.borrow().clone();
+    if id == "brightness" {
+        if lit.effects.is_empty() {
+            return invalid("choose a light effect first");
+        }
+        lit.bright = Some(i.n as u8);
+    } else {
+        let Some(at) = zones.iter().position(|z| z.0 == id) else { return invalid("unknown setting") };
+        lit.effects.retain(|(z, _)| *z != at);
+        lit.effects.push((at, i.clone()));
+    }
+    if !stream(d, v, &lit)? && v == Mm700 {
+        d.io.send(&[0, 8, 1, 3, 0, 1], 65)?;
+    }
+    d.lit.replace(lit);
+    Ok(())
+}
+
+/// Sends once more what the mouse drops. A part left to its own lights is dark while another has a color.
+pub(super) fn again(d: &Dev, v: Variant) -> Option<std::time::Duration> {
+    let beat = beat(v)?;
+    match stream(d, v, &d.lit.borrow()) {
+        Ok(false) => None,
+        // Something that does not answer is tried less often.
+        r => Some(std::time::Duration::from_millis(if r.is_ok() { beat } else { 1000 })),
+    }
+}
+
+/// Whether there was something to send.
+fn stream(d: &Dev, v: Variant, lit: &Lit) -> Result<bool> {
+    if lit.effects.iter().all(|(_, i)| i.effect == "own") {
+        return Ok(false);
+    }
+    let color = |zone| lit.effects.iter().find(|(z, i)| *z == zone && i.effect == "static").map_or([0; 3], |(_, i)| i.color.map(|c| scale(lit.bright.unwrap_or(100), c)));
+    let [r, g, b] = color(0);
+    let second = color(1);
+    match v {
+        Surge => {
+            let mut m = padded(&[7, 0x14, 0, 0xa0], 264);
+            for (at, c) in [(0x08, r), (0x28, g), (0x48, b)] {
+                m[at..at + 32].fill(c);
+            }
+            m[0x6c..0x6f].copy_from_slice(&second);
+            d.set(&m, 264)?;
+        }
+        FpsPro => d.set(&[7, 0x0a, r, g, b, 0, 0, 0, 0xa0], 264)?,
+        Raid => d.set(&[7, 0x0a, r, g, b, second[0], second[1], second[2], 0xa0], 264)?,
+        Haste => {
+            d.set(&[0, 4, 0xf2, 0, 0, 0, 0, 0, 2], 65)?;
+            d.set(&[0, 0x81, r, g, b, 0, 0, 0, 2], 65)?;
+        }
+        HyperXMat => {
+            d.set(&[0, 4, 0xf2, 0, 0, 0, 0, 0, 0, 2], 65)?;
+            let m = [&[0][..], &[0x81, r, g, b].repeat(16)].concat();
+            d.set(&m, 65)?;
+            d.set(&m, 65)?;
+        }
+        Mm700 => {
+            let logo = color(2);
+            d.io.drain(0)?;
+            d.io.send(&[0, 8, 1, 3, 0, 2], 65)?;
+            d.io.send(&[0, 8, 0x0d, 0, 1], 65)?;
+            d.io.send(&[0, 8, 6, 0, 9, 0, 0, 0, r, second[0], logo[0], g, second[1], logo[1], b, second[2], logo[2]], 65)?;
+        }
+        _ => {}
+    }
+    Ok(true)
+}
+
+fn bright_byte(percent: u8) -> u8 {
+    scale(percent, 0xff)
+}
+
+/// An order of the Motospeed V70 and what it answers, after the report number.
+fn v70_ask(d: &Dev, [order, a, b]: [u8; 3]) -> Result<Vec<u8>> {
+    let sum = 0xff_u8.wrapping_sub(order.wrapping_add(a).wrapping_add(b));
+    d.set(&[0, order, a, b, 0, 0, 0, 0, sum], 9)?;
+    d.port().pause(20);
+    d.get(0, 9, 9)
+}
+
+/// Reads a profile, changes it and writes it if it is another.
+fn v70_change(d: &Dev, profile: u8, change: impl FnOnce(&mut [u8])) -> Result<()> {
+    d.io.drain(0)?;
+    v70_ask(d, [0x8c, profile, 0])?;
+    let mut old = vec![];
+    for _ in 0..2 {
+        let part = d.io.receive(500, |_| true)?;
+        if part.len() != 64 {
+            return rejected("incomplete response");
+        }
+        old.extend(part);
+    }
+    if old.iter().all(|b| *b == old[0]) && matches!(old[0], 0 | 0xff) {
+        return rejected("incomplete response");
+    }
+    let mut new = old.clone();
+    change(&mut new);
+    if new == old {
+        return Ok(());
+    }
+    v70_ask(d, [0x0c, profile, 128])?;
+    for part in new.chunks(64) {
+        d.io.send(&[&[0], part].concat(), 65)?;
+        d.port().pause(20);
+    }
+    Ok(())
 }
 
 /// Of the Pulsefire Dart, which does tell its brightness.
@@ -210,6 +358,57 @@ fn paint(d: &Dev, v: Variant, zone: u8, mode: u8, i: &Input, bright: u8) -> Resu
             }
             send(&[0, 0x23, bright / 10])?;
             if v == Rival3Wireless { Ok(()) } else { send(&[0, 0x11, 0]) }
+        }
+        TrustGxt114 => {
+            let level = if i.speed == 0 { 0x12 + scale(bright, 0x90) } else { pace(i, [0x12, 0x3a, 0x62]) };
+            let mut m = padded(&[4], 154);
+            m[8] = 0x4c;
+            m[71..79].copy_from_slice(&[0x11, 0xb0, 0, 0x89, 0x0e, 0x9d, 0xa7, 0xb7]);
+            m[79..90].fill(0x80);
+            m[93..97].copy_from_slice(&[mode, 0, 0, level]);
+            for at in [101, 108, 109, 113, 114, 115, 117, 118, 119, 124, 127, 128, 131, 134, 135, 138, 139, 141, 142, 143, 144] {
+                m[at] = 0xff;
+            }
+            m[103..106].copy_from_slice(&[r, g, b]);
+            m[148..].copy_from_slice(&[0x58, 0x30, 0x31, 0x30, 0x31, 0x30]);
+            d.set(&m, 154)
+        }
+        Spatha => {
+            let mut all = vec![mode, scale(bright, 15) * 0x11];
+            match i.effect {
+                "static" | "reactive" => all.extend(i.color),
+                "breathing" => all.extend([i.color, i.color2].concat()),
+                // It takes twelve colors: once around the wheel.
+                "spectrum" => all.extend((0..12).flat_map(|n| [0, 8, 4].map(|first| match (n + first) % 12 { 0..=2 | 10.. => 0xff, 3 | 9 => 0x80, _ => 0 }))),
+                _ => {}
+            }
+            for (at, value) in (0x11 + 38 * zone..).zip(all) {
+                d.set(&[0x0c, 0xc4, 0x0f, 0, at, value], 9)?;
+                d.get(0x0c, 9, 0)?;
+                pause(15);
+            }
+            Ok(())
+        }
+        StrixClaw if zone == 0 => d.set(&[7, 7, 1, mode], 9),
+        StrixClaw => d.set(&[7, 0x0a, 1, 0, if off { 0 } else { bright_byte(bright) }], 9),
+        MotospeedV70 => {
+            let speed = speed([10, 5, 1]);
+            let bright = if matches!(i.effect, "static" | "spectrum") { bright_byte(bright) } else { 0xff };
+            let now = v70_ask(d, [0x82, 0, 0])?[2];
+            let put = |m: &mut [u8]| m[0x47..0x4a].copy_from_slice(&[mode, bright, speed]);
+            // The eight colors of the palette are in the first profile, whichever is in use.
+            if matches!(i.effect, "static" | "breathing") {
+                v70_change(d, 0, |m| {
+                    m[0x18..0x30].copy_from_slice(&i.color.repeat(8));
+                    if now == 0 {
+                        put(m);
+                    }
+                })?;
+                if now == 0 {
+                    return Ok(());
+                }
+            }
+            v70_change(d, now, put)
         }
         TrustGxt180 => d.set(&[3, 6, 0xbb, 0xaa, 0x2a, 0, 0x0a, 0, r, g, b, mode, 0, scale(bright, 5), speed([0x0a, 5, 0])], 64),
         HoltekA070 => {
@@ -405,6 +604,7 @@ fn paint(d: &Dev, v: Variant, zone: u8, mode: u8, i: &Input, bright: u8) -> Resu
             d.set(&[7, 3, 6, 0, 0, 0, 0, 0, 1], 64)?;
             d.set(&[&[7, 3, 6, 2, 0, 0, 0, 0], &[r, g, b].repeat(15)[..]].concat(), 64)
         }
+        Surge | FpsPro | Raid | Haste | HyperXMat | Mm700 => stream(d, v, &d.lit.borrow()).map(drop),
         // Colors are inverted.
         Tecknet => d.set(&[2, 4, !r, !g, !b, if off { 0 } else { scale(bright, 3) }, if mode == 1 { pace(i, [6, 3, 1]) } else { 0 }], 16),
         RevengerSt => {
@@ -435,7 +635,7 @@ fn index([r, g, b]: [u8; 3]) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mice::tests::{Test, ok};
+    use crate::mice::tests::{Sim, Test, ok, trimmed};
 
     #[test]
     fn messages() {
@@ -452,6 +652,22 @@ mod tests {
         check(AeroxWireless(true, false), "light_middle", &fixed, &[(&[0, 0x2d], 64), (&[0, 0x61, 1, 1, 1, 2, 3], 64), (&[0, 0x63, 10], 64), (&[0, 0x51], 64)]);
         check(Rival3Wireless, "light_front", &fixed, &[(&[0, 0x2d], 64), (&[0, 0x13, 0, 1, 2, 3], 64), (&[0, 0x23, 10], 64)]);
         check(TrustGxt180, "light", &fixed, &[(&[3, 6, 0xbb, 0xaa, 0x2a, 0, 0x0a, 0, 1, 2, 3, 1, 0, 5], 64)]);
+        let trust = |mode, level, c: [u8; 3]| {
+            let mut m = [&[4, 0, 0, 0, 0, 0, 0, 0, 0x4c][..], &[0; 62], &[0x11, 0xb0, 0, 0x89, 0x0e, 0x9d, 0xa7, 0xb7], &[0x80; 11], &[0, 0, 0, mode, 0, 0, level], &[0; 51], &[0x58, 0x30, 0x31, 0x30, 0x31, 0x30]].concat();
+            m[103..106].copy_from_slice(&c);
+            for at in [101, 108, 109, 113, 114, 115, 117, 118, 119, 124, 127, 128, 131, 134, 135, 138, 139, 141, 142, 143, 144] {
+                m[at] = 0xff;
+            }
+            m
+        };
+        check(TrustGxt114, "light", &fixed, &[(&trust(0x28, 0xa2, [1, 2, 3]), 154)]);
+        check(TrustGxt114, "light", &json!({"effect": "blink", "colors": ["#010203"], "speed": 3}), &[(&trust(0x42, 0x62, [1, 2, 3]), 154)]);
+        check(TrustGxt114, "light", &json!({"effect": "off"}), &[(&trust(0x28, 0xa2, [0; 3]), 154)]);
+        check(StrixClaw, "light_wheel", &json!({"effect": "on"}), &[(&[7, 7, 1, 1], 9)]);
+        check(StrixClaw, "light_logo", &json!({"effect": "on"}), &[(&[7, 0x0a, 1, 0, 0xff], 9)]);
+        check(StrixClaw, "light_logo", &json!({"effect": "off"}), &[(&[7, 0x0a, 1], 9)]);
+        let spatha: Vec<[u8; 6]> = [1, 0xff, 1, 2, 3].into_iter().zip(0x37..).map(|(v, at)| [0x0c, 0xc4, 0x0f, 0, at, v]).collect();
+        check(Spatha, "light_wheel", &fixed, &spatha.iter().map(|m| (&m[..], 9)).collect::<Vec<_>>());
         check(HoltekA070, "light", &json!({"effect": "breathing", "colors": ["#010203"], "speed": 3}), &[(&[7, 0x0a, 0, 1, 2, 3], 8), (&[7, 0x0b, 1, 4], 8)]);
         check(AorusM2, "light", &json!({"effect": "off", "colors": []}), &[(&[0xcc, 1], 8)]);
         check(N5312a, "light", &fixed, &[(&[7, 0xa0], 8), (&[7, 0x0b, 1, 1, 2, 3], 8), (&[7, 0x0a, 2, 1, 1, 1, 1, 0x64], 8)]);
@@ -493,6 +709,120 @@ mod tests {
         let want: Vec<(&[u8], usize)> = std::iter::once((&[7, 0x13, 0xff, 0xa0, 0x0b, 8][..], 8)).chain(shades.iter().map(|b| (&b[..], 8))).collect();
         check(Instant, "light", &json!({"effect": "static", "colors": ["#112233"]}), &want);
         check(Mm712, "light", &fixed, &[(&[0, 0x44, 0x81, 2], 65), (&[0, 0x4c, 0x81, 4, 0, 0xff, 0xff, 0, 1, 2, 3, 0xff], 65), (&[0, 0x4c, 0x81, 8], 65)]);
+    }
+
+    #[test]
+    fn motospeed_v70_keeps_the_rest_of_the_profile() {
+        #[derive(Clone)]
+        struct V70 { now: u8, all: [Vec<u8>; 2], left: usize, to: usize }
+        let all = [1_u8, 2].map(|n| (0..128).map(|i| i ^ n).collect::<Vec<u8>>());
+        let sim = Sim::new(V70 { now: 1, all, left: 0, to: 0 }, |s, m| {
+            if m.len() == 65 {
+                let at = 128 - 64 * s.left;
+                s.all[s.to][at..at + 64].copy_from_slice(&m[1..]);
+                s.left -= 1;
+                return vec![];
+            }
+            assert_eq!((m.len(), m[1..].iter().fold(0_u8, |a, b| a.wrapping_add(*b))), (9, 0xff));
+            let answer = vec![0, m[1], s.now, 0, 0, 0, 0, 0, 0];
+            match m[1] {
+                0x8c => [vec![answer], s.all[m[2] as usize].chunks(64).map(Vec::from).collect()].concat(),
+                0x0c => {
+                    (s.to, s.left) = (m[2] as usize, 2);
+                    vec![answer]
+                }
+                _ => vec![answer],
+            }
+        });
+        let mut t = sim.mouse(Proto::Light(MotospeedV70));
+        let mut want = [1_u8, 2].map(|n| (0..128).map(|i| i ^ n).collect::<Vec<u8>>());
+        let same = |want: &[Vec<u8>; 2]| sim.edit(|s| assert_eq!(s.all, *want));
+        t.set("light", json!({"effect": "breathing", "colors": ["#0a1420"], "speed": 1})).unwrap();
+        want[0][0x18..0x30].copy_from_slice(&[10, 20, 32].repeat(8));
+        want[1][0x47..0x4a].copy_from_slice(&[3, 0xff, 10]);
+        same(&want);
+        // Nothing to change: nothing is written.
+        assert!(t.set("light", json!({"effect": "breathing", "colors": ["#0a1420"], "speed": 1})).unwrap().iter().all(|m| m.len() == 9 && m[1] != 0x0c));
+        // With the first profile in use, all of it goes there.
+        sim.edit(|s| s.now = 0);
+        t.set("light", json!({"effect": "static", "colors": ["#010203"]})).unwrap();
+        want[0][0x18..0x30].copy_from_slice(&[1, 2, 3].repeat(8));
+        want[0][0x47..0x4a].copy_from_slice(&[1, 0xff, 0]);
+        same(&want);
+        t.set("light", json!({"effect": "off"})).unwrap();
+        want[0][0x47] = 0;
+        same(&want);
+        // An empty profile is not one.
+        sim.edit(|s| s.all[0].fill(0xff));
+        assert!(t.set("light", json!({"effect": "spectrum", "speed": 1})).is_err());
+        sim.edit(|s| assert_eq!(s.all[0], [0xff; 128]));
+    }
+
+    /// Each one takes all that it offers, goes dark if it can, and comes back to what it had.
+    #[test]
+    fn what_is_offered_and_only_that() {
+        for m in MODELS {
+            let (Proto::Light(v) | Proto::Mat(mats::Variant::Same(v))) = m.proto else { continue };
+            let mut t = Sim::new((), |_, b| vec![vec![1; 64]; if b.len() == 9 && b[1] == 0x8c { 3 } else { 1 }]).mouse(m.proto);
+            crate::fuzz::contract(t.driver(), &[]);
+            let (zones, modes, bright) = describe(v);
+            let value = |e: &EffectOpt| json!({"effect": e.value, "colors": vec!["#fe8001"; e.colors as usize], "speed": 3, "direction": 2});
+            let dark = |t: &mut crate::mice::tests::SimMouse<()>, id| {
+                if modes.iter().any(|m| m.0.value == "off") { t.set(id, json!({"effect": "off"})) } else { t.set("brightness", json!(0)) }.unwrap()
+            };
+            for (id, _) in zones {
+                for (e, _) in modes.iter().filter(|m| !matches!(m.0.value, "off" | "own")) {
+                    if t.set(id, value(e)).is_err() {
+                        continue;
+                    }
+                    if bright {
+                        t.set("brightness", json!(100)).unwrap();
+                    }
+                    let lit = t.set(id, value(e)).unwrap();
+                    if bright || modes.iter().any(|m| m.0.value == "off") {
+                        assert_ne!(dark(&mut t, id), lit, "{} {}", m.name, e.value);
+                    }
+                    if bright {
+                        t.set("brightness", json!(100)).unwrap();
+                    }
+                    assert_eq!(t.set(id, value(e)).unwrap(), lit, "{} {}", m.name, e.value);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sent_nonstop() {
+        let fixed = json!({"effect": "static", "colors": ["#020406"]});
+        let mat = [&[0][..], &[0x81, 2, 4, 6].repeat(16)].concat();
+        let surge = [&[7, 0x14, 0, 0xa0, 0, 0, 0, 0][..], &[2; 32], &[4; 32], &[6; 32]].concat();
+        type Sent<'a> = &'a [(&'a [u8], usize)];
+        let all: [(Variant, &str, u64, Sent<'_>); 5] = [
+            (Surge, "light_strip", 50, &[(&surge, 264)]),
+            (FpsPro, "light", 50, &[(&[7, 0x0a, 2, 4, 6, 0, 0, 0, 0xa0], 264)]),
+            (Raid, "light_logo", 1000, &[(&[7, 0x0a, 0, 0, 0, 2, 4, 6, 0xa0], 264)]),
+            (Haste, "light", 50, &[(&[0, 4, 0xf2, 0, 0, 0, 0, 0, 2], 65), (&[0, 0x81, 2, 4, 6, 0, 0, 0, 2], 65)]),
+            (HyperXMat, "light", 50, &[(&[0, 4, 0xf2, 0, 0, 0, 0, 0, 0, 2], 65), (&mat, 65), (&mat, 65)]),
+        ];
+        for (v, id, ms, want) in all {
+            let t = Test::new(Proto::Light(v), []);
+            assert_eq!(t.beat(), (None, vec![]));
+            ok(&t, id, fixed.clone(), want);
+            assert_eq!(t.beat(), (Some(std::time::Duration::from_millis(ms)), trimmed(want)));
+            t.refuses(id, json!({"effect": "spectrum"}), want[0].1);
+            ok(&t, id, json!({"effect": "own"}), &[]);
+            assert_eq!(t.beat(), (None, vec![]));
+        }
+        let t = Test::new(Proto::Light(Raid), []);
+        ok(&t, "light_wheel", fixed.clone(), &[(&[7, 0x0a, 2, 4, 6, 0, 0, 0, 0xa0], 264)]);
+        ok(&t, "light_logo", json!({"effect": "own"}), &[(&[7, 0x0a, 2, 4, 6, 0, 0, 0, 0xa0], 264)]);
+        ok(&t, "brightness", json!(50), &[(&[7, 0x0a, 1, 2, 3, 0, 0, 0, 0xa0], 264)]);
+        let t = Test::new(Proto::Light(Mm700), []);
+        let want: &[(&[u8], usize)] = &[(&[0, 8, 1, 3, 0, 2], 65), (&[0, 8, 0x0d, 0, 1], 65), (&[0, 8, 6, 0, 9, 0, 0, 0, 0, 2, 0, 0, 4, 0, 0, 6], 65)];
+        ok(&t, "light_right", fixed.clone(), want);
+        assert_eq!(t.beat(), (Some(std::time::Duration::from_secs(10)), trimmed(want)));
+        ok(&t, "light_right", json!({"effect": "own"}), &[(&[0, 8, 1, 3, 0, 1], 65)]);
+        assert_eq!(t.beat(), (None, vec![]));
     }
 
     #[test]

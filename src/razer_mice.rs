@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: 2015 Terri Cain and OpenRazer contributors
+// SPDX-FileCopyrightText: 2021 Adam Honse and OpenRGB contributors
 // SPDX-FileCopyrightText: 2026 edualb, DIRT8IKE, zacharygriffee and MonetenBube (OpenRazer pull requests 2904, 2959, 2791 and 2839)
 // SPDX-FileCopyrightText: 2026 Brian Floersch and OpenSnek contributors
 // SPDX-FileCopyrightText: 2026 IvelianK
@@ -211,6 +212,10 @@ const L39: &[Light] = &[
     Light { led: 1, bright: None, fx: &[(Off, Led, 0x3f), (Static, Led, 0x3f), (Breath, Led, 0x3f), (Blink, Led, 0x3f)] },
 ];
 #[rustfmt::skip]
+const L41: &[Light] = &[
+    Light { led: 0, bright: Some((Ext, 0x3f, 0x3f)), fx: &[(Off, Ext, 0x3f), (Static, Ext, 0x3f), (Spectrum, Ext, 0x3f), (Wave, Ext, 0x3f)] },
+];
+#[rustfmt::skip]
 const L40: &[Light] = &[
     Light { led: 1, bright: None, fx: &[(Off, Led, 0x3f), (On, Led, 0x3f)] },
 ];
@@ -237,7 +242,7 @@ pub const MODELS: &[Model] = &[
     Model { pid: 0x003e, name: "Razer Naga Epic Chroma", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L3 },
     Model { pid: 0x003f, name: "Razer Naga Epic Chroma Dock", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L3 },
     Model { pid: 0x0040, name: "Razer Naga 2014", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L4 },
-    Model { pid: 0x0093, name: "Razer Naga Classic Edition", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: &[] },
+    Model { pid: 0x0093, name: "Razer Naga Classic Edition", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 8200, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L32 },
     Model { pid: 0x0043, name: "Razer DeathAdder Chroma", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 10000, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L5 },
     Model { pid: 0x0044, name: "Razer Mamba (Wired)", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L6 },
     Model { pid: 0x0045, name: "Razer Mamba (Wireless)", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0xff, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0xff, dock_bright: 0xff, led_mode: 0, led_modes: 0, lights: L7 },
@@ -265,6 +270,7 @@ pub const MODELS: &[Model] = &[
     Model { pid: 0x0070, name: "Razer Lancehead Wireless (Wired)", tid: 0x3f, poll_tid: 0x3f, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0x1f, idle: 0xff, iface: 0, stages: 0xff, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L13 },
     Model { pid: 0x0071, name: "Razer DeathAdder Essential (White Edition)", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 6400, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L19 },
     Model { pid: 0x0072, name: "Razer Mamba Wireless (Receiver)", tid: 0x3f, poll_tid: 0x3f, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0x3f, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0xff, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L14 },
+    Model { pid: 0x0069, name: "Razer Mamba Hyperflux (Wired)", tid: 0x3f, poll_tid: 0x3f, fast: false, rates: &[], max_dpi: 0, battery: 0, idle: 0, iface: 0, stages: 0, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L41 },
     Model { pid: 0x0073, name: "Razer Mamba Wireless (Wired)", tid: 0x3f, poll_tid: 0x3f, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0x3f, idle: 0xff, iface: 0, stages: 0, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L14 },
     Model { pid: 0x0077, name: "Razer Pro Click (Receiver)", tid: 0x1f, poll_tid: 0x1f, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0x1f, idle: 0xff, iface: 0, stages: 0x1f, low: 0xff, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: &[] },
     Model { pid: 0x0078, name: "Razer Viper", tid: 0xff, poll_tid: 0xff, fast: false, rates: &[125, 500, 1000], max_dpi: 16000, battery: 0, idle: 0, iface: 0, stages: 0xff, low: 0, wheel: false, dock: 0, dock_bright: 0, led_mode: 0, led_modes: 0, lights: L16 },

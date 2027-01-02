@@ -65,7 +65,7 @@ fn published_definitions_stay_packed() {
 }
 
 /// Values the setting offers: its limits and something in between.
-fn good(s: &Setting) -> Vec<Value> {
+pub(crate) fn good(s: &Setting) -> Vec<Value> {
     match &s.kind {
         Kind::Info => vec![],
         Kind::Toggle => vec![json!(true), json!(false)],
