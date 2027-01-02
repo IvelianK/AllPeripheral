@@ -40,10 +40,13 @@ pub(super) fn why(e: &Error) -> Option<Why> {
     }
 }
 
+pub(super) fn code(text: &str) -> Option<i32> {
+    text.rsplit_once("(os error ").and_then(|(_, n)| n.split(')').next()?.parse().ok())
+}
+
 /// The number of the error is the same in every language.
 fn reason(text: &str, windows: bool) -> Why {
-    let code = text.rsplit_once("(os error ").and_then(|(_, n)| n.split(')').next()?.parse::<u32>().ok());
-    match code {
+    match code(text) {
         // Denied or shared: on Windows it takes no permission, so somebody else has it.
         Some(5 | 32) if windows => Why::Busy,
         Some(1 | 13) if !windows => Why::Permission,

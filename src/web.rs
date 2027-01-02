@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Interface and API on 127.0.0.1. The whole API requires the token, which changes on every start.
 
-use crate::{autostart, device::Error, http::{self, Request}, parts, report, service::{ProfileOp, Service}, store, tray, usages, via_layout};
+use crate::{autostart, device::Error, http::{self, Request}, parts, report, service::{ProfileOp, Report, Service}, store, tray, usages, via_layout};
 use serde_json::{Value, json};
 use std::{collections::HashMap, io::{self, Read, Write}, net::{TcpListener, TcpStream}, sync::{Arc, OnceLock}, time::Duration};
 
@@ -213,11 +213,11 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
         let b = r.body(if ["/api/import", "/api/read"].contains(&path.as_str()) { MAX_IMPORT } else { MAX_BODY }).map_err(|e| (400, e.to_string()))?.ok_or((413, "Too large".to_string()))?;
         serde_json::from_slice(&b).map_err(|e| (400, format!("Invalid JSON: {e}")))?
     };
-    let left = match obey(&r.method, &path, body, s)? {
+    let (left, saved) = match obey(&r.method, &path, body, s)? {
         Done::Text(t) => return Ok(("application/json", t)),
-        Done::State(left) => left,
+        Done::State { left, saved } => (left, saved),
     };
-    let mut state = json!({ "devices": s.on_page(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
+    let mut state = json!({ "devices": s.on_page(), "unusable": s.unusable(), "aside": s.aside(), "soft": s.soft(), "ui": s.ui(), "layout": s.layout(), "left": left, "saved": saved, "disk": s.disk(), "autostart": autostart::enabled(), "version": env!("CARGO_PKG_VERSION"), "keys": usages::all(), "media": usages::media(), "system": std::env::consts::OS, "program": autostart::path() });
     if let (Value::Object(all), Value::Object(more)) = (&mut state, s.control()) {
         all.extend(more);
     }
@@ -227,7 +227,8 @@ fn route(r: &mut Request, port: u16, token: &str, s: &Arc<Service>) -> Result<(&
 pub(crate) enum Done {
     Text(String),
     /// The page wants to know how everything is now. With the devices that a request for all of them did not reach.
-    State(Option<Vec<String>>),
+    /// And how a save ended.
+    State { left: Option<Vec<String>>, saved: Option<Report> },
 }
 
 pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> Result<Done, (u16, String)> {
@@ -263,7 +264,7 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
         s.catch_up();
         return Ok(Done::Text(serde_json::to_string_pretty(&s.status()).map_err(|e| (500, e.to_string()))?));
     }
-    let mut left = None;
+    let (mut left, mut saved) = (None, None);
     match (method, path) {
         ("GET", "/api/state") => s.catch_up(),
         ("GET", "/api/export") => return Ok(Done::Text(serde_json::to_string_pretty(&s.export()).map_err(|e| (500, e.to_string()))?)),
@@ -295,6 +296,8 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
             via_layout::import(&folder, id, &body["definition"], s.changed(id)).map_err(device)?;
             s.refresh();
         }
+        ("POST", "/api/save") if body["give_up"] == true => s.give_up(text("device")?).map_err(device)?,
+        ("POST", "/api/save") => saved = Some(s.request_save(text("device")?).map_err(device)?),
         ("POST", "/api/undo") => s.request_undo(text("device")?).map_err(device)?,
         ("POST", "/api/layout") => {
             let cards = serde_json::from_value(body["cards"].clone()).map_err(|e| (400, e.to_string()))?;
@@ -316,7 +319,7 @@ pub(crate) fn obey(method: &str, path: &str, body: Value, s: &Arc<Service>) -> R
         ("POST", "/api/autostart") => autostart::set(body["on"].as_bool().ok_or((400, "Missing on".into()))?).map_err(|e| (500, e.to_string()))?,
         _ => return Err((404, "Not found".into())),
     }
-    Ok(Done::State(left))
+    Ok(Done::State { left, saved })
 }
 
 #[cfg(test)]

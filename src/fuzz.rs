@@ -776,7 +776,7 @@ fn requests() {
     };
     let post = |path: &str, size: usize, body: &[u8]| raw(format!("POST {path} HTTP/1.1\r\nHost: {addr}\r\nOrigin: http://{addr}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {size}\r\n\r\n"), body);
 
-    let paths = ["set", "profile", "soft", "shortcuts", "scenes", "scene", "act", "pause", "curve", "definition", "undo", "layout", "lights", "audio", "reset", "ui", "refresh", "retry", "quit", "import", "autostart", "part/sound", "part/controllers", "part/cameras", "part/firmware", "part/none", "nothing"].map(|p| format!("/api/{p}"));
+    let paths = ["set", "profile", "soft", "shortcuts", "scenes", "scene", "act", "pause", "curve", "definition", "undo", "save", "layout", "lights", "audio", "reset", "ui", "refresh", "retry", "quit", "import", "autostart", "part/sound", "part/controllers", "part/cameras", "part/firmware", "part/none", "nothing"].map(|p| format!("/api/{p}"));
     let before = serde_json::to_value(s.export()).unwrap();
     for path in &paths {
         // All go through the same place: once each, and all of it once.
@@ -810,6 +810,8 @@ fn requests() {
         ("layout", json!({ "page": "home", "cards": [{ "id": "x", "width": 2, "hidden": true, "at": { "2": [1, 3] } }] })),
         ("lights", json!({ "effect": "static", "color": "#010203", "devices": [device] })),
         ("undo", json!({ "device": device })),
+        ("save", json!({ "device": device })),
+        ("save", json!({ "device": device, "give_up": true })),
         ("reset", json!({ "device": device })),
         ("import", json!({ "version": 1, "devices": { &device: { "name": "x", "settings": { "brightness": 30 }, "profiles": { "x": { "brightness": 10 } }, "curves": { "x": [1.0] } } }, "soft": { "on": false, "macros": [] },
             "scenes": [{ "name": "y", "sound": "x" }], "layout": { "home": [{ "id": "x", "width": 1 }] }, "sound": { "tunes": { "x": tune } }, "controllers": { "profiles": {} }, "cameras": { "cameras": { "x": { "name": "x", "apply": false, "now": { "a": 1 }, "profiles": { "x": {} } } } } })),

@@ -1105,7 +1105,7 @@ mod tests {
     }
 
     fn view(name: &str, category: &'static str, settings: Vec<Setting>) -> View {
-        View { name: name.into(), category, verified: false, settings, slots: Default::default(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, launch: None, link: String::new(), offline: false, broken: false, partial: false }
+        View { name: name.into(), category, verified: false, settings, slots: Default::default(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, launch: None, missed: vec![], link: String::new(), offline: false, broken: false, partial: false }
     }
 
     /// A service with those devices, in English.

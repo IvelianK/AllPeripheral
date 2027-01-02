@@ -5,12 +5,14 @@
 use crate::{actions, cameras, controllers, device::*, hotplug, parts::{self, Parts}, simple, soft::{self, Runner, Soft}, sound, store::{Aside, Ui, Config, Saved, Store}};
 use hidapi::DeviceInfo;
 pub use control::{Click, Item, Line, Note, Section};
+pub use save::Report;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::{Arc, Mutex, MutexGuard, mpsc::{Receiver, RecvTimeoutError, Sender, channel}}, thread, time::{Duration, Instant, SystemTime}};
 
 mod control;
 mod extras;
+mod save;
 mod turn;
 mod unusable;
 
@@ -35,6 +37,8 @@ pub struct View {
     /// Its keys, if all they can do is launch what this program does.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub launch: Option<Setting>,
+    /// What was chosen and is not saved, or not everywhere.
+    pub missed: Vec<save::Miss>,
     #[serde(skip)]
     link: String,
     /// It did not answer last time: the saved settings are not applied.
@@ -55,6 +59,7 @@ enum Job {
     Reset { device: String, reply: Sender<Result<()>> },
     Profile { device: String, op: ProfileOp, reply: Sender<Result<()>> },
     Undo { device: String, reply: Sender<Result<()>> },
+    Save { device: String, reply: Sender<Result<save::Report>> },
     /// Turns the lights off, or brings them back.
     Dark(bool),
     Refresh,
@@ -98,6 +103,9 @@ pub struct Service {
     here: fn() -> bool,
     control: control::Control,
     past: Mutex<HashMap<String, Vec<extras::Past>>>,
+    misses: Mutex<HashMap<String, Vec<save::Miss>>>,
+    /// Why the settings file could not be written the last time.
+    disk: Mutex<Option<save::Cause>>,
     pub parts: Parts,
     /// Held while the preferences change.
     turn: Mutex<()>,
@@ -115,11 +123,16 @@ fn snapshot(d: &dyn Driver, settings: &[Setting]) -> Map<String, Value> {
 
 /// Does the device have what was asked for? An object may carry only some of the fields.
 pub(crate) fn matches(want: &Value, got: &Value) -> bool {
+    agree(want, got, 0.0, 0)
+}
+
+/// The same, with numbers that may be up to `step` apart and colors up to `shade` in each channel.
+fn agree(want: &Value, got: &Value, step: f64, shade: u8) -> bool {
     match (want, got) {
-        (Value::Number(a), Value::Number(b)) => (a.as_f64().unwrap_or(f64::NAN) - b.as_f64().unwrap_or(f64::NAN)).abs() < 0.011,
-        (Value::Object(a), Value::Object(b)) => a.iter().all(|(k, v)| b.get(k).is_some_and(|g| matches(v, g))),
-        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| matches(a, b)),
-        _ => want == got,
+        (Value::Number(a), Value::Number(b)) => (a.as_f64().unwrap_or(f64::NAN) - b.as_f64().unwrap_or(f64::NAN)).abs() < step.max(0.011),
+        (Value::Object(a), Value::Object(b)) => a.iter().all(|(k, v)| b.get(k).is_some_and(|g| agree(v, g, step, shade))),
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| agree(a, b, step, shade)),
+        _ => want == got || matches!((color(want), color(got)), (Ok(a), Ok(b)) if a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= shade)),
     }
 }
 
@@ -223,10 +236,10 @@ fn settled(d: &mut dyn Driver, before: &[Setting], id: &str, v: &Value) -> Resul
     let now = d.read()?;
     // Its own button, between the reading and the writing.
     if !d.reloads(id) && slot(d, before) != slot(d, &now) {
-        return Err(Error::Rejected("the device changed profile meanwhile".into()));
+        return Err(Error::Rejected(save::MOVED.into()));
     }
-    match value(&now, id) {
-        Some(got) if !got.is_null() && !matches(v, &got) => Err(Error::Rejected(format!("{} did not change", now.iter().find(|s| s.id == id).map_or(id, |s| &s.label)))),
+    match now.iter().find(|s| s.id == id) {
+        Some(s) if !matches!(s.kind, Kind::Info) && !s.value.is_null() && !save::near(&s.kind, v, &s.value) => Err(save::stayed(&s.label)),
         _ => Ok(now),
     }
 }
@@ -256,29 +269,12 @@ fn nearest(kind: &Kind, v: &Value) -> Value {
     }
 }
 
-/// Brings the device to the given values, in the order it declares them. What already matches is not written.
+/// Brings the device to the given values, or gives back the last one it refused.
+#[cfg(test)]
 pub(crate) fn apply(d: &mut dyn Driver, mut now: Vec<Setting>, want: &Map<String, Value>) -> Result<Vec<Setting>> {
-    let mut done = vec![];
-    let mut failed = None;
-    // A change can bring in new settings, so what comes next is looked up each time.
-    while let Some(id) = now.iter().map(|s| s.id).find(|id| !done.contains(id) && !d.reloads(id)) {
-        done.push(id);
-        let (Some(v), Some(got), Some(s)) = (want.get(id), value(&now, id), now.iter().find(|s| s.id == id)) else { continue };
-        let near = &nearest(&s.kind, v);
-        if [v, near].into_iter().any(|v| matches(&d.fit(id, v), &got)) {
-            continue;
-        }
-        match change(d, &now, id, near) {
-            Ok(n) => now = n,
-            // A setting the device does not accept right now does not stop the rest from being applied.
-            Err(Error::Invalid(_)) => {}
-            Err(e) => {
-                go_on(d, &mut now, &e)?;
-                failed = Some(e);
-            }
-        }
-    }
-    failed.map_or(Ok(now), Err)
+    let mut missed = vec![];
+    save::attempt(d, &mut now, want, &mut missed)?;
+    save::outcome(missed, now)
 }
 
 /// Writes the original values back and forgets them, or keeps them all and returns what failed.
@@ -376,7 +372,7 @@ impl Service {
     fn new(store: Store) -> Self {
         let control = control::Control::default();
         let runner = Mutex::new(run(&store.config.soft, &store.config.ui, &control));
-        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, plugged: Default::default(), again: Default::default(), here, control, past: Default::default(), parts: Default::default(), turn: Default::default() }
+        Service { store: Mutex::new(store), views: Default::default(), links: Default::default(), runner, plugged: Default::default(), again: Default::default(), here, control, past: Default::default(), misses: Default::default(), disk: Default::default(), parts: Default::default(), turn: Default::default() }
     }
 
     pub fn start(store: Store) -> Arc<Self> {
@@ -560,6 +556,9 @@ impl Service {
                 Ok(Job::Undo { device, reply }) => {
                     let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.step_back(d, l)));
                 }
+                Ok(Job::Save { device, reply }) => {
+                    let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| Ok(self.save_all(d, l))));
+                }
                 Ok(Job::Set { device, id, value, reply }) => {
                     let _ = reply.send(self.lit(&mut devices, &mut dark, l, &device, |d| self.set(d, l, &id, &value)));
                 }
@@ -578,7 +577,7 @@ impl Service {
 
     fn publish(&self, d: &dyn Driver, l: &Link, r: Result<Vec<Setting>>) {
         let mut views = lock(&self.views);
-        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, launch: None, link: l.key.clone(), offline: false, broken: false, partial: false });
+        let v = views.entry(d.id()).or_insert_with(|| View { name: d.name(), category: d.category(), verified: d.verified(), settings: vec![], slots: d.slots(), profiles: Default::default(), curves: Default::default(), steps: vec![], unread: vec![], error: None, launch: None, missed: vec![], link: l.key.clone(), offline: false, broken: false, partial: false });
         v.partial = false;
         v.offline = matches!(r, Err(Error::Offline));
         v.broken = matches!(r, Err(Error::Io(_)));
@@ -682,7 +681,10 @@ impl Service {
             }
         })?;
         let want = self.saved(d).settings;
-        apply(d, now, &want).and_then(|n| refused.map_or(Ok(n), |(.., e)| Err(e)))
+        let r = self.applied(d, now.clone(), &want);
+        let Some((id, v, e)) = refused else { return r };
+        self.miss(d, &now, id, &v, &e);
+        r.and(Err(e))
     }
 
     fn saved(&self, d: &dyn Driver) -> Saved {
@@ -740,7 +742,7 @@ impl Service {
     }
 
     /// Does something to a device with its lights as they were: turned off for a while, that would pass for what it had.
-    fn lit(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link, id: &str, f: impl FnOnce(&mut dyn Driver) -> Result<()>) -> Result<()> {
+    fn lit<T>(&self, devices: &mut Devices, dark: &mut extras::Dark, l: &Link, id: &str, f: impl FnOnce(&mut dyn Driver) -> Result<T>) -> Result<T> {
         let Some(at) = devices.iter().position(|d| d.id() == id) else { return Err(Error::Offline) };
         self.relight(devices, dark, l, Some(id));
         self.restore_late(devices[at].as_mut(), l, dark);
@@ -749,7 +751,17 @@ impl Service {
         r
     }
 
+    /// What fails stays in view.
     fn set(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
+        let r = self.choose(d, l, id, v);
+        if let Err(e) = &r {
+            let now = lock(&self.views).get(&d.id()).map(|v| v.settings.clone()).unwrap_or_default();
+            self.miss(d, &now, id, v, e);
+        }
+        r
+    }
+
+    fn choose(&self, d: &mut dyn Driver, l: &Link, id: &str, v: &Value) -> Result<()> {
         let before = d.read()?;
         let was = last(&before, &self.saved(d).settings, id);
         let what = before.iter().find(|s| s.id == id).map_or_else(String::new, |s| s.label.clone());
@@ -810,9 +822,12 @@ impl Service {
             // The profile loads what it has stored; what was chosen here for it may not be there.
             if out.is_ok() && d.reloads(id) {
                 let want = self.saved(d).settings;
-                r = apply(d, now.clone(), &want);
+                r = self.applied(d, now.clone(), &want);
                 out = r.as_ref().map(|_| ()).map_err(Clone::clone);
             }
+        }
+        if let (Ok(()), Ok(now)) = (&out, &r) {
+            self.put_right(d, now, id, v);
         }
         // An invalid value is the requester's fault, not the device's.
         if !matches!(out, Err(Error::Invalid(_))) {
@@ -929,7 +944,10 @@ impl Service {
                     was = p.keys().filter(|id| value(&before, id).is_some()).map(|id| (id.clone(), last(&before, &s.settings, id))).collect();
                     s.settings.extend(p.clone());
                 })?;
-                let mut r = apply(d, before, &p);
+                if let Some(list) = lock(&self.misses).get_mut(&id) {
+                    list.retain(|m| !p.contains_key(&m.id));
+                }
+                let mut r = self.applied(d, before, &p);
                 if let Ok(now) = &r
                     && loader(d, now).is_some()
                     && p.keys().any(|id| value(now, id).is_none())
@@ -970,10 +988,12 @@ impl Service {
                 })?;
                 d.write_slot(slot, &p)?;
                 let now = d.read_slot(slot)?;
-                let bad = now.iter().find(|(id, v)| !v.is_null() && p.get(*id).is_some_and(|w| !matches(w, v)));
                 let r = d.read();
+                let of = |id: &str| r.iter().flatten().find(|s| s.id == id);
+                let bad = now.iter().find(|(id, v)| !v.is_null() && p.get(*id).is_some_and(|w| !of(id).map_or_else(|| matches(w, v), |s| save::near(&s.kind, w, v))));
+                let out = bad.map_or(Ok(()), |(id, _)| Err(Error::Rejected(format!("{} was not stored", of(id).map_or(id.as_str(), |s| &s.label)))));
                 self.publish(d, l, r);
-                bad.map_or(Ok(()), |(id, _)| Err(Error::Rejected(format!("{id} was not stored"))))
+                out
             }
         }
     }
@@ -1011,7 +1031,7 @@ impl Service {
         let before = store.config.clone();
         let mut r = f(&mut store.config);
         if r.is_ok() && store.config != before {
-            r = store.save().map_err(|e| Error::Io(format!("could not save: {e}")));
+            r = self.write_file(&store);
         }
         if r.is_err() {
             store.config = before;
@@ -1070,6 +1090,8 @@ impl Service {
                 };
             }
             v.steps = self.steps(id);
+            v.missed = self.missed(id);
+            v.missed.sort_by_key(|m| v.settings.iter().position(|s| s.id == m.id));
             v.curves = store.config.devices.get(id).map(|s| s.curves.clone()).unwrap_or_default();
             let all = store.config.devices.get(id).map(|s| &s.profiles);
             v.profiles = all.into_iter().flatten().map(|(name, p)| (name.clone(), p.iter().all(|(id, want)| value(&v.settings, id).is_some_and(|got| matches(want, &got))))).collect();
@@ -1092,7 +1114,7 @@ impl Service {
         views
     }
 
-    fn send(&self, device: &str, job: impl FnOnce(Sender<Result<()>>) -> Job) -> Result<()> {
+    fn send<T>(&self, device: &str, job: impl FnOnce(Sender<Result<T>>) -> Job) -> Result<T> {
         let link = lock(&self.views).get(device).map(|v| v.link.clone()).ok_or(Error::Offline)?;
         let tx = lock(&self.links).get(&link).cloned().ok_or(Error::Offline)?;
         let (reply, rx) = channel();
@@ -1137,7 +1159,7 @@ impl Service {
         let old = std::mem::replace(&mut store.config.soft, new);
         let r = next.and_then(|n| {
             *runner = n.map(Ok);
-            store.save().map_err(|e| Error::Io(format!("could not save: {e}")))
+            self.write_file(&store)
         });
         if r.is_err() {
             *runner = None;
@@ -1896,6 +1918,7 @@ pub(crate) mod tests {
                     Job::Profile { op, reply, .. } => drop(reply.send(me.profile(d.as_mut(), &l, op))),
                     Job::Reset { reply, .. } => drop(reply.send(me.reset(d.as_mut(), &l))),
                     Job::Undo { reply, .. } => drop(reply.send(me.step_back(d.as_mut(), &l))),
+                    Job::Save { reply, .. } => drop(reply.send(Ok(me.save_all(d.as_mut(), &l)))),
                     Job::Apply => me.restore(d.as_mut(), &l),
                     _ => {}
                 }

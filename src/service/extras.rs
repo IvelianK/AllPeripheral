@@ -156,6 +156,7 @@ impl Service {
 
     pub(super) fn forget(&self, device: &str) {
         lock(&self.past).remove(device);
+        lock(&self.misses).remove(device);
     }
 
     /// The last one first.
